@@ -1372,8 +1372,8 @@ def get_esst3a_rms_template(
     initial_in: Expr = kc_var * xadifd_var / initial_ve
     initial_fex: Expr = _esst3a_fex(initial_in)
     initial_vb: Expr = sym.min(initial_ve * initial_fex, vbmax_var)
-    initial_vg: Expr = sym.min(kg_var * xadifd_var, vgmax_var)
-    initial_law2: Expr = xadifd_var / initial_vb
+    initial_vg: Expr = sym.min(kg_var * vf_var, vgmax_var)
+    initial_law2: Expr = vf_var / initial_vb
     initial_vrs: Expr = initial_law2 / km_var
     initial_law1: Expr = initial_vrs + initial_vg
     initial_ll: Expr = initial_law1 / ka_var
@@ -1399,7 +1399,7 @@ def get_esst3a_rms_template(
     block.init_eqs[vref0_var] = initial_vref
     block.init_eqs[vref_var] = initial_vref
     block.init_eqs[vf_var] = xadifd_var
-    block.init_eqs[vf_diag_ref_var] = xadifd_var
+    block.init_eqs[vf_diag_ref_var] = vf_var
 
     # TA and the limits remain registered as standard parameters. This structural
     # variant requires TA=0, so LAW1 is algebraic. A non-zero-TA ESST3A should be

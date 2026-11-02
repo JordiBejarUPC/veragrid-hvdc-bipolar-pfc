@@ -59,27 +59,30 @@ class GfmLoadRmsModel:
         self.synchronization_angle: Var = synchronization_angle
 
 
-def _build_lagfm_rms(vfactory: VarFactory, name: str) -> Block:
+def _build_lagfm_rms(vfactory: VarFactory, name: str, symbol_prefix: str) -> Block:
     """Build the exact slow LAGFM law in a synchronous RMS reference.
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Block name.
+    :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
     :return: LAGFM controller with the same gains and power-base conversions as EMT.
     """
-    vdc: Var = vfactory.add_var(f"vdc_{name}")
-    pac: Var = vfactory.add_var(f"pac_{name}")
-    idc: Var = vfactory.add_var(f"idc_{name}")
-    sync_adjustment: Var = vfactory.add_var(f"sync_adjustment_{name}")
-    omega_grid: Var = vfactory.add_var(f"omega_grid_{name}")
-    theta: Var = vfactory.add_var(f"theta_{name}")
-    omega: Var = vfactory.add_var(f"omega_{name}")
-    energy_error: Var = vfactory.add_var(f"energy_error_{name}")
-    power_error: Var = vfactory.add_var(f"power_error_{name}")
-    normalized_frequency: Var = vfactory.add_var(f"normalized_frequency_{name}")
-    internal_frequency_selected: Var = vfactory.add_var(f"internal_frequency_selected_{name}")
-    omega_base: Var = vfactory.add_var(f"omega_base_{name}")
-    k_h: Var = vfactory.add_var(f"k_h_{name}")
-    k_p: Var = vfactory.add_var(f"k_p_{name}")
+    # Compact symbols keep the controller equations readable in the GUI while
+    # the block itself retains the descriptive ``name`` shown in the tree.
+    vdc: Var = vfactory.add_var(f"{symbol_prefix}_vdc")
+    pac: Var = vfactory.add_var(f"{symbol_prefix}_pac")
+    idc: Var = vfactory.add_var(f"{symbol_prefix}_idc")
+    sync_adjustment: Var = vfactory.add_var(f"{symbol_prefix}_sync")
+    omega_grid: Var = vfactory.add_var(f"{symbol_prefix}_wg")
+    theta: Var = vfactory.add_var(f"{symbol_prefix}_th")
+    omega: Var = vfactory.add_var(f"{symbol_prefix}_w")
+    energy_error: Var = vfactory.add_var(f"{symbol_prefix}_ee")
+    power_error: Var = vfactory.add_var(f"{symbol_prefix}_pe")
+    normalized_frequency: Var = vfactory.add_var(f"{symbol_prefix}_wn")
+    internal_frequency_selected: Var = vfactory.add_var(f"{symbol_prefix}_sel")
+    omega_base: Var = vfactory.add_var(f"{symbol_prefix}_wb")
+    k_h: Var = vfactory.add_var(f"{symbol_prefix}_kh")
+    k_p: Var = vfactory.add_var(f"{symbol_prefix}_kp")
     k_h_value: float = (1.0 / 50.0) / (1.0 - 665.0 * 665.0 / (850.0 * 850.0))
     k_p_value: float = (
         0.8 * 2.0 * math.sqrt(k_h_value * 2.0 * (2.0 * math.pi * 50.0) * 2.0 / 0.04)
@@ -120,7 +123,7 @@ def _build_lagfm_rms(vfactory: VarFactory, name: str) -> Block:
     )
 
 
-def _build_gfm_rms_plant(vfactory: VarFactory, name: str) -> Block:
+def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) -> Block:
     """Build the fundamental-frequency GFM-load voltage-source plant.
 
     The EMT virtual admittance, current limiter, current PI and two RL current
@@ -131,22 +134,24 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str) -> Block:
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Block name.
+    :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
     :return: RMS voltage-source plant retaining the DC-link state.
     """
-    vm: Var = vfactory.add_var(f"vm_{name}", reference=VarPowerFlowReferenceType.Vm)
-    va: Var = vfactory.add_var(f"va_{name}", reference=VarPowerFlowReferenceType.Va)
-    theta: Var = vfactory.add_var(f"theta_{name}")
-    idc_load: Var = vfactory.add_var(f"idc_load_{name}")
-    vdc: Var = vfactory.add_var(f"vdc_{name}")
-    p_terminal: Var = vfactory.add_var(f"p_{name}", reference=VarPowerFlowReferenceType.P)
-    q_terminal: Var = vfactory.add_var(f"q_{name}", reference=VarPowerFlowReferenceType.Q)
-    p_converter: Var = vfactory.add_var(f"p_converter_{name}")
-    idc_converter: Var = vfactory.add_var(f"idc_converter_{name}")
-    current_squared: Var = vfactory.add_var(f"current_squared_{name}")
-    internal_voltage: Var = vfactory.add_var(f"internal_voltage_{name}")
-    total_resistance: Var = vfactory.add_var(f"r_total_{name}")
-    total_reactance: Var = vfactory.add_var(f"x_total_{name}")
-    dc_capacitance: Var = vfactory.add_var(f"dc_capacitance_{name}")
+    # Separate concise symbolic identifiers from the descriptive GUI label.
+    vm: Var = vfactory.add_var(f"{symbol_prefix}_vm", reference=VarPowerFlowReferenceType.Vm)
+    va: Var = vfactory.add_var(f"{symbol_prefix}_va", reference=VarPowerFlowReferenceType.Va)
+    theta: Var = vfactory.add_var(f"{symbol_prefix}_th")
+    idc_load: Var = vfactory.add_var(f"{symbol_prefix}_idl")
+    vdc: Var = vfactory.add_var(f"{symbol_prefix}_vdc")
+    p_terminal: Var = vfactory.add_var(f"{symbol_prefix}_p", reference=VarPowerFlowReferenceType.P)
+    q_terminal: Var = vfactory.add_var(f"{symbol_prefix}_q", reference=VarPowerFlowReferenceType.Q)
+    p_converter: Var = vfactory.add_var(f"{symbol_prefix}_pc")
+    idc_converter: Var = vfactory.add_var(f"{symbol_prefix}_idc")
+    current_squared: Var = vfactory.add_var(f"{symbol_prefix}_i2")
+    internal_voltage: Var = vfactory.add_var(f"{symbol_prefix}_e")
+    total_resistance: Var = vfactory.add_var(f"{symbol_prefix}_r")
+    total_reactance: Var = vfactory.add_var(f"{symbol_prefix}_x")
+    dc_capacitance: Var = vfactory.add_var(f"{symbol_prefix}_c")
     angle_difference: Expr = theta - va
     impedance_squared: Expr = (
         total_resistance * total_resistance + total_reactance * total_reactance
@@ -161,8 +166,8 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str) -> Block:
             + total_reactance * sym.sin(angle_difference)
         ) - vm * total_resistance
     ) / impedance_squared
-    # Preserve the qd reactive-power sign used by the validated EMT plant:
-    # q = 0.5 * (v_d * i_q - v_q * i_d).
+    # Preserve the physical reactive-power sign of the validated EMT plant.
+    # In the demo's d-aligned convention q = 0.5 * (v_q*i_d - v_d*i_q).
     q_terminal_expression: Expr = vm * (
         vm * total_reactance
         - internal_voltage * (
@@ -205,12 +210,14 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     """
     template: RmsModelTemplate = RmsModelTemplate(name=name)
     template.tpe = DeviceType.LoadDevice
-    plant: Block = _build_gfm_rms_plant(vfactory, "GFM_RMS_electrical_plant")
-    dc_control: Block = get_gfm_dc_load_control(vfactory, "GFM_RMS_dc_load_control").block
-    pll: Block = build_rms_pll(vfactory, "GFM_RMS_grid_PLL")
-    synchronizer: Block = get_gfm_synchronizer(vfactory, "GFM_RMS_synchronizer").block
-    lagfm: Block = _build_lagfm_rms(vfactory, "GFM_RMS_LAGFM_controller")
-    external_grid_frequency: Var = vfactory.add_var("omega_external_grid_GFM_RMS_synchronizer")
+    plant: Block = _build_gfm_rms_plant(vfactory, "GFM RMS electrical plant", "gfl")
+    dc_control: Block = get_gfm_dc_load_control(vfactory, "dc").block
+    dc_control.name = "GFM RMS DC-load control"
+    pll: Block = build_rms_pll(vfactory, "GFM RMS grid PLL", "gfl_pll")
+    synchronizer: Block = get_gfm_synchronizer(vfactory, "sy").block
+    synchronizer.name = "GFM RMS synchronizer"
+    lagfm: Block = _build_lagfm_rms(vfactory, "GFM RMS LAGFM controller", "gfl_lag")
+    external_grid_frequency: Var = vfactory.add_var("gfl_w_grid")
     external_grid_reference: Block = Block(
         name="GFM RMS external-grid frequency reference",
         algebraic_vars=list([external_grid_frequency]),
@@ -226,6 +233,7 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     # equations, limits and ramp rate remain exactly those of the EMT model.
     dc_parameters: list[Var] = list(dc_control.event_dict.keys())
     dc_modes: list[Var] = list(dc_control.mode_dict.keys())
+
     dc_control.event_dict[dc_parameters[0]] = vfactory.add_const(0.20)
     dc_control.mode_dict[dc_modes[0]] = vfactory.add_const(0.20)
     dc_control.mode_dict[dc_modes[1]] = vfactory.add_const(0.10)
@@ -242,18 +250,19 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
         gradmin=-dc_parameters[6],
         gradmax=dc_parameters[6],
         output=dc_modes[0],
-        name="bidirectional_power_ramp_GFM_RMS_dc_load_control",
+        name="gfl_dc_power_ramp",
     )
     synchronizer_parameters: list[Var] = list(synchronizer.event_dict.keys())
     synchronizer_modes: list[Var] = list(synchronizer.mode_dict.keys())
+
     synchronizer.event_dict[synchronizer_parameters[0]] = vfactory.add_const(0.0)
     synchronizer.event_dict[synchronizer_parameters[1]] = vfactory.add_const(0.0)
     synchronizer.mode_dict[synchronizer_modes[0]] = vfactory.add_const(0.0)
 
-    connect_signal(vfactory, dc_control.in_vars[0], plant.out_vars[2], f"{name}_vdc")
-    connect_signal(vfactory, plant.in_vars[3], dc_control.out_vars[0], f"{name}_idc_load")
-    connect_signal(vfactory, pll.in_vars[0], plant.in_vars[0], f"{name}_terminal_vm")
-    connect_signal(vfactory, pll.in_vars[1], plant.in_vars[1], f"{name}_terminal_va")
+    connect_signal(vfactory, dc_control.in_vars[0], plant.out_vars[2], "gfl_vdc")
+    connect_signal(vfactory, plant.in_vars[3], dc_control.out_vars[0], "gfl_idl")
+    connect_signal(vfactory, pll.in_vars[0], plant.in_vars[0], "gfl_vm")
+    connect_signal(vfactory, pll.in_vars[1], plant.in_vars[1], "gfl_va")
     # The source Simulink subsystem receives ``lag_angle`` and ``lag_w`` from
     # the Load PLL. These are the voltage phase and frequency on the island
     # side, rather than the LAGFM's internal oscillator states. Qualifying the
@@ -261,22 +270,22 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     # feeder impedances and could command an out-of-phase breaker closure.
     connect_signal(
         vfactory, synchronizer.in_vars[1], pll.out_vars[0],
-        f"{name}_theta_load_terminal",
+        "gfl_th_term",
     )
     connect_signal(
         vfactory, synchronizer.in_vars[2], external_grid_reference.out_vars[0],
-        f"{name}_omega_external_grid",
+        "gfl_w_grid",
     )
     connect_signal(
         vfactory, synchronizer.in_vars[3], pll.out_vars[1],
-        f"{name}_omega_load_terminal",
+        "gfl_w_term",
     )
-    connect_signal(vfactory, lagfm.in_vars[0], plant.out_vars[2], f"{name}_vdc")
-    connect_signal(vfactory, lagfm.in_vars[1], plant.out_vars[3], f"{name}_p_converter")
-    connect_signal(vfactory, lagfm.in_vars[2], dc_control.out_vars[0], f"{name}_idc_load")
-    connect_signal(vfactory, lagfm.in_vars[3], synchronizer.out_vars[1], f"{name}_sync_adjustment")
-    connect_signal(vfactory, lagfm.in_vars[4], pll.out_vars[1], f"{name}_omega_grid")
-    connect_signal(vfactory, plant.in_vars[2], lagfm.out_vars[0], f"{name}_theta_control")
+    connect_signal(vfactory, lagfm.in_vars[0], plant.out_vars[2], "gfl_vdc")
+    connect_signal(vfactory, lagfm.in_vars[1], plant.out_vars[3], "gfl_pc")
+    connect_signal(vfactory, lagfm.in_vars[2], dc_control.out_vars[0], "gfl_idl")
+    connect_signal(vfactory, lagfm.in_vars[3], synchronizer.out_vars[1], "gfl_sync")
+    connect_signal(vfactory, lagfm.in_vars[4], pll.out_vars[1], "gfl_w_term")
+    connect_signal(vfactory, plant.in_vars[2], lagfm.out_vars[0], "gfl_th")
 
     # Start the internal RMS source aligned with its terminal. The LAGFM state
     # then moves only in response to the retained DC-energy balance.

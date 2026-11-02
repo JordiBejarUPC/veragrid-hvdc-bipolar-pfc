@@ -1,42 +1,39 @@
-# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""CIMW WECC induction motor."""
+
+"""PSS/E CIMW WECC induction-motor catalog entry."""
 
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.Templates.Rms.international_standards.common.auxiliary_functions import (
-    InductionMachineRole,
-    build_induction_machine,
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.psse_cim_motor import (
+    PsseCimMotorParameters,
+    PsseCimMotorType,
+    build_cimw_psse_template,
 )
 
-def build_cimw_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the CIMW induction-motor template.
 
-    :param vf: Variable factory used to allocate the symbolic model variables.
-    :type vf: VarFactory
-    :param name: Optional instance name for the returned template.
-    :type name: str | None
-    :returns: Fully assembled CIMW dynamic template.
-    :rtype: RmsModelTemplate
+def build_cimw_template(
+        vf: VarFactory,
+        name: str | None = None,
+        parameters: PsseCimMotorParameters | None = None,
+        motor_type: PsseCimMotorType = PsseCimMotorType.TYPE_A,
+) -> RmsModelTemplate:
+    """Build the PSS/E CIMW load-motor RMS template.
+
+    :param vf: Variable factory used for symbolic model construction.
+    :param name: Optional runtime instance name.
+    :param parameters: Optional source parameters and resolved load bases.
+    :param motor_type: PSS/E Type A or Type B rotor-cage circuit.
+    :return: Native PSS/E CIMW load-motor template.
     """
-    # Resolve the instance name before entering the shared machine equations so
-    # that the returned dynamic model always has a stable public identity.
-    template_name: str
-    if name is None:
-        template_name: str = 'CIMW'
-    else:
-        template_name: str = name
-
-    # Select the motor equations explicitly to activate the CIMW load-torque
-    # law and its consumption-oriented active-power sign convention.
-    template: RmsModelTemplate = build_induction_machine(
+    template: RmsModelTemplate = build_cimw_psse_template(
         vf=vf,
-        name=template_name,
-        role=InductionMachineRole.MOTOR,
+        name=name,
+        parameters=parameters,
+        motor_type=motor_type,
     )
-    template.tpe = DeviceType.LoadDevice
-    template.comment = 'Load CIMW induction motor'
     return template

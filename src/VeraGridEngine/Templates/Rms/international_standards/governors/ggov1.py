@@ -66,7 +66,7 @@ class TrackedGovernorParameters:
         :param no_load_fuel: Nonnegative fuel required at synchronous no-load speed.
         :param turbine_times: Nonnegative lead/lag times in seconds.
         :param load_time: Nonnegative fuel-load measurement time in seconds.
-        :param load_gains: Positive P/I tracked load-regulator gains, or both zero to bypass.
+        :param load_gains: Positive P and nonnegative I tracked load-regulator gains, or both zero to bypass.
         :param load_reference: Maximum steady mechanical power on the turbine base.
         :param damping: Positive output speed damping; negative fuel-capability exponent.
         :param reset_gain: Nonnegative unbounded supervisory electrical-power integral gain.
@@ -172,8 +172,8 @@ def build_ggov1_template(vf: VarFactory, name: str | None = None,
         raise ValueError('Load-demand slew limits must straddle zero')
     elif p.load_gains != (0., 0.) and p.load_time <= 0:
         raise ValueError('Enabled rate-limited load control requires positive measurement time')
-    elif p.load_gains != (0., 0.) and min(p.load_gains) <= 0:
-        raise ValueError('Tracked load control requires positive P/I gains or both zero')
+    elif p.load_gains != (0., 0.) and p.load_gains[0] <= 0:
+        raise ValueError('Tracked load control requires positive proportional gain or both gains zero')
     else:
         pass
     c: ControlRealization = ControlRealization(vf, 'GGOV1' if name is None else name)

@@ -4179,9 +4179,10 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
     ] = conversion_result.templates_by_root_dgs_id
     if target_domain not in {
         DynamicSimulationMode.RMS,
+        DynamicSimulationMode.EMT,
     }:
         logger.add_error(
-            msg="DGS dynamic model import requires RMS mode",
+            msg="DGS dynamic model import requires RMS or EMT mode",
             value=target_domain,
         )
         return conversion_result

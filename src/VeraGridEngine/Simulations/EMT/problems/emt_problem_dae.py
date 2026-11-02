@@ -7126,6 +7126,9 @@ class EmtProblemDae(EmtProblemTemplate):
         phase_powers, dc_power = self._get_vsc_pf_powers(mdl, ac_bus, sbase, vsc_index)
         ac_power = complex(np.sum(phase_powers))
         uses_positive_sequence = _has_vsc_positive_sequence_pf_contract(mdl)
+        is_switched_converter = any(
+            mode.name == "switching_enabled_mode" for mode in mdl.mode_dict
+        )
 
         # All network terminal currents use the system three-phase current base.
         currents = get_currents_from_power(voltages, phase_powers, 3.0)
@@ -7146,20 +7149,42 @@ class EmtProblemDae(EmtProblemTemplate):
             dc_current = float(dc_power.real / dc_voltage) if dc_voltage > 1e-12 else 0.0
             self.set_if_exists(mdl, VarPowerFlowReferenceType.Vdc, dc_voltage,
                                persist_after_native_init=True)
-            self.set_if_exists(mdl, VarPowerFlowReferenceType.If_dc, dc_current,
-                               persist_after_native_init=True)
+            # The switched VSC's If_dc mapping is its internal DC-port
+            # algebraic current. Its own initialization equations account for
+            # terminal resistance and leakage; a raw PF bus-current seed would
+            # overwrite that consistent value after native initialization.
+            if not is_switched_converter:
+                self.set_if_exists(mdl, VarPowerFlowReferenceType.If_dc, dc_current,
+                                   persist_after_native_init=True)
 
-        # GFM references use converter export, opposite to AC branch flow.
-        reference_power = -ac_power if uses_positive_sequence else ac_power
+        # The switched converter measures P/Q at its AC terminal in the same
+        # direction as the seeded phase currents. Its instantaneous power and
+        # outer-loop filter states must therefore use the AC branch-flow sign.
+        if is_switched_converter:
+            for block in mdl.get_all_blocks():
+                for state in block.state_vars:
+                    if state.name == "P_f":
+                        self._temp_post_init_guess[state.uid] = float(ac_power.real)
+                    elif state.name == "Q_f":
+                        self._temp_post_init_guess[state.uid] = float(ac_power.imag)
+
+        # Other positive-sequence VSC references use converter export.
+        reference_power = -ac_power if uses_positive_sequence and not is_switched_converter else ac_power
         if uses_positive_sequence:
             self.set_if_exists(mdl, VarPowerFlowReferenceType.Pe, float(reference_power.real))
             self.set_if_exists(mdl, VarPowerFlowReferenceType.Qe, float(reference_power.imag))
         self.set_if_exists(mdl, VarPowerFlowReferenceType.P, float(reference_power.real))
         self.set_if_exists(mdl, VarPowerFlowReferenceType.Q, float(reference_power.imag))
-        # Voltage-controlled converters need solved DC transfer as feedforward,
-        # even when their static API P0 is zero.
+        # For the switched VSC, the voltage controller's nominal d current is
+        # based on AC power plus the constant loss term. Seed that feedforward
+        # from the solved AC branch power so the phase-current and DC-link
+        # initial equations describe the same operating point.
+        if is_switched_converter:
+            p0_seed = float((ac_power.real - self.grid.vsc_devices[vsc_index].alpha1) * sbase)
+        else:
+            p0_seed = float(-dc_power.real * sbase)
         self._assign_event_mapping_value_if_present(
-            mdl=mdl, key=ParamPowerFlowReferenceType.P0, value=float(-dc_power.real * sbase),
+            mdl=mdl, key=ParamPowerFlowReferenceType.P0, value=p0_seed,
         )
         from_power = ac_power if ac_is_from else dc_power
         to_power = dc_power if ac_is_from else ac_power

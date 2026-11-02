@@ -26,7 +26,8 @@ class BreakerRmsModel:
         self.close_command: Var = close_command
 
 
-def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS") -> BreakerRmsModel:
+def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
+                         symbol_prefix: str = "brk") -> BreakerRmsModel:
     """Build the switched external-grid Thevenin branch.
 
     The compact RMS network combines the ideal synchronization breaker and
@@ -36,19 +37,22 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS") -
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Template name.
+    :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
     :return: Breaker template and close input.
     """
     template: RmsModelTemplate = RmsModelTemplate(name=name)
     template.tpe = DeviceType.LineDevice
-    vmf: Var = vfactory.add_var(f"vmf_{name}", reference=VarPowerFlowReferenceType.Vmf)
-    vaf: Var = vfactory.add_var(f"vaf_{name}", reference=VarPowerFlowReferenceType.Vaf)
-    vmt: Var = vfactory.add_var(f"vmt_{name}", reference=VarPowerFlowReferenceType.Vmt)
-    vat: Var = vfactory.add_var(f"vat_{name}", reference=VarPowerFlowReferenceType.Vat)
-    close: Var = vfactory.add_var(f"close_{name}")
-    pf: Var = vfactory.add_var(f"pf_{name}", reference=VarPowerFlowReferenceType.Pf)
-    pt: Var = vfactory.add_var(f"pt_{name}", reference=VarPowerFlowReferenceType.Pt)
-    qf: Var = vfactory.add_var(f"qf_{name}", reference=VarPowerFlowReferenceType.Qf)
-    qt: Var = vfactory.add_var(f"qt_{name}", reference=VarPowerFlowReferenceType.Qt)
+    # Branch terminal symbols remain recognizable without repeating the full
+    # template name in every power-balance equation.
+    vmf: Var = vfactory.add_var(f"{symbol_prefix}_vmf", reference=VarPowerFlowReferenceType.Vmf)
+    vaf: Var = vfactory.add_var(f"{symbol_prefix}_vaf", reference=VarPowerFlowReferenceType.Vaf)
+    vmt: Var = vfactory.add_var(f"{symbol_prefix}_vmt", reference=VarPowerFlowReferenceType.Vmt)
+    vat: Var = vfactory.add_var(f"{symbol_prefix}_vat", reference=VarPowerFlowReferenceType.Vat)
+    close: Var = vfactory.add_var(f"{symbol_prefix}_close")
+    pf: Var = vfactory.add_var(f"{symbol_prefix}_pf", reference=VarPowerFlowReferenceType.Pf)
+    pt: Var = vfactory.add_var(f"{symbol_prefix}_pt", reference=VarPowerFlowReferenceType.Pt)
+    qf: Var = vfactory.add_var(f"{symbol_prefix}_qf", reference=VarPowerFlowReferenceType.Qf)
+    qt: Var = vfactory.add_var(f"{symbol_prefix}_qt", reference=VarPowerFlowReferenceType.Qt)
     # The closed state is the admittance of 0.01 + j0.10 pu. The open state
     # retains only a negligible conductance so the symbolic DAE dimension does
     # not change when the breaker operates.

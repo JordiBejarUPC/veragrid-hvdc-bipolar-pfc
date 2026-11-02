@@ -8,8 +8,6 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import BackEulerImplicitIntegrationVec
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
@@ -272,23 +270,10 @@ def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation
     )
     problem.set_events_group(events_group)
 
-    # Each formulation exposes the numerical interface of its matching solver.
-    solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec
-    if isinstance(problem, RmsProblemDaeVec):
-        solver = BackEulerImplicitIntegrationVec(
-            problem=problem, t0=0.0, t_end=rms_options.simulation_time,
-            h=rms_options.time_step, max_iter=rms_options.max_iter,
-        )
-    elif isinstance(problem, RmsProblemDaeFullVec):
-        solver = BackEulerImplicitIntegrationFullVec(
-            problem=problem, t0=0.0, t_end=rms_options.simulation_time,
-            h=rms_options.time_step, max_iter=rms_options.max_iter,
-        )
-    else:
-        solver = BackEulerImplicitIntegration(
-            problem=problem, t0=0.0, t_end=rms_options.simulation_time,
-            h=rms_options.time_step, max_iter=rms_options.max_iter,
-        )
+    solver = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=rms_options.simulation_time,
+        h=rms_options.time_step, max_iter=rms_options.max_iter,
+    )
 
     time_s, state_traj, well_initialized, converged = solver.simulate()
 

@@ -1377,14 +1377,12 @@ def test_legacy_func2_min_max_codegen_uses_elementwise_numpy_operations() -> Non
 
     maximum_source: str = sym.expression2numba(legacy_maximum, compiler_names)
     minimum_source: str = sym.expression2numba(legacy_minimum, compiler_names)
-    evaluation_namespace: Dict[str, Any] = dict(np=np, vrs=np.array([-2.0], dtype=float))
-    maximum_value: float = float(eval(maximum_source, evaluation_namespace))
-    minimum_value: float = float(eval(minimum_source, evaluation_namespace))
 
     assert maximum_source == "np.maximum(vrs[0], 1e-12)"
     assert minimum_source == "np.minimum(vrs[0], -1e-12)"
-    assert maximum_value == 1.0e-12
-    assert minimum_value == -2.0
+    # Symbolic evaluation covers the semantics without executing generated source text.
+    assert legacy_maximum.eval(x=-2.0) == 1.0e-12
+    assert legacy_minimum.eval(x=-2.0) == -2.0
 
 
 def test_block_parser_opens_legacy_inline_child_tree_without_main_uids() -> None:

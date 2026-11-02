@@ -31,9 +31,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized_numba_comp import (
-    BackEulerImplicitIntegrationFullVec,
-)
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import (
     RmsProblemDaeFullVec,
 )
@@ -186,7 +184,7 @@ def _run_espt_rms(compilation_timer: TimingListener, model_path: Path | None,
     problem.set_events_group(rms_events_group=group)
     problem.reset_boundary_update_state(0.0)
     print(f"Events prepared: {group.name} elapsed={perf_counter() - started:.1f}s", flush=True)
-    solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0.0, t_end=options.simulation_time, h=options.time_step,
         max_iter=options.max_iter, tolerance=options.tolerance,
     )

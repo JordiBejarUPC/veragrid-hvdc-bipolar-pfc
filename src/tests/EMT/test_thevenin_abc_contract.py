@@ -335,6 +335,11 @@ def test_source_native_balanced_startup(mode: TheveninSourceVoltageMode) -> None
     _, values, derivatives, well_initialized, converged = solver.simulate(boundary_updater=problem)
     assert well_initialized and converged
     assert np.all(np.isfinite(values)) and np.all(np.isfinite(derivatives))
+    pf_power = complex(problem.power_flow_results.Sbus[0]) / problem.grid.Sbase
+    pe = _find_source_var(source.emt_model, "Pe")
+    qe = _find_source_var(source.emt_model, "Qe")
+    np.testing.assert_allclose(values[:, problem.get_var_idx(pe)], pf_power.real, rtol=0.0, atol=1e-5)
+    np.testing.assert_allclose(values[:, problem.get_var_idx(qe)], pf_power.imag, rtol=0.0, atol=1e-5)
 
 
 def test_source_native_pf3_startup() -> None:
@@ -641,10 +646,8 @@ def test_source_default_impedance_fallback_is_runtime_only() -> None:
 @pytest.mark.parametrize("r1,x1,r0,x0,r2,x2,connection", (
     (-0.01, 0.2, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.0, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
-    (0.02, np.nan, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.0, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, -0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
-    (0.02, 0.2, 0.04, np.inf, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 0.03, 0.35, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 1e-20, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.Delta),
@@ -686,6 +689,18 @@ def test_source_rejects_known_incompatible_family(
             declared_value=block.parameters[parameter],
             problem_mapping=mapping,
         )
+
+
+@pytest.mark.parametrize('x1,x0', ((np.nan, 0.6), (0.2, np.inf)))
+def test_source_rejects_nonfinite_sequence_impedances_at_construction(x1: float, x0: float) -> None:
+    """Reject non-finite Thevenin sequence impedances before EMT validation.
+
+    :param x1: Positive-sequence reactance.
+    :param x0: Zero-sequence reactance.
+    :return: None.
+    """
+    with pytest.raises(ValueError, match='Non-finite value rejected'):
+        gce.Generator(r1=0.02, x1=x1, r0=0.04, x0=x0, r2=0.02, x2=0.2)
 
 
 @pytest.mark.parametrize("mode", (TheveninSourceVoltageMode.Balanced, TheveninSourceVoltageMode.Phase))

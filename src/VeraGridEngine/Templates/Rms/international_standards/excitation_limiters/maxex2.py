@@ -1,256 +1,144 @@
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-
-"""
-Maintainable international-standard module for 'MAXEX2'.
-
-This is the runtime implementation shipped by VeraGrid.
-It exposes the imported public interface, explicit symbolic equations, and
-"""
-
+"""MAXEX2 inverse-time excitation limiter."""
 from __future__ import annotations
+
+import math
+from enum import Enum
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Utils.procedural_logic import TimeDelayLogic
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
-from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Utils.Symbolic.symbolic import Expr
-from VeraGridEngine.Utils.Symbolic.symbolic import Const
-from VeraGridEngine.Utils.Symbolic.symbolic import BinOp
 
-def build_maxex2_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """
-    Materialize the international-standard EMT template.
 
-    :param vf: Variable factory used to allocate the symbolic surface.
-    :param name: Optional explicit runtime template name.
-    :returns: Materialized EMT template.
-    """
-    template_name: str
-    if name is None:
-        template_name: str = 'MAXEX2'
-    else:
-        template_name: str = name
+class Maxex2Measurement(Enum):
+    """Select the MAXEX2 field-voltage or field-current measurement."""
 
-    # Allocate the template container before building the symbolic surface.
-    template: RmsModelTemplate = RmsModelTemplate()
-    template.tpe = DeviceType.GeneratorDevice
-    template.name = template_name
+    FIELD_VOLTAGE = 0
+    FIELD_CURRENT = 1
 
-    # Declare every variable explicitly before the equations reference it.
-    # Declare the runtime parameter variables used by the template.
-    oel_FOel_1_1: Var = vf.add_var('oel.FOel[1,1]_' + template_name)
-    oel_FOel_1_2: Var = vf.add_var('oel.FOel[1,2]_' + template_name)
-    oel_FOel_2_1: Var = vf.add_var('oel.FOel[2,1]_' + template_name)
-    oel_FOel_2_2: Var = vf.add_var('oel.FOel[2,2]_' + template_name)
-    oel_FOel_3_1: Var = vf.add_var('oel.FOel[3,1]_' + template_name)
-    oel_FOel_3_2: Var = vf.add_var('oel.FOel[3,2]_' + template_name)
-    oel_FOel_4_1: Var = vf.add_var('oel.FOel[4,1]_' + template_name)
-    oel_FOel_4_2: Var = vf.add_var('oel.FOel[4,2]_' + template_name)
-    oel_FOel_5_1: Var = vf.add_var('oel.FOel[5,1]_' + template_name)
-    oel_FOel_5_2: Var = vf.add_var('oel.FOel[5,2]_' + template_name)
-    oel_Ifd0Pu: Var = vf.add_var('oel.Ifd0Pu_' + template_name)
-    oel_Ifd1Pu: Var = vf.add_var('oel.Ifd1Pu_' + template_name)
-    oel_Ifd2Pu: Var = vf.add_var('oel.Ifd2Pu_' + template_name)
-    oel_Ifd3Pu: Var = vf.add_var('oel.Ifd3Pu_' + template_name)
-    oel_IfdRated: Var = vf.add_var('oel.IfdRated_' + template_name)
-    oel_Kmx: Var = vf.add_var('oel.Kmx_' + template_name)
-    oel_ULowPu: Var = vf.add_var('oel.ULowPu_' + template_name)
-    oel_combiTable1Ds_columns_1: Var = vf.add_var('oel.combiTable1Ds.columns[1]_' + template_name)
-    oel_combiTable1Ds_extrapolation: Var = vf.add_var('oel.combiTable1Ds.extrapolation_' + template_name)
-    oel_combiTable1Ds_fileName: Var = vf.add_var('oel.combiTable1Ds.fileName_' + template_name)
-    oel_combiTable1Ds_nout: Var = vf.add_var('oel.combiTable1Ds.nout_' + template_name)
-    oel_combiTable1Ds_smoothness: Var = vf.add_var('oel.combiTable1Ds.smoothness_' + template_name)
-    oel_combiTable1Ds_tableID: Var = vf.add_var('oel.combiTable1Ds.tableID_' + template_name)
-    oel_combiTable1Ds_tableName: Var = vf.add_var('oel.combiTable1Ds.tableName_' + template_name)
-    oel_combiTable1Ds_tableOnFile: Var = vf.add_var('oel.combiTable1Ds.tableOnFile_' + template_name)
-    oel_combiTable1Ds_table_1_1: Var = vf.add_var('oel.combiTable1Ds.table[1,1]_' + template_name)
-    oel_combiTable1Ds_table_1_2: Var = vf.add_var('oel.combiTable1Ds.table[1,2]_' + template_name)
-    oel_combiTable1Ds_table_2_1: Var = vf.add_var('oel.combiTable1Ds.table[2,1]_' + template_name)
-    oel_combiTable1Ds_table_2_2: Var = vf.add_var('oel.combiTable1Ds.table[2,2]_' + template_name)
-    oel_combiTable1Ds_table_3_1: Var = vf.add_var('oel.combiTable1Ds.table[3,1]_' + template_name)
-    oel_combiTable1Ds_table_3_2: Var = vf.add_var('oel.combiTable1Ds.table[3,2]_' + template_name)
-    oel_combiTable1Ds_table_4_1: Var = vf.add_var('oel.combiTable1Ds.table[4,1]_' + template_name)
-    oel_combiTable1Ds_table_4_2: Var = vf.add_var('oel.combiTable1Ds.table[4,2]_' + template_name)
-    oel_combiTable1Ds_table_5_1: Var = vf.add_var('oel.combiTable1Ds.table[5,1]_' + template_name)
-    oel_combiTable1Ds_table_5_2: Var = vf.add_var('oel.combiTable1Ds.table[5,2]_' + template_name)
-    oel_combiTable1Ds_u_max: Var = vf.add_var('oel.combiTable1Ds.u_max_' + template_name)
-    oel_combiTable1Ds_u_min: Var = vf.add_var('oel.combiTable1Ds.u_min_' + template_name)
-    oel_combiTable1Ds_verboseExtrapolation: Var = vf.add_var('oel.combiTable1Ds.verboseExtrapolation_' + template_name)
-    oel_combiTable1Ds_verboseRead: Var = vf.add_var('oel.combiTable1Ds.verboseRead_' + template_name)
-    oel_flipFlopR_Y0: Var = vf.add_var('oel.flipFlopR.Y0_' + template_name)
-    oel_gain_k: Var = vf.add_var('oel.gain.k_' + template_name)
-    oel_greaterThreshold_threshold: Var = vf.add_var('oel.greaterThreshold.threshold_' + template_name)
-    oel_lessEqualThreshold_threshold: Var = vf.add_var('oel.lessEqualThreshold.threshold_' + template_name)
-    oel_limIntegrator_initType: Var = vf.add_var('oel.limIntegrator.initType_' + template_name)
-    oel_limIntegrator_k: Var = vf.add_var('oel.limIntegrator.k_' + template_name)
-    oel_limIntegrator_limitsAtInit: Var = vf.add_var('oel.limIntegrator.limitsAtInit_' + template_name)
-    oel_limIntegrator_outMax: Var = vf.add_var('oel.limIntegrator.outMax_' + template_name)
-    oel_limIntegrator_outMin: Var = vf.add_var('oel.limIntegrator.outMin_' + template_name)
-    oel_limIntegrator_strict: Var = vf.add_var('oel.limIntegrator.strict_' + template_name)
-    oel_limIntegrator_use_reset: Var = vf.add_var('oel.limIntegrator.use_reset_' + template_name)
-    oel_limIntegrator_use_set: Var = vf.add_var('oel.limIntegrator.use_set_' + template_name)
-    oel_limIntegrator_y_start: Var = vf.add_var('oel.limIntegrator.y_start_' + template_name)
-    oel_t1: Var = vf.add_var('oel.t1_' + template_name)
-    oel_t2: Var = vf.add_var('oel.t2_' + template_name)
-    oel_t3: Var = vf.add_var('oel.t3_' + template_name)
-    # Declare the state variables used by the template.
-    oel_limIntegrator_y: Var = vf.add_var('oel.limIntegrator.y_' + template_name)
-    # Declare the algebraic/shared variables used by the template.
-    PRE_oel_flipFlopR_y: Var = vf.add_var('$PRE.oel.flipFlopR.y_' + template_name)
-    PRE_oel_timer_entryTime: Var = vf.add_var('$PRE.oel.timer.entryTime_' + template_name)
-    START_oel_flipFlopR_y: Var = vf.add_var('$START.oel.flipFlopR.y_' + template_name)
-    whenCondition1: Var = vf.add_var('$whenCondition1_' + template_name)
-    whenCondition2: Var = vf.add_var('$whenCondition2_' + template_name)
-    whenCondition3: Var = vf.add_var('$whenCondition3_' + template_name)
-    oel_IfdPu: Var = vf.add_var('oel.IfdPu_' + template_name)
-    oel_combiTable1Ds_y_1: Var = vf.add_var('oel.combiTable1Ds.y[1]_' + template_name)
-    oel_feedback_y: Var = vf.add_var('oel.feedback.y_' + template_name)
-    oel_flipFlopR_y: Var = vf.add_var('oel.flipFlopR.y_' + template_name)
-    oel_gain_y: Var = vf.add_var('oel.gain.y_' + template_name)
-    oel_greaterThreshold_y: Var = vf.add_var('oel.greaterThreshold.y_' + template_name)
-    oel_lessEqualThreshold_y: Var = vf.add_var('oel.lessEqualThreshold.y_' + template_name)
-    oel_limIntegrator_local_reset: Var = vf.add_var('oel.limIntegrator.local_reset_' + template_name)
-    oel_limIntegrator_local_set: Var = vf.add_var('oel.limIntegrator.local_set_' + template_name)
-    oel_timer_entryTime: Var = vf.add_var('oel.timer.entryTime_' + template_name)
-    oel_timer_y: Var = vf.add_var('oel.timer.y_' + template_name)
-    time: Var = vf.add_var('time_' + template_name)
-    # Declare the differential variables used by the template.
-    d_oel_limIntegrator_y: Var = vf.add_diff_var('d_oel.limIntegrator.y_' + template_name, base_var=oel_limIntegrator_y)
 
-    # Build explicit typed collections so the symbolic surface is easy to inspect.
-    state_equations: list[Expr] = list()
-    state_equations.append((((sym.Const(1.0) - ((sym.Const(1.0) - ((sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06))) * sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06)))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06))))) * (sym.Const(1.0) - ((((((sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_y - oel_limIntegrator_outMax) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06)))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_y - oel_limIntegrator_outMax) - sym.Const(1e-06)))) * sym.heaviside((((oel_limIntegrator_k * oel_feedback_y) - sym.Const(0.0)) - sym.Const(1e-06))))))) * sym.Const(0.0)) + ((sym.Const(1.0) - (sym.Const(1.0) - ((sym.Const(1.0) - ((sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06))) * sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06)))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06))))) * (sym.Const(1.0) - ((((((sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_y - oel_limIntegrator_outMax) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_outMin - oel_limIntegrator_y) - sym.Const(1e-06)))) * sym.heaviside(((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * sym.heaviside(((oel_limIntegrator_y - oel_limIntegrator_outMax) - sym.Const(1e-06)))) * sym.heaviside((((oel_limIntegrator_k * oel_feedback_y) - sym.Const(0.0)) - sym.Const(1e-06)))))))) * (oel_limIntegrator_k * oel_feedback_y))))
-    state_equations[0] = ((sym.Const(1.0) - (sym.heaviside((oel_limIntegrator_y - oel_limIntegrator_outMax) + sym.Const(1e-06)) * sym.heaviside(((oel_limIntegrator_k * oel_feedback_y) - sym.Const(0.0)) - sym.Const(1e-06)))) * (sym.Const(1.0) - (sym.heaviside((oel_limIntegrator_outMin - oel_limIntegrator_y) + sym.Const(1e-06)) * sym.heaviside((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * (oel_limIntegrator_k * oel_feedback_y))
-    state_variables: list[Var] = list()
-    state_variables.append(oel_limIntegrator_y)
-    algebraic_equations: list[Expr] = list()
-    algebraic_equations.append((whenCondition2 - (oel_greaterThreshold_y * (sym.Const(1.0) - oel_lessEqualThreshold_y))))
-    algebraic_equations.append((whenCondition1 - oel_lessEqualThreshold_y))
-    algebraic_equations.append((whenCondition3 - oel_flipFlopR_y))
-    algebraic_equations.append((oel_timer_y - ((oel_flipFlopR_y * (time - oel_timer_entryTime)) + ((sym.Const(1.0) - oel_flipFlopR_y) * sym.Const(0.0)))))
-    algebraic_equations.append((oel_combiTable1Ds_y_1 - ((((((sym.Const(1.5) * sym.heaviside(((sym.Const(14.0) - oel_timer_y) - sym.Const(1e-06)))) + ((((((sym.Const(1.5) - sym.Const(1.5)) / (sym.Const(15.0) - sym.Const(14.0))) * oel_timer_y) + (sym.Const(1.5) - (((sym.Const(1.5) - sym.Const(1.5)) / (sym.Const(15.0) - sym.Const(14.0))) * sym.Const(14.0)))) * sym.heaviside(((oel_timer_y - sym.Const(14.0)) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(15.0) - oel_timer_y) - sym.Const(1e-06))))) + ((((((sym.Const(1.2) - sym.Const(1.5)) / (sym.Const(30.0) - sym.Const(15.0))) * oel_timer_y) + (sym.Const(1.5) - (((sym.Const(1.2) - sym.Const(1.5)) / (sym.Const(30.0) - sym.Const(15.0))) * sym.Const(15.0)))) * sym.heaviside(((oel_timer_y - sym.Const(15.0)) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(30.0) - oel_timer_y) - sym.Const(1e-06))))) + ((((((sym.Const(1.1) - sym.Const(1.2)) / (sym.Const(60.0) - sym.Const(30.0))) * oel_timer_y) + (sym.Const(1.2) - (((sym.Const(1.1) - sym.Const(1.2)) / (sym.Const(60.0) - sym.Const(30.0))) * sym.Const(30.0)))) * sym.heaviside(((oel_timer_y - sym.Const(30.0)) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(60.0) - oel_timer_y) - sym.Const(1e-06))))) + ((((((sym.Const(1.1) - sym.Const(1.1)) / (sym.Const(61.0) - sym.Const(60.0))) * oel_timer_y) + (sym.Const(1.1) - (((sym.Const(1.1) - sym.Const(1.1)) / (sym.Const(61.0) - sym.Const(60.0))) * sym.Const(60.0)))) * sym.heaviside(((oel_timer_y - sym.Const(60.0)) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(61.0) - oel_timer_y) - sym.Const(1e-06))))) + (sym.Const(1.1) * sym.heaviside(((oel_timer_y - sym.Const(61.0)) + sym.Const(1e-06)))))))
-    algebraic_equations.append((oel_gain_y - (oel_gain_k * oel_combiTable1Ds_y_1)))
-    algebraic_equations.append((oel_feedback_y - (oel_gain_y - oel_IfdPu)))
-    algebraic_equations.append((oel_flipFlopR_y - sym.Const(0.0)))
-    algebraic_variables: list[Var] = list()
-    algebraic_variables.append(whenCondition2)
-    algebraic_variables.append(whenCondition1)
-    algebraic_variables.append(whenCondition3)
-    algebraic_variables.append(oel_timer_y)
-    algebraic_variables.append(oel_combiTable1Ds_y_1)
-    algebraic_variables.append(oel_gain_y)
-    algebraic_variables.append(oel_feedback_y)
-    algebraic_variables.append(oel_flipFlopR_y)
-    algebraic_variables.append(oel_greaterThreshold_y)
-    algebraic_variables.append(oel_lessEqualThreshold_y)
-    algebraic_variables.append(oel_timer_entryTime)
-    algebraic_variables.append(oel_IfdPu)
-    algebraic_variables.append(oel_limIntegrator_local_reset)
-    algebraic_variables.append(oel_limIntegrator_local_set)
-    algebraic_variables.append(PRE_oel_flipFlopR_y)
-    algebraic_variables.append(START_oel_flipFlopR_y)
-    algebraic_variables.append(PRE_oel_timer_entryTime)
-    differential_variables: list[Var] = list()
-    differential_variables.append(d_oel_limIntegrator_y)
-    input_variables: list[Var] = list()
-    input_variables.append(oel_IfdPu)
-    output_variables: list[Var] = list()
-    output_variables.append(oel_limIntegrator_y)
-    event_parameters: dict[Var, Expr | Const] = dict()
-    event_parameters[oel_FOel_1_1] = (sym.Const(-1.0) + oel_t3)
-    event_parameters[oel_FOel_1_2] = oel_Ifd3Pu
-    event_parameters[oel_FOel_2_1] = oel_t3
-    event_parameters[oel_FOel_2_2] = oel_Ifd3Pu
-    event_parameters[oel_FOel_3_1] = oel_t2
-    event_parameters[oel_FOel_3_2] = oel_Ifd2Pu
-    event_parameters[oel_FOel_4_1] = oel_t1
-    event_parameters[oel_FOel_4_2] = oel_Ifd1Pu
-    event_parameters[oel_FOel_5_1] = (sym.Const(1.0) + oel_t1)
-    event_parameters[oel_FOel_5_2] = oel_Ifd1Pu
-    event_parameters[oel_Ifd0Pu] = vf.add_const(1.0, name='')
-    event_parameters[oel_Ifd1Pu] = vf.add_const(1.1, name='')
-    event_parameters[oel_Ifd2Pu] = vf.add_const(1.2, name='')
-    event_parameters[oel_Ifd3Pu] = vf.add_const(1.5, name='')
-    event_parameters[oel_IfdRated] = vf.add_const(2.6355, name='')
-    event_parameters[oel_Kmx] = vf.add_const(0.2, name='')
-    event_parameters[oel_ULowPu] = vf.add_const(-0.05, name='')
-    event_parameters[oel_combiTable1Ds_table_1_1] = oel_FOel_1_1
-    event_parameters[oel_combiTable1Ds_table_1_2] = oel_FOel_1_2
-    event_parameters[oel_combiTable1Ds_table_2_1] = oel_FOel_2_1
-    event_parameters[oel_combiTable1Ds_table_2_2] = oel_FOel_2_2
-    event_parameters[oel_combiTable1Ds_table_3_1] = oel_FOel_3_1
-    event_parameters[oel_combiTable1Ds_table_3_2] = oel_FOel_3_2
-    event_parameters[oel_combiTable1Ds_table_4_1] = oel_FOel_4_1
-    event_parameters[oel_combiTable1Ds_table_4_2] = oel_FOel_4_2
-    event_parameters[oel_combiTable1Ds_table_5_1] = oel_FOel_5_1
-    event_parameters[oel_combiTable1Ds_table_5_2] = oel_FOel_5_2
-    event_parameters[oel_combiTable1Ds_u_max] = vf.add_const(61.0, name='')
-    event_parameters[oel_combiTable1Ds_u_min] = vf.add_const(14.0, name='')
-    event_parameters[oel_gain_k] = oel_IfdRated
-    event_parameters[oel_greaterThreshold_threshold] = (oel_Ifd1Pu * oel_IfdRated)
-    event_parameters[oel_lessEqualThreshold_threshold] = (sym.Const(0.98) * (oel_Ifd1Pu * oel_IfdRated))
-    event_parameters[oel_limIntegrator_k] = oel_Kmx
-    event_parameters[oel_limIntegrator_outMax] = vf.add_const(0.0, name='')
-    event_parameters[oel_limIntegrator_outMin] = oel_ULowPu
-    event_parameters[oel_limIntegrator_y_start] = vf.add_const(0.0, name='')
-    event_parameters[oel_t1] = vf.add_const(60.0, name='')
-    event_parameters[oel_t2] = vf.add_const(30.0, name='')
-    event_parameters[oel_t3] = vf.add_const(15.0, name='')
-    event_parameters[oel_combiTable1Ds_columns_1] = vf.add_const(2.0, name='')
-    event_parameters[oel_combiTable1Ds_extrapolation] = vf.add_const(1.0, name='')
-    event_parameters[oel_combiTable1Ds_nout] = vf.add_const(1.0, name='')
-    event_parameters[oel_combiTable1Ds_smoothness] = vf.add_const(1.0, name='')
-    event_parameters[oel_limIntegrator_initType] = vf.add_const(3.0, name='')
-    event_parameters[oel_combiTable1Ds_tableOnFile] = vf.add_const(0.0, name='')
-    event_parameters[oel_combiTable1Ds_verboseExtrapolation] = vf.add_const(0.0, name='')
-    event_parameters[oel_combiTable1Ds_verboseRead] = vf.add_const(1.0, name='')
-    event_parameters[oel_flipFlopR_Y0] = vf.add_const(0.0, name='')
-    event_parameters[oel_limIntegrator_limitsAtInit] = vf.add_const(1.0, name='')
-    event_parameters[oel_limIntegrator_strict] = vf.add_const(1.0, name='')
-    event_parameters[oel_limIntegrator_use_reset] = vf.add_const(0.0, name='')
-    event_parameters[oel_limIntegrator_use_set] = vf.add_const(0.0, name='')
-    event_parameters[oel_combiTable1Ds_fileName] = vf.add_const(0.0, name='')
-    event_parameters[oel_combiTable1Ds_tableName] = vf.add_const(0.0, name='')
-    event_parameters[oel_combiTable1Ds_tableID] = vf.add_const(0.0, name='')
-    mode_parameters: dict[Var, Expr | Const] = dict()
-    initial_equations: dict[Var, Expr | Const] = dict()
-    initial_equations[oel_limIntegrator_y] = oel_limIntegrator_y_start
-    initial_equations[oel_IfdPu] = vf.add_const(1.0, name='')
-    initial_equations[whenCondition1] = vf.add_const(1.0, name='')
-    initial_equations[whenCondition2] = vf.add_const(0.0, name='')
-    initial_equations[oel_flipFlopR_y] = PRE_oel_flipFlopR_y
-    initial_equations[oel_limIntegrator_local_reset] = vf.add_const(0.0, name='')
-    initial_equations[oel_limIntegrator_local_set] = vf.add_const(0.0, name='')
-    initial_equations[oel_lessEqualThreshold_y] = sym.heaviside(((oel_lessEqualThreshold_threshold - sym.Const(1.0)) + sym.Const(1e-06)))
-    initial_equations[oel_greaterThreshold_y] = sym.heaviside(((sym.Const(1.0) - oel_greaterThreshold_threshold) - sym.Const(1e-06)))
-    initial_equations[PRE_oel_flipFlopR_y] = START_oel_flipFlopR_y
-    initial_equations[PRE_oel_timer_entryTime] = vf.add_const(0.0, name='')
-    initial_equations[oel_timer_entryTime] = PRE_oel_timer_entryTime
-    differential_initial_equations: dict[Var, Expr | Const] = dict()
-    procedural_logic_entries: list[object] = list()
+class Maxex2Parameters:
+    """Store rated measurement, inverse-time curve, and reset-integrator values."""
 
-    # Assemble the final block from the explicit typed collections above.
-    template.block = Block(
-        state_vars=state_variables,
-        state_eqs=state_equations,
-        algebraic_vars=algebraic_variables,
-        algebraic_eqs=algebraic_equations,
-        diff_vars=differential_variables,
-        init_eqs=initial_equations,
-        diff_init_eqs=differential_initial_equations,
-        in_vars=input_variables,
-        out_vars=output_variables,
-        event_dict=event_parameters,
-        mode_dict=mode_parameters,
-        procedural_logic=procedural_logic_entries,
-        name=template_name,
+    __slots__ = (
+        'measurement', 'rated', 'level1', 'time1', 'level2', 'time2',
+        'level3', 'time3', 'desired_level', 'kmx', 'vlow',
     )
 
-    template.block.state_eqs[0] = ((sym.Const(1.0) - (sym.heaviside((oel_limIntegrator_y - oel_limIntegrator_outMax) + sym.Const(1e-06)) * sym.heaviside(((oel_limIntegrator_k * oel_feedback_y) - sym.Const(0.0)) - sym.Const(1e-06)))) * (sym.Const(1.0) - (sym.heaviside((oel_limIntegrator_outMin - oel_limIntegrator_y) + sym.Const(1e-06)) * sym.heaviside((sym.Const(0.0) - (oel_limIntegrator_k * oel_feedback_y)) - sym.Const(1e-06)))) * (oel_limIntegrator_k * oel_feedback_y))
-    template.comment = 'Generator excitation limiter MAXEX2'
-    return template
+    def __init__(self, measurement: Maxex2Measurement = Maxex2Measurement.FIELD_VOLTAGE,
+                 rated: float = 1.0, level1: float = 1.1, time1: float = 60.0,
+                 level2: float = 1.2, time2: float = 30.0, level3: float = 1.5,
+                 time3: float = 15.0, desired_level: float = 1.0,
+                 kmx: float = 0.2, vlow: float = -0.5) -> None:
+        """Store the ten ordered PSS/E constants and the mode ICON.
+
+        :param measurement: EFD or IFD mode selected by ICON M.
+        :param rated: EFD or IFD rated value in the connected signal's units.
+        :param level1: Lowest overexcitation point, pu of rated.
+        :param time1: Longest allowed exposure at level1, seconds.
+        :param level2: Middle overexcitation point, pu of rated.
+        :param time2: Allowed exposure at level2, seconds.
+        :param level3: Highest overexcitation point, pu of rated.
+        :param time3: Shortest allowed exposure at level3, seconds.
+        :param desired_level: Post-limiting target, pu of rated.
+        :param kmx: Reset-integrator gain.
+        :param vlow: Lower reset-integrator output limit; must be negative.
+        """
+        self.measurement: Maxex2Measurement = measurement
+        self.rated: float = rated
+        self.level1: float = level1
+        self.time1: float = time1
+        self.level2: float = level2
+        self.time2: float = time2
+        self.level3: float = level3
+        self.time3: float = time3
+        self.desired_level: float = desired_level
+        self.kmx: float = kmx
+        self.vlow: float = vlow
+
+
+def build_maxex2_template(vf: VarFactory, name: str | None = None,
+                          parameters: Maxex2Parameters | None = None) -> RmsModelTemplate:
+    """Build the MAXEX2 inverse-time contact and bounded reset integrator.
+
+    The three source points define allowed exposure time as a piecewise-linear
+    function of measured EFD/IFD divided by its rating. A delayed binary
+    overload signal drives the source reset integrator after the allowed time;
+    the integrator then moves ``VOEL`` toward ``VLOW`` until the measurement
+    returns to its desired level.
+
+    :param vf: Symbol factory owning the native equation graph.
+    :param name: Optional instance name.
+    :param parameters: Exact MAXEX2 DYR values and selected measurement mode.
+    :return: One-input, one-output MAXEX2 limiter with its reset state.
+    :raises ValueError: Source settings are nonfinite or do not define an
+        ordered inverse-time characteristic.
+    """
+    selected: Maxex2Parameters = Maxex2Parameters() if parameters is None else parameters
+    values: tuple[float, ...] = (
+        selected.rated, selected.level1, selected.time1, selected.level2,
+        selected.time2, selected.level3, selected.time3, selected.desired_level,
+        selected.kmx, selected.vlow,
+    )
+    if not isinstance(selected.measurement, Maxex2Measurement):
+        raise ValueError('MAXEX2 measurement mode must be EFD or IFD')
+    elif not all(math.isfinite(value) for value in values):
+        raise ValueError('MAXEX2 constants must be finite')
+    elif selected.rated <= 0.0 or selected.kmx <= 0.0:
+        raise ValueError('MAXEX2 rated measurement and KMX must be positive')
+    elif not (0.0 < selected.desired_level < selected.level1 < selected.level2 < selected.level3):
+        raise ValueError('MAXEX2 desired and curve levels must increase strictly')
+    elif not (selected.time1 > selected.time2 > selected.time3 > 0.0):
+        raise ValueError('MAXEX2 exposure times must decrease strictly with level')
+    elif selected.vlow >= 0.0:
+        raise ValueError('MAXEX2 VLOW must be negative')
+    else:
+        pass
+
+    template_name: str = 'MAXEX2' if name is None else name
+    control: ControlRealization = ControlRealization(vf, template_name)
+    rated: Var = control.parameter('RatedMeasurement', selected.rated)
+    level1: Var = control.parameter('Level1PuRated', selected.level1)
+    time1: Var = control.parameter('Time1Sec', selected.time1)
+    level2: Var = control.parameter('Level2PuRated', selected.level2)
+    time2: Var = control.parameter('Time2Sec', selected.time2)
+    level3: Var = control.parameter('Level3PuRated', selected.level3)
+    time3: Var = control.parameter('Time3Sec', selected.time3)
+    desired: Var = control.parameter('DesiredLevelPuRated', selected.desired_level)
+    gain: Var = control.parameter('KMX', selected.kmx)
+    lower: Var = control.parameter('VLOW', selected.vlow)
+
+    measurement: Var = control.input('ExcitationMeasurementPu', Const(selected.rated))
+    normalized_measurement: Expr = measurement / rated
+    first_segment: Expr = time1 + (
+        (time2 - time1) / (level2 - level1)
+    ) * (normalized_measurement - level1)
+    second_segment: Expr = time2 + (
+        (time3 - time2) / (level3 - level2)
+    ) * (normalized_measurement - level2)
+    second_segment_selected: Expr = sym.heaviside(normalized_measurement - level2)
+    allowed_time: Expr = sym.max(
+        first_segment * (Const(1.0) - second_segment_selected)
+        + second_segment * second_segment_selected,
+        Const(0.0),
+    )
+
+    contact: Var = vf.add_var(f'MAXEX2ContactPosition_{template_name}')
+    control.block.event_dict[contact] = Const(0.0)
+    overload: Expr = sym.heaviside(measurement - desired * rated)
+    control.block.procedural_logic.append(
+        TimeDelayLogic(
+            output_var_name=contact.name,
+            source_expr=overload,
+            delay_expr=allowed_time,
+            name='MAXEX2 inverse-time overexcitation contact',
+        )
+    )
+
+    output: Var = vf.add_var(f'MAXEX2VoltageOffsetPu_{template_name}')
+    derivative: Expr = contact * gain * (desired * rated - measurement)
+    control.differential(output, derivative, Const(0.0), lower, Const(0.0))
+    return control.finish((output,), 'MAXEX2 inverse-time maximum excitation limiter')

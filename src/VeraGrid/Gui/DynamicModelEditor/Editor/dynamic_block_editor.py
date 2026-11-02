@@ -59,7 +59,7 @@ from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog import (
+from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )

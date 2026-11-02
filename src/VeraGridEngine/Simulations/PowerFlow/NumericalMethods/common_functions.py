@@ -152,8 +152,9 @@ def asynchronous_gen_currents(voltage: CxVec, Rs: float, Xs: float, Xm: float,
     u1: complex = voltage @ rotation.conj() / 3.0
     # Keep the established positive-sequence P/slip law. PF AS mode adds passive
     # negative/zero-sequence losses to the terminal power without redispatching P1.
+    # Resolve slip below the Jacobian comparison step so bisection noise does not dominate dI/dV.
     slip: float = solve_slip(f=active_power_mismatch, a=-0.05, b=-1e-6,
-                             tol=1e-10, max_iter=200, u=u1, Rs=Rs, Xs=Xs, Xm=Xm,
+                             tol=1e-14, max_iter=200, u=u1, Rs=Rs, Xs=Xs, Xm=Xm,
                              Rr=Rr, Xr=Xr, P=P, Sr=Sr)
     z1: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
     z2: complex = asynchronous_impedance(2.0-slip, Rs, Xs, Xm, Rr, Xr)
@@ -595,7 +596,7 @@ def expand_magnitudes(magnitude: CxVec, lookup: IntVec):
     return magnitude_expanded
 
 
-@nb.jit(cache=True)
+@nb.njit(cache=True)
 def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[complex, complex, complex, complex]:
     """
     Given the phase voltages and currents of a floating star connected current load,
@@ -619,6 +620,29 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     error = 1.0
     iteration = 0
     max_iterations = 25
+
+    # Two active constant-magnitude phase currents must have equal magnitudes
+    # to satisfy the floating neutral's zero-current condition.
+    active_a: bool = abs(Va) > zero_voltage and abs(Istar_a) > 1e-12
+    active_b: bool = abs(Vb) > zero_voltage and abs(Istar_b) > 1e-12
+    active_c: bool = abs(Vc) > zero_voltage and abs(Istar_c) > 1e-12
+    active_count: int = int(active_a) + int(active_b) + int(active_c)
+    if active_count == 2:
+        if active_a and active_b:
+            first_magnitude: float = abs(Istar_a)
+            second_magnitude: float = abs(Istar_b)
+        elif active_b and active_c:
+            first_magnitude = abs(Istar_b)
+            second_magnitude = abs(Istar_c)
+        else:
+            first_magnitude = abs(Istar_a)
+            second_magnitude = abs(Istar_c)
+        if abs(first_magnitude - second_magnitude) > 1e-10:
+            raise ValueError('Two-phase floating-star current magnitudes must match')
+        else:
+            pass
+    else:
+        pass
 
     # Remove @nb.jit decorator - nested functions can't be decorated
     def Iphase(U, Istar):
@@ -762,7 +786,7 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     return Ia, Ib, Ic, Vn
 
 
-# @nb.jit(cache=True)
+@nb.njit(cache=True)
 def floating_star_powers(Ua,
                          Ub,
                          Uc,
@@ -820,7 +844,6 @@ def floating_star_powers(Ua,
         Ic = zero_current
 
     return Ia, Ib, Ic, Un
-
 
 def power_flow_post_process_nonlinear_3ph(Sbus: CxVec,
                                           V: CxVec,

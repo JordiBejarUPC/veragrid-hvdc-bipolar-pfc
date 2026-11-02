@@ -1982,10 +1982,15 @@ def compute_transformer_equivalent_circuit_values(
     :param eps_value: Numerical guard constant.
     :return: Tuple ``(r1, r2, l1, l2, mutual_inductance, g_core)``.
     """
+    # An additive epsilon on an ordinary tap ratio perturbs the large
+    # magnetizing inductance enough to change the much smaller leakage term.
+    # Guard only genuinely near-zero ratios.
+    ratio_eff: float = total_voltage_ratio if abs(total_voltage_ratio) > eps_value else (eps_value if total_voltage_ratio >= 0.0 else -eps_value)
+    ratio_square_eff: float = ratio_eff * ratio_eff
     r1_value: float = 0.5 * transformer_r_pu
-    r2_value: float = 0.5 * transformer_r_pu / (total_voltage_ratio_square + eps_value)
+    r2_value: float = 0.5 * transformer_r_pu / ratio_square_eff
     leakage_l_primary: float = 0.5 * transformer_x_pu / (omega_base + eps_value)
-    leakage_l_secondary: float = leakage_l_primary / (total_voltage_ratio_square + eps_value)
+    leakage_l_secondary: float = leakage_l_primary / ratio_square_eff
     x_magnetizing: float
 
     if abs(transformer_b_pu) > eps_value:
@@ -2000,8 +2005,8 @@ def compute_transformer_equivalent_circuit_values(
         x_magnetizing = max(1.0e7, 1.0e6 * max(abs(transformer_x_pu), 1.0))
 
     magnetizing_l_primary: float = x_magnetizing / (omega_base + eps_value)
-    magnetizing_l_secondary: float = magnetizing_l_primary / (total_voltage_ratio_square + eps_value)
-    mutual_inductance: float = magnetizing_l_primary / (total_voltage_ratio + eps_value)
+    magnetizing_l_secondary: float = magnetizing_l_primary / ratio_square_eff
+    mutual_inductance: float = magnetizing_l_primary / ratio_eff
     l1_value: float = leakage_l_primary + magnetizing_l_primary
     l2_value: float = leakage_l_secondary + magnetizing_l_secondary
     g_core: float = transformer_g_pu

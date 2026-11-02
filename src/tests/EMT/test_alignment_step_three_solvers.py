@@ -280,6 +280,51 @@ class ForcedEventTracker(
             pass
 
 
+def test_forced_event_lookup_skips_roundoff_duplicate_at_accepted_boundary() -> None:
+    """A clock near the accepted time must not create a tiny step."""
+    for duplicate in (math.nextafter(0.1, math.inf), 0.1 + 2.0e-10):
+        tracker = ForcedEventTracker(forced_times=(duplicate, 0.15), tol=0.0)
+        capabilities = BoundaryUpdaterCapabilities(tracker)
+
+        assert get_solver_forced_event_time(tracker, 0.1, 0.2, capabilities) == 0.15
+
+
+@pytest.mark.parametrize("method", [DynamicIntegrationMethod.DaeBackEuler,
+                                    DynamicIntegrationMethod.DaeTrapezoidal])
+@pytest.mark.parametrize("step", [0.05, 0.1])
+@pytest.mark.parametrize("dense_threshold", [0, 100])
+def test_jit_forced_mode_change_uses_left_limit_until_event(method, step, dense_threshold) -> None:
+    """A held source must change after, rather than before, its event boundary."""
+    x = Var("event_integral_x")
+    dx = Var("event_integral_dx", base_var=x)
+    source = Var("event_integral_source")
+    block = Block(
+        name="EventIntegral", state_vars=[x], diff_vars=[dx],
+        state_eqs=[source], mode_dict={source: Const(1.0)},
+    )
+    block.unify_blocks()
+    problem = EmtProblemTemplate(
+        sys_block=block, glob_time=Var("event_integral_time"),
+        static_parameter_values_mapping={},
+    )
+    tracker = ForcedEventTracker(
+        forced_times=(0.05,), tol=0.0,
+        change_time=0.05, parameter_value=2.0,
+    )
+    solver = JitSymbolicSolver(
+        problem=problem, t0=0.0, t_end=0.1, h=step,
+        method=method,
+        dense_threshold=dense_threshold, verbose=False,
+    )
+    _, values, _, initialized, converged = solver.simulate(
+        x0=np.array([0.0]), dx0=np.array([1.0]),
+        boundary_updater=tracker,
+    )
+    assert initialized and converged
+    assert values[-1, 0] == pytest.approx(0.15, abs=1e-10)
+    assert tracker.update_parameter_values.count(2.0) >= 1
+
+
 class DummyJacobian:
     """
     Constant 1x1 Jacobian used by the three solvers.
@@ -348,7 +393,7 @@ def _dummy_fused_residual(
 @pytest.mark.parametrize(
     ("solver_kind", "expected_updates"),
     [
-        (EmtSolverTypes.Symbolic, [0.00, 0.05, 0.10, 0.15, 0.20]),
+        (EmtSolverTypes.Symbolic, [0.00, 0.05, 0.05, 0.10, 0.15, 0.15, 0.20]),
         (EmtSolverTypes.Automatic, [0.05, 0.10, 0.15, 0.20]),
         (EmtSolverTypes.StructuralAD, [0.00, 0.05, 0.10, 0.15, 0.20]),
     ],
@@ -449,7 +494,11 @@ def test_force_step_alignment_is_used_by_all_three_solvers(
     )
     assert updater.resolve_calls == [True, True, True, True]
     expected_parameter_values: np.ndarray
-    if solver_kind == EmtSolverTypes.Automatic:
+    if solver_kind == EmtSolverTypes.Symbolic:
+        expected_parameter_values = np.array(
+            [0.00, 0.00, 0.05, 0.05, 0.10, 0.15, 0.15], dtype=np.float64
+        )
+    elif solver_kind == EmtSolverTypes.Automatic:
         expected_parameter_values = np.array(
             [0.00, 0.05, 0.10, 0.15], dtype=np.float64
         )

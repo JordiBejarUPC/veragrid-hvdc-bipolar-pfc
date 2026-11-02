@@ -6,11 +6,11 @@ from VeraGridEngine.IO.raw.psse_auxiliary import (
     AuxiliaryFormat, BusInputMode, PsseAuxiliaryFile, PsseVersion,
     parse_command_file, read_auxiliary_text,
 )
-from VeraGridEngine.IO.raw.versioned.base.contingency import RawCon
-from VeraGridEngine.IO.raw.versioned.v33.contingency import RawConV33
-from VeraGridEngine.IO.raw.versioned.v34.contingency import RawConV34
-from VeraGridEngine.IO.raw.versioned.v35.contingency import RawConV35
-from VeraGridEngine.IO.raw.versioned.v36.contingency import RawConV36
+from VeraGridEngine.IO.raw.versioned.base.con_ import RawCon
+from VeraGridEngine.IO.raw.versioned.v33.con_ import RawConV33
+from VeraGridEngine.IO.raw.versioned.v34.con_ import RawConV34
+from VeraGridEngine.IO.raw.versioned.v35.con_ import RawConV35
+from VeraGridEngine.IO.raw.versioned.v36.con_ import RawConV36
 
 
 def parse_con(text: str, source: str = '<con>',

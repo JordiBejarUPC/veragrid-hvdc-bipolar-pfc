@@ -45,4 +45,4 @@ def build_st7c_template(vf: VarFactory, name: str | None = None,
     :raises ValueError: Invalid physical coefficients, limits or selections.
     """
     return build_self_feedback_exciter(vf,'ST7C' if name is None else name,
-        ExcitationBridgeDynamics.FIRING_LAG,parameters)
+        ExcitationBridgeDynamics.FIRING_LAG,parameters,True)

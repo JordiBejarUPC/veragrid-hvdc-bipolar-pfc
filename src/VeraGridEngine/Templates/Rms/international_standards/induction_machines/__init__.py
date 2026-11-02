@@ -4,3 +4,15 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """International-standard induction-machine RMS models."""
+
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.psse_cim_motor import (
+    PsseCimMotorModel,
+    PsseCimMotorParameters,
+    PsseCimMotorType,
+    build_cim5_template,
+    build_cim6_template,
+    build_cimw_psse_template,
+    default_psse_cim_motor_parameters,
+    build_psse_cim_motor_template,
+    calculate_cimw_c0,
+)

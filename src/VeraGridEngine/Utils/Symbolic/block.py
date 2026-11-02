@@ -143,9 +143,9 @@ class RmsPhysicalMeasurementPoint:
             raise TypeError("RMS physical meter kind is invalid")
         if (
                 meter_kind in (
-                    RmsPhysicalMeterKind.VOLTAGE,
-                    RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
-                )
+                RmsPhysicalMeterKind.VOLTAGE,
+                RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
+        )
                 and terminal_side is not RmsTerminalSide.BUS
         ):
             raise ValueError("Voltage and PLL meters must target a bus")
@@ -165,9 +165,9 @@ class RmsPhysicalMeasurementPoint:
                 len(output_var_uids) == len(output_signal_names)
                 and len(set(output_var_uids)) == len(output_var_uids)
                 and all(
-                    isinstance(uid, int) and not isinstance(uid, bool)
-                    for uid in output_var_uids
-                )
+            isinstance(uid, int) and not isinstance(uid, bool)
+            for uid in output_var_uids
+        )
         ):
             pass
         else:
@@ -1064,7 +1064,7 @@ def _read_nullable_modal_template_kind(
             )
 
 
-def _read_nullable_modal_template_config(
+def read_nullable_modal_template_config(
         data: Dict[str, object],
 ) -> Dict[str, object] | None:
     """Read scalar modal-template selections without interpreting their names.
@@ -1090,8 +1090,8 @@ def _read_nullable_modal_template_config(
             for raw_key, raw_value in value.items():
                 has_valid_key: bool = isinstance(raw_key, str)
                 has_valid_value: bool = (
-                    raw_value is None
-                    or isinstance(raw_value, (str, bool, int, float))
+                        raw_value is None
+                        or isinstance(raw_value, (str, bool, int, float))
                 )
                 if has_valid_key and has_valid_value:
                     result[raw_key] = raw_value
@@ -1443,7 +1443,7 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         pass
     if "modal_template_kind" in expected_keys:
         result.modal_template_kind = _read_nullable_modal_template_kind(data)
-        result.modal_template_config = _read_nullable_modal_template_config(data)
+        result.modal_template_config = read_nullable_modal_template_config(data)
     else:
         result.modal_template_kind = None
         result.modal_template_config = None
@@ -1866,9 +1866,9 @@ def validate_dynamic_model_contract(block: "Block") -> None:
         if (
                 contract.dgs_open_resistance_ohm is None
                 or (
-                    math.isfinite(contract.dgs_open_resistance_ohm)
-                    and contract.dgs_open_resistance_ohm > 0.0
-                )
+                math.isfinite(contract.dgs_open_resistance_ohm)
+                and contract.dgs_open_resistance_ohm > 0.0
+        )
         ):
             pass
         else:
@@ -1975,6 +1975,7 @@ def collect_rms_physical_measurement_points(
         pass
     return result
 
+
 def normalize_dynamic_connection_intents(block: "Block") -> None:
     """
     Keep one current reachable typed state for each connection-intent identity.
@@ -2015,11 +2016,11 @@ def normalize_dynamic_connection_intents(block: "Block") -> None:
 
 
 def find_matching_dynamic_connection_intent(block: "Block",
-                                             origin: DynamicConnectionIntentOrigin,
-                                             root_reference: VarPowerFlowReferenceType,
-                                             direction: DynamicConnectionIntentDirection,
-                                             internal_block_uid: int,
-                                             internal_variable_uid: int) -> DynamicConnectionIntent | None:
+                                            origin: DynamicConnectionIntentOrigin,
+                                            root_reference: VarPowerFlowReferenceType,
+                                            direction: DynamicConnectionIntentDirection,
+                                            internal_block_uid: int,
+                                            internal_variable_uid: int) -> DynamicConnectionIntent | None:
     """
     Find one exact connection-intent record on one block.
 
@@ -2119,7 +2120,7 @@ def _new_uid() -> int:
     return uuid.uuid4().int
 
 
-def _require_declarative_record(
+def require_declarative_record(
         value: object,
         context: str,
 ) -> Dict[str, object]:
@@ -2145,7 +2146,7 @@ def _require_declarative_record(
         raise TypeError(f"{context} must be a declarative mapping")
 
 
-class _PersistedBlockReader:
+class PersistedBlockReader:
     """Validate the versioned data boundary used to reconstruct one ``Block``."""
 
     __slots__ = ("_data",)
@@ -2200,7 +2201,7 @@ class _PersistedBlockReader:
             raw_record: object
             for item_index, raw_record in enumerate(sequence_value):
                 records.append(
-                    _require_declarative_record(
+                    require_declarative_record(
                         value=raw_record,
                         context=f"Persisted block field '{field_name}' item {item_index}",
                     )
@@ -2235,7 +2236,7 @@ class _PersistedBlockReader:
             raw_record: object
             for raw_record in mapping_value.values():
                 records.append(
-                    _require_declarative_record(
+                    require_declarative_record(
                         value=raw_record,
                         context=f"Persisted block field '{field_name}' entry",
                     )
@@ -2324,7 +2325,7 @@ class _PersistedBlockReader:
         :return: Validated diagram record, empty for legacy payloads without one.
         """
         diagram_value: object = self.read_optional_value("diagram", dict())
-        return _require_declarative_record(
+        return require_declarative_record(
             value=diagram_value,
             context="Persisted block diagram",
         )
@@ -2417,7 +2418,7 @@ def _read_pair_member_record(
     :return: Validated symbolic member record.
     """
     if member_name in pair_record:
-        return _require_declarative_record(
+        return require_declarative_record(
             value=pair_record[member_name],
             context=f"{context} member '{member_name}'",
         )
@@ -2426,7 +2427,7 @@ def _read_pair_member_record(
 
 
 def _parse_var_sequence(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
         field_name: str,
 ) -> List[Var]:
     """Reconstruct an ordered symbolic-variable block field.
@@ -2455,7 +2456,7 @@ def _parse_var_sequence(
 
 
 def _parse_expr_sequence(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
         field_name: str,
         required: bool,
 ) -> List[Expr]:
@@ -2486,7 +2487,7 @@ def _parse_expr_sequence(
 
 
 def _parse_inequality_sequence(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
 ) -> List[Expr | Comparison]:
     """Reconstruct optional inequality expressions and comparisons.
 
@@ -2513,7 +2514,7 @@ def _parse_inequality_sequence(
 
 
 def _parse_var_const_mapping(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
         field_name: str,
 ) -> Dict[Var, Const]:
     """Reconstruct a required symbolic-variable-to-constant mapping.
@@ -2551,7 +2552,7 @@ def _parse_var_const_mapping(
 
 
 def _parse_var_expr_mapping(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
         field_name: str,
         required: bool,
 ) -> Dict[Var, Expr]:
@@ -2591,7 +2592,7 @@ def _parse_var_expr_mapping(
 
 
 def _parse_boolean_guard_mapping(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
 ) -> Dict[Var, Expr | Comparison]:
     """Reconstruct optional boolean-guard expressions keyed by output variable.
 
@@ -2626,7 +2627,7 @@ def _parse_boolean_guard_mapping(
 
 
 def _parse_external_mapping(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
 ) -> Dict[VarPowerFlowReferenceType, Var | None]:
     """Reconstruct nullable power-flow initialization references.
 
@@ -2654,7 +2655,7 @@ def _parse_external_mapping(
         if raw_var_record is None:
             result[reference] = None
         else:
-            var_record: Dict[str, object] = _require_declarative_record(
+            var_record: Dict[str, object] = require_declarative_record(
                 value=raw_var_record,
                 context=f"Persisted external mapping '{reference.value}'",
             )
@@ -2668,7 +2669,7 @@ def _parse_external_mapping(
 
 
 def _parse_api_object_mapping(
-        reader: _PersistedBlockReader,
+        reader: PersistedBlockReader,
 ) -> Dict[ParamPowerFlowReferenceType, Var | None]:
     """Reconstruct device-property references to symbolic parameters.
 
@@ -2703,7 +2704,7 @@ def _parse_api_object_mapping(
         if raw_var_record is None:
             result[reference] = None
         else:
-            var_record: Dict[str, object] = _require_declarative_record(
+            var_record: Dict[str, object] = require_declarative_record(
                 value=raw_var_record,
                 context=f"Persisted API mapping '{reference.value}'",
             )
@@ -3150,187 +3151,6 @@ class Block:
 
             "diagram": self.diagram.to_dict(),
         }
-
-    @staticmethod
-    def parse(
-            data: Dict[str, object],
-            procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None = None,
-    ) -> "Block":
-        """Reconstruct one canonical block from declarative data.
-
-        Every persisted container and symbolic member is validated before the
-        final block is constructed. Malformed imported data therefore cannot
-        create a partially typed or parallel runtime graph.
-
-        :param data: Declarative block representation.
-        :param procedural_logic_codec: Explicit codec required when procedural entries exist.
-        :return: Reconstructed symbolic block.
-        """
-        reader: _PersistedBlockReader = _PersistedBlockReader(data=data)
-
-        # Child blocks are final graph members, not retained import-stage DTOs.
-        child_records: List[Mapping[str, object]] = reader.read_record_sequence(
-            field_name="children",
-            required=True,
-        )
-        children: List[Block] = list()
-        child_record: Dict[str, object]
-        for child_record in child_records:
-            children.append(
-                Block.parse(
-                    data=child_record,
-                    procedural_logic_codec=procedural_logic_codec,
-                )
-            )
-        else:
-            pass
-
-        procedural_logic_data: object = reader.read_optional_value(
-            field_name="procedural_logic",
-            default_value=list(),
-        )
-        block: Block = Block(
-            state_vars=_parse_var_sequence(reader, "state_vars"),
-            state_eqs=_parse_expr_sequence(reader, "state_eqs", required=True),
-            algebraic_vars=_parse_var_sequence(reader, "algebraic_vars"),
-            algebraic_eqs=_parse_expr_sequence(
-                reader,
-                "algebraic_eqs",
-                required=True,
-            ),
-            inequalities=_parse_inequality_sequence(reader),
-            diff_vars=_parse_var_sequence(reader, "diff_vars"),
-            reformulated_vars=_parse_var_sequence(reader, "reformulated_vars"),
-            differential_eqs=_parse_expr_sequence(
-                reader,
-                "differential_eqs",
-                required=True,
-            ),
-            parameters=_parse_var_const_mapping(reader, "parameters"),
-            init_values=_parse_var_const_mapping(reader, "init_values"),
-            init_eqs=_parse_var_expr_mapping(reader, "init_eqs", required=True),
-            diff_init_eqs=_parse_var_expr_mapping(
-                reader,
-                "diff_init_eqs",
-                required=True,
-            ),
-            discrete_eqs=_parse_var_expr_mapping(
-                reader,
-                "discrete_eqs",
-                required=False,
-            ),
-            post_init_seed_eqs=_parse_var_expr_mapping(
-                reader,
-                "post_init_seed_eqs",
-                required=False,
-            ),
-            children=children,
-            in_vars=_parse_var_sequence(reader, "in_vars"),
-            out_vars=_parse_var_sequence(reader, "out_vars"),
-            event_dict=_parse_var_expr_mapping(reader, "event_dict", required=True),
-            mode_dict=_parse_var_expr_mapping(reader, "mode_dict", required=False),
-            boolean_guards=_parse_boolean_guard_mapping(reader),
-            procedural_logic=Block.reconstruct_procedural_logic_entries(
-                data=procedural_logic_data,
-                procedural_logic_codec=procedural_logic_codec,
-            ),
-            external_mapping=_parse_external_mapping(reader),
-            api_obj_mapping=_parse_api_object_mapping(reader),
-            name=reader.read_block_name(),
-            model_family_name=reader.read_model_family_name(),
-            uid=reader.read_block_uid(),
-        )
-        # Files written before the dynamic-model contract carried modal metadata
-        # (contract version 6, or re-saved with null contract fields) keep it in
-        # legacy top-level keys. Validate them now with the contract's rules and
-        # apply them per field after the contract is parsed, only where the
-        # contract value is null, so the contract stays the single source.
-        template_kind: object = reader.read_optional_value("modal_template_kind", None)
-        template_config: object = reader.read_optional_value("modal_template_config", None)
-        if template_kind is not None and not isinstance(template_kind, str):
-            raise TypeError("Modal template kind must be a string or null")
-        if template_config is not None and not isinstance(template_config, dict):
-            raise TypeError("Modal template config must be a mapping or null")
-        legacy_template_kind: str | None = template_kind
-        legacy_template_config: Dict[str, object] | None = _read_nullable_modal_template_config(
-            dict((("modal_template_config", template_config),))
-        )
-
-        # Diagram data is attached only after the symbolic hierarchy validates.
-        diagram_record: Dict[str, object] = reader.read_diagram_record()
-        block.diagram.parse(diagram_record)
-
-        # Parse intents only after the complete block hierarchy exists because
-        # legacy records identify the internal variable by its port position.
-        intent_records: List[Mapping[str, object]] = reader.read_record_sequence(
-            field_name="connection_intents",
-            required=False,
-        )
-        intent_record: Dict[str, object]
-        for intent_record in intent_records:
-            parsed_intent: DynamicConnectionIntent | None = (
-                dynamic_connection_intent_from_dict(
-                    data=intent_record,
-                    root_block=block,
-                )
-            )
-            if parsed_intent is not None:
-                block.connection_intents.append(parsed_intent)
-            else:
-                pass
-        normalize_dynamic_connection_intents(block=block)
-
-        contract_data: object = reader.read_optional_value(
-            field_name="dynamic_model_contract",
-            default_value=None,
-        )
-        if contract_data is None:
-            pass
-        else:
-            contract_record: Dict[str, object] = _require_declarative_record(
-                value=contract_data,
-                context="Dynamic-model contract",
-            )
-            block.dynamic_model_contract = dynamic_model_contract_from_data(
-                contract_record
-            )
-            contract_version_data: object = contract_record["version"]
-            if (
-                    isinstance(contract_version_data, int)
-                    and not isinstance(contract_version_data, bool)
-            ):
-                if (
-                        contract_version_data in (1, 2, 3)
-                        and _is_legacy_emt_internal_grounding_link(block=block)
-                ):
-                    # Old contracts predate the explicit grounding flag. Migrate
-                    # from the canonical symbolic structure while it is still
-                    # available, never from the optional diagram projection.
-                    block.dynamic_model_contract.emt_internal_grounding_link = True
-                    if block.in_vars[0].ref is None:
-                        block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
-                    else:
-                        pass
-                    if block.out_vars[0].ref is None:
-                        block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                raise TypeError("Dynamic-model contract version must be an integer")
-            validate_dynamic_model_contract(block)
-
-        if block.dynamic_model_contract.modal_template_kind is None:
-            block.dynamic_model_contract.modal_template_kind = legacy_template_kind
-        else:
-            pass
-        if block.dynamic_model_contract.modal_template_config is None:
-            block.dynamic_model_contract.modal_template_config = legacy_template_config
-        else:
-            pass
-
-        return block
 
     def copy(self) -> "Block":
         """
@@ -4420,7 +4240,88 @@ class _BlockClassificationData:
         return alignment
 
 
-def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[int]], Dict[int, List[int]]]:
+def _compare_n_blocks_structurally_by_class(blocks: List[Block]):
+    """
+    Compare n blocks structurally and group equivalent blocks by their uid.
+
+    Two blocks are considered structurally equivalent if:
+    1. Their unified equation systems are equivalent
+    2. Variables can be aligned between them
+    3. Corresponding variables are located in corresponding attributes
+
+    :param blocks: List of n blocks to compare
+    :param by_class: Keep variable alignments under their representative block UID.
+        This is required when distinct groups share an external variable UID.
+    :return: Tuple of:
+        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
+        - Dict with variable uid as keys and lists of equivalent variable uids as values,
+          or a dict of those mappings keyed by representative UID when by_class is true
+    """
+    if len(blocks) == 0:
+        return {}, {}
+
+    if len(blocks) == 1:
+        return {blocks[0].uid: []}, {}
+
+    n = len(blocks)
+    equivalence_classes = []
+    equivalence_alignments = []
+    processed = [False] * n
+
+    for i in range(n):
+        if not processed[i]:
+            current_group = [blocks[i].uid]
+            processed[i] = True
+            current_alignments = {}
+
+            for j in range(i + 1, n):
+                if not processed[j]:
+
+                    block_i_copy = blocks[i].copy()
+                    block_i_copy.unify_blocks()
+                    block_j_copy = blocks[j].copy()
+                    block_j_copy.unify_blocks()
+
+                    block_i_eqs = block_i_copy.get_all_equations_list()
+                    block_j_eqs = block_j_copy.get_all_equations_list()
+
+                    if equivalent_systems(block_i_eqs, block_j_eqs):
+
+                        variables_alignment = align_variables(block_i_eqs, block_j_eqs)
+                        if variables_alignment:
+
+                            variables_mappings = [variables_alignment]
+                            if variables_in_corresponding_attributes([block_i_copy, block_j_copy], variables_mappings):
+                                current_group.append(blocks[j].uid)
+                                processed[j] = True
+                                current_alignments[j] = variables_alignment
+
+            equivalence_classes.append(current_group)
+            equivalence_alignments.append((i, current_alignments))
+
+    model_result = {}
+    for eq_class in equivalence_classes:
+        model_result[eq_class[0]] = eq_class[1:]
+
+    var_result = {}
+    var_result_by_class = {}
+    for ref_idx, alignments in equivalence_alignments:
+        if not alignments:
+            continue
+        first_alignment = next(iter(alignments.values()))
+        class_vars = {}
+        for ref_var_uid in first_alignment:
+            equivalent_uids = []
+            for alignment in alignments.values():
+                equivalent_uids.append(alignment[ref_var_uid])
+            var_result[ref_var_uid] = equivalent_uids
+            class_vars[ref_var_uid] = equivalent_uids
+        var_result_by_class[blocks[ref_idx].uid] = class_vars
+
+    return model_result, var_result_by_class
+
+
+def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
     """
     Classify models using read-only snapshots local to this invocation.
 
@@ -4433,8 +4334,12 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
     :return: Representative block UIDs mapped to equivalent block UIDs, followed
         by representative variable UIDs mapped to equivalent variable UIDs.
     """
+    if by_class:
+        return _compare_n_blocks_structurally_by_class(blocks)
+
     model_result: Dict[int, List[int]] = dict()
     var_result: Dict[int, List[int]] = dict()
+    var_result_by_class: Dict[int, Dict[int, List[int]]] = dict()
     count: int = len(blocks)
     if count < 2:
         if count == 1:
@@ -4479,15 +4384,19 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
                     pass
                 model_result[blocks[index].uid] = equivalents
                 if alignments:
+                    class_vars: Dict[int, List[int]] = dict()
                     source_uid: int
                     for source_uid in alignments[0]:
-                        var_result[source_uid] = list(alignment[source_uid] for alignment in alignments)
+                        equivalents_for_var = list(alignment[source_uid] for alignment in alignments)
+                        var_result[source_uid] = equivalents_for_var
+                        class_vars[source_uid] = equivalents_for_var
+                    var_result_by_class[blocks[index].uid] = class_vars
                 else:
                     pass
             else:
                 pass
 
-    return model_result, var_result
+    return model_result, var_result_by_class if by_class else var_result
 
 
 #
@@ -4567,30 +4476,30 @@ def _is_legacy_emt_ground_block(block: Block) -> bool:
     :return: ``True`` when the child is the historical ideal EMT ground.
     """
     has_exact_container_shape: bool = (
-        len(block.in_vars) == 1
-        and len(block.out_vars) == 1
-        and len(block.algebraic_vars) == 1
-        and len(block.algebraic_eqs) == 1
-        and len(block.init_eqs) == 1
-        and len(block.state_vars) == 0
-        and len(block.state_eqs) == 0
-        and len(block.diff_vars) == 0
-        and len(block.reformulated_vars) == 0
-        and len(block.differential_eqs) == 0
-        and len(block.inequalities) == 0
-        and len(block.children) == 0
-        and len(block.parameters) == 0
-        and len(block.init_values) == 0
-        and len(block.diff_init_eqs) == 0
-        and len(block.event_dict) == 0
-        and len(block.mode_dict) == 0
-        and len(block.boolean_guards) == 0
-        and len(block.discrete_eqs) == 0
-        and len(block.post_init_seed_eqs) == 0
-        and len(block.procedural_logic) == 0
-        and len(block.connection_intents) == 0
-        and len(block.external_mapping) == 0
-        and len(block.api_obj_mapping) == 0
+            len(block.in_vars) == 1
+            and len(block.out_vars) == 1
+            and len(block.algebraic_vars) == 1
+            and len(block.algebraic_eqs) == 1
+            and len(block.init_eqs) == 1
+            and len(block.state_vars) == 0
+            and len(block.state_eqs) == 0
+            and len(block.diff_vars) == 0
+            and len(block.reformulated_vars) == 0
+            and len(block.differential_eqs) == 0
+            and len(block.inequalities) == 0
+            and len(block.children) == 0
+            and len(block.parameters) == 0
+            and len(block.init_values) == 0
+            and len(block.diff_init_eqs) == 0
+            and len(block.event_dict) == 0
+            and len(block.mode_dict) == 0
+            and len(block.boolean_guards) == 0
+            and len(block.discrete_eqs) == 0
+            and len(block.post_init_seed_eqs) == 0
+            and len(block.procedural_logic) == 0
+            and len(block.connection_intents) == 0
+            and len(block.external_mapping) == 0
+            and len(block.api_obj_mapping) == 0
     )
     if has_exact_container_shape:
         grounding_voltage: Var = block.in_vars[0]
@@ -4598,13 +4507,13 @@ def _is_legacy_emt_ground_block(block: Block) -> bool:
         grounding_equation: Expr = block.algebraic_eqs[0]
         initial_current: Expr | None = block.init_eqs.get(grounding_current, None)
         if (
-            block.algebraic_vars[0].uid == grounding_current.uid
-            and grounding_voltage.ref is None
-            and grounding_current.ref is None
-            and isinstance(grounding_equation, Var)
-            and grounding_equation.uid == grounding_voltage.uid
-            and isinstance(initial_current, Const)
-            and initial_current.value == 0.0
+                block.algebraic_vars[0].uid == grounding_current.uid
+                and grounding_voltage.ref is None
+                and grounding_current.ref is None
+                and isinstance(grounding_equation, Var)
+                and grounding_equation.uid == grounding_voltage.uid
+                and isinstance(initial_current, Const)
+                and initial_current.value == 0.0
         ):
             return True
         else:
@@ -4626,21 +4535,21 @@ def _is_legacy_emt_ground_current_kcl(
     :return: ``True`` when the equation is exactly their sum.
     """
     if (
-        isinstance(equation, BinOp)
-        and equation.op == "+"
-        and isinstance(equation.left, Var)
-        and isinstance(equation.right, Var)
+            isinstance(equation, BinOp)
+            and equation.op == "+"
+            and isinstance(equation.left, Var)
+            and isinstance(equation.right, Var)
     ):
         left_uid: int = equation.left.uid
         right_uid: int = equation.right.uid
         if (
-            left_uid == grounding_current_uid
-            and right_uid == terminal_current_uid
+                left_uid == grounding_current_uid
+                and right_uid == terminal_current_uid
         ):
             return True
         elif (
-            left_uid == terminal_current_uid
-            and right_uid == grounding_current_uid
+                left_uid == terminal_current_uid
+                and right_uid == grounding_current_uid
         ):
             return True
         else:
@@ -4649,7 +4558,7 @@ def _is_legacy_emt_ground_current_kcl(
         return False
 
 
-def _is_legacy_emt_internal_grounding_link(block: Block) -> bool:
+def is_legacy_emt_internal_grounding_link(block: Block) -> bool:
     """Recognize one pre-v4 grounding link from canonical symbolic structure.
 
     :param block: Parsed legacy block whose contract lacks the typed flag.
@@ -4680,9 +4589,9 @@ def _is_legacy_emt_internal_grounding_link(block: Block) -> bool:
                 grounding_voltage_uid: int = child_block.in_vars[0].uid
                 grounding_current_uid: int = child_block.out_vars[0].uid
                 has_internal_voltage_connection: bool = (
-                    grounding_voltage_uid in parent_algebraic_uids
-                    and grounding_voltage_uid != block.in_vars[0].uid
-                    and terminal_current_uid in parent_algebraic_uids
+                        grounding_voltage_uid in parent_algebraic_uids
+                        and grounding_voltage_uid != block.in_vars[0].uid
+                        and terminal_current_uid in parent_algebraic_uids
                 )
                 if has_internal_voltage_connection:
                     parent_equation: Expr
@@ -4875,3 +4784,4 @@ def flatten_block(block: Block) -> Block:
         for variable in flat_block.algebraic_vars + flat_block.state_vars + flat_block.diff_vars
     }
     return flat_block
+
