@@ -4815,6 +4815,65 @@ def _bind_graphical_reference_states(
                 getattr(parent_block, field)[child_var] = moved_value.subs({parent_var: child_var})
             else:
                 getattr(parent_block, field)[child_var] = moved_value
+        _initialize_circular_state_at_equilibrium(child_block=child_block, child_var=child_var,
+                                                  parent_block=parent_block)
+
+
+def _initialize_circular_state_at_equilibrium(child_block: Block, child_var: Var, parent_block: Block) -> None:
+    """Start a bound child state at its own equilibrium when its ``inc()`` is circular.
+
+    The enclosing ``inc()`` may name a signal the child computes from that very
+    state: REGC_C ``vol_stator_voltage_REGC_C`` declares
+    ``inc(x_lpf_d)=ur_ref`` while its bypassable lag computes
+    ``ur_ref = select(is_not_blocked,x,yi)``, so the declared value is the state
+    itself. A lag then starts where its own equation is at rest, ``x = yi``, as
+    the REGC ElmGenstat adapter does for the protected export. An integrator,
+    a non-affine state or one without a symbolic derivative keeps the declared
+    value.
+
+    :param child_block: Child that integrates ``child_var``.
+    :param child_var: Child state bound to the enclosing state.
+    :param parent_block: Enclosing block owning the initial value, updated in place.
+    :return: None.
+    """
+    initial_value: Expr | Const | None = parent_block.init_eqs.get(child_var, None)
+    if not isinstance(initial_value, Expr):
+        return
+    else:
+        pass
+
+    feedback_uids: Set[int] = set(
+        var.uid for var, eq in zip(child_block.algebraic_vars, child_block.algebraic_eqs)
+        if any(dependency.uid == child_var.uid for dependency in eq.get_vars())
+    )
+    if not any(var.uid in feedback_uids for var in initial_value.get_vars()):
+        return
+    else:
+        pass
+
+    state_eq: Expr = child_block.state_eqs[[var.uid for var in child_block.state_vars].index(child_var.uid)]
+    try:
+        slope: Expr = state_eq.diff(child_var).simplify()
+    except ValueError:
+        # A function without a symbolic derivative is treated as non-affine.
+        return
+    if (any(var.uid == child_var.uid for var in slope.get_vars())
+            or (isinstance(slope, Const) and slope.value == 0.0)):
+        # An integrator (PI, 1/sT) has no rest point of its own: equilibrium
+        # fixes its input, and its output is seeded from outside the child.
+        return
+    else:
+        pass
+    # A slope that vanishes only at runtime (a bypassed lag with T=0) has no
+    # rest point either; the declared value would close the cycle again, so
+    # the division only stays finite there.
+    equilibrium: Expr = safe_divide(-state_eq.subs({child_var: Const(0.0)}), slope, Const(1.0)).simplify()
+    if any(var.uid in feedback_uids for var in equilibrium.get_vars()):
+        # The root still reads a variable the state feeds, so it would close
+        # the same cycle; the declared value is kept.
+        return
+    else:
+        parent_block.init_eqs[child_var] = equilibrium
 
 
 def _build_block_from_parsed(
@@ -8611,6 +8670,35 @@ def extract_root_slot_graphical_tree_from_circuit(
     if selection is None or selection.instance_entry.type_id is None:
         return None
 
+    return _build_graphical_tree_from_selection(
+        circuit=circuit,
+        result=result,
+        selection=selection,
+        graphical_indexes=graphical_indexes,
+        enclosing_type_ids=tuple(),
+    )
+
+
+def _build_graphical_tree_from_selection(
+    circuit: DgsCircuit,
+    result: DgsRootBlockResult,
+    selection: DgsBlockInstanceSelection,
+    graphical_indexes: DgsGraphicalIndexes | None,
+    enclosing_type_ids: Tuple[str, ...],
+) -> DgsGraphicTreeResult | None:
+    """Build the graphical tree of one selected macro definition.
+
+    A graphical child whose own definition is a macro drawn with internal
+    nodes is built with this same function, so the REGC_C ``PLL`` and
+    ``vol_stator_voltage_REGC_C`` children keep the blocks drawn inside them.
+
+    :param circuit: Parsed DGS circuit.
+    :param result: Parsed root selection result.
+    :param selection: Selected definition with its instance values.
+    :param graphical_indexes: Optional shared graphical indexes.
+    :param enclosing_type_ids: Definitions already being built around this one.
+    :return: Graphical tree result or ``None`` for a non-graphical slot.
+    """
     resolved_graphical_indexes: DgsGraphicalIndexes
     if graphical_indexes is None:
         resolved_graphical_indexes = build_dgs_graphical_indexes(
@@ -8640,7 +8728,10 @@ def extract_root_slot_graphical_tree_from_circuit(
         # Mislabelled graphical containers must remain restricted to exact
         # connectivity because their common signal names are not ownership.
         node_ids: set[str] = explicit_component
-    elif len(explicit_component) <= 1:
+    elif len(explicit_component) <= 1 or len(enclosing_type_ids) > 0:
+        # A nested macro shares the signal names of its enclosing macro, so a
+        # rescue by name would pull in the enclosing nodes; its own cables
+        # are the whole drawing.
         node_ids = explicit_component
     else:
         # Declared macros may omit a physical edge for a boundary node.  The
@@ -8883,8 +8974,44 @@ def extract_root_slot_graphical_tree_from_circuit(
                         instance_entry=instance_entry,
                         root_lookup_tables=selection.instance_entry.lookup_tables,
                     )
-                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
-                                                   lookup_tables=lookup_tables)
+                    if (
+                            parsed.blkdef.isMacro == 1
+                            and len(_graphic_connected_component(adjacency, str(parsed.blkdef.ID))) > 1
+                    ):
+                        if str(parsed.blkdef.ID) in enclosing_type_ids + (root_node_id,):
+                            raise ValueError(
+                                f"Graphical BlkRef {node_obj.ID} references an enclosing macro definition: "
+                                f"{parsed.blkdef.loc_name}"
+                            )
+                        else:
+                            pass
+                        nested_tree: DgsGraphicTreeResult | None = _build_graphical_tree_from_selection(
+                            circuit=circuit,
+                            result=result,
+                            selection=DgsBlockInstanceSelection(
+                                instance_entry=ElmCompInstanceEntry(
+                                    slot_id=None,
+                                    slot_name=None,
+                                    element_id=None,
+                                    element_name=None,
+                                    element_kind=None,
+                                    element_outserv=None,
+                                    type_id=str(parsed.blkdef.ID),
+                                    type_name=parsed.blkdef.loc_name,
+                                    parameter_values=parameter_values,
+                                    lookup_tables=lookup_tables,
+                                ),
+                                parsed_block=parsed,
+                            ),
+                            graphical_indexes=resolved_graphical_indexes,
+                            enclosing_type_ids=enclosing_type_ids + (root_node_id,),
+                        )
+                        # Only a definition without a drawing returns None,
+                        # and the isMacro guard above excludes that case.
+                        blk = nested_tree.view_block
+                    else:
+                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
+                                                       lookup_tables=lookup_tables)
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,

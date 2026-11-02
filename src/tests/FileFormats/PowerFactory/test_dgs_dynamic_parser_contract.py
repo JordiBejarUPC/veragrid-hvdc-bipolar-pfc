@@ -159,6 +159,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     Expr,
     Var,
     get_expression_vars,
+    rand,
 )
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
@@ -6565,3 +6566,299 @@ def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() 
     lag: Block = next(child for child in graphical_tree.view_block.children if child.name == child_reference.cdisName)
     assert lag.state_vars[0] in graphical_tree.view_block.init_eqs
     assert all(not var.name.endswith("__held_state") for var in graphical_tree.view_block.init_eqs)
+
+
+def _build_circular_state_fixture(
+        child_equations: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro whose ``inc()`` names the output its child computes from the bound state.
+
+    GB ``vol_stator_voltage_REGC_C`` declares ``inc(x_lpf_d)=ur_ref`` while the
+    graphical cable makes ``ur_ref`` the output of its lag child.
+
+    :param child_equations: Child definition equations.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["inc(xp) = idref"],
+        child_equations=child_equations,
+        bound_names=["xp"],
+    )
+    parent_block.update_model(parent_block.out_vars[0], child_block.out_vars[0])
+    return reference, parsed_child, child_block, parsed_parent, parent_block
+
+
+def test_dgs_reference_state_with_a_circular_inc_starts_a_lag_at_its_equilibrium() -> None:
+    """Start a lag whose enclosing ``inc()`` names its own output where its equation is at rest.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yi: Var = child_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    initial_value = parent_block.init_eqs[child_x]
+    assert set(var.uid for var in initial_value.get_vars()) == {child_yi.uid}
+    assert initial_value.eval_uid({child_yi.uid: 0.7}) == pytest.approx(0.7)
+
+
+def test_dgs_reference_state_with_a_circular_inc_keeps_an_integrator_initialization() -> None:
+    """Keep the declared ``inc()`` of an integrator, which has no rest point of its own.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_keeps_a_nonlinear_initialization() -> None:
+    """Keep the declared ``inc()`` when the state equation is not affine in the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi - x * x", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_and_a_vanishing_slope_stays_finite() -> None:
+    """Keep the equilibrium seed finite where the slope of the lag vanishes at runtime.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi * (1 - x)", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yi: Var = child_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    initial_value = parent_block.init_eqs[child_x]
+    assert initial_value.eval_uid({child_yi.uid: 0.5}) == pytest.approx(1.0)
+    assert math.isfinite(initial_value.eval_uid({child_yi.uid: 0.0}))
+
+
+def test_dgs_reference_state_with_a_circular_inc_and_no_symbolic_derivative_keeps_its_initialization() -> None:
+    """Keep the declared ``inc()`` when the state equation has no symbolic derivative.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+    child_block.state_eqs[0] = child_block.state_eqs[0] * rand(child_x)
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_non_circular_inc_keeps_its_initialization() -> None:
+    """Keep an enclosing ``inc()`` that names a variable the child does not compute from the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["inc(xp) = idref"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_idref: Var = parent_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {parent_idref.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_through_another_feedback_keeps_its_initialization() -> None:
+    """Keep the declared ``inc()`` when the root of the state equation still reads a variable fed by the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1 - 0.5 * yo", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def _build_nested_macro_tree(leaf_type_id: str | None,
+                             middle_draws_inner: bool = False) -> DgsGraphicTreeResult | None:
+    """Build the graphical parent with a nested macro child drawn from its own cables.
+
+    GB REGC_C references ``PLL`` and ``vol_stator_voltage_REGC_C``: macro
+    definitions without equations whose content is their own drawing. The
+    nested input reuses the enclosing signal name ``external_x``, so a rescue
+    by name would pull the enclosing nodes into the nested macro.
+
+    :param leaf_type_id: Definition referenced by the node drawn inside the
+        nested macro, or ``None`` for a nested macro without a drawing.
+    :param middle_draws_inner: Add a ``MIDDLE_DEFINITION`` macro whose drawing
+        references the nested macro again.
+    :return: Graphical tree of the root slot.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+
+    inner_definition: BlkDef = BlkDef()
+    inner_definition.ID = "INNER_DEFINITION"
+    inner_definition.loc_name = "Inner"
+    inner_definition.isMacro = 1
+    inner_definition.inputs = ["external_x"]
+    inner_definition.outputs = ["yo"]
+    leaf_definition: BlkDef = BlkDef()
+    leaf_definition.ID = "LEAF_DEFINITION"
+    leaf_definition.loc_name = "Leaf"
+    leaf_definition.inputs = ["yi"]
+    leaf_definition.outputs = ["yo"]
+    leaf_definition.equations_raw = ["yo = 2 * yi"]
+    circuit.blkdefs.extend([inner_definition, leaf_definition])
+
+    inner_reference: BlkRef = BlkRef()
+    inner_reference.ID = "INNER_REFERENCE"
+    inner_reference.typ_id = inner_definition.ID
+    inner_reference.cdisName = "Inner instance"
+    circuit.blkrefs.append(inner_reference)
+    cables: list[tuple[str, str, str]] = [("ROOT_TO_INNER", "MACRO", inner_reference.ID)]
+    if leaf_type_id is not None:
+        leaf_reference: BlkRef = BlkRef()
+        leaf_reference.ID = "LEAF_REFERENCE"
+        leaf_reference.typ_id = leaf_type_id
+        leaf_reference.cdisName = "Leaf instance"
+        circuit.blkrefs.append(leaf_reference)
+        cables.append(("INNER_TO_LEAF", inner_definition.ID, leaf_reference.ID))
+    else:
+        pass
+    if middle_draws_inner:
+        middle_definition: BlkDef = BlkDef()
+        middle_definition.ID = "MIDDLE_DEFINITION"
+        middle_definition.loc_name = "Middle"
+        middle_definition.isMacro = 1
+        middle_definition.inputs = ["external_x"]
+        middle_definition.outputs = ["yo"]
+        circuit.blkdefs.append(middle_definition)
+        back_reference: BlkRef = BlkRef()
+        back_reference.ID = "BACK_REFERENCE"
+        back_reference.typ_id = inner_definition.ID
+        back_reference.cdisName = "Back instance"
+        circuit.blkrefs.append(back_reference)
+        cables.append(("MIDDLE_TO_BACK", middle_definition.ID, back_reference.ID))
+    else:
+        pass
+
+    for signal_id, source, target in cables:
+        signal: BlkSig = BlkSig()
+        signal.ID = signal_id
+        signal.loc_name = "external_x"
+        signal.inodfrom = 0
+        signal.iconfrom = 1
+        signal.inodto = 0
+        signal.iconto = 1
+        signal.pnodfrom = source
+        signal.pnodto = target
+        circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+
+def test_graphical_nested_macro_is_built_from_its_own_drawing() -> None:
+    """Build a nested macro definition without equations from its own cables.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id="LEAF_DEFINITION")
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    leaf: Block = next(child for child in inner.children if child.name == "Leaf instance")
+    assert len(leaf.algebraic_eqs) == 1
+
+
+def test_graphical_nested_macro_keeps_only_its_own_drawing() -> None:
+    """Keep enclosing nodes that share a signal name out of a nested macro.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id="LEAF_DEFINITION")
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    assert [child.name for child in inner.children] == ["Leaf instance"]
+
+
+def test_graphical_nested_macro_without_a_drawing_keeps_its_equation_build() -> None:
+    """Build a nested macro definition without a drawing from its equations, as before.
+
+    Protected exports omit both the drawing and the equations; the REGC
+    ElmGenstat adapter restores such blocks by structural contract.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id=None)
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    assert inner.children == []
+
+
+def test_graphical_nested_macro_referencing_an_enclosing_definition_fails_closed() -> None:
+    """Reject a nested macro that draws a reference to a definition enclosing it.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="enclosing macro definition"):
+        _build_nested_macro_tree(leaf_type_id="INNER_DEFINITION")
+
+
+def test_graphical_nested_macro_cycle_through_another_macro_fails_closed() -> None:
+    """Reject a nested macro whose own nested macro draws a reference back to it.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="enclosing macro definition"):
+        _build_nested_macro_tree(leaf_type_id="MIDDLE_DEFINITION", middle_draws_inner=True)
