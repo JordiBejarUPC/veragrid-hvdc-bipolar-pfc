@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 import copy
-from typing import Dict, Any, List, cast
+from typing import Dict, Any, List
 from typing import Iterable, Mapping
 
 from VeraGridEngine.basic_structures import Logger
@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
+    ModalTemplateConfigValue,
     RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
@@ -39,6 +40,11 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
                                                                      dynamic_connection_intent_to_dict,
                                                                      is_legacy_suppressed_connection_intent_tombstone)
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, ParamPowerFlowReferenceType
+
+PersistedScalar = str | int | float | bool | None
+PersistedRecord = Dict[str, "PersistedValue"]
+PersistedRecordMap = Dict[str, PersistedRecord]
+PersistedValue = PersistedScalar | List["PersistedValue"] | PersistedRecord | PersistedRecordMap
 
 
 def symbolic_objects_to_dict(
@@ -386,70 +392,66 @@ def parse_expr(data: Dict[str, Any],
             raise KeyError(f"DiffVar with persisted uid {data['uid']} was not found")
 
     elif t == "BinOp":
-        left = parse_expr(data=data["left"],
-                          const_dict=const_dict,
-                          var_dict=var_dict,
-                          diff_var_dict=diff_var_dict,
-                          composite_expressions=active_composite_expressions)
+        left = parse_expression(data=data["left"],
+                                const_dict=const_dict,
+                                var_dict=var_dict,
+                                diff_var_dict=diff_var_dict,
+                                composite_expressions=active_composite_expressions)
 
-        right = parse_expr(data=data["right"],
-                           const_dict=const_dict,
-                           var_dict=var_dict,
-                           diff_var_dict=diff_var_dict,
-                           composite_expressions=active_composite_expressions)
+        right = parse_expression(data=data["right"],
+                                 const_dict=const_dict,
+                                 var_dict=var_dict,
+                                 diff_var_dict=diff_var_dict,
+                                 composite_expressions=active_composite_expressions)
 
         obj = BinOp(left=left, op=data["op"], right=right, uid=data["uid"])
 
     elif t == "UnOp":
-        operand = parse_expr(data=data["operand"],
-                             const_dict=const_dict,
-                             var_dict=var_dict,
-                             diff_var_dict=diff_var_dict,
-                             composite_expressions=active_composite_expressions)
+        operand = parse_expression(data=data["operand"],
+                                   const_dict=const_dict,
+                                   var_dict=var_dict,
+                                   diff_var_dict=diff_var_dict,
+                                   composite_expressions=active_composite_expressions)
         obj = UnOp(op=data["op"], operand=operand, uid=data["uid"])
 
     elif t == "Func":
-        arg = parse_expr(data=data["arg"],
-                         const_dict=const_dict,
-                         var_dict=var_dict,
-                         diff_var_dict=diff_var_dict,
-                         composite_expressions=active_composite_expressions)
+        arg = parse_expression(data=data["arg"],
+                               const_dict=const_dict,
+                               var_dict=var_dict,
+                               diff_var_dict=diff_var_dict,
+                               composite_expressions=active_composite_expressions)
 
         obj = Func(arg=arg, op=data["op"], uid=data["uid"])
 
     elif t == "Func2":
-        arg1: Expr = parse_expr(data=data["arg1"],
-                                const_dict=const_dict,
-                                var_dict=var_dict,
-                                diff_var_dict=diff_var_dict,
-                                composite_expressions=active_composite_expressions)
-        arg2: Expr = parse_expr(data=data["arg2"],
-                                const_dict=const_dict,
-                                var_dict=var_dict,
-                                diff_var_dict=diff_var_dict,
-                                composite_expressions=active_composite_expressions)
+        arg1: Expr = parse_expression(data=data["arg1"],
+                                      const_dict=const_dict,
+                                      var_dict=var_dict,
+                                      diff_var_dict=diff_var_dict,
+                                      composite_expressions=active_composite_expressions)
+        arg2: Expr = parse_expression(data=data["arg2"],
+                                      const_dict=const_dict,
+                                      var_dict=var_dict,
+                                      diff_var_dict=diff_var_dict,
+                                      composite_expressions=active_composite_expressions)
 
         obj = Func2(name=data["name"], arg1=arg1, arg2=arg2, uid=data["uid"])
 
     elif t == "Comparison":
-        lhs_value: Expr | Comparison = parse_expr(
+        lhs_value: Expr = parse_expression(
             data=data["lhs"],
             const_dict=const_dict,
             var_dict=var_dict,
             diff_var_dict=diff_var_dict,
             composite_expressions=active_composite_expressions,
         )
-        rhs_value: Expr | Comparison = parse_expr(
+        rhs_value: Expr = parse_expression(
             data=data["rhs"],
             const_dict=const_dict,
             var_dict=var_dict,
             diff_var_dict=diff_var_dict,
             composite_expressions=active_composite_expressions,
         )
-        if not isinstance(lhs_value, Expr) or not isinstance(rhs_value, Expr):
-            raise TypeError("Comparison operands must be symbolic expressions")
-        else:
-            pass
         comparison_operator_value: str = data["op"]
         if comparison_operator_value == CmpOp.LE.value:
             comparison_operator: CmpOp = CmpOp.LE
@@ -483,6 +485,38 @@ def parse_expr(data: Dict[str, Any],
         active_composite_expressions[int(graph_id_value)] = obj
 
     return obj
+
+
+def parse_expression(
+        data: Dict[str, Any],
+        const_dict: Dict[int, Const],
+        var_dict: Dict[int, Var],
+        diff_var_dict: Dict[int, Var],
+        composite_expressions: Dict[int, Expr | Comparison] | None = None,
+) -> Expr:
+    """Deserialize one scalar symbolic expression.
+
+    Arithmetic expression nodes cannot contain comparisons; comparisons are
+    decoded only by the collections that explicitly support guard semantics.
+
+    :param data: Persisted expression record.
+    :param const_dict: Saved constants indexed by their identifiers.
+    :param var_dict: Saved algebraic variables indexed by their identifiers.
+    :param diff_var_dict: Saved differential variables indexed by their identifiers.
+    :param composite_expressions: Parsed graph nodes shared by one block.
+    :return: Reconstructed scalar symbolic expression.
+    """
+    parsed_expression: Expr | Comparison = parse_expr(
+        data=data,
+        const_dict=const_dict,
+        var_dict=var_dict,
+        diff_var_dict=diff_var_dict,
+        composite_expressions=composite_expressions,
+    )
+    if isinstance(parsed_expression, Expr):
+        return parsed_expression
+    else:
+        raise TypeError("Expected a scalar symbolic expression, not a comparison")
 
 
 def parse_expr_list(lst: List[Dict[str, Any]],
@@ -520,9 +554,47 @@ def parse_expr_list(lst: List[Dict[str, Any]],
     return lst2
 
 
+def parse_expression_list(
+        lst: List[Dict[str, Any]],
+        const_dict: Dict[int, Const],
+        var_dict: Dict[int, Var],
+        diff_var_dict: Dict[int, Var],
+        composite_expressions: Dict[int, Expr | Comparison] | None = None,
+) -> List[Expr]:
+    """Deserialize scalar symbolic expressions from one persisted collection.
+
+    :param lst: Persisted scalar-expression records.
+    :param const_dict: Saved constants indexed by their identifiers.
+    :param var_dict: Saved algebraic variables indexed by their identifiers.
+    :param diff_var_dict: Saved differential variables indexed by their identifiers.
+    :param composite_expressions: Parsed graph nodes shared by one block.
+    :return: Reconstructed scalar symbolic expressions in persisted order.
+    """
+    active_composite_expressions: Dict[int, Expr | Comparison]
+    if composite_expressions is None:
+        active_composite_expressions = dict()
+    else:
+        active_composite_expressions = composite_expressions
+
+    expressions: List[Expr] = list()
+    expression_data: Dict[str, Any]
+    for expression_data in lst:
+        expressions.append(
+            parse_expression(
+                data=expression_data,
+                const_dict=const_dict,
+                var_dict=var_dict,
+                diff_var_dict=diff_var_dict,
+                composite_expressions=active_composite_expressions,
+            )
+        )
+    return expressions
+
+
 class BlockSaver:
     __slots__ = (
         "var_factory",
+        "main_block_uids",
         "blocks",
     )
 
@@ -532,6 +604,7 @@ class BlockSaver:
         :param var_factory: Factory containing the variables and shared references to serialize.
         """
         self.var_factory = var_factory
+        self.main_block_uids: List[int] = list()
         self.blocks: Dict[int, Dict[str, Any]] = dict()
 
     def get_const_to_save(self) -> List[Dict[str, Any]]:
@@ -614,11 +687,12 @@ class BlockSaver:
         else:
             pass
 
-    def save_block(self, blk: Block) -> Dict[str, Any]:
+    def save_block(self, blk: Block, main: bool = False) -> Dict[str, Any]:
         """
         Get a dictionary representing the block
         All global constant, variable, and differential-variable references are retained for later serialization.
         :param blk: Block
+        :param main: is it the main block?
         :return: Dictionary representing the block
         """
         # Deleted internal blocks cannot be restored by replaying an intent, so
@@ -699,7 +773,7 @@ class BlockSaver:
                 }
             )
 
-        post_init_seed_list: List[Dict[str, int | Dict[str, Any]]] = list()
+        post_init_seed_list: List[Mapping[str, int | Dict[str, Any]]] = list()
         for var, expr in blk.post_init_seed_eqs.items():
             self._ensure_var_registered(var)
             post_init_seed_list.append(
@@ -846,14 +920,9 @@ class BlockSaver:
             else:
                 pass
 
-        dynamic_model_contract_data: Dict[
-            str,
-            bool | int | float | str | None
-            | List[int] | List[str] | List[Dict[str, str]]
-            | Dict[str, str | List[str] | List[int]]
-            | Dict[str, str | int | float | bool | None]
-            | Dict[str, Dict[str, Any]],
-        ] = blk.dynamic_model_contract.to_data()
+        dynamic_model_contract_data: Dict[str, PersistedValue] = (
+            blk.dynamic_model_contract.to_data()
+        )
         override_expression_data: Dict[str, Dict[str, Any]] = dict()
         override_name: str
         override_expression: Expr
@@ -943,6 +1012,8 @@ class BlockSaver:
         }
 
         self.blocks[blk.uid] = d
+        if main:
+            self.main_block_uids.append(blk.uid)
 
         return d
 
@@ -2300,7 +2371,9 @@ class BlockParser:
         self.var_factory.parse_connections_dict(datalist=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
+    def parse_blocks(self,
+                     blocks_data: Dict[int | str, Dict[str, Any]],
+                     main_block_uids: List[int] | None = None) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2309,47 +2382,51 @@ class BlockParser:
         record instead of depending on the transport representation of that key.
 
         :param blocks_data: Flat persisted block table.
+        :param main_block_uids: Explicit roots, or ``None`` for root inference.
         :return: Parsed root blocks.
         """
         blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
         block_data: Dict[str, Any]
         for block_data in blocks_data.values():
-            raw_block_uid: int | None = block_data.get("uid", None)
-            if isinstance(raw_block_uid, int) and not isinstance(raw_block_uid, bool):
-                blocks_by_uid[raw_block_uid] = block_data
-            else:
-                self._add_warning(msg="Invalid dynamic block UID",
-                                  block_name="",
-                                  block_uid=0,
-                                  field_name="uid",
-                                  missing_uid=None)
+            block_uid: int = block_data["uid"]
+            blocks_by_uid[block_uid] = block_data
 
-        # A root is the only structural block that no other block references as
-        # a child, so the flat table already contains the complete root index.
-        child_uids: set[int] = set()
-        child_uid: int
-        for block_data in blocks_by_uid.values():
-            for child_uid in block_data.get("children", list()):
-                child_uids.add(child_uid)
+        if main_block_uids is not None:
+            active_main_block_uids: List[int] = list(main_block_uids)
+        else:
+            # Root inference remains local until ``main_block_uids`` is removed
+            # from the persistence contract in its dedicated follow-up change.
+            child_uids: set[int] = set()
+            child_uid: int
+            for block_data in blocks_by_uid.values():
+                for child_uid in block_data.get("children", list()):
+                    child_uids.add(child_uid)
 
-        root_block_uids: List[int] = list()
-        for block_uid in blocks_by_uid:
-            if block_uid not in child_uids:
-                root_block_uids.append(block_uid)
-            else:
-                pass
+            active_main_block_uids = list()
+            for block_uid in blocks_by_uid:
+                if block_uid not in child_uids:
+                    active_main_block_uids.append(block_uid)
+                else:
+                    pass
 
         parsed_blocks: List[Block] = list()
         migrated_parameter_count: int = 0
-        root_block_uid: int
-        for root_block_uid in root_block_uids:
-            parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
-                                                               block_uid=root_block_uid,
-                                                               ancestor_uids=set())
-            migrated_parameter_count += self._migrate_legacy_static_api_parameters(
-                root_block=parsed_block
-            )
-            parsed_blocks.append(parsed_block)
+        main_block_uid: int
+        for main_block_uid in active_main_block_uids:
+            if main_block_uid in blocks_by_uid:
+                parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                                                   block_uid=main_block_uid,
+                                                                   ancestor_uids=set())
+                migrated_parameter_count += self._migrate_legacy_static_api_parameters(
+                    root_block=parsed_block
+                )
+                parsed_blocks.append(parsed_block)
+            else:
+                self._add_warning(msg="Missing main dynamic block while parsing persisted symbolic data",
+                                  block_name="",
+                                  block_uid=main_block_uid,
+                                  field_name="main_block_uids",
+                                  missing_uid=main_block_uid)
 
         if migrated_parameter_count > 0:
             self._add_legacy_parameter_migration_info(
@@ -2386,7 +2463,7 @@ class BlockParser:
         # format. Missing and explicit null values therefore mean that no
         # custom family was assigned; neither state may prevent an old project
         # from opening.
-        raw_model_family_name: str | None = data.get("model_family_name", "")
+        raw_model_family_name: PersistedValue = data.get("model_family_name", "")
         if isinstance(raw_model_family_name, str):
             model_family_name: str = raw_model_family_name
         else:
@@ -2407,7 +2484,7 @@ class BlockParser:
             else:
                 pass
 
-        state_eqs = parse_expr_list(lst=data.get("state_eqs", list()),
+        state_eqs = parse_expression_list(lst=data.get("state_eqs", list()),
                                     const_dict=self.var_factory.get_const_dict(),
                                     var_dict=self._var_identity_lookup,
                                     diff_var_dict=self._diff_var_identity_lookup,
@@ -2424,7 +2501,7 @@ class BlockParser:
             else:
                 pass
 
-        algebraic_eqs = parse_expr_list(lst=data.get("algebraic_eqs", list()),
+        algebraic_eqs = parse_expression_list(lst=data.get("algebraic_eqs", list()),
                                         const_dict=self.var_factory.get_const_dict(),
                                         var_dict=self._var_identity_lookup,
                                         diff_var_dict=self._diff_var_identity_lookup,
@@ -2443,7 +2520,7 @@ class BlockParser:
         else:
             diff_vars = list()
 
-        differential_eqs = parse_expr_list(lst=data.get("differential_eqs", list()),
+        differential_eqs = parse_expression_list(lst=data.get("differential_eqs", list()),
                                            const_dict=self.var_factory.get_const_dict(),
                                            var_dict=self._var_identity_lookup,
                                            diff_var_dict=self._diff_var_identity_lookup,
@@ -2514,7 +2591,7 @@ class BlockParser:
         for entry in data.get("init_eqs", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "init_eqs")
             if var is not None:
-                init_eqs[var] = parse_expr(data=entry["expr"],
+                init_eqs[var] = parse_expression(data=entry["expr"],
                                            const_dict=self.var_factory.get_const_dict(),
                                            var_dict=self._var_identity_lookup,
                                            diff_var_dict=self._diff_var_identity_lookup,
@@ -2529,7 +2606,7 @@ class BlockParser:
                                                             block_uid_value,
                                                             "diff_init_eqs")
             if diff_var_entry is not None:
-                diff_init_eqs[diff_var_entry] = parse_expr(data=entry["expr"],
+                diff_init_eqs[diff_var_entry] = parse_expression(data=entry["expr"],
                                                            const_dict=self.var_factory.get_const_dict(),
                                                            var_dict=self._var_identity_lookup,
                                                            diff_var_dict=self._diff_var_identity_lookup,
@@ -2546,7 +2623,7 @@ class BlockParser:
                 "post_init_seed_eqs",
             )
             if seed_var is not None:
-                post_init_seed_eqs[seed_var] = parse_expr(
+                post_init_seed_eqs[seed_var] = parse_expression(
                     data=entry["expr"],
                     const_dict=self.var_factory.get_const_dict(),
                     var_dict=self._var_identity_lookup,
@@ -2555,13 +2632,12 @@ class BlockParser:
                 )
             else:
                 pass
-                pass
 
         event_dict: Dict[Var, Expr] = dict()
         for entry in data.get("event_dict", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "event_dict")
             if var is not None:
-                event_dict[var] = parse_expr(data=entry["expr"],
+                event_dict[var] = parse_expression(data=entry["expr"],
                                              const_dict=self.var_factory.get_const_dict(),
                                              var_dict=self._var_identity_lookup,
                                              diff_var_dict=self._diff_var_identity_lookup,
@@ -2573,7 +2649,7 @@ class BlockParser:
         for entry in data.get("mode_dict", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "mode_dict")
             if var is not None:
-                mode_dict[var] = parse_expr(data=entry["expr"],
+                mode_dict[var] = parse_expression(data=entry["expr"],
                                             const_dict=self.var_factory.get_const_dict(),
                                             var_dict=self._var_identity_lookup,
                                             diff_var_dict=self._diff_var_identity_lookup,
@@ -2585,7 +2661,7 @@ class BlockParser:
         for entry in data.get("discrete_eqs", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "discrete_eqs")
             if var is not None:
-                discrete_eqs[var] = parse_expr(data=entry["expr"],
+                discrete_eqs[var] = parse_expression(data=entry["expr"],
                                                const_dict=self.var_factory.get_const_dict(),
                                                var_dict=self._var_identity_lookup,
                                                diff_var_dict=self._diff_var_identity_lookup,
@@ -2736,14 +2812,13 @@ class BlockParser:
                 pass
 
         procedural_logic_data: List[ProceduralLogicData] = list()
-        procedural_entry: ProceduralLogicData
+        procedural_entry: PersistedValue
         for procedural_entry in data.get("procedural_logic", list()):
-            if isinstance(procedural_entry, dict):
-                procedural_logic_data.append(procedural_entry)
-            else:
-                raise TypeError(
-                    "Persisted procedural logic entry must be declarative data"
-                )
+            validated_procedural_entry: ProceduralLogicData = require_declarative_record(
+                value=procedural_entry,
+                context="Persisted procedural logic entry",
+            )
+            procedural_logic_data.append(validated_procedural_entry)
         if len(procedural_logic_data) == 0:
             procedural_logic_entries: List[ProceduralLogicEntryContract[Expr]] = list()
         else:
@@ -2789,128 +2864,59 @@ class BlockParser:
         )
         # Legacy top-level modal keys are validated with the contract's rules and
         # applied per field after the contract is parsed, only where it is null.
-        template_kind: str | None = data.get("modal_template_kind")
-        template_config: Dict[str, str | int | float | bool | None] | None = data.get(
-            "modal_template_config"
-        )
-        if template_kind is not None and not isinstance(template_kind, str):
+        template_kind: PersistedValue = data.get("modal_template_kind")
+        template_config: PersistedValue = data.get("modal_template_config")
+
+        if template_kind is None:
+            legacy_template_kind: str | None = None
+        elif isinstance(template_kind, str):
+            legacy_template_kind = template_kind
+        else:
             raise TypeError("Modal template kind must be a string or null")
-        if template_config is not None and not isinstance(template_config, dict):
-            raise TypeError("Modal template config must be a mapping or null")
-        legacy_template_kind: str | None = template_kind
-        legacy_template_config: Dict[str, str | int | float | bool | None] | None = cast(
-            Dict[str, str | int | float | bool | None] | None,
-            read_nullable_modal_template_config(
-                dict((("modal_template_config", template_config),))
-            ),
+
+        legacy_template_config: Dict[str, ModalTemplateConfigValue] | None = read_nullable_modal_template_config(
+            dict((("modal_template_config", template_config),))
         )
 
-        dynamic_model_contract_raw: Dict[
-            str,
-            bool | int | float | str | None
-            | List[int] | List[str] | List[Dict[str, str]]
-            | Dict[str, str | List[str] | List[int]]
-            | Dict[str, str | int | float | bool | None]
-            | Dict[str, Dict[str, Any]],
-        ] | None = data.get(
-            "dynamic_model_contract",
-            None,
-        )
+        dynamic_model_contract_raw: PersistedRecord | None = data.get("dynamic_model_contract", None)
+
         if dynamic_model_contract_raw is None:
             pass
         else:
-            if isinstance(dynamic_model_contract_raw, dict):
-                normalized_contract_data: Dict[
-                    str,
-                    bool | int | float | str | None
-                    | List[int] | List[str] | List[Dict[str, str]]
-                    | Dict[str, str | List[str] | List[int]]
-                    | Dict[str, str | int | float | bool | None]
-                    | Dict[str, Dict[str, Any]],
-                ] = dict()
-                contract_key: str
-                contract_value: (
-                    bool | int | float | str | None
-                    | List[int] | List[str] | List[Dict[str, str]]
-                    | Dict[str, str | List[str] | List[int]]
-                    | Dict[str, str | int | float | bool | None]
-                    | Dict[str, Dict[str, Any]]
-                )
-                for contract_key, contract_value in dynamic_model_contract_raw.items():
-                    if isinstance(contract_key, str):
-                        normalized_contract_data[contract_key] = contract_value
-                    else:
-                        raise TypeError(
-                            "Dynamic-model contract keys must be strings"
-                        )
+            normalized_contract_data: PersistedRecord = dict(dynamic_model_contract_raw)
+            override_expression_data: PersistedRecordMap = data[
+                "dynamic_model_contract"
+            ]["explicit_init_override_init_exprs"]
+            normalized_contract_data["explicit_init_override_init_exprs"] = dict()
+            parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(normalized_contract_data)
 
-                override_expression_data_raw: Dict[str, Dict[str, Any]] = (
-                    normalized_contract_data.get(
-                        "explicit_init_override_init_exprs",
-                        dict(),
-                    )
+            override_name: str
+            override_expression_raw: PersistedRecord
+            for override_name, override_expression_raw in override_expression_data.items():
+                parsed_contract.explicit_init_override_init_exprs[override_name] = parse_expression(
+                    data=override_expression_raw,
+                    const_dict=self.var_factory.get_const_dict(),
+                    var_dict=self._var_identity_lookup,
+                    diff_var_dict=self._diff_var_identity_lookup,
+                    composite_expressions=composite_expressions,
                 )
-                normalized_contract_data[
-                    "explicit_init_override_init_exprs"
-                ] = dict()
-                parsed_contract: DynamicModelContract = (
-                    dynamic_model_contract_from_data(normalized_contract_data)
-                )
-                if isinstance(override_expression_data_raw, dict):
-                    override_name_raw: str
-                    override_expression_raw: Dict[str, Any]
-                    for override_name_raw, override_expression_raw in (
-                            override_expression_data_raw.items()
-                    ):
-                        if (
-                                isinstance(override_name_raw, str)
-                                and isinstance(override_expression_raw, dict)
-                        ):
-                            parsed_contract.explicit_init_override_init_exprs[
-                                override_name_raw
-                            ] = parse_expr(
-                                data=override_expression_raw,
-                                const_dict=self.var_factory.get_const_dict(),
-                                var_dict=self._var_identity_lookup,
-                                diff_var_dict=self._diff_var_identity_lookup,
-                                composite_expressions=composite_expressions,
-                            )
-                        else:
-                            raise TypeError(
-                                "Dynamic-model override expressions must be declarative mappings"
-                            )
+            block.dynamic_model_contract = parsed_contract
+            contract_version: int = data["dynamic_model_contract"]["version"]
+            if contract_version in (1, 2, 3) and is_legacy_emt_internal_grounding_link(block=block):
+                # Contracts before version four inferred grounding from
+                # the canonical symbolic topology instead of storing it.
+                block.dynamic_model_contract.emt_internal_grounding_link = True
+                if block.in_vars[0].ref is None:
+                    block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
                 else:
-                    raise TypeError(
-                        "Dynamic-model override expressions must be a mapping"
-                    )
-                block.dynamic_model_contract = parsed_contract
-                contract_version_data: int = normalized_contract_data["version"]
-                if (
-                        isinstance(contract_version_data, int)
-                        and not isinstance(contract_version_data, bool)
-                ):
-                    if (
-                            contract_version_data in (1, 2, 3)
-                            and is_legacy_emt_internal_grounding_link(block=block)
-                    ):
-                        # Contracts before version four inferred grounding from
-                        # the canonical symbolic topology instead of storing it.
-                        block.dynamic_model_contract.emt_internal_grounding_link = True
-                        if block.in_vars[0].ref is None:
-                            block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
-                        else:
-                            pass
-                        if block.out_vars[0].ref is None:
-                            block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
-                        else:
-                            pass
-                    else:
-                        pass
+                    pass
+                if block.out_vars[0].ref is None:
+                    block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
                 else:
-                    raise TypeError("Dynamic-model contract version must be an integer")
-                validate_dynamic_model_contract(block)
+                    pass
             else:
-                raise TypeError("Dynamic-model contract must be declarative data")
+                pass
+            validate_dynamic_model_contract(block)
         if block.dynamic_model_contract.modal_template_kind is None:
             block.dynamic_model_contract.modal_template_kind = legacy_template_kind
         else:
@@ -2922,7 +2928,7 @@ class BlockParser:
 
         # Children have already been parsed, so both current stable variable
         # UIDs and legacy positional port references can now be resolved.
-        persisted_intent: Dict[str, str | int | bool]
+        persisted_intent: PersistedValue
         for persisted_intent in data.get("connection_intents", list()):
             if isinstance(persisted_intent, dict):
                 parsed_intent: DynamicConnectionIntent | None = dynamic_connection_intent_from_dict(
@@ -4479,14 +4485,14 @@ def compare_blocks(
     """
     # TODO: do not use dictionaries and compare directly using the block information
     saver1 = BlockSaver(var_factory1)
-    saver1.save_block(block1)
+    saver1.save_block(block1, main=False)
     const_save1 = saver1.get_const_to_save()
     vars_save1 = saver1.get_vars_to_save()
     diff_vars_save1 = saver1.get_diff_vars_to_save()
     blocks1 = saver1.get_blocks()
 
     saver2 = BlockSaver(var_factory2)
-    saver2.save_block(block2)
+    saver2.save_block(block2, main=False)
     const_save2 = saver2.get_const_to_save()
     vars_save2 = saver2.get_vars_to_save()
     diff_vars_save2 = saver2.get_diff_vars_to_save()
