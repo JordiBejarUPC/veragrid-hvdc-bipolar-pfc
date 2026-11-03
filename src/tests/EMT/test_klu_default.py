@@ -82,8 +82,7 @@ def _count_warnings(recorder: pytest.WarningsRecorder, fragment: str) -> int:
 
 def test_factory_reports_only_sparse_solvers_it_cannot_honour(recwarn: pytest.WarningsRecorder) -> None:
     """
-    A solver with its own SuperLU-based linear algebra stays silent with the default and with SuperLU, and warns once for
-    any other explicit choice.
+    A JIT solver honours available selections and warns once for unavailable providers.
 
     :param recwarn: pytest warnings recorder.
     """
@@ -93,4 +92,6 @@ def test_factory_reports_only_sparse_solvers_it_cannot_honour(recwarn: pytest.Wa
     build_emt_solver(EmtOptions(solver_type=EmtSolverTypes.Symbolic, sparse_solver=SparseSolver.SuperLU), problem, 0.0, 1e-4, 1e-5)
     assert _count_warnings(recwarn, "is ignored by the") == 0
     build_emt_solver(EmtOptions(solver_type=EmtSolverTypes.Symbolic, sparse_solver=SparseSolver.UMFPACKTriangular), problem, 0.0, 1e-4, 1e-5)
-    assert _count_warnings(recwarn, "is ignored by the") == 1
+    assert _count_warnings(recwarn, "is unavailable:") == 1
+    build_emt_solver(EmtOptions(solver_type=EmtSolverTypes.Symbolic, sparse_solver=SparseSolver.UMFPACKTriangular), problem, 0.0, 1e-4, 1e-5)
+    assert _count_warnings(recwarn, "is unavailable:") == 1

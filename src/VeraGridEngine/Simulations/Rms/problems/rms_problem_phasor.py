@@ -218,7 +218,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
         :param logger: Caller-owned diagnostics; when absent, create a local Logger.
         :return: None; initialize the existing phasor problem instance.
         """
-        super().__init__()
+        super().__init__(progress_signal=progress_signal,
+                         sparse_solver=options.sparse_solver, logger=logger)
 
         # Keep constructor diagnostics in the logger already owned by the driver.
         self.logger: Logger = logger if logger is not None else Logger()
@@ -478,7 +479,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                             VARS_NAME=self.VARS_NAME,
                             DIFF_NAME=self.DIFF_NAME,
                             CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
-                        )
+                            sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
                     else:
                         raise ValueError("Not implemented initialization method")
 
@@ -629,7 +630,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         VARS_NAME=self.VARS_NAME,
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 else:
                     raise ValueError("Not implemented initialization method")
@@ -848,8 +849,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         dtau0=1e0,
                         max_iter=1000,
-                        tol=1e-6
-                    )
+                        tol=1e-6,
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
                 else:
                     raise ValueError("Not implemented initialization method")
 
@@ -1058,7 +1059,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         # Replay and its complete UID snapshot precede global consistency.
         if self.options.initialization_method in (
                 RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
             if consistency_converged:
                 pass
             else:
@@ -1865,7 +1866,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         # its compiled algebraic rows against this exact prepared snapshot.
         if self.options.initialization_method in (
                 RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
             if consistency_converged:
                 pass
             else:

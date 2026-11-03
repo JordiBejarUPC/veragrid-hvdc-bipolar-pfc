@@ -29,7 +29,7 @@ import VeraGridEngine.api as vg
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
@@ -38,7 +38,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import ShuntLoadBuild
 from VeraGridEngine.Templates.Rms.voltage_source_template import build_thevenin_voltage_source
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.Utils.procedural_logic import SampledValueLogic, bool_or
 import VeraGridEngine.Utils.Symbolic.symbolic as sym

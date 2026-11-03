@@ -21,7 +21,6 @@ from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Simulations.EMT.injection_operating_point import EmtInjectionOperatingPoint
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -33,7 +32,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     Block, DynamicModelContract, EmtTerminalCurrentContribution,
     dynamic_model_contract_from_data, validate_dynamic_model_contract,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, duplicate_block, duplicate_block_vars_uid
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model

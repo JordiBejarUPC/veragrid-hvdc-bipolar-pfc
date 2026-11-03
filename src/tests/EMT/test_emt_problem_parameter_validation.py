@@ -44,7 +44,7 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     get_shunt_l_emt_template,
     get_shunt_c_emt_template,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
