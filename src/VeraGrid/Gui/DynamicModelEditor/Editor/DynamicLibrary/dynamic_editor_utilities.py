@@ -25,14 +25,98 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Templates.BasicBlockCatalog as basic_block_templates
-import VeraGridEngine.Templates as tem
-import VeraGridEngine.Templates.Emt as emt_templates
-import VeraGridEngine.Templates.Rms as rms_templates
+from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+    TheveninSourceEmtTemplate,
+    get_generator_thevenin_rl_emt_template_with_ref,
+)
+from VeraGridEngine.Templates.Emt.balanced_source_emt_template import (
+    get_balanced_3ph_current_source_emt_template,
+    get_balanced_3ph_voltage_source_emt_template,
+    get_controlled_balanced_3ph_current_source_emt_template,
+    get_controlled_balanced_3ph_voltage_source_emt_template,
+)
+from VeraGridEngine.Templates.Emt.bess_avm_emt_template import (
+    get_battery_avm_emt_template,
+    get_bess_avm_grid_following_emt_template,
+)
+from VeraGridEngine.Templates.Emt.converter_emt_template import get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_with_power_input_emt_template
+from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.dc_source_emt_template import (
+    get_controlled_dc_current_source_emt_template,
+    get_controlled_dc_voltage_source_emt_template,
+    get_dc_current_source_emt_template,
+    get_dc_voltage_source_emt_template,
+)
+from VeraGridEngine.Templates.Emt.generator_emt_type_template import (
+    get_exciter_emt,
+    get_governor_emt,
+    get_simple_generator_emt_template,
+    get_stabilizer_emt,
+)
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+    GroundingLinkEmtTemplate,
+    ShuntCComboEmtTemplate,
+    ShuntLComboEmtTemplate,
+    ShuntRComboEmtTemplate,
+    get_ground_emt_template,
+    get_shunt_rlc_combo_emt_template,
+)
+from VeraGridEngine.Templates.Emt.arbitrary_source_emt_template import ArbitraryWaveformCurrentSourceEmtTemplate, ArbitraryWaveformVoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronLineEmtTemplate
+from VeraGridEngine.Templates.Emt.fault_emt_template import FaultEmtTemplate
+from VeraGridEngine.Templates.Emt.induction_motor_emt_template import InductionMotorEmtTemplate
+from VeraGridEngine.Templates.Emt.jmarti_line_emt_template import get_jmarti_line_emt_template
+from VeraGridEngine.Templates.Emt.load_exponential_emt_template import ExponentialLoadEmtTemplate
+from VeraGridEngine.Templates.Emt.load_zip_emt_template import LoadZIPEmtTemplate
+from VeraGridEngine.Templates.Emt.nonlinear_resistor_emt_template import NonLinearResistorEmtTemplate
+from VeraGridEngine.Templates.Emt.pi_line_emt_template import PiLineEmtTemplate
+from VeraGridEngine.Templates.Emt.source_emt_template import ControlledCurrentSourceEmtTemplate, ControlledVoltageSourceEmtTemplate, CurrentSourceEmtTemplate, VoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.switch_emt_template import SwitchEmtTemplate
+from VeraGridEngine.Templates.Emt.transient_source_emt_template import CigreSurgeCurrentSourceEmtTemplate, DoubleExponentialCurrentSourceEmtTemplate, HeidlerCurrentSourceEmtTemplate, RampCurrentSourceEmtTemplate, RampVoltageSourceEmtTemplate, StepCurrentSourceEmtTemplate, StepVoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.transformer_emt_template import TransformerEmtTemplate
+from VeraGridEngine.Templates.Emt.xfmr_emt_template import XfmrEmtTemplate
+from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+    InverseLookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearVariableRuntimeTemplate,
+    LookupArraySplineRuntimeTemplate,
+    LookupMatrixLinearRuntimeTemplate,
+    LookupMatrixSplineRuntimeTemplate,
+)
+from VeraGridEngine.Templates.Emt.pv_emt_template import (
+    get_pv_avm_boost_grid_following_emt_template,
+    get_pv_avm_grid_following_emt_template,
+)
+from VeraGridEngine.Templates.Rms.basic_devices import (
+    get_gfl_converter_rms,
+    get_pi_current_controller,
+    get_pi_power_controller,
+    get_pll_transform_rms,
+)
+from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+    get_exciter_rms,
+    get_genqec_rms,
+    get_governor_rms,
+    get_stabilizer_rms,
+)
+from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
+from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
 from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
     HvdcVscGflRmsTemplate,
     VscActiveControlRmsTemplate,
     VscReactiveControlRmsTemplate,
+    build_vsc_current_limiter_rms,
+    build_vsc_dc_link_rms,
+    build_vsc_electrical_rms,
+    build_vsc_pll_rms,
+    build_vsc_vd_hat_rms,
+    build_vsc_vq_hat_rms,
 )
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
@@ -98,7 +182,7 @@ class RlcComboBlockTemplateDefinition(TemplateDefinition):
 
         :return: Configured EMT RLC model template.
         """
-        return emt_templates.get_shunt_rlc_combo_emt_template(
+        return get_shunt_rlc_combo_emt_template(
             vf=self.vf,
             include_r=bool(self.get_value("include_r")),
             include_l=bool(self.get_value("include_l")),
@@ -156,7 +240,7 @@ class JMartiBlockTemplateDefinition(TemplateDefinition):
 
         :return: JMarti EMT template with serializable editor metadata.
         """
-        template: EmtModelTemplate = emt_templates.get_jmarti_line_emt_template(
+        template: EmtModelTemplate = get_jmarti_line_emt_template(
             vf=self.vf,
             phN=bool(self.get_value("phN")),
             phA=bool(self.get_value("phA")),
@@ -192,41 +276,27 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
                  (BlockType.STARTUP_FREEZE_INTEGRATOR,
                   basic_block_templates.StartupFreezeIntegratorTemplate),
                  (BlockType.DERIVATIVE, basic_block_templates.DerivativeTemplate),
-                 (BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
-                 (BlockType.EMT_THEVENIN, emt_templates.TheveninSourceEmtTemplate),
-                 (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
-                 (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
-                 (BlockType.INDUCTION_MOTOR_EMT, emt_templates.InductionMotorEmtTemplate),
-                 (BlockType.R_LOAD_EMT, emt_templates.ShuntRComboEmtTemplate),
-                 (BlockType.L_LOAD_EMT, emt_templates.ShuntLComboEmtTemplate),
-                 (BlockType.C_LOAD_EMT, emt_templates.ShuntCComboEmtTemplate),
-                 (BlockType.VOLTAGE_SOURCE_EMT, emt_templates.VoltageSourceEmtTemplate),
-                 (BlockType.CURRENT_SOURCE_EMT, emt_templates.CurrentSourceEmtTemplate),
-                 (BlockType.CONTROLLED_VOLTAGE_SOURCE_EMT, emt_templates.ControlledVoltageSourceEmtTemplate),
-                 (BlockType.CONTROLLED_CURRENT_SOURCE_EMT, emt_templates.ControlledCurrentSourceEmtTemplate),
-                 (BlockType.ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT, emt_templates.ArbitraryWaveformVoltageSourceEmtTemplate),
-                 (BlockType.ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT, emt_templates.ArbitraryWaveformCurrentSourceEmtTemplate),
-                 (BlockType.NONLINEAR_RESISTOR_EMT, emt_templates.NonLinearResistorEmtTemplate),
-                 (BlockType.STEP_VOLTAGE_SOURCE_EMT, emt_templates.StepVoltageSourceEmtTemplate),
-                 (BlockType.STEP_CURRENT_SOURCE_EMT, emt_templates.StepCurrentSourceEmtTemplate),
-                 (BlockType.RAMP_VOLTAGE_SOURCE_EMT, emt_templates.RampVoltageSourceEmtTemplate),
-                 (BlockType.RAMP_CURRENT_SOURCE_EMT, emt_templates.RampCurrentSourceEmtTemplate),
-                 (BlockType.DOUBLE_EXPONENTIAL_CURRENT_SOURCE_EMT, emt_templates.DoubleExponentialCurrentSourceEmtTemplate),
-                 (BlockType.HEIDLER_CURRENT_SOURCE_EMT, emt_templates.HeidlerCurrentSourceEmtTemplate),
-                 (BlockType.CIGRE_SURGE_CURRENT_SOURCE_EMT, emt_templates.CigreSurgeCurrentSourceEmtTemplate),
-                 (BlockType.EXP_LOAD_EMT, emt_templates.ExponentialLoadEmtTemplate),
-                 (BlockType.ZIP_LOAD_EMT, emt_templates.LoadZIPEmtTemplate),
-                 (BlockType.TRAFO_EMT, emt_templates.TransformerEmtTemplate),
-                 (BlockType.XFMR_TRANSFORMER, emt_templates.XfmrEmtTemplate),
-                 (BlockType.EMT_PI_LINE, emt_templates.PiLineEmtTemplate),
-                 (BlockType.EMT_BERGERON_LINE, emt_templates.BergeronLineEmtTemplate),
+                 (BlockType.FAULT_EMT, FaultEmtTemplate), (BlockType.EMT_THEVENIN, TheveninSourceEmtTemplate),
+                 (BlockType.SWITCH_EMT, SwitchEmtTemplate), (BlockType.GROUNDING_LINK_EMT, GroundingLinkEmtTemplate),
+                 (BlockType.INDUCTION_MOTOR_EMT, InductionMotorEmtTemplate), (BlockType.R_LOAD_EMT, ShuntRComboEmtTemplate),
+                 (BlockType.L_LOAD_EMT, ShuntLComboEmtTemplate), (BlockType.C_LOAD_EMT, ShuntCComboEmtTemplate),
+                 (BlockType.VOLTAGE_SOURCE_EMT, VoltageSourceEmtTemplate), (BlockType.CURRENT_SOURCE_EMT, CurrentSourceEmtTemplate),
+                 (BlockType.CONTROLLED_VOLTAGE_SOURCE_EMT, ControlledVoltageSourceEmtTemplate), (BlockType.CONTROLLED_CURRENT_SOURCE_EMT, ControlledCurrentSourceEmtTemplate),
+                 (BlockType.ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT, ArbitraryWaveformVoltageSourceEmtTemplate), (BlockType.ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT, ArbitraryWaveformCurrentSourceEmtTemplate),
+                 (BlockType.NONLINEAR_RESISTOR_EMT, NonLinearResistorEmtTemplate), (BlockType.STEP_VOLTAGE_SOURCE_EMT, StepVoltageSourceEmtTemplate),
+                 (BlockType.STEP_CURRENT_SOURCE_EMT, StepCurrentSourceEmtTemplate), (BlockType.RAMP_VOLTAGE_SOURCE_EMT, RampVoltageSourceEmtTemplate),
+                 (BlockType.RAMP_CURRENT_SOURCE_EMT, RampCurrentSourceEmtTemplate), (BlockType.DOUBLE_EXPONENTIAL_CURRENT_SOURCE_EMT, DoubleExponentialCurrentSourceEmtTemplate),
+                 (BlockType.HEIDLER_CURRENT_SOURCE_EMT, HeidlerCurrentSourceEmtTemplate), (BlockType.CIGRE_SURGE_CURRENT_SOURCE_EMT, CigreSurgeCurrentSourceEmtTemplate),
+                 (BlockType.EXP_LOAD_EMT, ExponentialLoadEmtTemplate), (BlockType.ZIP_LOAD_EMT, LoadZIPEmtTemplate),
+                 (BlockType.TRAFO_EMT, TransformerEmtTemplate), (BlockType.XFMR_TRANSFORMER, XfmrEmtTemplate),
+                 (BlockType.EMT_PI_LINE, PiLineEmtTemplate), (BlockType.EMT_BERGERON_LINE, BergeronLineEmtTemplate),
                  (BlockType.EMT_JMARTI_LINE, JMartiBlockTemplateDefinition),
-                 (BlockType.INVERSE_LOOKUP_ARRAY, emt_templates.InverseLookupArrayLinearRuntimeTemplate),
-                 (BlockType.LOOKUP_ARRAY_LINEAR, emt_templates.LookupArrayLinearRuntimeTemplate),
-                 (BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE, emt_templates.LookupArrayLinearVariableRuntimeTemplate),
-                 (BlockType.LOOKUP_ARRAY_SPLINE, emt_templates.LookupArraySplineRuntimeTemplate),
-                 (BlockType.LOOKUP_MATRIX_LINEAR, emt_templates.LookupMatrixLinearRuntimeTemplate),
-                 (BlockType.LOOKUP_MATRIX_SPLINE, emt_templates.LookupMatrixSplineRuntimeTemplate),
+                 (BlockType.INVERSE_LOOKUP_ARRAY, InverseLookupArrayLinearRuntimeTemplate),
+                 (BlockType.LOOKUP_ARRAY_LINEAR, LookupArrayLinearRuntimeTemplate),
+                 (BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE, LookupArrayLinearVariableRuntimeTemplate),
+                 (BlockType.LOOKUP_ARRAY_SPLINE, LookupArraySplineRuntimeTemplate),
+                 (BlockType.LOOKUP_MATRIX_LINEAR, LookupMatrixLinearRuntimeTemplate),
+                 (BlockType.LOOKUP_MATRIX_SPLINE, LookupMatrixSplineRuntimeTemplate),
                  (BlockType.GFL_VSC_HVDC_RMS, HvdcVscGflRmsTemplate),
                  (BlockType.VSC_ACTIVE_CONTROL_RMS, VscActiveControlRmsTemplate),
                  (BlockType.VSC_REACTIVE_CONTROL_RMS, VscReactiveControlRmsTemplate),
@@ -941,90 +1011,90 @@ def create_block_of_type(var_factory: VarFactory,
 
     # GENRAW (simple model)
     elif block_type == BlockType.GENRAW:
-        blk = tem.get_genrow_rms_template(var_factory).block
+        blk = get_genrow_rms_template(var_factory).block
         blk.name = item_name
         return blk
 
     # GENQEC (generator with saturation)
     elif block_type == BlockType.GENQEC:
-        blk = tem.get_genqec_rms(var_factory, item_name).block
+        blk = get_genqec_rms(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # GOVERNOR (governor with control)
     elif block_type == BlockType.GOV_RMS:
-        blk = tem.get_governor_rms(var_factory, item_name).block
+        blk = get_governor_rms(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # STABILIZER (stabilizer)
     elif block_type == BlockType.STAB_RMS:
-        blk = tem.get_stabilizer_rms(var_factory, item_name).block
+        blk = get_stabilizer_rms(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # EXCITER (exciter)
     elif block_type == BlockType.EXCITER_RMS:
-        blk = tem.get_exciter_rms(var_factory, item_name).block
+        blk = get_exciter_rms(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # LINE (line)
     elif block_type == BlockType.LINE_RMS:
-        blk = tem.get_line_rms_template(var_factory).block
+        blk = get_line_rms_template(var_factory).block
         blk.name = item_name
         return blk
 
     # LOAD (line)
     elif block_type == BlockType.LOAD_RMS:
-        blk = tem.get_load_rms_template(var_factory).block
+        blk = get_load_rms_template(var_factory).block
         blk.name = item_name
         return blk
 
     # GRID FORMING CONVERTER
     elif block_type == BlockType.GFL_VSC_RMS:
-        blk = tem.build_vsc_rms(var_factory).block
+        blk = build_vsc_rms(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.PLL_TRANSFORM_RMS:
-        blk = tem.get_pll_transform_rms(var_factory).block
+        blk = get_pll_transform_rms(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.PI_CURRENT_CONTROLLER:
-        blk = tem.get_pi_current_controller(var_factory).block
+        blk = get_pi_current_controller(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.PI_POWER_CONTROLLER:
-        blk = tem.get_pi_power_controller(var_factory).block
+        blk = get_pi_power_controller(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.GFL_CONVERTER_RMS:
-        blk = tem.get_gfl_converter_rms(var_factory).block
+        blk = get_gfl_converter_rms(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.VSC_PLL_RMS:
-        return rms_templates.build_vsc_pll_rms(var_factory, name=item_name)
+        return build_vsc_pll_rms(var_factory, name=item_name)
 
     elif block_type == BlockType.VSC_ELECTRICAL_RMS:
-        return rms_templates.build_vsc_electrical_rms(var_factory, name=item_name)
+        return build_vsc_electrical_rms(var_factory, name=item_name)
 
     elif block_type == BlockType.VSC_CURRENT_LIMITER_RMS:
-        return rms_templates.build_vsc_current_limiter_rms(var_factory, name=item_name)
+        return build_vsc_current_limiter_rms(var_factory, name=item_name)
 
     elif block_type in (BlockType.VSC_VD_HAT_RMS, BlockType.VSC_VQ_HAT_RMS):
         # Keep native identifiers and symbolic names stable, but show the
         # controller's purpose instead of the historical enum on a new drop.
         controller_label: str
         if block_type == BlockType.VSC_VD_HAT_RMS:
-            blk = rms_templates.build_vsc_vd_hat_rms(var_factory, name=item_name)
+            blk = build_vsc_vd_hat_rms(var_factory, name=item_name)
             controller_label = "d-axis current PI controller"
         else:
-            blk = rms_templates.build_vsc_vq_hat_rms(var_factory, name=item_name)
+            blk = build_vsc_vq_hat_rms(var_factory, name=item_name)
             controller_label = "q-axis current PI controller"
         generated_prefix: str = f"{block_type.name}_"
         instance_number: str = item_name.removeprefix(generated_prefix)
@@ -1036,15 +1106,15 @@ def create_block_of_type(var_factory: VarFactory,
         return blk
 
     elif block_type == BlockType.VSC_DC_LINK_RMS:
-        return rms_templates.build_vsc_dc_link_rms(var_factory, name=item_name)
+            return build_vsc_dc_link_rms(var_factory, name=item_name)
 
     elif block_type == BlockType.VOLTAGE_SOURCE_RMS:
-        blk = rms_templates.VoltageSourceBuild(var_factory, name=item_name).block
+        blk = VoltageSourceBuild(var_factory, name=item_name).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.TRANSFORMER_2W_RMS:
-        blk = rms_templates.get_transformer2w_rms(vf=var_factory).block
+        blk = get_transformer2w_rms(vf=var_factory).block
         blk.name = item_name
         return blk
 
@@ -1058,37 +1128,37 @@ def create_block_of_type(var_factory: VarFactory,
     # ---------- EMT BLOCKS ----------
     # EMT type GENERATOR
     elif block_type == BlockType.EMT_GENERATOR:
-        blk = tem.get_simple_generator_emt_template(var_factory).block
+        blk = get_simple_generator_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     # Thevenin equivalent generator
     elif block_type == BlockType.EMT_THEVENIN:
-        blk = tem.get_generator_thevenin_rl_emt_template_with_ref(var_factory).block
+        blk = get_generator_thevenin_rl_emt_template_with_ref(var_factory).block
         blk.name = item_name
         return blk
 
     # GOVERNOR (governor with control)
     elif block_type == BlockType.GOV_EMT:
-        blk = tem.get_governor_emt(var_factory, item_name).block
+        blk = get_governor_emt(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # STABILIZER (stabilizer)
     elif block_type == BlockType.STAB_EMT:
-        blk = tem.get_stabilizer_emt(var_factory, item_name).block
+        blk = get_stabilizer_emt(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # EXCITER (exciter)
     elif block_type == BlockType.EXCITER_EMT:
-        blk = tem.get_exciter_emt(var_factory, item_name).block
+        blk = get_exciter_emt(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # DC LOAD
     elif block_type == BlockType.DC_LOAD_EMT:
-        blk = tem.get_dc_load_emt_template(var_factory).block
+        blk = get_dc_load_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
@@ -1096,7 +1166,7 @@ def create_block_of_type(var_factory: VarFactory,
     # so it needs a deterministic construction path rather than falling through
     # to the unsupported-block error raised for genuinely unknown types.
     elif block_type == BlockType.RLC_COMBO_EMT:
-        blk = emt_templates.get_shunt_rlc_combo_emt_template(
+        blk = get_shunt_rlc_combo_emt_template(
             vf=var_factory,
             include_r=True,
             include_l=True,
@@ -1120,7 +1190,7 @@ def create_block_of_type(var_factory: VarFactory,
     #     return blk
 
     elif block_type == BlockType.GROUND_EMT:
-        blk = tem.get_ground_emt_template(var_factory, item_name).block
+        blk = get_ground_emt_template(var_factory, item_name).block
         blk.name = item_name
         return blk
 
@@ -1128,75 +1198,75 @@ def create_block_of_type(var_factory: VarFactory,
     # averaged-value models. Keeping both routes here makes every draggable
     # library payload materializable without a legacy creation dialogue.
     elif block_type == BlockType.PV_EMT:
-        blk = tem.get_pv_avm_grid_following_emt_template(var_factory, item_name).block
+        blk = get_pv_avm_grid_following_emt_template(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.PV_POWER_PLANT_EMT:
-        blk = tem.get_pv_avm_boost_grid_following_emt_template(var_factory, item_name).block
+        blk = get_pv_avm_boost_grid_following_emt_template(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.BATTERY_EMT:
-        blk = tem.get_battery_avm_emt_template(var_factory, item_name).block
+        blk = get_battery_avm_emt_template(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.BESS_EMT:
-        blk = tem.get_bess_avm_grid_following_emt_template(var_factory, item_name).block
+        blk = get_bess_avm_grid_following_emt_template(var_factory, item_name).block
         blk.name = item_name
         return blk
 
     # DC LINE
     elif block_type == BlockType.EMT_DC_LINE:
-        blk = tem.get_dc_line_with_power_input_emt_template(var_factory).block
+        blk = get_dc_line_with_power_input_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     # COMPLETE PSEUDO EMT VSC
     elif block_type == BlockType.COMPLETE_PSEUDO_VSC_EMT:
-        blk = tem.get_full_pseudo_emt_converter(var_factory).block
+        blk = get_full_pseudo_emt_converter(var_factory).block
         blk.name = item_name
         return blk
 
 
     elif block_type == BlockType.DC_VOLTAGE_SOURCE_EMT:
-        blk = tem.get_dc_voltage_source_emt_template(var_factory).block
+        blk = get_dc_voltage_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.DC_CURRENT_SOURCE_EMT:
-        blk = tem.get_dc_current_source_emt_template(var_factory).block
+        blk = get_dc_current_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.CONTROLLED_DC_VOLTAGE_SOURCE_EMT:
-        blk = tem.get_controlled_dc_voltage_source_emt_template(var_factory).block
+        blk = get_controlled_dc_voltage_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.CONTROLLED_DC_CURRENT_SOURCE_EMT:
-        blk = tem.get_controlled_dc_current_source_emt_template(var_factory).block
+        blk = get_controlled_dc_current_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.BALANCED_3PH_VOLTAGE_SOURCE_EMT:
-        blk = tem.get_balanced_3ph_voltage_source_emt_template(var_factory).block
+        blk = get_balanced_3ph_voltage_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.BALANCED_3PH_CURRENT_SOURCE_EMT:
-        blk = tem.get_balanced_3ph_current_source_emt_template(var_factory).block
+        blk = get_balanced_3ph_current_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.CONTROLLED_BALANCED_3PH_VOLTAGE_SOURCE_EMT:
-        blk = tem.get_controlled_balanced_3ph_voltage_source_emt_template(var_factory).block
+        blk = get_controlled_balanced_3ph_voltage_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
     elif block_type == BlockType.CONTROLLED_BALANCED_3PH_CURRENT_SOURCE_EMT:
-        blk = tem.get_controlled_balanced_3ph_current_source_emt_template(var_factory).block
+        blk = get_controlled_balanced_3ph_current_source_emt_template(var_factory).block
         blk.name = item_name
         return blk
 
