@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 import copy
-from typing import Dict, Any, List
+from typing import Dict, Any, List, cast
 from typing import Iterable, Mapping
 
 from VeraGridEngine.basic_structures import Logger
@@ -450,7 +450,7 @@ def parse_expr(data: Dict[str, Any],
             raise TypeError("Comparison operands must be symbolic expressions")
         else:
             pass
-        comparison_operator_value: object = data["op"]
+        comparison_operator_value: str = data["op"]
         if comparison_operator_value == CmpOp.LE.value:
             comparison_operator: CmpOp = CmpOp.LE
         elif comparison_operator_value == CmpOp.GE.value:
@@ -699,7 +699,7 @@ class BlockSaver:
                 }
             )
 
-        post_init_seed_list: List[Mapping[str, object]] = list()
+        post_init_seed_list: List[Dict[str, int | Dict[str, Any]]] = list()
         for var, expr in blk.post_init_seed_eqs.items():
             self._ensure_var_registered(var)
             post_init_seed_list.append(
@@ -792,7 +792,7 @@ class BlockSaver:
 
             out_vars.append(var.non_mutable_uid)
 
-        init_values: List[Dict[str, object]] = list()
+        init_values: List[Dict[str, int | Dict[str, Any]]] = list()
         init_value_var: Var
         init_value_const: Const
         for init_value_var, init_value_const in blk.init_values.items():
@@ -814,7 +814,7 @@ class BlockSaver:
                 }
             )
 
-        parameters: List[Dict[str, object]] = list()
+        parameters: List[Dict[str, int | Dict[str, Any]]] = list()
         parameter_var: Var
         parameter_const: Const
         for parameter_var, parameter_const in blk.parameters.items():
@@ -846,10 +846,15 @@ class BlockSaver:
             else:
                 pass
 
-        dynamic_model_contract_data: Dict[str, object] = (
-            blk.dynamic_model_contract.to_data()
-        )
-        override_expression_data: Dict[str, object] = dict()
+        dynamic_model_contract_data: Dict[
+            str,
+            bool | int | float | str | None
+            | List[int] | List[str] | List[Dict[str, str]]
+            | Dict[str, str | List[str] | List[int]]
+            | Dict[str, str | int | float | bool | None]
+            | Dict[str, Dict[str, Any]],
+        ] = blk.dynamic_model_contract.to_data()
+        override_expression_data: Dict[str, Dict[str, Any]] = dict()
         override_name: str
         override_expression: Expr
         for override_name, override_expression in (
@@ -2309,7 +2314,7 @@ class BlockParser:
         blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
         block_data: Dict[str, Any]
         for block_data in blocks_data.values():
-            raw_block_uid: object = block_data.get("uid", None)
+            raw_block_uid: int | None = block_data.get("uid", None)
             if isinstance(raw_block_uid, int) and not isinstance(raw_block_uid, bool):
                 blocks_by_uid[raw_block_uid] = block_data
             else:
@@ -2381,7 +2386,7 @@ class BlockParser:
         # format. Missing and explicit null values therefore mean that no
         # custom family was assigned; neither state may prevent an old project
         # from opening.
-        raw_model_family_name: object = data.get("model_family_name", "")
+        raw_model_family_name: str | None = data.get("model_family_name", "")
         if isinstance(raw_model_family_name, str):
             model_family_name: str = raw_model_family_name
         else:
@@ -2731,7 +2736,7 @@ class BlockParser:
                 pass
 
         procedural_logic_data: List[ProceduralLogicData] = list()
-        procedural_entry: object
+        procedural_entry: ProceduralLogicData
         for procedural_entry in data.get("procedural_logic", list()):
             if isinstance(procedural_entry, dict):
                 procedural_logic_data.append(procedural_entry)
@@ -2784,18 +2789,30 @@ class BlockParser:
         )
         # Legacy top-level modal keys are validated with the contract's rules and
         # applied per field after the contract is parsed, only where it is null.
-        template_kind: object = data.get("modal_template_kind")
-        template_config: object = data.get("modal_template_config")
+        template_kind: str | None = data.get("modal_template_kind")
+        template_config: Dict[str, str | int | float | bool | None] | None = data.get(
+            "modal_template_config"
+        )
         if template_kind is not None and not isinstance(template_kind, str):
             raise TypeError("Modal template kind must be a string or null")
         if template_config is not None and not isinstance(template_config, dict):
             raise TypeError("Modal template config must be a mapping or null")
         legacy_template_kind: str | None = template_kind
-        legacy_template_config: Dict[str, object] | None = read_nullable_modal_template_config(
-            dict((("modal_template_config", template_config),))
+        legacy_template_config: Dict[str, str | int | float | bool | None] | None = cast(
+            Dict[str, str | int | float | bool | None] | None,
+            read_nullable_modal_template_config(
+                dict((("modal_template_config", template_config),))
+            ),
         )
 
-        dynamic_model_contract_raw: object | None = data.get(
+        dynamic_model_contract_raw: Dict[
+            str,
+            bool | int | float | str | None
+            | List[int] | List[str] | List[Dict[str, str]]
+            | Dict[str, str | List[str] | List[int]]
+            | Dict[str, str | int | float | bool | None]
+            | Dict[str, Dict[str, Any]],
+        ] | None = data.get(
             "dynamic_model_contract",
             None,
         )
@@ -2803,9 +2820,22 @@ class BlockParser:
             pass
         else:
             if isinstance(dynamic_model_contract_raw, dict):
-                normalized_contract_data: Dict[str, object] = dict()
-                contract_key: object
-                contract_value: object
+                normalized_contract_data: Dict[
+                    str,
+                    bool | int | float | str | None
+                    | List[int] | List[str] | List[Dict[str, str]]
+                    | Dict[str, str | List[str] | List[int]]
+                    | Dict[str, str | int | float | bool | None]
+                    | Dict[str, Dict[str, Any]],
+                ] = dict()
+                contract_key: str
+                contract_value: (
+                    bool | int | float | str | None
+                    | List[int] | List[str] | List[Dict[str, str]]
+                    | Dict[str, str | List[str] | List[int]]
+                    | Dict[str, str | int | float | bool | None]
+                    | Dict[str, Dict[str, Any]]
+                )
                 for contract_key, contract_value in dynamic_model_contract_raw.items():
                     if isinstance(contract_key, str):
                         normalized_contract_data[contract_key] = contract_value
@@ -2814,7 +2844,7 @@ class BlockParser:
                             "Dynamic-model contract keys must be strings"
                         )
 
-                override_expression_data_raw: object | None = (
+                override_expression_data_raw: Dict[str, Dict[str, Any]] = (
                     normalized_contract_data.get(
                         "explicit_init_override_init_exprs",
                         dict(),
@@ -2827,8 +2857,8 @@ class BlockParser:
                     dynamic_model_contract_from_data(normalized_contract_data)
                 )
                 if isinstance(override_expression_data_raw, dict):
-                    override_name_raw: object
-                    override_expression_raw: object
+                    override_name_raw: str
+                    override_expression_raw: Dict[str, Any]
                     for override_name_raw, override_expression_raw in (
                             override_expression_data_raw.items()
                     ):
@@ -2854,7 +2884,7 @@ class BlockParser:
                         "Dynamic-model override expressions must be a mapping"
                     )
                 block.dynamic_model_contract = parsed_contract
-                contract_version_data: object = normalized_contract_data["version"]
+                contract_version_data: int = normalized_contract_data["version"]
                 if (
                         isinstance(contract_version_data, int)
                         and not isinstance(contract_version_data, bool)
@@ -2892,7 +2922,7 @@ class BlockParser:
 
         # Children have already been parsed, so both current stable variable
         # UIDs and legacy positional port references can now be resolved.
-        persisted_intent: object
+        persisted_intent: Dict[str, str | int | bool]
         for persisted_intent in data.get("connection_intents", list()):
             if isinstance(persisted_intent, dict):
                 parsed_intent: DynamicConnectionIntent | None = dynamic_connection_intent_from_dict(
@@ -3404,7 +3434,7 @@ def _collect_owned_block_vars_by_non_mutable_uid(
         for owned_var in var_list:
             _remember_var(owned_var, result)
 
-    owned_mapping: Mapping[Var, object]
+    owned_mapping: Mapping[Var, Expr | Comparison]
     for owned_mapping in (
             block.parameters,
             block.init_values,
