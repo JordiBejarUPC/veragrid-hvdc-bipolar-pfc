@@ -2864,6 +2864,30 @@ class BlockParser:
                         "Dynamic-model override expressions must be a mapping"
                     )
                 block.dynamic_model_contract = parsed_contract
+                contract_version_data: object = normalized_contract_data["version"]
+                if (
+                        isinstance(contract_version_data, int)
+                        and not isinstance(contract_version_data, bool)
+                ):
+                    if (
+                            contract_version_data in (1, 2, 3)
+                            and is_legacy_emt_internal_grounding_link(block=block)
+                    ):
+                        # Contracts before version four inferred grounding from
+                        # the canonical symbolic topology instead of storing it.
+                        block.dynamic_model_contract.emt_internal_grounding_link = True
+                        if block.in_vars[0].ref is None:
+                            block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
+                        else:
+                            pass
+                        if block.out_vars[0].ref is None:
+                            block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    raise TypeError("Dynamic-model contract version must be an integer")
                 validate_dynamic_model_contract(block)
             else:
                 raise TypeError("Dynamic-model contract must be declarative data")
