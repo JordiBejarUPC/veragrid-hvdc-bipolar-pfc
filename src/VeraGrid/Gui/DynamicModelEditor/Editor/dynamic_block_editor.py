@@ -311,7 +311,7 @@ def build_integrator_port_keys(block: Block, is_input: bool) -> List[tuple[str, 
     reset_mode: IntegratorResetMode = IntegratorResetMode.NONE
     saturation_mode: IntegratorSaturationMode = IntegratorSaturationMode.NONE
     bound_source: IntegratorBoundSource = IntegratorBoundSource.PARAMETER
-    configuration: Dict[str, object] | None = block.modal_template_config
+    configuration: Dict[str, str | int | float | bool | None] | None = block.modal_template_config
     if configuration is None:
         pass
     else:
