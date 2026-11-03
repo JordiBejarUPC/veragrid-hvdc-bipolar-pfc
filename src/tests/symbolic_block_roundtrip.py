@@ -31,7 +31,7 @@ def save_block_fixture(block: Block) -> tuple[dict[int, dict[str, Any]], BlockSa
         for variable in owner.diff_vars:
             factory.get_diff_var_dict()[variable.non_mutable_uid] = variable
     saver: BlockSaver = BlockSaver(factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     return records, saver
 
@@ -51,10 +51,7 @@ def parse_saved_block(data: dict[int, dict[str, Any]], saver: BlockSaver,
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     parser.parse_connections(saver.get_connections_to_save())
-    roots: list[Block] = parser.parse_blocks(
-        blocks_data=data,
-        main_block_uids=saver.main_block_uids,
-    )
+    roots: list[Block] = parser.parse_blocks(blocks_data=data)
     assert len(roots) == 1
     return roots[0]
 

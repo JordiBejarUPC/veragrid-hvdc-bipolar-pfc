@@ -738,7 +738,7 @@ def veragrid_object_to_json(elm: ALL_DEV_TYPES,
             data[name] = obj.to_dict()
 
         elif prop.tpe == SubObjectType.DaeBlockType:
-            block_saver.save_block(blk=obj, main=True)
+            block_saver.save_block(blk=obj)
             if isinstance(obj, Block):
                 data[name] = obj.uid
             else:
@@ -874,7 +874,6 @@ def gather_model_as_jsons(circuit: MultiCircuit,
             "shared_references": block_saver.get_shared_references_to_save(),
             "connections": block_saver.get_connections_to_save(),
             "blocks": block_saver.get_blocks(),
-            "main_block_uids": block_saver.main_block_uids,
         }
     }
 
@@ -2418,10 +2417,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
             else:
                 pass
             # BlockParser owns compatibility with all historical dynamics
-            # containers, including list-based tables, inline children and
-            # archives created before main_block_uids existed.
-            block_parser.parse_blocks(blocks_data=blocks_data,
-                                      main_block_uids=symbolic_data.get("main_block_uids", None))
+            # containers, including list-based tables and inline children.
+            block_parser.parse_blocks(blocks_data=blocks_data)
         else:
             pass  # the symbolic data is empty
     else:

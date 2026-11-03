@@ -65,8 +65,7 @@ def _parse_saved_blocks(saver: BlockSaver) -> List[Block]:
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    return parser.parse_blocks(blocks_data=saver.get_blocks(),
-                               main_block_uids=saver.main_block_uids)
+    return parser.parse_blocks(blocks_data=saver.get_blocks())
 
 
 def test_connection_intent_normalization_keeps_only_current_state() -> None:
@@ -149,7 +148,7 @@ def test_block_saver_prunes_unreachable_connection_intents() -> None:
     source_block.connection_intents.append(stale_intent)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
 
-    saved_root: Dict[str, Any] = saver.save_block(blk=source_block, main=True)
+    saved_root: Dict[str, Any] = saver.save_block(blk=source_block)
     persisted_intents: List[Dict[str, object]] = saved_root["connection_intents"]
 
     assert len(source_block.connection_intents) == 2
@@ -167,7 +166,7 @@ def test_block_parser_silences_only_legacy_suppressed_tombstones() -> None:
     source_factory: VarFactory = VarFactory()
     source_block: Block = _build_block_with_connection_intents(var_factory=source_factory)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
-    saver.save_block(blk=source_block, main=True)
+    saver.save_block(blk=source_block)
     saved_blocks: Dict[int, Dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     saved_root: Dict[str, Any] = saved_blocks[source_block.uid]
     stale_block_uid: int = -1
@@ -201,10 +200,7 @@ def test_block_parser_silences_only_legacy_suppressed_tombstones() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    parsed_blocks: List[Block] = parser.parse_blocks(
-        blocks_data=saved_blocks,
-        main_block_uids=saver.main_block_uids,
-    )
+    parsed_blocks: List[Block] = parser.parse_blocks(blocks_data=saved_blocks)
 
     assert parsed_blocks[0].connection_intents == list()
     assert len(logger) == 1
@@ -220,7 +216,7 @@ def test_block_saver_round_trip_preserves_typed_connection_intents() -> None:
     source_factory: VarFactory = VarFactory()
     source_block: Block = _build_block_with_connection_intents(var_factory=source_factory)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
-    saved_root: Dict[str, Any] = saver.save_block(blk=source_block, main=True)
+    saved_root: Dict[str, Any] = saver.save_block(blk=source_block)
     persisted_intents: List[Dict[str, object]] = saved_root["connection_intents"]
 
     assert len(persisted_intents) == 2
@@ -254,7 +250,7 @@ def test_block_saver_preserves_intent_while_root_phase_is_unavailable() -> None:
     # that temporary graphical interface.
     source_block.in_vars = list()
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
-    saver.save_block(blk=source_block, main=True)
+    saver.save_block(blk=source_block)
 
     parsed_blocks: List[Block] = _parse_saved_blocks(saver=saver)
     parsed_block: Block = parsed_blocks[0]
@@ -274,7 +270,7 @@ def test_block_parser_upgrades_legacy_port_index_intent() -> None:
     source_factory: VarFactory = VarFactory()
     source_block: Block = _build_block_with_connection_intents(var_factory=source_factory)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
-    saver.save_block(blk=source_block, main=True)
+    saver.save_block(blk=source_block)
     saved_blocks: Dict[int, Dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     saved_root: Dict[str, Any] = saved_blocks[source_block.uid]
     saved_root["connection_intents"] = list([dict({
@@ -293,8 +289,7 @@ def test_block_parser_upgrades_legacy_port_index_intent() -> None:
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    parsed_blocks: List[Block] = parser.parse_blocks(blocks_data=saved_blocks,
-                                                     main_block_uids=saver.main_block_uids)
+    parsed_blocks: List[Block] = parser.parse_blocks(blocks_data=saved_blocks)
     parsed_block: Block = parsed_blocks[0]
     parsed_intent: DynamicConnectionIntent = parsed_block.connection_intents[0]
 

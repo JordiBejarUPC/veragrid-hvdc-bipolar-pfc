@@ -908,7 +908,7 @@ def _save_block_parser_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver
     :return: Independent root record and its corresponding symbolic tables.
     """
     saver: BlockSaver = BlockSaver(VarFactory())
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     return records[block.uid], saver
 
@@ -930,12 +930,9 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     parser.parse_connections(saver.get_connections_to_save())
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
-    main_block_uid: int = saver.main_block_uids[0]
-    records[main_block_uid] = data
-    roots: list[Block] = parser.parse_blocks(
-        blocks_data=records,
-        main_block_uids=saver.main_block_uids,
-    )
+    root_block_uid: int = data["uid"]
+    records[root_block_uid] = data
+    roots: list[Block] = parser.parse_blocks(blocks_data=records)
     assert len(roots) == 1
     return roots[0]
 
@@ -1025,7 +1022,7 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
         )
 
     saver: BlockSaver = BlockSaver(vf)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
 
     # The archive writer JSON-encodes the complete block table.  This check
     # prevents runtime procedural-logic objects from silently causing the
@@ -1039,7 +1036,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     with pytest.raises(ValueError, match="requires an explicit codec"):
         parser_without_codec.parse_blocks(
             blocks_data=saver.get_blocks(),
-            main_block_uids=list((block.uid,)),
         )
 
     parser: BlockParser = BlockParser(
@@ -1051,7 +1047,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     restored: Block = parser.parse_blocks(
         blocks_data=saver.get_blocks(),
-        main_block_uids=list((block.uid,)),
     )[0]
 
     assert len(restored.discrete_eqs) == 1
@@ -1127,14 +1122,13 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
     copied: Block = copy.deepcopy(block)
     saver: BlockSaver = BlockSaver(var_factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     parser: BlockParser = BlockParser(var_factory=VarFactory())
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     symbolic_io_restored: Block = parser.parse_blocks(
         blocks_data=saver.get_blocks(),
-        main_block_uids=list((block.uid,)),
     )[0]
     assert restored.modal_template_kind == "configurable_integrator"
     assert restored.modal_template_config == block.modal_template_config
@@ -1174,7 +1168,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         version_seven_parser.parse_diff_vars(saver.get_diff_vars_to_save())
         version_seven_io_restored: Block = version_seven_parser.parse_blocks(
             blocks_data=version_seven_blocks,
-            main_block_uids=list((block.uid,)),
         )[0]
         assert version_seven_io_restored.modal_template_kind == version_seven_restored.modal_template_kind
         assert version_seven_io_restored.modal_template_config == version_seven_restored.modal_template_config
@@ -1499,7 +1492,7 @@ def test_block_saver_rejects_incoherent_dynamic_model_contract() -> None:
     saver: BlockSaver = BlockSaver(VarFactory())
 
     with pytest.raises(ValueError, match="ElmSvs adapter contract is incomplete"):
-        saver.save_block(block, main=True)
+        saver.save_block(block)
 
 
 @pytest.mark.parametrize(
@@ -1559,10 +1552,9 @@ def test_block_parser_handles_malformed_structural_fields() -> None:
     parser: BlockParser = BlockParser(VarFactory(), logger=identity_logger)
     assert parser.parse_blocks(
         blocks_data=dict(((source_block.uid, malformed_identity_data),)),
-        main_block_uids=list((source_block.uid,)),
     ) == list()
     assert identity_logger.warning_count() == 1
-    assert "Missing main dynamic block" in str(identity_logger)
+    assert "Invalid dynamic block UID" in str(identity_logger)
 
 
 def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
@@ -1598,7 +1590,7 @@ def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
     # Exercise a flat UID-based block table because historical project files
     # use this persistence representation as well.
     saver: BlockSaver = BlockSaver(source_factory)
-    saver.save_block(source_block, main=True)
+    saver.save_block(source_block)
     legacy_blocks: Dict[int, Dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     legacy_block_data: Dict[str, Any] = legacy_blocks[source_block.uid]
     legacy_mapping: Dict[str, int | None] = legacy_block_data["api_obj_mapping"]
@@ -1610,7 +1602,6 @@ def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
     legacy_parser.parse_diff_vars(saver.get_diff_vars_to_save())
     legacy_restored: Block = legacy_parser.parse_blocks(
         blocks_data=legacy_blocks,
-        main_block_uids=list((source_block.uid,)),
     )[0]
     legacy_frequency: sym.Var | None = legacy_restored.api_obj_mapping.get(
         ParamPowerFlowReferenceType.freq,
@@ -1637,7 +1628,7 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
         name="optional_mapping_block",
     )
     saver: BlockSaver = BlockSaver(source_factory)
-    saver.save_block(source_block, main=True)
+    saver.save_block(source_block)
 
     # Parse the explicit legacy nulls first. They represent optional empty
     # mapping slots and therefore must not interrupt file opening with warnings.
@@ -1648,7 +1639,6 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
     null_parser.parse_diff_vars(saver.get_diff_vars_to_save())
     restored_block: Block = null_parser.parse_blocks(
         blocks_data=saver.get_blocks(),
-        main_block_uids=list((source_block.uid,)),
     )[0]
 
     assert null_logger.warning_count() == 0
@@ -1672,7 +1662,6 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
     broken_parser.parse_diff_vars(saver.get_diff_vars_to_save())
     broken_parser.parse_blocks(
         blocks_data=broken_blocks,
-        main_block_uids=list((source_block.uid,)),
     )
 
     assert broken_logger.warning_count() == 2
@@ -1890,22 +1879,18 @@ def _make_version_six_contract(contract: object) -> None:
     contract.pop("emt_finite_reciprocal_source_mode_var_uid")
 
 
-def _parse_through_symbolic_io(block_records: dict[str, object], saver: BlockSaver, block: Block) -> Block:
+def _parse_through_symbolic_io(block_records: dict[str, object], saver: BlockSaver) -> Block:
     """Parse saved block records with the symbolic IO parser.
 
     :param block_records: Block records to parse (possibly edited).
     :param saver: Saver that produced the variables and constants.
-    :param block: Original block, for its UID.
     :return: Parsed block.
     """
     parser: BlockParser = BlockParser(var_factory=VarFactory())
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    return parser.parse_blocks(
-        blocks_data=block_records,
-        main_block_uids=list((block.uid,)),
-    )[0]
+    return parser.parse_blocks(blocks_data=block_records)[0]
 
 
 def test_modal_template_is_stored_only_in_the_contract() -> None:
@@ -1927,7 +1912,7 @@ def test_modal_template_is_stored_only_in_the_contract() -> None:
     assert contract_data["modal_template_kind"] == "configurable_integrator"
     assert contract_data["modal_template_config"] == block.modal_template_config
     saver: BlockSaver = BlockSaver(var_factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     record: object = saver.get_blocks()[block.uid]
     assert isinstance(record, dict)
     assert "modal_template_kind" not in record
@@ -2000,14 +1985,14 @@ def test_modal_template_legacy_keys_fill_null_contract_fields() -> None:
     assert restored.modal_template_config == expected_config
 
     saver: BlockSaver = BlockSaver(var_factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     saved_records: dict[str, object] = copy.deepcopy(saver.get_blocks())
     saved_record: object = saved_records[block.uid]
     assert isinstance(saved_record, dict)
     _make_version_six_contract(saved_record["dynamic_model_contract"])
     saved_record["modal_template_kind"] = "configurable_integrator"
     saved_record["modal_template_config"] = dict(expected_config)
-    parsed: Block = _parse_through_symbolic_io(saved_records, saver, block)
+    parsed: Block = _parse_through_symbolic_io(saved_records, saver)
     assert parsed.modal_template_kind == "configurable_integrator"
     assert parsed.modal_template_config == expected_config
 
@@ -2020,7 +2005,7 @@ def test_modal_template_legacy_keys_fill_null_contract_fields() -> None:
     resaved_record_contract["modal_template_config"] = None
     resaved_record["modal_template_kind"] = "configurable_integrator"
     resaved_record["modal_template_config"] = dict(expected_config)
-    parsed = _parse_through_symbolic_io(resaved_records, saver, block)
+    parsed = _parse_through_symbolic_io(resaved_records, saver)
     assert parsed.modal_template_kind == "configurable_integrator"
     assert parsed.modal_template_config == expected_config
 
@@ -2050,13 +2035,13 @@ def test_modal_template_legacy_keys_are_validated_like_the_contract() -> None:
     with pytest.raises(TypeError):
         _parse_test_block(saver=saver, data=wrong_kind)
     saver: BlockSaver = BlockSaver(var_factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     saved_records: dict[str, object] = copy.deepcopy(saver.get_blocks())
     saved_record: object = saved_records[block.uid]
     assert isinstance(saved_record, dict)
     saved_record["modal_template_config"] = dict((("scaling", dict((("inner", 1),))),))
     with pytest.raises(TypeError):
-        _parse_through_symbolic_io(saved_records, saver, block)
+        _parse_through_symbolic_io(saved_records, saver)
 
 
 def test_modal_template_survives_block_copies() -> None:

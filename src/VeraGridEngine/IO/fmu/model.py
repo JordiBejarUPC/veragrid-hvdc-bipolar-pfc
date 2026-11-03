@@ -37,7 +37,7 @@ class FmuModelSnapshot(TypedDict):
     """FMU source model whose block field contains versioned symbolic data.
 
     Version one embeds a self-contained block; version two stores the complete
-    BlockSaver tables and an explicit single-root declaration.
+    BlockSaver tables.
     """
 
     schema_version: int
@@ -89,7 +89,7 @@ def build_model_snapshot(model: Block) -> FmuModelSnapshot:
         for variable in owner.diff_vars:
             _register_snapshot_variable(factory, variable)
     saver: BlockSaver = BlockSaver(factory)
-    saver.save_block(owned_model, main=True)
+    saver.save_block(owned_model)
     # Expressions may introduce additional variables. Close their derivative
     # dependencies and shared-reference table after the saver has found them.
     for variable in tuple(factory.get_vars_dict().values()):
@@ -117,7 +117,6 @@ def build_model_snapshot(model: Block) -> FmuModelSnapshot:
         differential_variables=saver.get_diff_vars_to_save(),
         connections=saver.get_connections_to_save(),
         blocks=saver.get_blocks(),
-        main_block_uids=saver.main_block_uids,
     )
     block_type_data: FmuBlockType = dict()
     block_type_data["module"] = type(model).__module__
@@ -166,13 +165,6 @@ def reconstruct_block(snapshot: FmuModelSnapshot) -> Block:
     else:
         raise ValueError(f"Unsupported FMU snapshot schema version: {version}")
 
-    # Reject empty root declarations before parse_blocks can infer defaults.
-    root_uids: Any = block_payload.get("main_block_uids", None)
-    if (not isinstance(root_uids, list) or len(root_uids) != 1
-            or not isinstance(root_uids[0], int) or isinstance(root_uids[0], bool)):
-        raise ValueError("An FMU snapshot must declare exactly one root block")
-    else:
-        pass
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger, procedural_logic_codec=ProceduralLogicCodec())
     parser.parse_references(block_payload["references"])
@@ -180,7 +172,7 @@ def reconstruct_block(snapshot: FmuModelSnapshot) -> Block:
     parser.parse_vars(block_payload["variables"])
     parser.parse_diff_vars(block_payload["differential_variables"])
     parser.parse_connections(block_payload["connections"])
-    roots: List[Block] = parser.parse_blocks(block_payload["blocks"], main_block_uids=root_uids)
+    roots: List[Block] = parser.parse_blocks(block_payload["blocks"])
     if len(roots) != 1:
         raise ValueError("An FMU snapshot must reconstruct exactly one root block")
     elif logger.error_count() > 0 or logger.warning_count() > 0:

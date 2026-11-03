@@ -867,7 +867,7 @@ def test_source_capability_declared_reference_validation(invalid_kind: str) -> N
     with pytest.raises(expected_error):
         root.to_dict()
     with pytest.raises(expected_error):
-        BlockSaver(var_factory=factory).save_block(root, main=True)
+        BlockSaver(var_factory=factory).save_block(root)
 
 
 @pytest.mark.parametrize("version, has_modal_fields", (

@@ -523,7 +523,6 @@ def parse_expr_list(lst: List[Dict[str, Any]],
 class BlockSaver:
     __slots__ = (
         "var_factory",
-        "main_block_uids",
         "blocks",
     )
 
@@ -533,7 +532,6 @@ class BlockSaver:
         :param var_factory: Factory containing the variables and shared references to serialize.
         """
         self.var_factory = var_factory
-        self.main_block_uids: List[int] = list()
         self.blocks: Dict[int, Dict[str, Any]] = dict()
 
     def get_const_to_save(self) -> List[Dict[str, Any]]:
@@ -616,12 +614,11 @@ class BlockSaver:
         else:
             pass
 
-    def save_block(self, blk: Block, main: bool = False) -> Dict[str, Any]:
+    def save_block(self, blk: Block) -> Dict[str, Any]:
         """
         Get a dictionary representing the block
         All global constant, variable, and differential-variable references are retained for later serialization.
         :param blk: Block
-        :param main: is it the main block?
         :return: Dictionary representing the block
         """
         # Deleted internal blocks cannot be restored by replaying an intent, so
@@ -941,8 +938,6 @@ class BlockSaver:
         }
 
         self.blocks[blk.uid] = d
-        if main:
-            self.main_block_uids.append(blk.uid)
 
         return d
 
@@ -2300,9 +2295,7 @@ class BlockParser:
         self.var_factory.parse_connections_dict(datalist=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_blocks(self,
-                     blocks_data: Dict[int | str, Dict[str, Any]],
-                     main_block_uids: List[int] | None = None) -> List[Block]:
+    def parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2311,51 +2304,47 @@ class BlockParser:
         record instead of depending on the transport representation of that key.
 
         :param blocks_data: Flat persisted block table.
-        :param main_block_uids: Explicit roots, or ``None`` for root inference.
         :return: Parsed root blocks.
         """
         blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
         block_data: Dict[str, Any]
         for block_data in blocks_data.values():
-            block_uid: int = block_data["uid"]
-            blocks_by_uid[block_uid] = block_data
+            raw_block_uid: object = block_data.get("uid", None)
+            if isinstance(raw_block_uid, int) and not isinstance(raw_block_uid, bool):
+                blocks_by_uid[raw_block_uid] = block_data
+            else:
+                self._add_warning(msg="Invalid dynamic block UID",
+                                  block_name="",
+                                  block_uid=0,
+                                  field_name="uid",
+                                  missing_uid=None)
 
-        if main_block_uids is not None:
-            active_main_block_uids: List[int] = list(main_block_uids)
-        else:
-            # Root inference remains local until ``main_block_uids`` is removed
-            # from the persistence contract in its dedicated follow-up change.
-            child_uids: set[int] = set()
-            child_uid: int
-            for block_data in blocks_by_uid.values():
-                for child_uid in block_data.get("children", list()):
-                    child_uids.add(child_uid)
+        # A root is the only structural block that no other block references as
+        # a child, so the flat table already contains the complete root index.
+        child_uids: set[int] = set()
+        child_uid: int
+        for block_data in blocks_by_uid.values():
+            for child_uid in block_data.get("children", list()):
+                child_uids.add(child_uid)
 
-            active_main_block_uids = list()
-            for block_uid in blocks_by_uid:
-                if block_uid not in child_uids:
-                    active_main_block_uids.append(block_uid)
-                else:
-                    pass
+        root_block_uids: List[int] = list()
+        for block_uid in blocks_by_uid:
+            if block_uid not in child_uids:
+                root_block_uids.append(block_uid)
+            else:
+                pass
 
         parsed_blocks: List[Block] = list()
         migrated_parameter_count: int = 0
-        main_block_uid: int
-        for main_block_uid in active_main_block_uids:
-            if main_block_uid in blocks_by_uid:
-                parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
-                                                                   block_uid=main_block_uid,
-                                                                   ancestor_uids=set())
-                migrated_parameter_count += self._migrate_legacy_static_api_parameters(
-                    root_block=parsed_block
-                )
-                parsed_blocks.append(parsed_block)
-            else:
-                self._add_warning(msg="Missing main dynamic block while parsing persisted symbolic data",
-                                  block_name="",
-                                  block_uid=main_block_uid,
-                                  field_name="main_block_uids",
-                                  missing_uid=main_block_uid)
+        root_block_uid: int
+        for root_block_uid in root_block_uids:
+            parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                                               block_uid=root_block_uid,
+                                                               ancestor_uids=set())
+            migrated_parameter_count += self._migrate_legacy_static_api_parameters(
+                root_block=parsed_block
+            )
+            parsed_blocks.append(parsed_block)
 
         if migrated_parameter_count > 0:
             self._add_legacy_parameter_migration_info(
@@ -2560,6 +2549,7 @@ class BlockParser:
                     composite_expressions=composite_expressions,
                 )
             else:
+                pass
                 pass
 
         event_dict: Dict[Var, Expr] = dict()
@@ -4459,14 +4449,14 @@ def compare_blocks(
     """
     # TODO: do not use dictionaries and compare directly using the block information
     saver1 = BlockSaver(var_factory1)
-    saver1.save_block(block1, main=False)
+    saver1.save_block(block1)
     const_save1 = saver1.get_const_to_save()
     vars_save1 = saver1.get_vars_to_save()
     diff_vars_save1 = saver1.get_diff_vars_to_save()
     blocks1 = saver1.get_blocks()
 
     saver2 = BlockSaver(var_factory2)
-    saver2.save_block(block2, main=False)
+    saver2.save_block(block2)
     const_save2 = saver2.get_const_to_save()
     vars_save2 = saver2.get_vars_to_save()
     diff_vars_save2 = saver2.get_diff_vars_to_save()
