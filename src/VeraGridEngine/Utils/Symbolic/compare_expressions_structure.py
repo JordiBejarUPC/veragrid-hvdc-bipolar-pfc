@@ -14,10 +14,10 @@ the original expression trees.
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Dict, List, Optional, Set, Tuple, Union
 
 from VeraGridEngine.Utils.Symbolic.symbolic import (
-    Expr, Const, Var, BinOp, UnOp, Func, Func2,
+    Expr, Const, Var, BinOp, UnOp, Func, Func2, NUMBER,
     _to_expr,
 )
 
@@ -54,7 +54,7 @@ class DAGNode:
         return f"DAGNode({self.op}, [], hash={self.structural_hash[:8]})"
 
 
-def _canonical_const(value: Any) -> Tuple[str, Any]:
+def _canonical_const(value: NUMBER | None) -> Tuple[str, int | float | complex | tuple[float, float] | None]:
     """Return canonical (type_key, normalized_value) for constants."""
     if value is None:
         return ("none", None)
@@ -1044,7 +1044,7 @@ def _hash_expr(expr: Expr, memo: Dict[int, str] | None = None) -> str:
     payload: str
     if isinstance(expr, Const):
         type_key: str
-        norm_val: Any
+        norm_val: int | float | complex | tuple[float, float] | None
         type_key, norm_val = _canonical_const(expr.value)
         payload = f"Const:{type_key}:{norm_val}"
     elif isinstance(expr, Var):

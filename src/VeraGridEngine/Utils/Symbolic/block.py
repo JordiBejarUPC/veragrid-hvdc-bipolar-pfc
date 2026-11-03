@@ -28,19 +28,15 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
                                                                      dynamic_connection_intent_to_dict,
                                                                      reconcile_dynamic_connection_intent_target)
 from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables, VariableAlignmentData
-from VeraGridEngine.Utils.procedural_logic_contract import (
-    ProceduralLogicCodecContract,
-    ProceduralLogicData,
-    ProceduralLogicEntryContract,
-)
+from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle import JMartiFitBundle
     from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import JMartiRuntimeData
+    from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
 else:
     pass
 
-ModalTemplateConfigValue = str | int | float | bool | None
 PersistedScalar = str | int | float | bool | None
 PersistedRecord = Dict[str, "PersistedValue"]
 PersistedRecordMap = Dict[str, PersistedRecord]
@@ -737,7 +733,7 @@ class DynamicModelContract:
         # Modal template selections are declarative editor inputs. Persisting
         # them avoids reconstructing user choices from mutable variable names.
         self.modal_template_kind: str | None = None
-        self.modal_template_config: Dict[str, ModalTemplateConfigValue] | None = None
+        self.modal_template_config: Dict[str, str | int | float | bool | None] | None = None
 
     def to_data(self) -> PersistedRecord:
         """Return the versioned declarative dynamic-model contract.
@@ -1052,7 +1048,7 @@ def _read_nullable_modal_template_kind(
 
 def read_nullable_modal_template_config(
         data: Mapping[str, PersistedValue],
-) -> Dict[str, ModalTemplateConfigValue] | None:
+) -> Dict[str, str | int | float | bool | None] | None:
     """Read scalar modal-template selections without interpreting their names.
 
     Template builders own the meaning of each field. The symbolic persistence
@@ -1070,9 +1066,9 @@ def read_nullable_modal_template_config(
         return None
     else:
         if isinstance(value, dict):
-            result: Dict[str, ModalTemplateConfigValue] = dict()
+            result: Dict[str, str | int | float | bool | None] = dict()
             raw_key: str
-            raw_value: ModalTemplateConfigValue
+            raw_value: str | int | float | bool | None
             for raw_key, raw_value in value.items():
                 has_valid_key: bool = isinstance(raw_key, str)
                 has_valid_value: bool = (
@@ -2727,7 +2723,7 @@ class Block:
                  event_dict: Dict[Var, Expr] | None = None,
                  mode_dict: Dict[Var, Expr] | None = None,
                  boolean_guards: Dict[Var, Expr | Comparison] | None = None,
-                 procedural_logic: Iterable[ProceduralLogicEntryContract[Expr]] | None = None,
+                 procedural_logic: Iterable["ProceduralLogicBase"] | None = None,
                  connection_intents: List[DynamicConnectionIntent] | None = None,
                  external_mapping: Dict[VarPowerFlowReferenceType, Var | None] | None = None,
                  api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] | None = None,
@@ -2825,7 +2821,7 @@ class Block:
         self.event_dict: Dict[Var, Expr] = dict() if event_dict is None else event_dict
         self.mode_dict: Dict[Var, Expr | Const] = dict() if mode_dict is None else mode_dict
         self.boolean_guards: Dict[Var, Expr | Comparison] = dict() if boolean_guards is None else boolean_guards
-        self.procedural_logic: List[ProceduralLogicEntryContract[Expr]] = (
+        self.procedural_logic: List["ProceduralLogicBase"] = (
             list() if procedural_logic is None else list(procedural_logic)
         )
         # Root-interface intents are current semantic connection states. They
@@ -2920,7 +2916,7 @@ class Block:
         self.dynamic_model_contract.modal_template_kind = kind
 
     @property
-    def modal_template_config(self) -> Dict[str, ModalTemplateConfigValue] | None:
+    def modal_template_config(self) -> Dict[str, str | int | float | bool | None] | None:
         """Return optional generated-template configuration.
 
         :return: Template configuration or ``None`` when it is not attached.
@@ -2928,14 +2924,14 @@ class Block:
         return self.dynamic_model_contract.modal_template_config
 
     @modal_template_config.setter
-    def modal_template_config(self, config: Dict[str, ModalTemplateConfigValue] | None) -> None:
+    def modal_template_config(self, config: Dict[str, str | int | float | bool | None] | None) -> None:
         """Store optional generated-template configuration.
 
         :param config: Template configuration, or ``None`` to clear it.
         :return: None.
         """
         if config is None:
-            stored_config: Dict[str, ModalTemplateConfigValue] | None = None
+            stored_config: Dict[str, str | int | float | bool | None] | None = None
         else:
             stored_config = dict(config)
         self.dynamic_model_contract.modal_template_config = stored_config
@@ -3114,8 +3110,8 @@ class Block:
     @staticmethod
     def reconstruct_procedural_logic_entries(
             data: List[ProceduralLogicData],
-            procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None,
-    ) -> List[ProceduralLogicEntryContract[Expr]]:
+            procedural_logic_codec: "ProceduralLogicCodec" | None,
+    ) -> List["ProceduralLogicBase"]:
         """
         Reconstruct typed block-attached procedural logic.
 

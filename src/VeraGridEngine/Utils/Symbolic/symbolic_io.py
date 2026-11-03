@@ -20,7 +20,6 @@ from VeraGridEngine.Utils.Symbolic.block import (
     PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
-    ModalTemplateConfigValue,
     RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
@@ -29,11 +28,8 @@ from VeraGridEngine.Utils.Symbolic.block import (
     require_declarative_record,
     is_legacy_emt_internal_grounding_link
 )
-from VeraGridEngine.Utils.procedural_logic_contract import (
-    ProceduralLogicCodecContract,
-    ProceduralLogicData,
-    ProceduralLogicEntryContract,
-)
+from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      dynamic_connection_intent_from_dict,
@@ -45,11 +41,9 @@ PersistedScalar = str | int | float | bool | None
 PersistedRecord = Dict[str, "PersistedValue"]
 PersistedRecordMap = Dict[str, PersistedRecord]
 PersistedValue = PersistedScalar | List["PersistedValue"] | PersistedRecord | PersistedRecordMap
-
-
 def symbolic_objects_to_dict(
         obj_dict: Mapping[int | str, Var | Const | SharedVarReferenceType],
-) -> List[Dict[str, Any]]:
+) -> List[PersistedRecord]:
     """Serialize one symbolic-object registry without modifying its owner.
 
     The registry key is intentionally irrelevant to the persisted format: every
@@ -60,7 +54,7 @@ def symbolic_objects_to_dict(
     :param obj_dict: Symbolic objects indexed by their factory lookup keys.
     :return: Serialized records in the registry's iteration order.
     """
-    serialized_objects: List[Dict[str, Any]] = list()
+    serialized_objects: List[PersistedRecord] = list()
     expr: Var | Const | SharedVarReferenceType
 
     # Serialize values only. Registry keys are an in-memory lookup detail and
@@ -118,11 +112,11 @@ def symbolic_objects_to_dict(
     return serialized_objects
 
 
-def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List[Any]]:
-    conn_dict: Dict[int, List[Any]] = dict()
+def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List[Dict[str, str | int]]]:
+    conn_dict: Dict[int, List[Dict[str, str | int]]] = dict()
 
     for uuid, connections_list in obj_dict.items():
-        conn_list: List[Any] = list()
+        conn_list: List[Dict[str, str | int]] = list()
         for connection in connections_list:
             conn_list.append({"type": "Connection",
                               "non_mutable_uid": connection.non_mutable_uid,
@@ -136,7 +130,7 @@ def expr_to_dict(expr: Expr | Comparison,
                  const_dict: Dict[int, Const],
                  var_dict: Dict[int, Var],
                  diff_var_dict: Dict[int, Var],
-                 composite_expression_ids: Dict[int, int] | None = None) -> Dict[str, Any]:
+                 composite_expression_ids: Dict[int, int] | None = None) -> PersistedRecord:
     """
     Serialize any ``Expr`` tree into a JSON-compatible Python dictionary.
 
@@ -309,7 +303,7 @@ def expr_list_to_list(lst: List[Expr],
                       const_dict: Dict[int, Const],
                       var_dict: Dict[int, Var],
                       diff_var_dict: Dict[int, Var],
-                      composite_expression_ids: Dict[int, int] | None = None) -> List[Dict[str, Any]]:
+                      composite_expression_ids: Dict[int, int] | None = None) -> List[PersistedRecord]:
     """
 
     :param lst:
@@ -325,7 +319,7 @@ def expr_list_to_list(lst: List[Expr],
     else:
         active_composite_expression_ids = composite_expression_ids
 
-    lst2: List[Dict[str, Any]] = list()
+    lst2: List[PersistedRecord] = list()
 
     for expr in lst:
         lst2.append(
@@ -1032,7 +1026,7 @@ class BlockParser:
             self,
             var_factory: VarFactory,
             logger: Logger | None = None,
-            procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None = None,
+            procedural_logic_codec: ProceduralLogicCodec | None = None,
     ) -> None:
         """Create a block parser bound to one symbolic variable factory.
 
@@ -1050,7 +1044,7 @@ class BlockParser:
         self._diff_var_identity_lookup: Dict[int, Var] = build_persisted_identity_lookup(
             var_dict=self.var_factory.get_diff_var_dict()
         )
-        self._procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None = (
+        self._procedural_logic_codec: ProceduralLogicCodec | None = (
             procedural_logic_codec
         )
 
@@ -2820,7 +2814,7 @@ class BlockParser:
             )
             procedural_logic_data.append(validated_procedural_entry)
         if len(procedural_logic_data) == 0:
-            procedural_logic_entries: List[ProceduralLogicEntryContract[Expr]] = list()
+            procedural_logic_entries: List[ProceduralLogicBase] = list()
         else:
             if self._procedural_logic_codec is None:
                 raise ValueError(
@@ -2874,7 +2868,7 @@ class BlockParser:
         else:
             raise TypeError("Modal template kind must be a string or null")
 
-        legacy_template_config: Dict[str, ModalTemplateConfigValue] | None = read_nullable_modal_template_config(
+        legacy_template_config: Dict[str, str | int | float | bool | None] | None = read_nullable_modal_template_config(
             dict((("modal_template_config", template_config),))
         )
 
@@ -3783,7 +3777,7 @@ def _duplicate_block(block: Block,
             source_vars_by_non_mutable_uid,
             source_non_mutable_uid_to_new_var,
         )
-        new_procedural_logic: List[ProceduralLogicEntryContract[Expr]] = list(
+        new_procedural_logic: List[ProceduralLogicBase] = list(
             entry.remap_with_structural_vars(
                 var_mapping=procedural_var_mapping,
                 structural_var_mapping=source_non_mutable_uid_to_new_var,

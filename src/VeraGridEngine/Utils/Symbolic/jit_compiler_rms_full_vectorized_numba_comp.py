@@ -5,10 +5,10 @@ import ast
 import hashlib
 import inspect
 from types import FunctionType
-from typing import Any
-
 import numba as nb
 import numpy as np
+from numba.core.registry import CPUDispatcher
+from numba.core.typing.templates import Signature
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import (
     RmsEagerEquationCompiler, _compile_to_file,
@@ -85,7 +85,7 @@ def build_category_instance_body(python_function: FunctionType, runtime_count: i
 
 
 def compile_category_residual(compiler: RmsEagerEquationCompiler,
-                              equations: list[Expr], runtime_count: int) -> Any:
+                              equations: list[Expr], runtime_count: int) -> CPUDispatcher:
     """Compile value evaluation and signed row accumulation for every instance.
 
     :param compiler: Representative's established scalar slot bindings.
@@ -94,7 +94,7 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
     :return: Native dispatcher with a fixed in-place signature.
     """
     python_residual: FunctionType
-    scalar_signature: Any
+    scalar_signature: Signature
     python_residual, scalar_signature = compiler.compile(equations, use_cse=True)
     body: list[str] = build_category_instance_body(python_residual, runtime_count)
     arguments: str = (
@@ -119,13 +119,13 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
     name: str = f"rms_category_rhs_{digest}"
     source = source.replace("def category_residual(", f"def {name}(", 1)
     python_kernel: FunctionType = _compile_to_file(source, name)
-    vector: Any = nb.float64[::1]
-    matrix: Any = nb.float64[:, ::1]
-    integers: Any = nb.int64[::1]
-    signature: Any = nb.void(matrix, matrix, matrix, matrix, nb.float64,
+    vector: nb.types.Array = nb.float64[::1]
+    matrix: nb.types.Array = nb.float64[:, ::1]
+    integers: nb.types.Array = nb.int64[::1]
+    signature: Signature = nb.void(matrix, matrix, matrix, matrix, nb.float64,
                               integers, integers, integers, vector, vector, vector)
     # NumPy error semantics allow the existing solver guards to reject invalid candidates.
-    native_kernel: Any = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+    native_kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
     return native_kernel
 
 
@@ -207,8 +207,8 @@ class RmsCategoryAdCompiler:
         parameters: list[Var] = list(runtime)
         parameters.extend(constants)
         compiler: RmsEagerEquationCompiler = RmsEagerEquationCompiler(variables, parameters, derivatives)
-        python_ad: Any
-        scalar_signature: Any
+        python_ad: FunctionType
+        scalar_signature: Signature
         python_ad, scalar_signature = compiler.compile_ad_kernel(equations)
         body: list[str] = build_category_instance_body(python_ad, len(runtime))
 
@@ -242,19 +242,19 @@ class RmsCategoryAdCompiler:
         digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
         name: str = f"rms_category_ad_{digest}"
         source = source.replace("def category_kernel(", f"def {name}(", 1)
-        python_kernel: Any = _compile_to_file(source, name)
-        vector: Any = nb.float64[::1]
-        matrix: Any = nb.float64[:, ::1]
-        integers: Any = nb.int64[::1]
-        signature: Any = nb.void(
+        python_kernel: FunctionType = _compile_to_file(source, name)
+        vector: nb.types.Array = nb.float64[::1]
+        matrix: nb.types.Array = nb.float64[:, ::1]
+        integers: nb.types.Array = nb.int64[::1]
+        signature: Signature = nb.void(
             matrix, matrix, matrix, matrix, nb.float64, matrix, nb.int64[:, ::1],
             integers, nb.int8[::1], integers, vector, vector, vector, vector, vector, vector,
         )
-        self.kernel: Any = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
-        self.residual_kernel: Any = compile_category_residual(compiler, equations, len(runtime))
+        self.kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+        self.residual_kernel: CPUDispatcher = compile_category_residual(compiler, equations, len(runtime))
 
 
-def compile_category_coordinator(kernels: tuple[Any, ...]) -> Any:
+def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispatcher:
     """Generate explicit native calls while retaining each category's own kernel.
 
     :param kernels: Prepared category residual dispatchers in stable order.
@@ -263,7 +263,7 @@ def compile_category_coordinator(kernels: tuple[Any, ...]) -> Any:
     # Each category remains a separately compiled function; no global symbolic expansion occurs.
     lines: list[str] = list(("import numba as nb",))
     index: int
-    kernel: Any
+    kernel: CPUDispatcher
     for index, kernel in enumerate(kernels):
         source: str = inspect.getsource(kernel.py_func)
         source = source.replace("def " + kernel.py_func.__name__ + "(", f"def category_{index}(", 1)
@@ -322,5 +322,5 @@ def compile_category_coordinator(kernels: tuple[Any, ...]) -> Any:
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
     name: str = f"rms_category_coordinator_{digest}"
     source = source.replace("def category_coordinator(", f"def {name}(", 1)
-    function: Any = _compile_to_file(source, name)
+    function: FunctionType = _compile_to_file(source, name)
     return nb.njit(cache=True, fastmath=False, error_model="numpy")(function)
