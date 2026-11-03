@@ -221,6 +221,7 @@ def _run_espt_rms(compilation_timer: TimingListener, model_path: Path | None,
           flush=True)
     preparation_compile_seconds: float = (
         (compilation_timer.duration if compilation_timer.done else 0.0) - compilation_baseline
+        + problem.get_category_ad_backend().get_worker_compile_seconds()
     )
     print(f"Numba RMS compilation before integration: {preparation_compile_seconds:.6f}s "
           "(actual compilation events; cache loading excluded)", flush=True)
@@ -239,6 +240,7 @@ def _run_espt_rms(compilation_timer: TimingListener, model_path: Path | None,
         logger.to_df().to_csv(output_directory / "logger.csv", index=False)
         numba_compile_seconds: float = (
             (compilation_timer.duration if compilation_timer.done else 0.0) - compilation_baseline
+            + problem.get_category_ad_backend().get_worker_compile_seconds()
         )
         integration_compile_seconds: float = numba_compile_seconds - preparation_compile_seconds
         print(f"Numba RMS compilation total: {numba_compile_seconds:.6f}s; "

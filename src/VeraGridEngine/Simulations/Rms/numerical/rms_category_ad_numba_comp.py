@@ -6,10 +6,14 @@ from typing import Any
 
 import numpy as np
 import numba as nb
+from numba.typed import List as NumbaList
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp import RmsCategoryAdCompiler, compile_category_coordinator
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
+from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import (
+    LoadedKernel, kernel_compile_job, prepare_kernel_group,
+)
 
 
 class RmsJacobianBlock(IntEnum):
@@ -328,6 +332,48 @@ def fill_newton_values(j11: np.ndarray, j12: np.ndarray, j21: np.ndarray, j22: n
         output[diagonal[index]] += 1.0
 
 
+@nb.njit(cache=True, fastmath=False, error_model="numpy")
+def coordinate_category_jacobian(kernels: Any, categories: Any, blocks: tuple[np.ndarray, ...],
+                                 fixed_blocks: np.ndarray, fixed_positions: np.ndarray,
+                                 fixed_weights: np.ndarray, h: float, assemble: bool,
+                                 positions: np.ndarray, offsets: np.ndarray,
+                                 diagonal: np.ndarray, output: np.ndarray) -> None:
+    """Evaluate all categories and optionally assemble Newton in one native entry.
+
+    :param kernels: Opaque native functions in category order.
+    :param categories: Bound input matrices, seeds, scatter maps and scratch.
+    :param blocks: Four persistent Jacobian numeric arrays.
+    :param fixed_blocks: Block index of direct nodal contributions.
+    :param fixed_positions: Corresponding block-local CSC positions.
+    :param fixed_weights: Direct derivative values.
+    :param h: Effective integration step.
+    :param assemble: Whether to refresh the final Newton matrix too.
+    :param positions: Global CSC destination of each block entry.
+    :param offsets: Boundaries in the destination array.
+    :param diagonal: Global differential identity positions.
+    :param output: Persistent final Newton numeric storage.
+    :return: None.
+    """
+    # Reset before accumulating: multiple categories can share one nodal row.
+    block: int
+    entry: int
+    category: int
+    for block in range(len(blocks)):
+        blocks[block][:] = 0.0
+    for entry in range(fixed_weights.size):
+        blocks[fixed_blocks[entry]][fixed_positions[entry]] += fixed_weights[entry]
+    for category in range(len(kernels)):
+        data: Any = categories[category]
+        kernels[category](data[0], data[1], data[2], data[3], h, data[4], data[5],
+                          data[6], data[7], data[8], data[9], data[10],
+                          blocks[0], blocks[1], blocks[2], blocks[3])
+    if assemble:
+        fill_newton_values(blocks[0], blocks[1], blocks[2], blocks[3],
+                           positions, offsets, diagonal, h, output)
+    else:
+        pass
+
+
 class NewtonCscAssembler:
     """Keep a fixed global CSC pattern and mappings from the category blocks."""
 
@@ -404,7 +450,9 @@ class FullVecCategoryAdJacobian:
     __slots__ = ("_plans", "_blocks", "_fixed", "_evaluation_count", "_raw_rhs", "_state_rhs",
                  "_algebraic_rhs", "_implicit_residual", "_state_count", "_rhs_evaluation_count",
                  "_fixed_rows", "_fixed_columns", "_fixed_weights", "_newton_assembler",
-                 "_coordinator", "_category_inputs", "_runtime_dirty", "_constant_rhs")
+                 "_coordinator", "_category_inputs", "_runtime_dirty", "_constant_rhs",
+                 "_jacobian_coordinator", "_jacobian_kernels", "_jacobian_inputs", "_jacobian_owner",
+                 "_jacobian_fixed", "_jacobian_compile_seconds")
 
     def __init__(self, specifications: list[CategoryAdSpec], state_count: int,
                  algebraic_count: int, fixed_entries: list[tuple[int, int, float]],
@@ -492,6 +540,79 @@ class FullVecCategoryAdJacobian:
             (block, lookups[block][(row, column)], weight)
             for block, row, column, weight in fixed_coordinates
         )
+        # Typed lists keep function addresses and heterogeneous-shaped matrices
+        # in native memory. The coordinator ABI does not grow with category count.
+        vector: Any = nb.float64[::1]
+        matrix_type: Any = nb.float64[:, ::1]
+        integers: Any = nb.int64[::1]
+        kernel_signature: Any = nb.void(
+            matrix_type, matrix_type, matrix_type, matrix_type, nb.float64,
+            matrix_type, nb.int64[:, ::1], integers, nb.int8[::1], integers,
+            vector, vector, vector, vector, vector, vector,
+        )
+        record_type: Any = nb.types.Tuple((matrix_type, matrix_type, matrix_type, matrix_type,
+                                          matrix_type, nb.int64[:, ::1], integers,
+                                          nb.int8[::1], integers, vector, vector))
+        self._jacobian_kernels: Any = NumbaList.empty_list(nb.types.FunctionType(kernel_signature))
+        self._jacobian_inputs: Any = NumbaList.empty_list(record_type)
+        self._jacobian_owner: dict[int, list[np.ndarray]] | None = None
+        for plan in self._plans:
+            self._jacobian_kernels.append(plan.compiler.kernel)
+        self._jacobian_fixed: tuple[np.ndarray, ...] = (
+            np.array([int(item[0]) for item in self._fixed], dtype=np.int8),
+            np.array([item[1] for item in self._fixed], dtype=np.int64),
+            np.array([item[2] for item in self._fixed], dtype=np.float64),
+        )
+        loaded: tuple[LoadedKernel, ...] = prepare_kernel_group((kernel_compile_job(
+            coordinate_category_jacobian, nb.void(
+                nb.typeof(self._jacobian_kernels), nb.typeof(self._jacobian_inputs),
+                nb.types.UniTuple(vector, 4), nb.int8[::1], integers, vector, nb.float64,
+                nb.boolean, integers, integers, integers, vector,
+            )),))
+        self._jacobian_coordinator: Any = loaded[0].dispatcher
+        self._jacobian_compile_seconds: float = loaded[0].compile_seconds
+
+    def _bind_jacobian_inputs(self, inputs_by_category: dict[int, list[np.ndarray]]) -> None:
+        """Bind persistent inputs outside the repeated numerical evaluation loop.
+
+        :param inputs_by_category: Stable input matrices for each category.
+        :return: None.
+        """
+        self._jacobian_inputs.clear()
+        plan: CategoryAdPlan
+        for plan in self._plans:
+            inputs: list[np.ndarray] = inputs_by_category[plan.spec.uid]
+            derivatives: np.ndarray = inputs[1] if inputs[1].ndim == 2 else plan.empty
+            runtime: np.ndarray = inputs[2] if inputs[2].ndim == 2 else plan.empty
+            constants: np.ndarray = inputs[3] if inputs[3].ndim == 2 else plan.empty
+            self._jacobian_inputs.append((inputs[0], derivatives, runtime, constants,
+                                          plan.compiler.seeds, plan.pointers, plan.rows,
+                                          plan.blocks, plan.positions, plan.weights, plan.work))
+        self._jacobian_owner = inputs_by_category
+
+    def _evaluate_native_jacobian(self, h: float, assemble: bool) -> None:
+        """Dispatch categories and assembly through one cache-loaded native call.
+
+        :param h: Effective integration step.
+        :param assemble: Whether to fill the final Newton CSC values.
+        :return: None.
+        """
+        self._jacobian_coordinator(
+            self._jacobian_kernels, self._jacobian_inputs,
+            (self._blocks[0].data, self._blocks[1].data, self._blocks[2].data, self._blocks[3].data),
+            self._jacobian_fixed[0], self._jacobian_fixed[1], self._jacobian_fixed[2], h, assemble,
+            self._newton_assembler._positions, self._newton_assembler._offsets,
+            self._newton_assembler._diagonal, self._newton_assembler._matrix.data,
+        )
+        self._evaluation_count += 1
+
+    def get_worker_compile_seconds(self) -> float:
+        """Report actual coordinator compilation time spent in the auxiliary.
+
+        :return: Numba compilation seconds, excluding cache loading.
+        """
+        seconds: float = self._jacobian_compile_seconds
+        return seconds
 
     def prepare_category_inputs(self, inputs_by_category: dict[int, list[np.ndarray]],
                                 derivative_indices: dict[int, np.ndarray],
@@ -533,6 +654,7 @@ class FullVecCategoryAdJacobian:
                             plan.rhs_pointers, plan.rhs_rows, plan.rhs_positions,
                             plan.rhs_weights, plan.work))
         self._category_inputs = tuple(records)
+        self._bind_jacobian_inputs(inputs_by_category)
         kernels: tuple[Any, ...] = tuple(plan.compiler.residual_kernel for plan in self._plans)
         self._coordinator = compile_category_coordinator(kernels)
         # Specialize the coordinator and initialize every input outside profiling.
@@ -589,22 +711,13 @@ class FullVecCategoryAdJacobian:
         :param h: Effective local time step.
         :return: Borrowed J11/J12/J21/J22 matrices.
         """
-        matrix: csc_matrix
-        for matrix in self._blocks:
-            matrix.data.fill(0.0)
-        block: RmsJacobianBlock
-        position: int
-        weight: float
-        for block, position, weight in self._fixed:
-            self._blocks[block].data[position] += weight
-        plan: CategoryAdPlan
-        for plan in self._plans:
-            inputs: list[np.ndarray] | None = inputs_by_category.get(plan.spec.uid, None)
-            if inputs is None:
-                raise ValueError("A compiled RMS category has no runtime input matrices")
-            else:
-                plan.evaluate(inputs, h, self._blocks)
-        self._evaluation_count += 1
+        # Standalone diagnostic callers may replace their input matrices. The
+        # prepared simulation path binds once in prepare_category_inputs.
+        if self._coordinator is None or inputs_by_category is not self._jacobian_owner:
+            self._bind_jacobian_inputs(inputs_by_category)
+        else:
+            pass
+        self._evaluate_native_jacobian(h, False)
         return self._blocks
 
     def evaluate_newton(self, inputs_by_category: dict[int, list[np.ndarray]], h: float) -> csc_matrix:
@@ -614,8 +727,12 @@ class FullVecCategoryAdJacobian:
         :param h: Effective integration step.
         :return: Borrowed global CSC matrix.
         """
-        blocks: tuple[csc_matrix, ...] = self.evaluate(inputs_by_category, h)
-        return self._newton_assembler.evaluate(blocks, h)
+        if self._coordinator is None or inputs_by_category is not self._jacobian_owner:
+            self._bind_jacobian_inputs(inputs_by_category)
+        else:
+            pass
+        self._evaluate_native_jacobian(h, True)
+        return self._newton_assembler._matrix
 
     def get_evaluation_count(self) -> int:
         """Report joint evaluations, independently of the number of block getters.

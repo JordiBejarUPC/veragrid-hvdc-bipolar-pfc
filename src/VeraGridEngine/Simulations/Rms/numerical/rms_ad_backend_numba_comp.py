@@ -7,57 +7,16 @@
 from typing import List
 
 import numpy as np
-from numba import njit, types
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Rms.numerical.rms_batched_ad import RmsBatchedAd
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
-from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import kernel_compile_job, prepare_kernel_group
-
-
-@njit(cache=True, fastmath=False, error_model="numpy")
-def discretize_residual(values: np.ndarray, previous: np.ndarray, h: float,
-                        state_count: int, output: np.ndarray) -> None:
-    """Apply Backward Euler to raw state rows in place.
-
-    :param values: Newton candidate.
-    :param previous: Accepted preceding candidate.
-    :param h: Local step.
-    :param state_count: Number of differential rows.
-    :param output: Raw f/g buffer, overwritten with the implicit residual.
-    :return: None.
-    """
-    for row in range(state_count):
-        output[row] = values[row] - previous[row] - h * output[row]
-
-
-@njit(cache=True, fastmath=False, error_model="numpy")
-def discretize_jacobian(raw: np.ndarray, rows: np.ndarray, diagonal: np.ndarray,
-                        h: float, state_count: int, output: np.ndarray) -> None:
-    """Fill the global Newton matrix while retaining the raw Jacobian separately.
-
-    :param raw: Raw f/g derivatives in CSC order.
-    :param rows: Global row of every stored derivative.
-    :param diagonal: Reserved differential identity positions.
-    :param h: Local step.
-    :param state_count: Number of differential rows.
-    :param output: Persistent implicit CSC data.
-    :return: None.
-    """
-    for entry in range(raw.size):
-        if rows[entry] < state_count:
-            output[entry] = -h * raw[entry]
-        else:
-            output[entry] = raw[entry]
-    for entry in range(diagonal.size):
-        output[diagonal[entry]] += 1.0
 
 
 class RmsBackwardEulerAdEvaluator:
     """Own fixed global buffers evaluated by bounded scalar residual/JVP batches."""
 
     __slots__ = ("_backend", "_parameters", "_residual", "_newton", "_diagonal",
-                 "_discretize_residual", "_discretize_jacobian", "_helper_compile_seconds",
                  "_runtime_count", "_constant_count", "_state_count")
 
     def __init__(self, state_vars: List[Var], algebraic_vars: List[Var],
@@ -104,18 +63,6 @@ class RmsBackwardEulerAdEvaluator:
             first: int = int(self._newton.indptr[column])
             last: int = int(self._newton.indptr[column + 1])
             self._diagonal[column] = first + int(np.searchsorted(self._newton.indices[first:last], column))
-        # Prepare helper signatures in an auxiliary process too: all evaluation
-        # paths enter native code from cache, including the first Newton step.
-        vector = types.float64[::1]
-        helpers = prepare_kernel_group((
-            kernel_compile_job(discretize_residual, types.void(vector, vector, types.float64, types.int64, vector)),
-            kernel_compile_job(discretize_jacobian, types.void(
-                vector, types.int32[::1], types.int64[::1], types.float64, types.int64, vector,
-            )),
-        ))
-        self._discretize_residual = helpers[0].dispatcher
-        self._discretize_jacobian = helpers[1].dispatcher
-        self._helper_compile_seconds: float = sum(helper.compile_seconds for helper in helpers)
 
     def _fill_parameters(self, runtime_values: np.ndarray, constant_values: np.ndarray) -> None:
         """Refresh the fixed-size kernel input buffer without changing symbolic bindings.
@@ -142,8 +89,8 @@ class RmsBackwardEulerAdEvaluator:
         :return: Borrowed residual vector, overwritten by the next evaluation.
         """
         self._fill_parameters(runtime_values, constant_values)
-        self._backend.evaluate_residual(values, self._parameters, previous_values, derivatives, h, self._residual)
-        self._discretize_residual(values, previous_values, h, self._state_count, self._residual)
+        self._backend.evaluate_residual(values, self._parameters, previous_values, derivatives,
+                                        h, self._residual, self._state_count)
         return self._residual
 
     def evaluate_jacobian(self, values: np.ndarray, derivatives: np.ndarray,
@@ -159,8 +106,9 @@ class RmsBackwardEulerAdEvaluator:
         :param h: Effective local step.
         :return: Borrowed global Jacobian, overwritten by the next evaluation.
         """
-        raw: csc_matrix = self.evaluate_raw_jacobian(values, derivatives, runtime_values, constant_values, h)
-        self._discretize_jacobian(raw.data, raw.indices, self._diagonal, h, self._state_count, self._newton.data)
+        self._fill_parameters(runtime_values, constant_values)
+        self._backend.evaluate_newton(values, self._parameters, previous_values, derivatives,
+                                      h, self._diagonal, self._state_count, self._newton.data)
         return self._newton
 
     def evaluate_raw_residual(self, values: np.ndarray, derivatives: np.ndarray,
@@ -211,4 +159,4 @@ class RmsBackwardEulerAdEvaluator:
 
         :return: Residual, AD and helper Numba seconds outside the numerical process.
         """
-        return self._helper_compile_seconds + self._backend.get_worker_compile_seconds()
+        return self._backend.get_worker_compile_seconds()
