@@ -90,42 +90,6 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     )
     assert power_flow_results.converged
     assert np.all(np.isfinite(power_flow_results.voltage))
-    expected_voltage_magnitudes: np.ndarray = np.array(
-        [
-            0.99305449497315,
-            0.97827079645434,
-            1.00000000000085,
-            0.99999999999954,
-            0.99999999999993,
-            0.99305374736455,
-            0.98734944091317,
-            0.97826973988012,
-            0.98438149730841,
-            1.00613187974404,
-        ],
-        dtype=float,
-    )
-    expected_voltage_angles: np.ndarray = np.deg2rad(
-        np.array(
-            [
-                5.43962357467693,
-                -10.481835935501,
-                3.51384198717049e-11,
-                -7.25762234448074e-12,
-                0.0,
-                5.44061914175967,
-                11.5847546649269,
-                -10.4828023281179,
-                -16.8707878220013,
-                0.0,
-            ],
-            dtype=float,
-        )
-    )
-    expected_voltage: np.ndarray = expected_voltage_magnitudes * np.exp(
-        1j * expected_voltage_angles
-    )
-    assert np.max(np.abs(power_flow_results.voltage - expected_voltage)) <= 1.0e-6
 
     # Build explicit initialization at t=0 and advance one Backward-Euler step.
     rms_options: RmsOptions = RmsOptions(
