@@ -902,7 +902,7 @@ def test_var_factory_parse_var_dict_accepts_legacy_missing_identity_half() -> No
 
 
 def _save_block_parser_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver]:
-    """Prepare canonical symbolic tables and editable inline block records.
+    """Prepare canonical symbolic tables and an editable root record.
 
     :param block: Test model whose variables and constants must survive parsing.
     :return: Independent root record and its corresponding symbolic tables.
@@ -910,11 +910,6 @@ def _save_block_parser_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver
     saver: BlockSaver = BlockSaver(VarFactory())
     saver.save_block(block, main=True)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
-    record: dict[str, Any]
-    # Inline children keep nested corruption cases readable while using the
-    # same UID-based variable/expression format as actual symbolic archives.
-    for record in records.values():
-        record["children"] = list(records[uid] for uid in record["children"])
     return records[block.uid], saver
 
 
@@ -923,7 +918,7 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
                       logger: Logger | None = None) -> Block:
     """Reconstruct one test root through the public collection parser.
 
-    :param data: Editable canonical block record, including any inline children.
+    :param data: Editable canonical root record.
     :param saver: Symbolic tables produced before editing the block record.
     :param procedural_logic_codec: Optional procedural declaration decoder.
     :param logger: Optional sink for recoverable legacy-data diagnostics.
@@ -934,7 +929,13 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     parser.parse_connections(saver.get_connections_to_save())
-    roots: list[Block] = parser.parse_blocks(blocks_data=list((data,)), main_block_uids=list((data["uid"],)))
+    records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
+    main_block_uid: int = saver.main_block_uids[0]
+    records[main_block_uid] = data
+    roots: list[Block] = parser.parse_blocks(
+        blocks_data=records,
+        main_block_uids=saver.main_block_uids,
+    )
     assert len(roots) == 1
     return roots[0]
 
@@ -1036,7 +1037,10 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     parser_without_codec.parse_vars(saver.get_vars_to_save())
     parser_without_codec.parse_diff_vars(saver.get_diff_vars_to_save())
     with pytest.raises(ValueError, match="requires an explicit codec"):
-        parser_without_codec.parse_block(saver.get_blocks(), block.uid)
+        parser_without_codec.parse_blocks(
+            blocks_data=saver.get_blocks(),
+            main_block_uids=list((block.uid,)),
+        )
 
     parser: BlockParser = BlockParser(
         var_factory=VarFactory(),
@@ -1045,7 +1049,10 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    restored: Block = parser.parse_block(saver.get_blocks(), block.uid)
+    restored: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((block.uid,)),
+    )[0]
 
     assert len(restored.discrete_eqs) == 1
     assert len(restored.mode_dict) == 1
@@ -1125,10 +1132,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    symbolic_io_restored: Block = parser.parse_block(
+    symbolic_io_restored: Block = parser.parse_blocks(
         blocks_data=saver.get_blocks(),
-        main_block_uid=block.uid,
-    )
+        main_block_uids=list((block.uid,)),
+    )[0]
     assert restored.modal_template_kind == "configurable_integrator"
     assert restored.modal_template_config == block.modal_template_config
     assert copied.modal_template_kind == "configurable_integrator"
@@ -1136,8 +1143,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     assert symbolic_io_restored.modal_template_kind == "configurable_integrator"
     assert symbolic_io_restored.modal_template_config == block.modal_template_config
 
-    # Both branches used version seven. Exercise inline and flat records so absent branch
-    # declarations stay at their typed defaults despite stale top-level metadata.
+    # Both branches used version seven. Exercise the editable fixture and direct
+    # flat table so absent declarations keep their typed defaults.
     has_modal_fields: bool
     for has_modal_fields in (False, True):
         version_seven_data: dict[str, object] = copy.deepcopy(source_data)
@@ -1165,10 +1172,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         version_seven_parser.parse_consts(saver.get_const_to_save())
         version_seven_parser.parse_vars(saver.get_vars_to_save())
         version_seven_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-        version_seven_io_restored: Block = version_seven_parser.parse_block(
+        version_seven_io_restored: Block = version_seven_parser.parse_blocks(
             blocks_data=version_seven_blocks,
-            main_block_uid=block.uid,
-        )
+            main_block_uids=list((block.uid,)),
+        )[0]
         assert version_seven_io_restored.modal_template_kind == version_seven_restored.modal_template_kind
         assert version_seven_io_restored.modal_template_config == version_seven_restored.modal_template_config
     else:
@@ -1367,8 +1374,10 @@ def test_rms_physical_measurement_point_roundtrips_and_indexes_by_fid() -> None:
     malformed_data: dict[str, object] = copy.deepcopy(source_data)
     malformed_children: object = malformed_data["children"]
     assert isinstance(malformed_children, list)
-    malformed_meter: object = malformed_children[0]
-    assert isinstance(malformed_meter, dict)
+    malformed_meter_uid: object = malformed_children[0]
+    assert isinstance(malformed_meter_uid, int)
+    original_meter: dict[str, Any] = saver.get_blocks()[malformed_meter_uid]
+    malformed_meter: dict[str, Any] = copy.deepcopy(original_meter)
     malformed_contract: object = malformed_meter["dynamic_model_contract"]
     assert isinstance(malformed_contract, dict)
     malformed_point: object = malformed_contract["rms_physical_measurement_point"]
@@ -1377,16 +1386,19 @@ def test_rms_physical_measurement_point_roundtrips_and_indexes_by_fid() -> None:
         internal_filter_state.uid,
         reactive_power.uid,
     ))
+    saver.get_blocks()[malformed_meter_uid] = malformed_meter
     with pytest.raises(KeyError, match="outputs owned by the declaring Block"):
         _parse_test_block(saver=saver, data=malformed_data)
+    saver.get_blocks()[malformed_meter_uid] = original_meter
 
     parent_owned_data: dict[str, object] = copy.deepcopy(source_data)
     parent_contract: object = parent_owned_data["dynamic_model_contract"]
     parent_children: object = parent_owned_data["children"]
     assert isinstance(parent_contract, dict)
     assert isinstance(parent_children, list)
-    parent_meter_data: object = parent_children[0]
-    assert isinstance(parent_meter_data, dict)
+    parent_meter_uid: object = parent_children[0]
+    assert isinstance(parent_meter_uid, int)
+    parent_meter_data: dict[str, Any] = saver.get_blocks()[parent_meter_uid]
     parent_meter_contract: object = parent_meter_data["dynamic_model_contract"]
     assert isinstance(parent_meter_contract, dict)
     child_point_data: object = parent_meter_contract[
@@ -1537,7 +1549,7 @@ def test_block_parser_handles_malformed_structural_fields() -> None:
     restored: Block = _parse_test_block(saver=saver, data=malformed_child_data, logger=logger)
     assert restored.children == list()
     assert logger.warning_count() == 1
-    assert "Invalid child dynamic block UID" in str(logger)
+    assert "Missing child dynamic block" in str(logger)
 
     # Invalid root identities cannot materialize a block. Unlike the old
     # Block.parse name check, this is the collection parser's identity boundary.
@@ -1546,11 +1558,11 @@ def test_block_parser_handles_malformed_structural_fields() -> None:
     identity_logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=identity_logger)
     assert parser.parse_blocks(
-        blocks_data=list((malformed_identity_data,)),
-        main_block_uids=list(("invalid-root-uid",)),
+        blocks_data=dict(((source_block.uid, malformed_identity_data),)),
+        main_block_uids=list((source_block.uid,)),
     ) == list()
     assert identity_logger.warning_count() == 1
-    assert "Invalid main dynamic block UID" in str(identity_logger)
+    assert "Missing main dynamic block" in str(identity_logger)
 
 
 def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
@@ -1566,8 +1578,8 @@ def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
         name="legacy_frequency_mapping",
     )
 
-    # Exercise an inline archive root after replacing the current key
-    # with the spelling emitted by older saved dynamic-model files.
+    # Exercise an editable root record after replacing the current key with the
+    # spelling emitted by older saved dynamic-model files.
     source_data: dict[str, Any]
     saver: BlockSaver
     source_data, saver = _save_block_parser_fixture(source_block)
@@ -1596,7 +1608,10 @@ def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
     legacy_parser.parse_consts(saver.get_const_to_save())
     legacy_parser.parse_vars(saver.get_vars_to_save())
     legacy_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    legacy_restored: Block = legacy_parser.parse_block(legacy_blocks, source_block.uid)
+    legacy_restored: Block = legacy_parser.parse_blocks(
+        blocks_data=legacy_blocks,
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     legacy_frequency: sym.Var | None = legacy_restored.api_obj_mapping.get(
         ParamPowerFlowReferenceType.freq,
         None,
@@ -1631,7 +1646,10 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
     null_parser.parse_consts(saver.get_const_to_save())
     null_parser.parse_vars(saver.get_vars_to_save())
     null_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    restored_block: Block = null_parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = null_parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
 
     assert null_logger.warning_count() == 0
     assert restored_block.api_obj_mapping == dict()
@@ -1652,7 +1670,10 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
     broken_parser.parse_consts(saver.get_const_to_save())
     broken_parser.parse_vars(saver.get_vars_to_save())
     broken_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    broken_parser.parse_block(broken_blocks, source_block.uid)
+    broken_parser.parse_blocks(
+        blocks_data=broken_blocks,
+        main_block_uids=list((source_block.uid,)),
+    )
 
     assert broken_logger.warning_count() == 2
     assert {entry.device_property for entry in broken_logger.entries} == {
@@ -1881,7 +1902,10 @@ def _parse_through_symbolic_io(block_records: dict[str, object], saver: BlockSav
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    return parser.parse_block(blocks_data=block_records, main_block_uid=block.uid)
+    return parser.parse_blocks(
+        blocks_data=block_records,
+        main_block_uids=list((block.uid,)),
+    )[0]
 
 
 def test_modal_template_is_stored_only_in_the_contract() -> None:

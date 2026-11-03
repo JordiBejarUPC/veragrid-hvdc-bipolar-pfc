@@ -2366,25 +2366,6 @@ class BlockParser:
 
         return parsed_blocks
 
-    def parse_block(self,
-                    blocks_data: Dict[int | str, Dict[str, Any]],
-                    main_block_uid: int) -> Block:
-        """
-        Parse one persisted block tree.
-
-        :param blocks_data: Persisted block collection.
-        :param main_block_uid: Root block UID.
-        :return: Parsed root block.
-        """
-        parsed_blocks: List[Block] = self.parse_blocks(
-            blocks_data=blocks_data,
-            main_block_uids=list((main_block_uid,)),
-        )
-        if len(parsed_blocks) == 1:
-            return parsed_blocks[0]
-        else:
-            raise KeyError(f"Block with persisted uid {main_block_uid} was not found")
-
     def _parse_block_from_index(self,
                                 blocks_by_uid: Dict[int, Dict[str, Any]],
                                 block_uid: int,
@@ -2883,6 +2864,30 @@ class BlockParser:
                         "Dynamic-model override expressions must be a mapping"
                     )
                 block.dynamic_model_contract = parsed_contract
+                contract_version_data: object = normalized_contract_data["version"]
+                if (
+                        isinstance(contract_version_data, int)
+                        and not isinstance(contract_version_data, bool)
+                ):
+                    if (
+                            contract_version_data in (1, 2, 3)
+                            and is_legacy_emt_internal_grounding_link(block=block)
+                    ):
+                        # Contracts before version four inferred grounding from
+                        # the canonical symbolic topology instead of storing it.
+                        block.dynamic_model_contract.emt_internal_grounding_link = True
+                        if block.in_vars[0].ref is None:
+                            block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
+                        else:
+                            pass
+                        if block.out_vars[0].ref is None:
+                            block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    raise TypeError("Dynamic-model contract version must be an integer")
                 validate_dynamic_model_contract(block)
             else:
                 raise TypeError("Dynamic-model contract must be declarative data")

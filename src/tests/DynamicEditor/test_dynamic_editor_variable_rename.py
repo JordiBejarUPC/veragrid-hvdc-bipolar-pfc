@@ -74,10 +74,10 @@ def test_connected_variable_roundtrip_restores_original_identity_on_disconnect()
     parser.parse_vars(data=saver.get_vars_to_save())
     parser.parse_diff_vars(data=saver.get_diff_vars_to_save())
     parser.parse_connections(data=saver.get_connections_to_save())
-    restored_block: Block = parser.parse_block(
+    restored_block: Block = parser.parse_blocks(
         blocks_data=saver.get_blocks(),
-        main_block_uid=block.uid,
-    )
+        main_block_uids=list((block.uid,)),
+    )[0]
 
     restored_source: Var = restored_factory.get_vars_dict()[source_stable_uid]
     restored_target: Var = restored_factory.get_vars_dict()[target_stable_uid]
