@@ -13,6 +13,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     CompiledScalarRmsProblem,
     CompiledFullVectorizedRmsProblem,
+)
+from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )

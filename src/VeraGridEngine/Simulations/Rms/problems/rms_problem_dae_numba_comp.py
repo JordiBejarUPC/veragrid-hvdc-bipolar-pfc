@@ -17,7 +17,6 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVecto
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
-    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
     RmsInitializationMethod,
 )
@@ -53,7 +52,7 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import R
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,

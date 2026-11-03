@@ -10,7 +10,7 @@ import numpy as np
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.basic_structures import CxMat, IntVec, Mat, Vec
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 

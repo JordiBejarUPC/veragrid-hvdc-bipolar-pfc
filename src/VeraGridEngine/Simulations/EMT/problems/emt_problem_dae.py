@@ -25,7 +25,6 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
-from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
@@ -45,7 +44,7 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     TheveninSourceVoltageMode,
 )
-from VeraGridEngine.basic_structures import Logger, CxVec
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronHistoryRuntime
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
@@ -66,8 +65,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     init_explicit_common,
 )
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu import (
@@ -86,7 +84,6 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
     assemble_emt_mapped_current_references,
 )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
     get_api_parameter_initial_value_by_uid,

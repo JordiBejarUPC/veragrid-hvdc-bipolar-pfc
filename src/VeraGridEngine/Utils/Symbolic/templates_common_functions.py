@@ -12,7 +12,6 @@ from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 
 from VeraGridEngine.Utils.Symbolic.block import (Block,
                                                  Var,
-                                                 Const,
                                                  find_matching_dynamic_connection_intent,
                                                  normalize_dynamic_connection_intents,
                                                  rehash_block_tree_var_keyed_dicts)
@@ -20,11 +19,6 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
                                                                      DynamicConnectionIntentDirection,
                                                                      DynamicConnectionIntentOrigin)
 from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import (BusEmtTemplate,
-                                                           get_bus_emt_template,
-                                                           get_bus_mask,
-                                                           get_bus_emt_algebraic_vars)
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import EmtBusConnectionSide
 
 if TYPE_CHECKING:
@@ -1342,6 +1336,8 @@ def _detect_bus_shell_ac_mask(bus_model: Block) -> List[bool] | None:
     :param model: Bus EMT shell to inspect.
     :return: Mask ordered as ``[N, A, B, C]``, or ``None`` when malformed.
     """
+    from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_algebraic_vars
+
     try:
         get_bus_emt_algebraic_vars(bus_model)
     except (AttributeError, TypeError, ValueError):
@@ -1548,6 +1544,8 @@ def synchronize_emt_bus_shell_with_grid(bus: "Bus",
     :param var_factory: Factory owning connected device variables.
     :return: Whether the bus was rebuilt and its previous and current masks.
     """
+    from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template, get_bus_mask
+
     expected_mask: List[bool] | None = None
     old_mask: List[bool] | None = None
     old_model: Block = bus.emt_model
@@ -2139,6 +2137,8 @@ def initialize_bus_emt_from_grid_with_fallback(bus: "Bus",
     :param var_factory: Shared variable factory.
     :return: None.
     """
+    from VeraGridEngine.Templates.Emt.bus_emt_template import BusEmtTemplate, get_bus_mask
+
     bus.emt_model = BusEmtTemplate(
         vf=var_factory,
         mask=get_bus_mask(grid=grid, bus=bus),
@@ -2636,6 +2636,8 @@ def connect_bus_variables_rms(device: "DynamicDevice",
     :param var_factory: Shared symbolic variable factory, when available.
     :return: None.
     """
+    from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+
     if device.device_type == DeviceType.VscDevice:
         # A VeraGrid VSC is oriented from its positive DC bus to its AC bus.
         # Its RMS template therefore combines Vf_dc (and, for a bipolar VSC,
@@ -2852,6 +2854,8 @@ def initialize_bus_emt_from_local_device_context(bus: "Bus",
     :param var_factory: Shared symbolic variable factory.
     :return: None.
     """
+    from VeraGridEngine.Templates.Emt.bus_emt_template import BusEmtTemplate
+
     default_mask: list[bool]
 
     if bus.is_dc:

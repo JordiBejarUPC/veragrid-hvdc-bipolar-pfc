@@ -13,9 +13,7 @@ import numpy as np
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.enumerations import (
-    DynamicIntegrationMethod, EmtInitializationMethod, EmtInitializationStatus,
-    EmtSolverTypes, ShuntConnectionType, VarPowerFlowReferenceType as Ref,
-)
+    DynamicIntegrationMethod, EmtInitializationMethod, EmtSolverTypes, ShuntConnectionType, )
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
@@ -23,7 +21,7 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerF
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 

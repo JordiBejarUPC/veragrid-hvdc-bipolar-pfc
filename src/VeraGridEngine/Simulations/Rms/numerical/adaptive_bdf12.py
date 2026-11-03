@@ -12,7 +12,7 @@ import scipy.sparse as sp
 from numba import njit
 from scipy.sparse.linalg import MatrixRankWarning, splu
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
 

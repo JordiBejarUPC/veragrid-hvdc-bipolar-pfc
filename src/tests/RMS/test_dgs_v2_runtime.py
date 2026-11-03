@@ -17,7 +17,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
 )
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions

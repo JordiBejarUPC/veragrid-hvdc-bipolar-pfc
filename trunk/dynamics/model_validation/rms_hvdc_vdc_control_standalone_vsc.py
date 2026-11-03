@@ -30,7 +30,7 @@ from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBu
 from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template import build_hvdc_vsc_gfl_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae

@@ -25,7 +25,7 @@ from numpy.polynomial.polynomial import polymul, polyval, polyder
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 
 
 @njit(cache=True)
