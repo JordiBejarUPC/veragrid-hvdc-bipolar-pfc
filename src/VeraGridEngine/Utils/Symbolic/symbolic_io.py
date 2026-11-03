@@ -2328,6 +2328,35 @@ class BlockParser:
             else:
                 return None
 
+    def parse(self, data: Dict[str, Any]) -> List[Block]:
+        """Restore a complete symbolic section in dependency order.
+
+        Variables and connections must be reconstructed before block expressions
+        can resolve their saved UIDs. Shared references and connections remain
+        optional because historical VeraGrid files may not contain those fields.
+
+        :param data: Complete symbolic section from a VeraGrid JSON payload.
+        :return: Restored root blocks.
+        """
+        references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
+        if references_data is not None:
+            self.parse_references(data=references_data)
+        else:
+            pass
+
+        self.parse_consts(data=data["consts"])
+        self.parse_vars(data=data["vars"])
+        self.parse_diff_vars(data=data["diff_vars"])
+
+        connections_data: Dict[int, List[Any]] | None = data.get("connections", None)
+        if connections_data is not None:
+            self.parse_connections(data=connections_data)
+        else:
+            pass
+
+        blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
+        return self.parse_blocks(blocks_data=blocks_data)
+
     def parse_consts(self, data: List[Dict[str, Any]]) -> None:
         """Restore constants into this parser's variable factory.
 

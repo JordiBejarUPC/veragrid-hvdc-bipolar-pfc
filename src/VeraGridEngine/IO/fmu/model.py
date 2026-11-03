@@ -167,12 +167,15 @@ def reconstruct_block(snapshot: FmuModelSnapshot) -> Block:
 
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger, procedural_logic_codec=ProceduralLogicCodec())
-    parser.parse_references(block_payload["references"])
-    parser.parse_consts(block_payload["constants"])
-    parser.parse_vars(block_payload["variables"])
-    parser.parse_diff_vars(block_payload["differential_variables"])
-    parser.parse_connections(block_payload["connections"])
-    roots: List[Block] = parser.parse_blocks(block_payload["blocks"])
+    symbolic_data: Dict[str, Any] = dict(
+        shared_references=block_payload["references"],
+        consts=block_payload["constants"],
+        vars=block_payload["variables"],
+        diff_vars=block_payload["differential_variables"],
+        connections=block_payload["connections"],
+        blocks=block_payload["blocks"],
+    )
+    roots: List[Block] = parser.parse(data=symbolic_data)
     if len(roots) != 1:
         raise ValueError("An FMU snapshot must reconstruct exactly one root block")
     elif logger.error_count() > 0 or logger.warning_count() > 0:

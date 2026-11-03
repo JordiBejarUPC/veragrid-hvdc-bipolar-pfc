@@ -52,20 +52,34 @@ def _build_block_with_connection_intents(var_factory: VarFactory) -> Block:
     return root_block
 
 
-def _parse_saved_blocks(saver: BlockSaver) -> List[Block]:
+def _parse_saved_blocks(saver: BlockSaver,
+                        blocks_data: Dict[int, Dict[str, Any]] | None = None,
+                        logger: Logger | None = None) -> List[Block]:
     """
     Parse all symbolic collections emitted by one saver.
 
     :param saver: Populated block saver.
+    :param blocks_data: Optional edited block table replacing the saved table.
+    :param logger: Optional logger receiving parser diagnostics.
     :return: Parsed root blocks.
     """
+    active_blocks_data: Dict[int, Dict[str, Any]]
+    if blocks_data is None:
+        active_blocks_data = saver.get_blocks()
+    else:
+        active_blocks_data = blocks_data
+
     parsed_factory: VarFactory = VarFactory()
-    parser: BlockParser = BlockParser(var_factory=parsed_factory)
-    parser.parse_references(saver.get_shared_references_to_save())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    return parser.parse_blocks(blocks_data=saver.get_blocks())
+    parser: BlockParser = BlockParser(var_factory=parsed_factory, logger=logger)
+    symbolic_data: Dict[str, Any] = dict(
+        shared_references=saver.get_shared_references_to_save(),
+        consts=saver.get_const_to_save(),
+        vars=saver.get_vars_to_save(),
+        diff_vars=saver.get_diff_vars_to_save(),
+        connections=saver.get_connections_to_save(),
+        blocks=active_blocks_data,
+    )
+    return parser.parse(data=symbolic_data)
 
 
 def test_connection_intent_normalization_keeps_only_current_state() -> None:
@@ -192,15 +206,10 @@ def test_block_parser_silences_only_legacy_suppressed_tombstones() -> None:
             "suppressed": False,
         }),
     ])
-    parsed_factory: VarFactory = VarFactory()
     logger: Logger = Logger()
-    parser: BlockParser = BlockParser(var_factory=parsed_factory, logger=logger)
-    parser.parse_references(saver.get_shared_references_to_save())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-
-    parsed_blocks: List[Block] = parser.parse_blocks(blocks_data=saved_blocks)
+    parsed_blocks: List[Block] = _parse_saved_blocks(saver=saver,
+                                                     blocks_data=saved_blocks,
+                                                     logger=logger)
 
     assert parsed_blocks[0].connection_intents == list()
     assert len(logger) == 1
@@ -283,13 +292,7 @@ def test_block_parser_upgrades_legacy_port_index_intent() -> None:
         "suppressed": False,
     })])
 
-    parsed_factory: VarFactory = VarFactory()
-    parser: BlockParser = BlockParser(var_factory=parsed_factory)
-    parser.parse_references(saver.get_shared_references_to_save())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    parsed_blocks: List[Block] = parser.parse_blocks(blocks_data=saved_blocks)
+    parsed_blocks: List[Block] = _parse_saved_blocks(saver=saver, blocks_data=saved_blocks)
     parsed_block: Block = parsed_blocks[0]
     parsed_intent: DynamicConnectionIntent = parsed_block.connection_intents[0]
 

@@ -2392,11 +2392,6 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     # Allow compatibility with old VeraGrid versions
     symbolic_data = normalize_dynamic_legacy(data=data, logger=logger)
 
-    if symbolic_data is not None:
-        blocks_data = symbolic_data.get("blocks", dict())
-    else:
-        blocks_data = dict()
-
     block_parser = BlockParser(
         var_factory=circuit.var_factory,
         logger=logger,
@@ -2404,21 +2399,9 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     )
     if symbolic_data is not None:
         if len(symbolic_data) > 0:
-            if "shared_references" in symbolic_data:
-                block_parser.parse_references(symbolic_data["shared_references"])
-            else:
-                pass
-            block_parser.parse_consts(symbolic_data["consts"])
-            block_parser.parse_vars(symbolic_data["vars"])
-            block_parser.parse_diff_vars(symbolic_data["diff_vars"])
-
-            if "connections" in symbolic_data:
-                block_parser.parse_connections(symbolic_data["connections"])
-            else:
-                pass
-            # BlockParser owns compatibility with all historical dynamics
-            # containers, including list-based tables and inline children.
-            block_parser.parse_blocks(blocks_data=blocks_data)
+            # BlockParser owns symbolic dependency ordering and compatibility
+            # with historical dynamics containers.
+            block_parser.parse(data=symbolic_data)
         else:
             pass  # the symbolic data is empty
     else:
