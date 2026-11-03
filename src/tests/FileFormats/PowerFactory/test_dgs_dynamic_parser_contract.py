@@ -6862,3 +6862,172 @@ def test_graphical_nested_macro_cycle_through_another_macro_fails_closed() -> No
     """
     with pytest.raises(ValueError, match="enclosing macro definition"):
         _build_nested_macro_tree(leaf_type_id="MIDDLE_DEFINITION", middle_draws_inner=True)
+
+
+def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None, str]:
+    """Build the graphical parent with a root input cabled to limit port 0 of a child that also has limit parameters.
+
+    :param connector: Target connector code, 4 for the upper limit and 3 for the lower limit.
+    :return: Graphical tree and the child instance name.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.inputs.append("second_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "LIMITED_DEFINITION"
+    child_definition.loc_name = "Limited lag"
+    child_definition.inputs = ["yi"]
+    child_definition.upper_limit_params = ["r_max"]
+    child_definition.upper_limit_inputs = ["up_lim"]
+    child_definition.lower_limit_params = ["r_min"]
+    child_definition.lower_limit_inputs = ["low_lim"]
+    # The DGS reader also lists limit parameters among the parameters.
+    child_definition.params = ["r_max", "r_min"]
+    child_definition.outputs = ["yo"]
+    child_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "LIMITED_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Limited instance"
+    circuit.blkrefs.append(child_reference)
+    signal: BlkSig = BlkSig()
+    signal.ID = "ROOT_TO_LIMIT_PORT"
+    signal.loc_name = "second_x"
+    signal.inodfrom = macro.inputs.index("second_x")
+    signal.iconfrom = 1
+    signal.inodto = 0
+    signal.iconto = connector
+    signal.pnodfrom = "MACRO"
+    signal.pnodto = child_reference.ID
+    circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    ), child_reference.cdisName
+
+
+@pytest.mark.parametrize("connector,bound_input", [(4, "up_lim"), (3, "low_lim")])
+def test_graphical_limit_port_binds_the_limit_input_not_the_limit_parameter(connector: int, bound_input: str) -> None:
+    """Bind a cable on limit port 0 to the first limit input, never to a limit parameter.
+
+    PowerFactory draws only limit inputs as ports. GB REGC_A cables Lvpl_lim to
+    upper limit port 0 of a lag declaring r_max (parameter) and lvpl_lim (input);
+    REEC_C and REEC_D cable freeze_up_s and freeze_low_s the same way.
+
+    :param connector: Target connector code, 4 for the upper limit and 3 for the lower limit.
+    :param bound_input: Limit input the cable must reach.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_limit_port_tree(connector=connector)
+
+    assert graphical_tree is not None
+    limited: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    expected: list[str] = ["yi", "r_max", "up_lim", "r_min", "low_lim"]
+    expected[expected.index(bound_input)] = "second_x"
+    assert [var.name.rsplit("__", 1)[-1] for var in limited.in_vars] == expected
+
+
+def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_the_parameter() -> None:
+    """Bind a limit cable from a routing node by name, never a limit parameter.
+
+    REEC_C and REEC_D cable freeze_up_s from a BlkFrom into upper limit port 0
+    of a freeze PI declaring y_max (parameter) and freeze_up (input); REEC_C
+    also has a sibling whose output is named y_max, which must not overwrite
+    the parameter the BlkRef sets.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+
+    producer_definition: BlkDef = BlkDef()
+    producer_definition.ID = "ROUTED_PRODUCER_DEFINITION"
+    producer_definition.loc_name = "Routed producer"
+    producer_definition.inputs = ["u"]
+    producer_definition.outputs = ["up_lim", "r_max"]
+    producer_definition.equations_raw = ["up_lim = 2*u", "r_max = 3*u"]
+    circuit.blkdefs.append(producer_definition)
+    limited_definition: BlkDef = BlkDef()
+    limited_definition.ID = "ROUTED_LIMITED_DEFINITION"
+    limited_definition.loc_name = "Routed limited lag"
+    limited_definition.inputs = ["yi"]
+    limited_definition.upper_limit_params = ["r_max"]
+    limited_definition.upper_limit_inputs = ["up_lim"]
+    # The DGS reader also lists limit parameters among the parameters.
+    limited_definition.params = ["r_max"]
+    limited_definition.outputs = ["yo"]
+    limited_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(limited_definition)
+
+    references: list[BlkRef] = list()
+    definition: BlkDef
+    for definition in (producer_definition, limited_definition):
+        reference: BlkRef = BlkRef()
+        reference.ID = definition.ID.replace("DEFINITION", "REFERENCE")
+        reference.typ_id = definition.ID
+        reference.cdisName = definition.loc_name
+        circuit.blkrefs.append(reference)
+        references.append(reference)
+    producer_reference, limited_reference = references
+    # A second limiter of the same definition with no limit cable, like the
+    # REEC_C limiters whose y_max the BlkRef sets.
+    unwired_reference: BlkRef = BlkRef()
+    unwired_reference.ID = "ROUTED_UNWIRED_REFERENCE"
+    unwired_reference.typ_id = limited_definition.ID
+    unwired_reference.cdisName = "Unwired limited lag"
+    circuit.blkrefs.append(unwired_reference)
+
+    signal_specs: list[tuple[str, int, int, str, int, int, str]] = [
+        ("ROOT_TO_PRODUCER", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, producer_reference.ID),
+        ("ROOT_TO_LIMITED", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, limited_reference.ID),
+        ("ROUTE_TO_LIMIT_PORT", 2, 0, circuit.blkfroms[0].ID, 4, 0, limited_reference.ID),
+        ("ROOT_TO_UNWIRED", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, unwired_reference.ID),
+    ]
+    spec: tuple[str, int, int, str, int, int, str]
+    for spec in signal_specs:
+        signal: BlkSig = BlkSig()
+        signal.ID, signal.iconfrom, signal.inodfrom, signal.pnodfrom = spec[0], spec[1], spec[2], spec[3]
+        signal.iconto, signal.inodto, signal.pnodto = spec[4], spec[5], spec[6]
+        signal.loc_name = "up_lim_s" if spec[0] == "ROUTE_TO_LIMIT_PORT" else "external_x"
+        circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    children: dict[str, Block] = {child.name: child for child in graphical_tree.view_block.children}
+    producer: Block = children[producer_reference.cdisName]
+    limited: Block = children[limited_reference.cdisName]
+    assert limited.in_vars[2] is producer.out_vars[0]
+    assert limited.in_vars[1] is not producer.out_vars[1]
+    assert limited.in_vars[1] in limited.event_dict
+    unwired: Block = children[unwired_reference.cdisName]
+    assert unwired.in_vars[1] is not producer.out_vars[1]
+    assert unwired.in_vars[1] in unwired.event_dict

@@ -236,11 +236,22 @@ def _build_ordinary_graphical_input_index(
         input_names: List[str],
         upper_limit_input_names: List[str] | None = None,
         lower_limit_input_names: List[str] | None = None,
+        upper_limit_param_names: List[str] | None = None,
+        lower_limit_param_names: List[str] | None = None,
 ) -> Dict[Tuple[DgsGraphicalConnectorKind, int], int]:
     """
     Map ordinary graphical input pins to compact runtime indices.
 
+    The runtime order is inputs, upper limit parameters, upper limit inputs,
+    lower limit parameters, lower limit inputs. PowerFactory draws only the
+    limit inputs as ports: a limit parameter keeps its runtime slot but has no
+    graphical port, so limit port 0 is the first limit input.
+
     :param input_names: Runtime input names in compact order.
+    :param upper_limit_input_names: Upper limit input signals in port order.
+    :param lower_limit_input_names: Lower limit input signals in port order.
+    :param upper_limit_param_names: Upper limit parameters (no port).
+    :param lower_limit_param_names: Lower limit parameters (no port).
     :return: Runtime indices keyed by connector category and raw port index.
     """
     input_index_by_connector: Dict[
@@ -256,13 +267,14 @@ def _build_ordinary_graphical_input_index(
         ] = input_index
     else:
         pass
-    runtime_index: int = len(input_names)
+    runtime_index: int = len(input_names) + len(upper_limit_param_names or [])
     limit_input_index: int
     for limit_input_index in range(len(upper_limit_input_names or [])):
         input_index_by_connector[
             (DgsGraphicalConnectorKind.UpperLimitInput, limit_input_index)
         ] = runtime_index
         runtime_index += 1
+    runtime_index += len(lower_limit_param_names or [])
     for limit_input_index in range(len(lower_limit_input_names or [])):
         input_index_by_connector[
             (DgsGraphicalConnectorKind.LowerLimitInput, limit_input_index)
@@ -7062,6 +7074,18 @@ def _resolve_graphic_block_connections(
                     "Graphical DGS input has multiple explicit cables: "
                     f"{consumer_node_id}[{consumer_runtime_index}]"
                 )
+            elif (
+                    consumer_kind in {
+                        DgsGraphicalConnectorKind.LowerLimitInput,
+                        DgsGraphicalConnectorKind.UpperLimitInput,
+                    }
+                    and source_node_id not in child_blocks
+                    and source_node_id != root_node_id
+            ):
+                # A limit cable from a routing node (BlkFrom) has no concrete
+                # endpoint here, so its limit input stays open to the alias
+                # fallback below, which binds REEC freeze_up/freeze_low.
+                pass
             else:
                 explicit_consumer_inputs_seen.add(consumer_key)
             if (
@@ -7177,6 +7201,11 @@ def _resolve_graphic_block_connections(
     # Resolve routes without concrete endpoints through deterministic aliases.
     consumer_node_id: str
     for consumer_node_id in child_node_ids:
+        # A limit parameter has a runtime slot but no graphical port, so no
+        # route can reach it and it keeps its parameter value.
+        drawn_input_indices: Set[int] = set(
+            child_input_index_by_connector.get(consumer_node_id, dict()).values()
+        )
         input_index: int
         input_name: str
         for input_index, input_name in enumerate(
@@ -7189,6 +7218,7 @@ def _resolve_graphic_block_connections(
             if (
                     fallback_consumer_key in connected_consumer_inputs
                     or fallback_consumer_key in explicit_consumer_inputs_seen
+                    or input_index not in drawn_input_indices
             ):
                 pass
             else:
@@ -9031,14 +9061,10 @@ def _build_graphical_tree_from_selection(
                     child_input_index_by_connector[node_id] = (
                         _build_ordinary_graphical_input_index(
                             input_names=list(parsed.blkdef.inputs),
-                            upper_limit_input_names=list(
-                                parsed.blkdef.upper_limit_params
-                                + parsed.blkdef.upper_limit_inputs
-                            ),
-                            lower_limit_input_names=list(
-                                parsed.blkdef.lower_limit_params
-                                + parsed.blkdef.lower_limit_inputs
-                            ),
+                            upper_limit_input_names=list(parsed.blkdef.upper_limit_inputs),
+                            lower_limit_input_names=list(parsed.blkdef.lower_limit_inputs),
+                            upper_limit_param_names=list(parsed.blkdef.upper_limit_params),
+                            lower_limit_param_names=list(parsed.blkdef.lower_limit_params),
                         )
                     )
                     child_output_specs[node_id] = list(parsed.blkdef.outputs)
