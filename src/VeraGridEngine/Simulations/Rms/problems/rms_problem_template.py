@@ -74,6 +74,11 @@ class CompiledFullVectorizedRmsProblem:
 class RmsProblemTemplate(ABC):
     """
     Abstract base class for RMS dynamic simulation problems.
+
+    Concrete problems also provide the attributes read directly by the RMS integrators:
+    _variable_parameters_values (runtime parameter vector), _constant_params (constant
+    parameter vector or None), and _fmu_me_adapters / _fmu_cs_adapters (lists of active
+    FMI adapters; non-empty lists keep the backward-Euler integrator on fresh Jacobians).
     """
     __slots__ = (
         "_is_initialized",

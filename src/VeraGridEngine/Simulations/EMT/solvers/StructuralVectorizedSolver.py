@@ -40,14 +40,15 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     StructuralCompiledSparseFactorizationManager,
     _all_finite,
+    _reject_states_without_trapezoidal_history,
+    _sparse_factor_manager_fallback,
+)
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     _get_adaptive_recompute_threshold,
     _confirms_with_fresh_factors,
     _factorization_inputs_changed,
-    _max_abs_diff_vectors,
     _needs_confirming_correction,
     _needs_factor_refresh,
-    _reject_states_without_trapezoidal_history,
-    _sparse_factor_manager_fallback,
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider

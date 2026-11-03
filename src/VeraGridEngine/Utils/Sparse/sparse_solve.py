@@ -315,6 +315,39 @@ class SparseProviderLinearSolver:
             solution: Vec = self._factorization_manager.solve(right_hand_side)
             return solution.copy()
 
+    def solve_retained(self, rhs: Vec) -> Vec:
+        """Apply factors explicitly retained by the caller's Newton policy.
+
+        This entry point never infers eligibility from a mutable matrix buffer.
+        The numerical integrator must invalidate the phase whenever its retained
+        Jacobian ceases to be suitable for the current correction.
+
+        :param rhs: Real right-hand side in the resident matrix's row order.
+        :return: Owned correction, independent of the phase's reusable buffer.
+        :raises ValueError: When the right-hand side violates the vector contract.
+        :raises RuntimeError: When factors are missing or the solve is non-finite.
+        """
+        manager: SparseFactorizationManager | None = self._factorization_manager
+        if manager is None or not manager.has_factorization():
+            raise RuntimeError("Retained sparse solve requires eligible factors")
+        else:
+            matrix: CscMat = manager.get_active_matrix()
+            if rhs.ndim != 1 or rhs.shape[0] != matrix.shape[0] or np.iscomplexobj(rhs):
+                raise ValueError("Retained sparse LU requires a matching real vector")
+            else:
+                # Non-finite input cannot leave an apparently eligible phase.
+                if not np.all(np.isfinite(rhs)):
+                    manager.invalidate()
+                    raise RuntimeError("Retained sparse solve received non-finite RHS")
+                else:
+                    right_hand_side: Vec = np.ascontiguousarray(rhs, dtype=np.float64)
+                    solution: Vec = manager.solve(right_hand_side)
+                    if np.all(np.isfinite(solution)):
+                        return solution.copy()
+                    else:
+                        # The manager already invalidated its non-finite output.
+                        raise RuntimeError("Retained sparse solve returned non-finite values")
+
     def invalidate(self) -> None:
         """Force fresh factors on the next request without sharing state between phases.
 

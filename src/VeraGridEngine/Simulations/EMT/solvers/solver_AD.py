@@ -4,6 +4,10 @@
 # SPDX-License-Identifier: MPL-2.0
 
 import numpy as np
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
+    _get_adaptive_recompute_threshold, _needs_confirming_correction,
+    _confirms_with_fresh_factors, _factorization_inputs_changed, _needs_factor_refresh,
+)
 import numba as nb
 import cProfile as profile
 import time
@@ -1084,6 +1088,19 @@ class JitAdSolver:
         loop_start: float = time.perf_counter()
         total_newton_iterations: int = 0
         jacobian_evaluation_count: int = 0
+        # A new run never inherits the preceding run's numerical eligibility.
+        self._sparse_linear_solver.invalidate()
+        cached_jacobian: csc_matrix | None = None
+        factorization_parameters: Vec = np.empty_like(full_params)
+        factorization_step: float = 0.0
+        factorization_method: DynamicIntegrationMethod = method
+        last_macro_iterations: int = 0
+        factorization_reuse_hits: int = 0
+        forced_factorization_invalidations: int = 0
+        inherited_factor_retries: int = 0
+        confirming_corrections: int = 0
+        confirming_state: Vec = np.empty_like(x_iter)
+        attempt_seed: Vec = np.empty_like(x_iter)
         aligned_substep_count: int = 0
 
         for i in range(self.steps):
@@ -1094,7 +1111,8 @@ class JitAdSolver:
                 pass
 
             if self._cancel_checker is not None and self._cancel_checker():
-                return t[:i + 1].copy(), self.y[:i + 1, :].copy(), self.dy[:i + 1, :].copy(), well_initialized, converged
+                self._sparse_linear_solver.invalidate()
+                break
 
             t_step_start = float(t[i])
             t_step_target = float(t[i + 1])
@@ -1172,107 +1190,235 @@ class JitAdSolver:
                 else:
                     pass
 
-                substep_converged: bool = state_event_retry_time is not None
-                newton_iteration_count: int
-                if state_event_retry_time is None:
-                    newton_iteration_count = self.newton_max_iter + 1
+                if cached_jacobian is not None:
+                    inputs_changed: bool = _factorization_inputs_changed(
+                        True, is_aligned_substep, full_params, factorization_parameters,
+                        h_eff, factorization_step)
+                    if inputs_changed or effective_method != factorization_method:
+                        cached_jacobian = None
+                        self._sparse_linear_solver.invalidate()
+                        forced_factorization_invalidations += 1
+                    else:
+                        pass
                 else:
-                    newton_iteration_count = 0
-                for k in range(newton_iteration_count):
-                    # Check in Python, outside fastmath, before assembling a candidate.
-                    if not np.all(np.isfinite(x_iter)):
-                        break
+                    pass
+                attempt_seed[:] = x_iter
+                substep_converged: bool = state_event_retry_time is not None
+                attempt: int
+                for attempt in range(2):
+                    attempt_reused_jacobian: bool = False
+                    confirming_done: bool = False
+                    confirming_pending: bool = False
+                    confirming_fresh: bool = False
+                    last_residual: float = 1.0
+                    if state_event_retry_time is None:
+                        newton_iteration_count: int = self.newton_max_iter + 1
                     else:
-                        pass
-                    total_newton_iterations += 1
-                    ctx = NewtonSolveContext(
-                        t=float(t_curr),
-                        step_idx=int(i),
-                        newton_iter=int(k),
-                        phase="jit_ad",
-                        method=str(effective_method),
-                    )
-
-                    # The residual buffer is reused across Newton iterations so
-                    # the hot loop does not allocate one full residual vector.
-                    res = residual_buffer
-                    res_norm_inf = evaluate_batched_residual(
-                        kernel_list=kernel_list,
-                        x_iter=x_iter,
-                        full_params=full_params,
-                        x_prev=x_prev,
-                        dx_prev=kernel_derivatives,
-                        h_eff=h_eff,
-                        x_prev2=x_prev2,
-                        residual_out=res,
-                    )
-
-                    # The compiled norm may hide NaN entries; inspect the full buffer.
-                    if not np.all(np.isfinite(res)):
-                        break
-                    else:
-                        pass
-
-                    if res_norm_inf < self._newton_tolerance:
-                        substep_converged = True
-                        break
-                    else:
-                        pass
-
-                    # Validate the last iterate even when the correction budget is exhausted.
-                    if k >= self.newton_max_iter:
-                        break
-                    else:
-                        pass
-
-                    # Evaluate AD Jacobian
-                    J = current_jacobian(
-                        states=x_iter,
-                        params=full_params,
-                        history=x_prev,
-                        d_history=kernel_derivatives,
-                        h=h_eff,
-                        history2=x_prev2,
-                    )
-                    jacobian_evaluation_count += 1
-
-                    if diagnostics_enabled:
-                        maybe_check_index1(J, n_states, ctx=ctx, config=diag_cfg)
-
-                    if use_dense_solver:
-                        dense_J = J.toarray()
-                        if diagnostics_enabled:
-                            delta = dense_solve(dense_J, -res, ctx)
+                        newton_iteration_count = 0
+                    for k in range(newton_iteration_count):
+                        # Discard a non-finite confirming trial before it can reach the boundary.
+                        if confirming_pending and not np.all(np.isfinite(x_iter)):
+                            x_iter[:] = confirming_state
+                            substep_converged = True
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            break
                         else:
-                            delta = np.linalg.solve(dense_J, -res)
-                    else:
-                        if diagnostics_enabled:
-                            delta = sparse_solve(J, -res, ctx)
+                            pass
+                        # Check in Python, outside fastmath, before assembling a candidate.
+                        if not np.all(np.isfinite(x_iter)):
+                            break
                         else:
-                            delta = solve_sparse_system_once(
-                                J, -res, self._sparse_solver_backend_provider, self._sparse_linear_solver)
+                            pass
+                        total_newton_iterations += 1
+                        ctx = NewtonSolveContext(
+                            t=float(t_curr),
+                            step_idx=int(i),
+                            newton_iter=int(k),
+                            phase="jit_ad",
+                            method=str(effective_method),
+                        )
 
-                    if diag_cfg.enable_backtracking:
-                        backtracking_residual_evaluator.set_context(
+                        # The residual buffer is reused across Newton iterations so
+                        # the hot loop does not allocate one full residual vector.
+                        res = residual_buffer
+                        res_norm_inf = evaluate_batched_residual(
                             kernel_list=kernel_list,
+                            x_iter=x_iter,
                             full_params=full_params,
                             x_prev=x_prev,
                             dx_prev=kernel_derivatives,
                             h_eff=h_eff,
                             x_prev2=x_prev2,
+                            residual_out=res,
                         )
 
-                        maybe_apply_backtracking(
-                            x_iter,
-                            delta,
-                            res_norm_inf,
-                            trial_x,
-                            trial_res,
-                            evaluate_residual=backtracking_residual_evaluator.evaluate,
-                            config=diag_cfg,
-                        )
+                        # The compiled norm may hide NaN entries; inspect the full buffer.
+                        if confirming_pending and not np.all(np.isfinite(res)):
+                            x_iter[:] = confirming_state
+                            substep_converged = True
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            break
+                        else:
+                            pass
+                        if not np.all(np.isfinite(res)):
+                            break
+                        else:
+                            pass
+
+                        if res_norm_inf < self._newton_tolerance:
+                            if attempt == 0 and _needs_confirming_correction(use_dense_solver, confirming_done, k, self.newton_max_iter):
+                                confirming_done = True
+                                confirming_pending = True
+                                confirming_fresh = _confirms_with_fresh_factors(res_norm_inf, last_residual)
+                                confirming_state[:] = x_iter
+                                confirming_corrections += 1
+                            else:
+                                substep_converged = True
+                                break
+                        elif confirming_pending:
+                            x_iter[:] = confirming_state
+                            substep_converged = True
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            break
+                        else:
+                            pass
+
+                        # Validate the last iterate even when the correction budget is exhausted.
+                        if k >= self.newton_max_iter:
+                            break
+                        else:
+                            pass
+
+                        refresh_factors: bool = (
+                            attempt > 0 or use_dense_solver or diagnostics_enabled or cached_jacobian is None
+                            or _needs_factor_refresh(k, res_norm_inf, last_residual,
+                                _get_adaptive_recompute_threshold(last_macro_iterations),
+                                self._newton_tolerance, self.newton_max_iter - k)
+                            or (confirming_pending and confirming_fresh))
+                        J: csc_matrix
+                        if refresh_factors:
+                            # Evaluate AD Jacobian
+                            J = current_jacobian(
+                                states=x_iter,
+                                params=full_params,
+                                history=x_prev,
+                                d_history=kernel_derivatives,
+                                h=h_eff,
+                                history2=x_prev2,
+                            )
+                            jacobian_evaluation_count += 1
+
+                            if not use_dense_solver:
+                                cached_jacobian = J.copy()
+                                J = cached_jacobian
+                                factorization_parameters[:] = full_params
+                                factorization_step = h_eff
+                                factorization_method = effective_method
+                                if confirming_pending and confirming_fresh:
+                                    self._sparse_linear_solver.invalidate()
+                                else:
+                                    pass
+                            else:
+                                pass
+                        elif cached_jacobian is not None:
+                            J = cached_jacobian
+                            attempt_reused_jacobian = True
+                            factorization_reuse_hits += 1
+                        else:
+                            raise RuntimeError("JitAd chord Newton has no retained Jacobian to reuse")
+
+                        # Diagnostics always see a fresh Jacobian (refresh is forced above).
+                        if diagnostics_enabled:
+                            maybe_check_index1(J, n_states, ctx=ctx, config=diag_cfg)
+                        else:
+                            pass
+
+                        try:
+                            if use_dense_solver:
+                                dense_J = J.toarray()
+                                if diagnostics_enabled:
+                                    delta = dense_solve(dense_J, -res, ctx)
+                                else:
+                                    delta = np.linalg.solve(dense_J, -res)
+                            else:
+                                if diagnostics_enabled:
+                                    delta = sparse_solve(J, -res, ctx)
+                                elif refresh_factors:
+                                    delta = solve_sparse_system_once(
+                                        J, -res, self._sparse_solver_backend_provider, self._sparse_linear_solver)
+                                else:
+                                    delta = self._sparse_linear_solver.solve_retained(-res)
+                        except (RuntimeError, np.linalg.LinAlgError, FloatingPointError):
+                            if use_dense_solver or refresh_factors:
+                                # Fresh-Jacobian and dense solves keep the original exception contract;
+                                # only a failure on retained factors is turned into a fresh-Jacobian retry.
+                                raise
+                            else:
+                                pass
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            if confirming_pending:
+                                x_iter[:] = confirming_state
+                                substep_converged = True
+                            else:
+                                pass
+                            break
+                        else:
+                            if not use_dense_solver and not np.all(np.isfinite(delta)):
+                                cached_jacobian = None
+                                self._sparse_linear_solver.invalidate()
+                                if confirming_pending:
+                                    x_iter[:] = confirming_state
+                                    substep_converged = True
+                                else:
+                                    pass
+                                break
+                            else:
+                                pass
+                            if diagnostics_enabled and not use_dense_solver and ctx.used_fallback:
+                                # A finite diagnostic fallback is not retained-LU eligibility.
+                                cached_jacobian = None
+                                self._sparse_linear_solver.invalidate()
+                            else:
+                                pass
+
+                        if diag_cfg.enable_backtracking:
+                            backtracking_residual_evaluator.set_context(
+                                kernel_list=kernel_list,
+                                full_params=full_params,
+                                x_prev=x_prev,
+                                dx_prev=kernel_derivatives,
+                                h_eff=h_eff,
+                                x_prev2=x_prev2,
+                            )
+
+                            maybe_apply_backtracking(
+                                x_iter,
+                                delta,
+                                res_norm_inf,
+                                trial_x,
+                                trial_res,
+                                evaluate_residual=backtracking_residual_evaluator.evaluate,
+                                config=diag_cfg,
+                            )
+                        else:
+                            x_iter += delta
+                        last_residual = float(res_norm_inf)
+                    if substep_converged or not attempt_reused_jacobian or attempt > 0 or state_event_retry_time is not None:
+                        break
                     else:
-                        x_iter += delta
+                        x_iter[:] = attempt_seed
+                        cached_jacobian = None
+                        self._sparse_linear_solver.invalidate()
+                        inherited_factor_retries += 1
+                if substep_converged and state_event_retry_time is None:
+                    last_macro_iterations = k
+                else:
+                    cached_jacobian = None
+                    self._sparse_linear_solver.invalidate()
 
                 if not substep_converged:
                     converged = False
@@ -1368,6 +1514,10 @@ class JitAdSolver:
             sim_loop_s=self._last_sim_loop_time,
             total_newton_iterations=float(total_newton_iterations),
             jacobian_evaluations=float(jacobian_evaluation_count),
+            factorization_reuse_hits=float(factorization_reuse_hits),
+            forced_factorization_invalidations=float(forced_factorization_invalidations),
+            inherited_factor_retries=float(inherited_factor_retries),
+            confirming_corrections=float(confirming_corrections),
             aligned_substeps=float(aligned_substep_count),
             macro_steps=float(completed_samples - 1),
         )
