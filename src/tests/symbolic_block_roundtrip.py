@@ -10,11 +10,11 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 
 
-def save_block_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver]:
-    """Save editable inline records alongside their canonical symbolic tables.
+def save_block_fixture(block: Block) -> tuple[dict[int, dict[str, Any]], BlockSaver]:
+    """Save an editable flat block table alongside its symbolic dependencies.
 
     :param block: Source model used by a persistence or migration test.
-    :return: Independent root record and the saver containing its dependencies.
+    :return: Independent block table and the saver containing its dependencies.
     """
     factory: VarFactory = VarFactory()
     owner: Block
@@ -33,19 +33,14 @@ def save_block_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver]:
     saver: BlockSaver = BlockSaver(factory)
     saver.save_block(block, main=True)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
-    record: dict[str, Any]
-    # Inline children let legacy fixtures edit child contracts without losing
-    # the UID-based archive representation of variables and expressions.
-    for record in records.values():
-        record["children"] = list(records[uid] for uid in record["children"])
-    return records[block.uid], saver
+    return records, saver
 
 
-def parse_saved_block(data: dict[str, Any], saver: BlockSaver,
+def parse_saved_block(data: dict[int, dict[str, Any]], saver: BlockSaver,
                       procedural_logic_codec: ProceduralLogicCodec | None = None) -> Block:
-    """Restore a single root using the same tables as the production archive.
+    """Restore one root from the flat tables produced by the archive saver.
 
-    :param data: Root record, optionally edited to represent a historical format.
+    :param data: Flat block table, optionally edited to represent a historical format.
     :param saver: Variable, constant and connection tables for the root.
     :param procedural_logic_codec: Explicit decoder when the model declares logic.
     :return: The single root returned by BlockParser.parse_blocks().
@@ -57,7 +52,8 @@ def parse_saved_block(data: dict[str, Any], saver: BlockSaver,
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
     parser.parse_connections(saver.get_connections_to_save())
     roots: list[Block] = parser.parse_blocks(
-        blocks_data=list((data,)), main_block_uids=list((data["uid"],)),
+        blocks_data=data,
+        main_block_uids=saver.main_block_uids,
     )
     assert len(roots) == 1
     return roots[0]
@@ -71,7 +67,7 @@ def roundtrip_block(block: Block,
     :param procedural_logic_codec: Explicit decoder for declared procedural logic.
     :return: Restored root with its variables and symbolic dependencies.
     """
-    data: dict[str, Any]
+    data: dict[int, dict[str, Any]]
     saver: BlockSaver
     data, saver = save_block_fixture(block)
     return parse_saved_block(data, saver, procedural_logic_codec)

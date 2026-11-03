@@ -156,7 +156,10 @@ def test_block_roundtrip_shares_expression_registry_across_fields() -> None:
     parser.parse_consts(saver.get_const_to_save())
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_expression: sym.Expr = restored_block.algebraic_eqs[0]
     restored_event_expression: sym.Expr = next(iter(restored_block.event_dict.values()))
     restored_mode_expression: sym.Expr = next(iter(restored_block.mode_dict.values()))
@@ -234,7 +237,10 @@ def test_legacy_parent_child_static_parameter_copy_keeps_only_child_owner() -> N
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_parameter: sym.Var | None = restored_child.api_obj_mapping.get(mapping_key, None)
 
@@ -280,7 +286,10 @@ def test_legacy_equivalent_sibling_parameter_owners_are_not_rewritten() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_first_child: Block = restored_root.children[0]
     restored_second_child: Block = restored_root.children[1]
 
@@ -337,7 +346,10 @@ def test_legacy_ambiguous_owner_does_not_block_independent_migration() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_first_ambiguous_child: Block = restored_root.children[0]
     restored_second_ambiguous_child: Block = restored_root.children[1]
     restored_independent_child: Block = restored_root.children[2]
@@ -386,7 +398,10 @@ def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_parameter: sym.Var | None = restored_child.api_obj_mapping.get(mapping_key, None)
 
@@ -425,7 +440,10 @@ def test_legacy_parent_mapping_localizes_beside_concrete_child_parameter() -> No
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_parameters: List[sym.Var] = list(restored_child.parameters)
     restored_parameter: sym.Var = restored_parameters[0]
@@ -474,7 +492,10 @@ def test_legacy_parent_runtime_mapping_moves_to_declaration_owner(
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_runtime_parameters: List[sym.Var] = list(restored_child.event_dict)
     restored_runtime_parameter: sym.Var = restored_runtime_parameters[0]
@@ -518,7 +539,10 @@ def test_legacy_parent_event_mapping_is_localized_without_changing_role() -> Non
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((root_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_parameter: sym.Var | None = restored_child.api_obj_mapping.get(mapping_key, None)
 
@@ -855,10 +879,10 @@ def test_current_static_parameter_contract_requires_no_migration() -> None:
     parser.parse_consts(source_saver.get_const_to_save())
     parser.parse_vars(source_saver.get_vars_to_save())
     parser.parse_diff_vars(source_saver.get_diff_vars_to_save())
-    restored_root: Block = parser.parse_block(
+    restored_root: Block = parser.parse_blocks(
         blocks_data=source_saver.get_blocks(),
-        main_block_uid=source_root.uid,
-    )
+        main_block_uids=list((source_root.uid,)),
+    )[0]
     restored_saver: BlockSaver = BlockSaver(restored_factory)
     restored_saver.save_block(restored_root, main=True)
 
@@ -896,10 +920,10 @@ def test_legacy_static_owner_migration_is_idempotent_after_save() -> None:
     first_parser.parse_consts(source_saver.get_const_to_save())
     first_parser.parse_vars(source_saver.get_vars_to_save())
     first_parser.parse_diff_vars(source_saver.get_diff_vars_to_save())
-    first_root: Block = first_parser.parse_block(
+    first_root: Block = first_parser.parse_blocks(
         blocks_data=source_saver.get_blocks(),
-        main_block_uid=source_root.uid,
-    )
+        main_block_uids=list((source_root.uid,)),
+    )[0]
     first_saver: BlockSaver = BlockSaver(first_factory)
     first_saver.save_block(first_root, main=True)
 
@@ -909,10 +933,10 @@ def test_legacy_static_owner_migration_is_idempotent_after_save() -> None:
     second_parser.parse_consts(first_saver.get_const_to_save())
     second_parser.parse_vars(first_saver.get_vars_to_save())
     second_parser.parse_diff_vars(first_saver.get_diff_vars_to_save())
-    second_root: Block = second_parser.parse_block(
+    second_root: Block = second_parser.parse_blocks(
         blocks_data=first_saver.get_blocks(),
-        main_block_uid=first_root.uid,
-    )
+        main_block_uids=list((first_root.uid,)),
+    )[0]
     second_saver: BlockSaver = BlockSaver(second_factory)
     second_saver.save_block(second_root, main=True)
 
@@ -955,7 +979,10 @@ def test_legacy_runtime_mapping_target_is_not_promoted_to_static(
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_runtime_parameter: sym.Var | None = restored_block.api_obj_mapping.get(
         mapping_key,
         None,
@@ -995,7 +1022,10 @@ def test_intermediate_converter_static_migration_is_restored_to_runtime(
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_runtime_parameter: sym.Var | None = restored_block.api_obj_mapping.get(
         mapping_key,
         None,
@@ -1026,7 +1056,10 @@ def test_legacy_converter_loss_parameter_uses_static_alpha1_mapping() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_loss_parameter: sym.Var | None = restored_block.api_obj_mapping.get(
         ParamPowerFlowReferenceType.alpha1,
         None,
@@ -1061,7 +1094,10 @@ def test_legacy_converter_operating_loss_mapping_is_removed() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_runtime_parameters: List[sym.Var] = list(restored_block.event_dict.keys())
 
     assert (
@@ -1096,7 +1132,10 @@ def test_legacy_parent_converter_runtime_mapping_moves_to_event_owner() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_root: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_root: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_child: Block = restored_root.children[0]
     restored_runtime_parameter: sym.Var | None = restored_child.api_obj_mapping.get(
         ParamPowerFlowReferenceType.converter_control_mode_1,
@@ -1140,7 +1179,10 @@ def test_legacy_parent_mapping_to_child_runtime_parameter_is_removed() -> None:
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_child: Block = restored_block.children[0]
     restored_parameters: List[sym.Var] = list(restored_child.event_dict.keys())
     restored_runtime_parameter: sym.Var = restored_parameters[0]
@@ -1194,7 +1236,10 @@ def test_legacy_mapping_only_runtime_target_is_restored_as_runtime(
     parser.parse_vars(saver.get_vars_to_save())
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
-    restored_block: Block = parser.parse_block(saver.get_blocks(), source_block.uid)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     restored_runtime_parameter: sym.Var | None = restored_block.api_obj_mapping.get(
         mapping_key,
         None,
@@ -1243,19 +1288,28 @@ def test_symbolic_block_model_family_roundtrip_accepts_legacy_absence() -> None:
     saved_blocks: Dict[int, Dict[str, Any]] = saver.get_blocks()
 
     current_parser: BlockParser = BlockParser(VarFactory())
-    current_block: Block = current_parser.parse_block(saved_blocks, source_block.uid)
+    current_block: Block = current_parser.parse_blocks(
+        blocks_data=saved_blocks,
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     assert current_block.model_family_name == "generator_family"
 
     # Removing the optional field reproduces every archive written before the
     # model comparator existed; opening it must not require a migration step.
     del saved_blocks[source_block.uid]["model_family_name"]
     legacy_parser: BlockParser = BlockParser(VarFactory())
-    legacy_block: Block = legacy_parser.parse_block(saved_blocks, source_block.uid)
+    legacy_block: Block = legacy_parser.parse_blocks(
+        blocks_data=saved_blocks,
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     assert legacy_block.model_family_name == ""
 
     saved_blocks[source_block.uid]["model_family_name"] = None
     null_parser: BlockParser = BlockParser(VarFactory())
-    null_block: Block = null_parser.parse_block(saved_blocks, source_block.uid)
+    null_block: Block = null_parser.parse_blocks(
+        blocks_data=saved_blocks,
+        main_block_uids=list((source_block.uid,)),
+    )[0]
     assert null_block.model_family_name == ""
 
 
@@ -1353,7 +1407,10 @@ def test_block_parser_rebuilds_legacy_uid_lookup_after_connections() -> None:
     )
     blocks_data: Dict[int, Dict[str, Any]] = dict(((1, block_data),))
 
-    restored_block: Block = parser.parse_block(blocks_data=blocks_data, main_block_uid=1)
+    restored_block: Block = parser.parse_blocks(
+        blocks_data=blocks_data,
+        main_block_uids=list((1,)),
+    )[0]
     restored_source: sym.Var | None = parser.var_factory.get_vars_dict().get(10, None)
     restored_target: sym.Var | None = parser.var_factory.get_vars_dict().get(20, None)
 
