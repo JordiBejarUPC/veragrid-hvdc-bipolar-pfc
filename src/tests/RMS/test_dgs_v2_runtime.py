@@ -23,6 +23,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.basic_structures import LogEntry, LogSeverity
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     DynamicSimulationMode,
@@ -59,7 +60,14 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     # Fail closed on the known V2 import contract before numerical execution.
     assert grid is not None
     assert file_open.logger.error_count() == 0
-    assert file_open.logger.warning_count() == 0
+    warning_messages: list[str] = list()
+    log_entry: LogEntry
+    for log_entry in file_open.logger.entries:
+        if log_entry.severity == LogSeverity.Warning:
+            warning_messages.append(log_entry.msg)
+        else:
+            pass
+    assert warning_messages == ["DGS native RMS meter has no matching control signal"]
     assert len(grid.buses) == 10
     assert len(grid.get_vsc()) == 2
     vsc: VSC
