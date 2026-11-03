@@ -552,15 +552,15 @@ def build_rms_physical_signal_meter_block(
             selected_output_uids.append(output_var.uid)
 
     meter_block.dynamic_model_contract.rms_physical_measurement_point = (
-        RmsPhysicalMeasurementPoint(
-            source_fid=source_fid,
-            target_fid=target_fid,
-            terminal_side=terminal_side,
-            meter_kind=meter_kind,
-            output_signal_names=tuple(selected_output_names),
-            output_var_uids=tuple(selected_output_uids),
-        )
+    RmsPhysicalMeasurementPoint(
+        source_fid=source_fid,
+        target_fid=target_fid,
+        terminal_side=terminal_side,
+        meter_kind=meter_kind,
+        output_signal_names=tuple(selected_output_names),
+        output_var_uids=tuple(selected_output_uids),
     )
+)
     return meter_block, output_by_alias_name
 
 

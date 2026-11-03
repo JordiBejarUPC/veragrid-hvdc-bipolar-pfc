@@ -32,6 +32,7 @@ from VeraGridEngine.enumerations import (
     DeviceType,
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
+    DgsImportField,
 )
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.Rms.line_rms_template import (
@@ -61,6 +62,13 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import DelayedSwitchEventLogic
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
+
+
+from VeraGridEngine.IO.dgs.dgs_import_metadata import (
+    DgsImportMetadata,
+    assign_import_template,
+    get_import_field,
+)
 
 
 class DgsRmsPreparationReport:
@@ -336,6 +344,7 @@ def _bind_dgs_elmsym_reference_frequencies(
         branch_devices: List[DynamicDevice],
         elmsym_reference_source_ids: Set[str],
         logger: Logger,
+        import_metadata: DgsImportMetadata | None = None,
 ) -> int:
     """Bind each adapted ElmSym angle to its DGS reference-machine speed.
 
@@ -349,6 +358,7 @@ def _bind_dgs_elmsym_reference_frequencies(
     :param branch_devices: Imported non-HVDC branch devices.
     :param elmsym_reference_source_ids: Active ``ElmSym.ip_ctrl=1`` source FIDs.
     :param logger: Diagnostic sink for ambiguous or incomplete source data.
+    :param import_metadata: Shared metadata registry for an owned DGS import.
     :return: Number of adapted machines bound to an explicit reference frame.
     """
     components: _BusUnionFind = _build_active_ac_bus_components(
@@ -409,16 +419,17 @@ def _bind_dgs_elmsym_reference_frequencies(
             pass
         else:
             reference_block: Block = reference_generator.rms_model
-            reference_speed_uid_raw: int | None = (
-                reference_block.dynamic_model_contract.dgs_elmsym_speed_var_uid
-            )
-            if reference_speed_uid_raw is not None:
-                reference_speed: Var | None = _find_root_var_by_uid(
-                    block=reference_block,
-                    variable_uid=reference_speed_uid_raw,
+            reference_speed: Var | None = None
+            if import_metadata is not None and reference_block.uid in import_metadata.blocks:
+                reference_speed_uid_raw: int | None = get_import_field(
+                    reference_block, DgsImportField.DGS_ELMSYM_SPEED_VAR_UID, import_metadata,
                 )
+                if reference_speed_uid_raw is not None:
+                    reference_speed = _find_root_var_by_uid(reference_block, reference_speed_uid_raw)
+                else:
+                    pass
             else:
-                reference_speed = None
+                pass
             if reference_speed is None:
                 logger.add_warning(
                     msg="DGS reference machine lacks an adapted RMS speed state",
@@ -428,11 +439,6 @@ def _bind_dgs_elmsym_reference_frequencies(
                 )
             else:
                 reference_speed_by_component[component] = reference_speed
-                # A PowerFactory reference machine fixes the rotating dq frame,
-                # not its terminal-bus voltage angle.  Retain that distinction
-                # for DAE assembly so the bus active-power balance remains and
-                # the reference rotor supplies the absolute angular coordinate.
-                reference_block.dynamic_model_contract.dgs_elmsym_network_angle_anchor = True
     else:
         pass
 
@@ -440,25 +446,37 @@ def _bind_dgs_elmsym_reference_frequencies(
     for generator in circuit.get_generators():
         machine_block: Block = generator.rms_model
         is_adapted_machine: bool = (
-            machine_block.dynamic_model_contract.dgs_elmsym_runtime_adapter
+            import_metadata is not None
+            and machine_block.uid in import_metadata.blocks
+            and get_import_field(machine_block, DgsImportField.DGS_ELMSYM_RUNTIME_ADAPTER, import_metadata)
         )
         if is_adapted_machine and bool(generator.active) and generator.bus is not None:
             component = components.find(bus=generator.bus)
             reference_speed = reference_speed_by_component.get(component, None)
             rotor_angle_uid_raw: int | None = (
-                machine_block.dynamic_model_contract.dgs_elmsym_rotor_angle_var_uid
+                get_import_field(
+                    machine_block,
+                    DgsImportField.DGS_ELMSYM_ROTOR_ANGLE_VAR_UID,
+                    import_metadata,
+                )
             )
             local_speed_uid_raw: int | None = (
-                machine_block.dynamic_model_contract.dgs_elmsym_speed_var_uid
+                get_import_field(
+                    machine_block,
+                    DgsImportField.DGS_ELMSYM_SPEED_VAR_UID,
+                    import_metadata,
+                )
             )
-            angular_frequency_uid_raw: int | None = (
-                machine_block.dynamic_model_contract.dgs_elmsym_angular_frequency_var_uid
+            # The model owns its base-frequency parameter. Resolve it directly
+            # from that local table, without storing parameter data in the parser.
+            angular_frequency: Var | None = machine_block.api_obj_mapping.get(
+                ParamPowerFlowReferenceType.omega_base, None,
             )
             metadata_is_complete: bool = (
                 reference_speed is not None
                 and rotor_angle_uid_raw is not None
                 and local_speed_uid_raw is not None
-                and angular_frequency_uid_raw is not None
+                and angular_frequency is not None
             )
             if metadata_is_complete:
                 rotor_angle: Var | None = _find_root_var_by_uid(
@@ -468,10 +486,6 @@ def _bind_dgs_elmsym_reference_frequencies(
                 local_speed: Var | None = _find_root_var_by_uid(
                     block=machine_block,
                     variable_uid=local_speed_uid_raw,
-                )
-                angular_frequency: Var | None = _find_root_var_by_uid(
-                    block=machine_block,
-                    variable_uid=angular_frequency_uid_raw,
                 )
             else:
                 rotor_angle = None
@@ -487,9 +501,6 @@ def _bind_dgs_elmsym_reference_frequencies(
                 rotor_angle_index: int = machine_block.state_vars.index(rotor_angle)
                 machine_block.state_eqs[rotor_angle_index] = (
                     angular_frequency * (local_speed - reference_speed)
-                )
-                machine_block.dynamic_model_contract.dgs_elmsym_reference_speed_var_uid = (
-                    reference_speed.uid
                 )
                 bound_machine_count += 1
             else:
@@ -798,7 +809,7 @@ def _build_dgs_default_rms_template(
             vfactory=circuit.var_factory,
             name="DGS DC line RMS shell",
             use_dynamic_inductance=use_dynamic_inductance,
-        )
+                   )
     else:
         if isinstance(device, VSC):
             # A native converter without an assignable exported composite still
@@ -835,7 +846,7 @@ def _build_dgs_default_rms_template(
                     if existing_ideal_template is None:
                         template = get_ideal_transformer2w_rms(
                             vf=circuit.var_factory,
-                        )
+                                   )
                     else:
                         template = existing_ideal_template
                 else:
@@ -858,7 +869,7 @@ def _build_dgs_default_rms_template(
                         vfactory=circuit.var_factory,
                         name=switch_template_name,
                         enforce_voltage_constraint=enforce_constraint,
-                    )
+                               )
                 else:
                     if isinstance(device, (Line, SeriesReactance)):
                         passive_resistance: float = float(device.R_corrected)
@@ -883,12 +894,12 @@ def _build_dgs_default_rms_template(
                                 vfactory=circuit.var_factory,
                                 name=connector_template_name,
                                 enforce_voltage_constraint=enforce_constraint,
-                            )
+                                       )
                         else:
                             template = get_line_rms_template(
                                 vfactory=circuit.var_factory,
                                 name="DGS passive branch RMS shell",
-                            )
+                                       )
                     else:
                         # ``ElmXnet`` is deliberately represented as a Generator by the
                         # static DGS importer. Its exact FID retains the voltage-source
@@ -1039,32 +1050,6 @@ def _find_unique_rms_conduction_parameter(
                 pass
     return parameter_owner, conduction_parameter
 
-
-def _seed_rms_conduction_status_from_device(device: DynamicDevice) -> bool:
-    """Seed a retained RMS conduction parameter from physical service state.
-
-    Static power flow excludes an out-of-service branch. Its fixed-size RMS
-    template must start with the same status; otherwise dynamic initialization
-    silently reconnects equipment that the solved operating point excluded.
-
-    :param device: Physical device owning the connected RMS block.
-    :return: ``True`` when a retained conduction parameter was initialized.
-    """
-    status_owner: Block | None
-    status_parameter: Var | None
-    status_owner, status_parameter = _find_unique_rms_conduction_parameter(
-        block=device.rms_model,
-    )
-    seeded: bool = False
-    if status_owner is not None and status_parameter is not None:
-        status_value: float = 1.0 if bool(device.active) else 0.0
-        status_owner.event_dict[status_parameter] = Const(status_value)
-        seeded = True
-    else:
-        pass
-    return seeded
-
-
 def bind_dgs_switch_event_runtime(
         circuit: MultiCircuit,
         templates_by_root_dgs_id: Dict[
@@ -1210,6 +1195,7 @@ def _prepare_dgs_rms_device(
         ideal_ac_connector_constraint_ids: Set[str],
         logger: Logger,
         report: DgsRmsPreparationReport,
+        import_metadata: DgsImportMetadata | None = None,
 ) -> None:
     """
     Preserve or prepare the RMS model of one DGS physical device.
@@ -1235,7 +1221,7 @@ def _prepare_dgs_rms_device(
             elmsym_source_ids=elmsym_source_ids,
             typeless_elmlod_source_ids=typeless_elmlod_source_ids,
             ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
-        )
+                                            )
         if template is None:
             report.record_unsupported_device()
             logger.add_warning(
@@ -1247,7 +1233,7 @@ def _prepare_dgs_rms_device(
             try:
                 # The regular template setter duplicates and connects the model
                 # through the same path used by VeraGrid's Dynamic Editor.
-                device.rms_template = template
+                assign_import_template(device, template)
                 # The device keeps a typed reference to its reusable template.
                 # Register that public object in the circuit so VeraGrid
                 # persistence writes the referenced declaration before devices
@@ -1269,12 +1255,6 @@ def _prepare_dgs_rms_device(
     else:
         # Imported DGS controllers have priority over generic electrical shells.
         report.record_preserved_device()
-
-    # Apply the physical in/out-of-service state after either assignment path.
-    # Imported and standard branch models therefore share the same startup
-    # contract without relying on template-specific default constants.
-    _seed_rms_conduction_status_from_device(device=device)
-
 
 def _get_monopolar_vsc_dc_capacitance_pu_seconds(
         converter: VSC,
@@ -1337,6 +1317,7 @@ def prepare_dgs_circuit_for_rms(
         elmsym_source_ids: Set[str] | None = None,
         elmsym_reference_source_ids: Set[str] | None = None,
         typeless_elmlod_source_ids: Set[str] | None = None,
+        import_metadata: DgsImportMetadata | None = None,
 ) -> DgsRmsPreparationReport:
     """
     Complete missing standard RMS shells after one massive DGS import.
@@ -1354,6 +1335,7 @@ def prepare_dgs_circuit_for_rms(
         FIDs defining the frequency frame of each connected AC area.
     :param typeless_elmlod_source_ids: Optional exact FIDs exported from
         ``ElmLod`` without a ``TypLod`` reference.
+    :param import_metadata: Shared metadata registry for an owned DGS import.
     :return: Structured preparation report.
     """
     report: DgsRmsPreparationReport = DgsRmsPreparationReport()
@@ -1484,6 +1466,7 @@ def prepare_dgs_circuit_for_rms(
             ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
             logger=logger,
             report=report,
+        import_metadata=import_metadata,
         )
 
     for device in circuit.get_vsc():
@@ -1497,6 +1480,7 @@ def prepare_dgs_circuit_for_rms(
             ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
             logger=logger,
             report=report,
+        import_metadata=import_metadata,
         )
 
     for device in injection_devices:
@@ -1510,6 +1494,7 @@ def prepare_dgs_circuit_for_rms(
             ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
             logger=logger,
             report=report,
+        import_metadata=import_metadata,
         )
 
     # PowerFactory evaluates every synchronous-machine angle in its connected
@@ -1521,6 +1506,7 @@ def prepare_dgs_circuit_for_rms(
         branch_devices=branch_devices,
         elmsym_reference_source_ids=effective_elmsym_reference_source_ids,
         logger=logger,
+        import_metadata=import_metadata,
     )
 
     return report

@@ -321,6 +321,11 @@ class DynamicDevice(PhysicalDevice):
 
     @rms_template.setter
     def rms_template(self, val: RmsModelTemplate | None) -> None:
+        """Assign the template and instantiate its device-owned symbolic model.
+
+        :param val: Reusable template, or None to clear its assignment.
+        :return: None.
+        """
         if isinstance(val, RmsModelTemplate):
             # Native template assignment clears any FMU assignment because the
             # device must derive its RMS model from exactly one template source.
@@ -331,8 +336,9 @@ class DynamicDevice(PhysicalDevice):
             if self.auto_update_enabled:
                 # Duplicating the template avoids mutating shared library blocks,
                 # and bus variables are rebound to this specific device instance.
-                rms_mdl = duplicate_block(val.block, self._var_factory,
-                                           preserve_external_network_connections=True)
+                rms_mdl: Block = duplicate_block(
+                    val.block, self._var_factory, preserve_external_network_connections=True,
+                )
                 rms_mdl.name = val.name
                 connect_bus_variables_rms(self, rms_mdl, self._var_factory)
                 self.rms_model = rms_mdl
@@ -356,6 +362,11 @@ class DynamicDevice(PhysicalDevice):
 
     @emt_template.setter
     def emt_template(self, val: EmtModelTemplate | None) -> None:
+        """Assign the template and instantiate its device-owned symbolic model.
+
+        :param val: Reusable template, or None to clear its assignment.
+        :return: None.
+        """
         if isinstance(val, EmtModelTemplate):
             # Native template assignment clears any FMU assignment because the
             # device must derive its EMT model from exactly one template source.

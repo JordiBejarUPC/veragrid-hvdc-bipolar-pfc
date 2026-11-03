@@ -15,7 +15,6 @@ from VeraGridEngine.Templates.Rms.rms_meter_templates import (
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     RmsPhysicalMeasurementPoint,
-    validate_dynamic_model_contract,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.enumerations import RmsPhysicalMeterKind, RmsTerminalSide

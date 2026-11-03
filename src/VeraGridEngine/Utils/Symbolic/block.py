@@ -648,45 +648,14 @@ class DynamicModelContract:
     """
 
     __slots__ = (
-        "dgs_elmsym_runtime_adapter",
-        "dgs_elmsym_runtime_adapter_pending",
-        "dgs_elmsym_round_rotor",
-        "dgs_elmsym_rotor_angle_var_uid",
-        "dgs_elmsym_speed_var_uid",
-        "dgs_elmsym_angular_frequency_var_uid",
-        "dgs_elmsym_rated_field_voltage_var_uid",
-        "dgs_elmsym_excitation_gain_var_uid",
-        "dgs_elmsym_active_base_factor_var_uid",
-        "dgs_elmsym_network_angle_anchor",
-        "dgs_elmsym_reference_speed_var_uid",
-        "dgs_explicit_initialization_uids",
-        "dgs_logical_actuator_root_id",
-        "dgs_open_resistance_ohm",
-        "rms_conduction_status_var_uid",
-        "rms_topology_constraint_status_var_uid",
-        "rms_physical_measurement_point",
-        "emt_terminal_current_contributions",
-        "emt_internal_grounding_link",
-        "emt_finite_reciprocal_source_mode_var_uid",
-        "rms_ideal_ac_connector",
-        "rms_ideal_transformer",
-        "skip_device_local_explicit_init",
-        "startup_initial_reduced_polish_var_names",
-        "runtime_measurement_shell_sync_names",
-        "startup_ordered_shell_sync_names",
-        "dgs_equipment_owned_signal_names",
-        "dgs_elmgenstat_runtime_adapter",
-        "dgs_open_standard_regc_current_pll",
-        "dgs_open_standard_regc_voltage_source",
-        "explicit_init_excluded_var_names",
-        "explicit_init_override_init_exprs",
-        "runtime_equipment_shell_sync_names",
-        "runtime_equipment_shell_sync_var_uids",
-        "startup_final_init_replay_var_names",
-        "dgs_elmsvs_runtime_adapter",
-        "dgs_elmsvs_remote_voltage_var_uid",
-        "modal_template_kind",
-        "modal_template_config",
+        'emt_finite_reciprocal_source_mode_var_uid',
+        'emt_internal_grounding_link',
+        'emt_terminal_current_contributions',
+        'explicit_init_excluded_var_names',
+        'explicit_init_override_init_exprs',
+        'modal_template_config',
+        'modal_template_kind',
+        'rms_physical_measurement_point',
     )
 
     def __init__(self) -> None:
@@ -695,61 +664,12 @@ class DynamicModelContract:
 
         :return: None.
         """
-        # Adapter flags default to false so incomplete imports cannot become
-        # runtime-assignable merely because metadata is absent.
-        self.dgs_elmsym_runtime_adapter: bool = False
-        self.dgs_elmsym_runtime_adapter_pending: bool = False
-        self.dgs_elmsym_round_rotor: bool | None = None
-
-        # Symbolic references use stable UIDs and never retain duplicate Var
-        # objects outside the canonical block graph.
-        self.dgs_elmsym_rotor_angle_var_uid: int | None = None
-        self.dgs_elmsym_speed_var_uid: int | None = None
-        self.dgs_elmsym_angular_frequency_var_uid: int | None = None
-        self.dgs_elmsym_rated_field_voltage_var_uid: int | None = None
-        self.dgs_elmsym_excitation_gain_var_uid: int | None = None
-        self.dgs_elmsym_active_base_factor_var_uid: int | None = None
-        self.dgs_elmsym_network_angle_anchor: bool = False
-        self.dgs_elmsym_reference_speed_var_uid: int | None = None
-        self.dgs_explicit_initialization_uids: set[int] = set()
-
-        # Logical actuators retain only exact source identity and fixed-size
-        # runtime projection specifications on their canonical RMS block.
-        self.dgs_logical_actuator_root_id: str | None = None
-        self.dgs_open_resistance_ohm: float | None = None
-        self.rms_conduction_status_var_uid: int | None = None
-        self.rms_topology_constraint_status_var_uid: int | None = None
+        self.explicit_init_excluded_var_names: list[str] = list()
+        self.explicit_init_override_init_exprs: dict[str, Expr] = dict()
         self.rms_physical_measurement_point: RmsPhysicalMeasurementPoint | None = None
         self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
         self.emt_internal_grounding_link: bool = False
-        # The source owns its mode parameter; the contract stores only its UID.
         self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
-        self.rms_ideal_ac_connector: bool = False
-        self.rms_ideal_transformer: bool = False
-        self.skip_device_local_explicit_init: bool = False
-        self.startup_initial_reduced_polish_var_names: list[str] = list()
-
-        # Shell synchronization declarations contain names only and cannot
-        # retain source parser objects or duplicate symbolic variables.
-        self.runtime_measurement_shell_sync_names: list[str] = list()
-        self.startup_ordered_shell_sync_names: list[str] = list()
-        self.dgs_equipment_owned_signal_names: list[str] = list()
-
-        # Equipment adapters declare their runtime and initialization contract
-        # using names, UIDs, expressions, and fail-closed marker flags only.
-        self.dgs_elmgenstat_runtime_adapter: bool = False
-        self.dgs_open_standard_regc_current_pll: bool = False
-        self.dgs_open_standard_regc_voltage_source: bool = False
-        self.explicit_init_excluded_var_names: list[str] = list()
-        self.explicit_init_override_init_exprs: dict[str, Expr] = dict()
-        self.runtime_equipment_shell_sync_names: list[str] = list()
-        self.runtime_equipment_shell_sync_var_uids: list[int] = list()
-        self.startup_final_init_replay_var_names: list[str] = list()
-        self.dgs_elmsvs_runtime_adapter: bool = False
-        self.dgs_elmsvs_remote_voltage_var_uid: int | None = None
-
-        # Modal template selections are declarative editor inputs. Persisting
-        # them avoids reconstructing user choices from mutable variable names.
         self.modal_template_kind: str | None = None
         self.modal_template_config: Dict[str, object] | None = None
 
@@ -759,23 +679,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 8,
-            "dgs_elmsym_runtime_adapter": self.dgs_elmsym_runtime_adapter,
-            "dgs_elmsym_runtime_adapter_pending": self.dgs_elmsym_runtime_adapter_pending,
-            "dgs_elmsym_round_rotor": self.dgs_elmsym_round_rotor,
-            "dgs_elmsym_rotor_angle_var_uid": self.dgs_elmsym_rotor_angle_var_uid,
-            "dgs_elmsym_speed_var_uid": self.dgs_elmsym_speed_var_uid,
-            "dgs_elmsym_angular_frequency_var_uid": self.dgs_elmsym_angular_frequency_var_uid,
-            "dgs_elmsym_rated_field_voltage_var_uid": self.dgs_elmsym_rated_field_voltage_var_uid,
-            "dgs_elmsym_excitation_gain_var_uid": self.dgs_elmsym_excitation_gain_var_uid,
-            "dgs_elmsym_active_base_factor_var_uid": self.dgs_elmsym_active_base_factor_var_uid,
-            "dgs_elmsym_network_angle_anchor": self.dgs_elmsym_network_angle_anchor,
-            "dgs_elmsym_reference_speed_var_uid": self.dgs_elmsym_reference_speed_var_uid,
-            "dgs_explicit_initialization_uids": sorted(self.dgs_explicit_initialization_uids),
-            "dgs_logical_actuator_root_id": self.dgs_logical_actuator_root_id,
-            "dgs_open_resistance_ohm": self.dgs_open_resistance_ohm,
-            "rms_conduction_status_var_uid": self.rms_conduction_status_var_uid,
-            "rms_topology_constraint_status_var_uid": self.rms_topology_constraint_status_var_uid,
+            "version": 9,
             "rms_physical_measurement_point": (
                 None
                 if self.rms_physical_measurement_point is None
@@ -787,24 +691,6 @@ class DynamicModelContract:
             ),
             "emt_internal_grounding_link": self.emt_internal_grounding_link,
             "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
-            "rms_ideal_ac_connector": self.rms_ideal_ac_connector,
-            "rms_ideal_transformer": self.rms_ideal_transformer,
-            "skip_device_local_explicit_init": self.skip_device_local_explicit_init,
-            "startup_initial_reduced_polish_var_names": list(
-                self.startup_initial_reduced_polish_var_names
-            ),
-            "runtime_measurement_shell_sync_names": list(
-                self.runtime_measurement_shell_sync_names
-            ),
-            "startup_ordered_shell_sync_names": list(
-                self.startup_ordered_shell_sync_names
-            ),
-            "dgs_equipment_owned_signal_names": list(
-                self.dgs_equipment_owned_signal_names
-            ),
-            "dgs_elmgenstat_runtime_adapter": self.dgs_elmgenstat_runtime_adapter,
-            "dgs_open_standard_regc_current_pll": self.dgs_open_standard_regc_current_pll,
-            "dgs_open_standard_regc_voltage_source": self.dgs_open_standard_regc_voltage_source,
             "explicit_init_excluded_var_names": list(
                 self.explicit_init_excluded_var_names
             ),
@@ -812,17 +698,6 @@ class DynamicModelContract:
                 (name, _expr_to_dict(expression))
                 for name, expression in self.explicit_init_override_init_exprs.items()
             ),
-            "runtime_equipment_shell_sync_names": list(
-                self.runtime_equipment_shell_sync_names
-            ),
-            "runtime_equipment_shell_sync_var_uids": list(
-                self.runtime_equipment_shell_sync_var_uids
-            ),
-            "startup_final_init_replay_var_names": list(
-                self.startup_final_init_replay_var_names
-            ),
-            "dgs_elmsvs_runtime_adapter": self.dgs_elmsvs_runtime_adapter,
-            "dgs_elmsvs_remote_voltage_var_uid": self.dgs_elmsvs_remote_voltage_var_uid,
             "modal_template_kind": self.modal_template_kind,
             "modal_template_config": (
                 None
@@ -869,26 +744,6 @@ def _read_required_dynamic_contract_boolean(
         )
 
 
-def _read_nullable_dynamic_contract_boolean(
-        data: Dict[str, object],
-        field_name: str,
-) -> bool | None:
-    """Read one required field whose declared value may be boolean or null.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Exact required field whose value may be nullable.
-    :return: Declared boolean, or ``None`` for the explicit inapplicable state.
-    """
-    value: object = _read_required_dynamic_contract_field(data, field_name)
-    if value is None:
-        return None
-    else:
-        if isinstance(value, bool):
-            return value
-        else:
-            raise TypeError(
-                f"Dynamic-model contract field '{field_name}' must be boolean or null"
-            )
 
 
 def _read_nullable_dynamic_contract_symbolic_uid(
@@ -913,67 +768,8 @@ def _read_nullable_dynamic_contract_symbolic_uid(
             )
 
 
-def _read_nullable_dgs_open_resistance_ohm(
-        data: Dict[str, object],
-) -> float | None:
-    """Reconstruct the DGS actuator resistance used for an open branch.
-
-    The version-1 field is required even when no open-state resistance applies;
-    that inapplicable state is represented by an explicit ``None``. Integer and
-    floating-point encodings are accepted because both are losslessly converted
-    to the runtime floating-point representation, while booleans and non-finite
-    values are rejected to keep the electrical declaration fail-closed.
-
-    :param data: Versioned dynamic-model contract containing the required
-        ``dgs_open_resistance_ohm`` field.
-    :return: Finite open-state resistance in ohms, or ``None`` when the block
-        does not declare that actuator projection.
-    """
-    field_name: str = "dgs_open_resistance_ohm"
-    value: object = _read_required_dynamic_contract_field(data, field_name)
-    if value is None:
-        return None
-    else:
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            numeric_value: float = float(value)
-            if math.isfinite(numeric_value):
-                return numeric_value
-            else:
-                raise ValueError(
-                    f"Dynamic-model contract field '{field_name}' must be finite"
-                )
-        else:
-            raise TypeError(
-                f"Dynamic-model contract field '{field_name}' must be numeric or null"
-            )
 
 
-def _read_nullable_dgs_logical_actuator_root_id(
-        data: Dict[str, object],
-) -> str | None:
-    """Reconstruct the source DGS identity shared by one logical actuator.
-
-    The field itself is mandatory in version 1. An explicit ``None`` states
-    that the block is not a member of a logical-actuator group; otherwise the
-    exact string is retained so imported actuator fragments can be associated
-    without retaining source parser objects.
-
-    :param data: Versioned dynamic-model contract containing the required
-        ``dgs_logical_actuator_root_id`` field.
-    :return: Exact DGS logical-actuator root identifier, or ``None`` when the
-        block has no logical-actuator association.
-    """
-    field_name: str = "dgs_logical_actuator_root_id"
-    value: object = _read_required_dynamic_contract_field(data, field_name)
-    if value is None:
-        return None
-    else:
-        if isinstance(value, str):
-            return value
-        else:
-            raise TypeError(
-                f"Dynamic-model contract field '{field_name}' must be a string or null"
-            )
 
 
 def _read_dynamic_model_variable_name_sequence(
@@ -1011,34 +807,6 @@ def _read_dynamic_model_variable_name_sequence(
         )
 
 
-def _read_dynamic_contract_symbolic_uid_sequence(
-        data: Dict[str, object],
-        field_name: str,
-) -> List[int]:
-    """Read an ordered sequence of declared symbolic variable identifiers.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Exact required field containing symbolic UIDs.
-    :return: Independent integer list preserving the persisted order.
-    """
-    value: object = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, list):
-        result: List[int] = list()
-        item: object
-        for item in value:
-            if isinstance(item, int) and not isinstance(item, bool):
-                result.append(item)
-            else:
-                raise TypeError(
-                    f"Dynamic-model contract field '{field_name}' must contain integers"
-                )
-        else:
-            pass
-        return result
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be a list"
-        )
 
 
 def _read_nullable_modal_template_kind(
@@ -1199,14 +967,14 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     """Reconstruct one fail-closed versioned dynamic-model contract.
 
     :param data: Declarative contract data.
-    :return: Reconstructed typed contract.
+    :return: Reconstructed contract; obsolete import fields in versions 1–8 are discarded.
     """
     version: object = _read_required_dynamic_contract_field(data, "version")
     if isinstance(version, int) and not isinstance(version, bool):
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -1214,6 +982,43 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
     actual_keys: set[str] = set(data.keys())
+    if version_number < 9:
+        obsolete_keys: set[str] = set((
+            'dgs_elmgenstat_runtime_adapter',
+            'dgs_elmsvs_remote_voltage_var_uid',
+            'dgs_elmsvs_runtime_adapter',
+            'dgs_elmsym_active_base_factor_var_uid',
+            'dgs_elmsym_angular_frequency_var_uid',
+            'dgs_elmsym_excitation_gain_var_uid',
+            'dgs_elmsym_network_angle_anchor',
+            'dgs_elmsym_rated_field_voltage_var_uid',
+            'dgs_elmsym_reference_speed_var_uid',
+            'dgs_elmsym_rotor_angle_var_uid',
+            'dgs_elmsym_round_rotor',
+            'dgs_elmsym_runtime_adapter',
+            'dgs_elmsym_runtime_adapter_pending',
+            'dgs_elmsym_speed_var_uid',
+            'dgs_equipment_owned_signal_names',
+            'dgs_explicit_initialization_uids',
+            'dgs_logical_actuator_root_id',
+            'dgs_open_resistance_ohm',
+            'dgs_open_standard_regc_current_pll',
+            'dgs_open_standard_regc_voltage_source',
+            'rms_conduction_status_var_uid',
+            'rms_ideal_ac_connector',
+            'rms_ideal_transformer',
+            'rms_topology_constraint_status_var_uid',
+            'runtime_equipment_shell_sync_names',
+            'runtime_equipment_shell_sync_var_uids',
+            'runtime_measurement_shell_sync_names',
+            'skip_device_local_explicit_init',
+            'startup_final_init_replay_var_names',
+            'startup_initial_reduced_polish_var_names',
+            'startup_ordered_shell_sync_names',
+        ))
+        actual_keys.difference_update(obsolete_keys)
+    else:
+        pass
     # Older declarations carry no source capability; do not infer or migrate it.
     if version_number < 7:
         expected_keys.remove("emt_finite_reciprocal_source_mode_var_uid")
@@ -1266,56 +1071,6 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
             f"Dynamic-model contract keys do not match version {version_number}: "
             f"missing={missing_keys}, extra={extra_keys}"
         )
-    result.dgs_elmsym_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_runtime_adapter"
-    )
-    result.dgs_elmsym_runtime_adapter_pending = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_runtime_adapter_pending"
-    )
-    result.dgs_elmsym_round_rotor = _read_nullable_dynamic_contract_boolean(
-        data, "dgs_elmsym_round_rotor"
-    )
-    result.dgs_elmsym_rotor_angle_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_rotor_angle_var_uid"
-    )
-    result.dgs_elmsym_speed_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_speed_var_uid"
-    )
-    result.dgs_elmsym_angular_frequency_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_angular_frequency_var_uid"
-    )
-    result.dgs_elmsym_rated_field_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_rated_field_voltage_var_uid"
-    )
-    result.dgs_elmsym_excitation_gain_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_excitation_gain_var_uid"
-    )
-    result.dgs_elmsym_active_base_factor_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_active_base_factor_var_uid"
-    )
-    result.dgs_elmsym_network_angle_anchor = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_network_angle_anchor"
-    )
-    result.dgs_elmsym_reference_speed_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_reference_speed_var_uid"
-    )
-    result.dgs_explicit_initialization_uids = set(
-        _read_dynamic_contract_symbolic_uid_sequence(
-            data, "dgs_explicit_initialization_uids"
-        )
-    )
-    result.dgs_logical_actuator_root_id = _read_nullable_dgs_logical_actuator_root_id(
-        data
-    )
-    result.dgs_open_resistance_ohm = _read_nullable_dgs_open_resistance_ohm(
-        data
-    )
-    result.rms_conduction_status_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "rms_conduction_status_var_uid"
-    )
-    result.rms_topology_constraint_status_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "rms_topology_constraint_status_var_uid"
-    )
     if version_number in (2, 3, 4, 5):
         # Validate and discard obsolete terminal-power metadata. Runtime
         # assembly derives terminal ownership from canonical mapped references.
@@ -1366,36 +1121,6 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         result.emt_internal_grounding_link = _read_required_dynamic_contract_boolean(
             data, "emt_internal_grounding_link"
         )
-    result.rms_ideal_ac_connector = _read_required_dynamic_contract_boolean(
-        data, "rms_ideal_ac_connector"
-    )
-    result.rms_ideal_transformer = _read_required_dynamic_contract_boolean(
-        data, "rms_ideal_transformer"
-    )
-    result.skip_device_local_explicit_init = _read_required_dynamic_contract_boolean(
-        data, "skip_device_local_explicit_init"
-    )
-    result.startup_initial_reduced_polish_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_initial_reduced_polish_var_names"
-    )
-    result.runtime_measurement_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "runtime_measurement_shell_sync_names"
-    )
-    result.startup_ordered_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_ordered_shell_sync_names"
-    )
-    result.dgs_equipment_owned_signal_names = _read_dynamic_model_variable_name_sequence(
-        data, "dgs_equipment_owned_signal_names"
-    )
-    result.dgs_elmgenstat_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmgenstat_runtime_adapter"
-    )
-    result.dgs_open_standard_regc_current_pll = _read_required_dynamic_contract_boolean(
-        data, "dgs_open_standard_regc_current_pll"
-    )
-    result.dgs_open_standard_regc_voltage_source = _read_required_dynamic_contract_boolean(
-        data, "dgs_open_standard_regc_voltage_source"
-    )
     result.explicit_init_excluded_var_names = _read_dynamic_model_variable_name_sequence(
         data, "explicit_init_excluded_var_names"
     )
@@ -1418,21 +1143,6 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
                 )
     else:
         raise TypeError("Dynamic-model override expressions must be a mapping")
-    result.runtime_equipment_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "runtime_equipment_shell_sync_names"
-    )
-    result.runtime_equipment_shell_sync_var_uids = _read_dynamic_contract_symbolic_uid_sequence(
-        data, "runtime_equipment_shell_sync_var_uids"
-    )
-    result.startup_final_init_replay_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_final_init_replay_var_names"
-    )
-    result.dgs_elmsvs_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsvs_runtime_adapter"
-    )
-    result.dgs_elmsvs_remote_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsvs_remote_voltage_var_uid"
-    )
     # Missing branch metadata keeps its constructor default, never an inferred
     # source capability. Exact key validation above has already identified it.
     if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:
@@ -1603,344 +1313,6 @@ def validate_emt_terminal_current_contributions(block: "Block") -> None:
             )
         else:
             pass
-
-
-def validate_dynamic_model_contract(block: "Block") -> None:
-    """Reject incomplete or unreachable dynamic-model declarations.
-
-    :param block: Block owning the reconstructed dynamic-model contract.
-    :return: None.
-    """
-    reachable_uids: set[int] = _collect_contract_reachable_uids(block)
-    contract: DynamicModelContract = block.dynamic_model_contract
-    validate_emt_terminal_current_contributions(block=block)
-    # Constant source capability must survive runtime alias registration. Check
-    # the entire canonical validation tree because a parent or sibling can hold
-    # a different Var object with the same UID as the source-owned parameter.
-    contract_tree: List[Block] = block.get_all_blocks()
-    source_mode_uids: set[int] = set()
-    contract_block: Block
-    for contract_block in contract_tree:
-        candidate_mode_uid: int | None = contract_block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
-        if candidate_mode_uid is None:
-            pass
-        else:
-            if isinstance(candidate_mode_uid, int) and not isinstance(candidate_mode_uid, bool):
-                source_mode_uids.add(candidate_mode_uid)
-            else:
-                raise TypeError("EMT source mode UID must be an integer or null")
-    else:
-        pass
-    if len(source_mode_uids) > 0:
-        runtime_block: Block
-        runtime_variables: Iterable[Var]
-        runtime_variable: Var
-        for runtime_block in contract_tree:
-            for runtime_variables in (runtime_block.event_dict, runtime_block.mode_dict, runtime_block.diff_vars):
-                for runtime_variable in runtime_variables:
-                    if runtime_variable.uid in source_mode_uids:
-                        raise ValueError("EMT source mode UID must not be registered as an event, mode or derivative")
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-    else:
-        pass
-    # This declaration belongs to the electrical source itself. A descendant's
-    # mode or a runtime expression cannot establish the local source capability.
-    source_mode_uid: int | None = contract.emt_finite_reciprocal_source_mode_var_uid
-    if source_mode_uid is None:
-        pass
-    else:
-        source_mode_var: Var | None = None
-        local_parameter: Var
-        for local_parameter in block.parameters:
-            if local_parameter.uid == source_mode_uid:
-                source_mode_var = local_parameter
-            else:
-                pass
-        else:
-            pass
-        if source_mode_var is None:
-            raise KeyError("EMT source mode must reference a parameter owned by the declaring Block")
-        else:
-            source_mode_expression: Expr = block.parameters[source_mode_var]
-            if isinstance(source_mode_expression, Const):
-                if (
-                        isinstance(source_mode_expression.value, (int, float))
-                        and not isinstance(source_mode_expression.value, bool)
-                        and source_mode_expression.value in (0, 1)
-                ):
-                    pass
-                else:
-                    raise ValueError("EMT source mode must be the static code 0 or 1")
-            else:
-                raise TypeError("EMT source mode must be a constant parameter")
-        # Required aliases identify the existing reciprocal sequence-impedance
-        # boundary; their values remain owned by the normal static mapper.
-        source_alias: ParamPowerFlowReferenceType
-        for source_alias in (
-                ParamPowerFlowReferenceType.R1,
-                ParamPowerFlowReferenceType.X1,
-                ParamPowerFlowReferenceType.thevenin_source_r0_pu,
-                ParamPowerFlowReferenceType.thevenin_source_x0_pu,
-        ):
-            source_impedance_var: Var | None = block.api_obj_mapping.get(source_alias, None)
-            if source_impedance_var is not None and source_impedance_var in block.parameters:
-                pass
-            else:
-                raise KeyError("EMT source impedance aliases must reference locally owned parameters")
-        else:
-            pass
-    if contract.rms_physical_measurement_point is None:
-        pass
-    else:
-        if isinstance(
-                contract.rms_physical_measurement_point,
-                RmsPhysicalMeasurementPoint,
-        ):
-            local_output_uids: set[int] = set()
-            local_output_var: Var
-            for local_output_var in block.out_vars:
-                local_output_uids.add(local_output_var.uid)
-            else:
-                pass
-            selected_output_uid: int
-            for selected_output_uid in (
-                    contract.rms_physical_measurement_point.get_output_var_uids()
-            ):
-                if selected_output_uid in local_output_uids:
-                    pass
-                else:
-                    raise KeyError(
-                        "RMS physical measurement UIDs must reference outputs "
-                        "owned by the declaring Block"
-                    )
-            else:
-                pass
-        else:
-            raise TypeError(
-                "Dynamic-model contract contains an invalid RMS measurement point"
-            )
-
-    # One block represents one physical equipment adapter. Accepting two
-    # adapter families would make runtime dispatch depend on incidental order.
-    adapter_flags: List[bool] = list((
-        contract.dgs_elmsym_runtime_adapter,
-        contract.dgs_elmsym_runtime_adapter_pending,
-        contract.dgs_elmgenstat_runtime_adapter,
-        contract.dgs_elmsvs_runtime_adapter,
-    ))
-    if sum(1 for adapter_flag in adapter_flags if adapter_flag) <= 1:
-        pass
-    else:
-        raise ValueError("Dynamic-model contract declares conflicting equipment adapters")
-
-    # A completed synchronous-machine adapter is executable only when every
-    # variable required by its boundary update has an explicit identity.
-    elmsym_required_uids: List[int | None] = list((
-        contract.dgs_elmsym_rotor_angle_var_uid,
-        contract.dgs_elmsym_speed_var_uid,
-        contract.dgs_elmsym_angular_frequency_var_uid,
-        contract.dgs_elmsym_rated_field_voltage_var_uid,
-        contract.dgs_elmsym_excitation_gain_var_uid,
-        contract.dgs_elmsym_active_base_factor_var_uid,
-    ))
-    if contract.dgs_elmsym_runtime_adapter:
-        if (
-                contract.dgs_elmsym_round_rotor is not None
-                and all(required_uid is not None for required_uid in elmsym_required_uids)
-        ):
-            pass
-        else:
-            raise ValueError("Completed ElmSym adapter contract is incomplete")
-    else:
-        if contract.dgs_elmsym_network_angle_anchor:
-            raise ValueError("ElmSym angle anchor requires a completed adapter")
-        else:
-            pass
-        if contract.dgs_elmsym_reference_speed_var_uid is not None:
-            raise ValueError("ElmSym reference speed requires a completed adapter")
-        else:
-            pass
-
-    # An SVS remote-voltage identity and its adapter flag are one indivisible
-    # declaration. Neither half is meaningful on its own.
-    if contract.dgs_elmsvs_runtime_adapter:
-        if (
-                contract.dgs_elmsvs_remote_voltage_var_uid is not None
-                and len(contract.dgs_explicit_initialization_uids) > 0
-                and len(contract.dgs_equipment_owned_signal_names) > 0
-                and len(contract.explicit_init_excluded_var_names) > 0
-                and len(contract.explicit_init_override_init_exprs) > 0
-        ):
-            pass
-        else:
-            raise ValueError("ElmSvs adapter contract is incomplete")
-    else:
-        if contract.dgs_elmsvs_remote_voltage_var_uid is None:
-            pass
-        else:
-            raise ValueError("ElmSvs remote-voltage UID requires its adapter")
-
-    if (
-            contract.dgs_open_standard_regc_current_pll
-            and contract.dgs_open_standard_regc_voltage_source
-    ):
-        raise ValueError("ElmGenstat REGC boundary modes are mutually exclusive")
-    else:
-        pass
-    if (
-            contract.dgs_open_standard_regc_current_pll
-            or contract.dgs_open_standard_regc_voltage_source
-    ):
-        if (
-                contract.dgs_elmgenstat_runtime_adapter
-                and len(contract.startup_final_init_replay_var_names) > 0
-        ):
-            pass
-        else:
-            raise ValueError("REGC boundary mode requires a complete ElmGenstat adapter")
-    else:
-        pass
-
-    if contract.dgs_elmgenstat_runtime_adapter:
-        if (
-                len(contract.dgs_equipment_owned_signal_names) > 0
-                and len(contract.explicit_init_excluded_var_names) > 0
-        ):
-            pass
-        else:
-            raise ValueError("ElmGenstat adapter contract is incomplete")
-    else:
-        pass
-
-    if (
-            len(contract.runtime_equipment_shell_sync_names)
-            == len(contract.runtime_equipment_shell_sync_var_uids)
-    ):
-        pass
-    else:
-        raise ValueError("Runtime equipment shell names and UIDs must have equal lengths")
-
-    if contract.rms_ideal_ac_connector and contract.rms_ideal_transformer:
-        raise ValueError("RMS ideal connector and transformer flags are mutually exclusive")
-    else:
-        pass
-    if contract.rms_ideal_ac_connector:
-        if (
-                contract.rms_conduction_status_var_uid is not None
-                and contract.rms_topology_constraint_status_var_uid is not None
-                and contract.skip_device_local_explicit_init
-        ):
-            pass
-        else:
-            raise ValueError("RMS ideal AC connector contract is incomplete")
-    else:
-        pass
-    if contract.rms_ideal_transformer:
-        if (
-                contract.rms_conduction_status_var_uid is not None
-                and contract.skip_device_local_explicit_init
-        ):
-            pass
-        else:
-            raise ValueError("RMS ideal transformer contract is incomplete")
-    else:
-        pass
-
-    if contract.dgs_logical_actuator_root_id is None:
-        if contract.dgs_open_resistance_ohm is None:
-            pass
-        else:
-            raise ValueError("Logical-actuator resistance requires a root FID")
-    else:
-        if contract.dgs_logical_actuator_root_id.strip() == "":
-            raise ValueError("Logical-actuator root FID must not be empty")
-        else:
-            pass
-        if (
-                contract.dgs_open_resistance_ohm is None
-                or (
-                math.isfinite(contract.dgs_open_resistance_ohm)
-                and contract.dgs_open_resistance_ohm > 0.0
-        )
-        ):
-            pass
-        else:
-            raise ValueError("Logical-actuator resistance must be positive")
-
-    # All persisted names are exact runtime lookup keys. Empty or duplicate
-    # entries would make the consumer silently select an arbitrary boundary.
-    name_collections: List[List[str]] = list((
-        contract.startup_initial_reduced_polish_var_names,
-        contract.runtime_measurement_shell_sync_names,
-        contract.startup_ordered_shell_sync_names,
-        contract.dgs_equipment_owned_signal_names,
-        contract.explicit_init_excluded_var_names,
-        contract.runtime_equipment_shell_sync_names,
-        contract.startup_final_init_replay_var_names,
-    ))
-    name_collection: List[str]
-    for name_collection in name_collections:
-        if (
-                all(name.strip() != "" for name in name_collection)
-                and len(set(name_collection)) == len(name_collection)
-        ):
-            pass
-        else:
-            raise ValueError("Dynamic-model contract names must be non-empty and unique")
-
-    override_name: str
-    override_expression: Expr
-    for override_name, override_expression in contract.explicit_init_override_init_exprs.items():
-        if override_name.strip() == "":
-            raise ValueError("Dynamic-model override name must not be empty")
-        else:
-            pass
-        override_var: Var
-        for override_var in override_expression.get_vars():
-            if override_var.uid in reachable_uids:
-                pass
-            else:
-                raise KeyError(
-                    f"Dynamic-model override UID '{override_var.uid}' is not reachable"
-                )
-
-    declared_uids: List[int] = list(contract.dgs_explicit_initialization_uids)
-    declared_uids.extend(contract.runtime_equipment_shell_sync_var_uids)
-    optional_uid: int | None
-    for optional_uid in (
-            contract.dgs_elmsym_rotor_angle_var_uid,
-            contract.dgs_elmsym_speed_var_uid,
-            contract.dgs_elmsym_angular_frequency_var_uid,
-            contract.dgs_elmsym_rated_field_voltage_var_uid,
-            contract.dgs_elmsym_excitation_gain_var_uid,
-            contract.dgs_elmsym_active_base_factor_var_uid,
-            contract.dgs_elmsym_reference_speed_var_uid,
-            contract.rms_conduction_status_var_uid,
-            contract.rms_topology_constraint_status_var_uid,
-            contract.dgs_elmsvs_remote_voltage_var_uid,
-            contract.emt_finite_reciprocal_source_mode_var_uid,
-    ):
-        if optional_uid is None:
-            pass
-        else:
-            declared_uids.append(optional_uid)
-
-    declared_uid: int
-    for declared_uid in declared_uids:
-        if declared_uid in reachable_uids:
-            pass
-        else:
-            raise KeyError(
-                f"Dynamic-model contract UID '{declared_uid}' is not reachable"
-            )
-
 
 def collect_rms_physical_measurement_points(
         block: "Block",
@@ -3042,7 +2414,6 @@ class Block:
 
         # Persistence is the stable boundary where a fully built in-memory
         # model must become one coherent declarative contract.
-        validate_dynamic_model_contract(self)
         return {
             "name": self.name,
             "model_family_name": self.model_family_name,

@@ -18,6 +18,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalPowerContribution,
     RmsTerminalSide,
     collect_rms_physical_measurement_points,
+    dynamic_model_contract_from_data,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
@@ -768,8 +769,6 @@ def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -
         inequalities=[x < parent_signal],
         boolean_guards={guard: x > parent_signal},
     )
-    child.dynamic_model_contract.dgs_elmsym_speed_var_uid = x.uid
-    child.dynamic_model_contract.dgs_explicit_initialization_uids = set((x.uid,))
     parent: Block = Block(
         children=[child],
         algebraic_vars=[parent_signal],
@@ -805,18 +804,9 @@ def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -
     assert isinstance(copied_guard_condition, sym.Comparison)
     assert copied_guard_condition.lhs is copied_x
     assert copied_guard_condition.rhs is copied_parent_signal
-    assert copied_child.dynamic_model_contract.dgs_elmsym_speed_var_uid == copied_x.uid
-    assert copied_child.dynamic_model_contract.dgs_explicit_initialization_uids == set((copied_x.uid,))
     assert target_vf.get_var(copied_x.non_mutable_uid) is copied_x
     assert target_vf.get_diff_var(copied_dx.non_mutable_uid) is copied_dx
 
-    parent.dynamic_model_contract.dgs_elmsym_speed_var_uid = -1
-    with pytest.raises(KeyError, match="UID '-1' is not reachable"):
-        duplicate_block(parent, VarFactory())
-    parent.dynamic_model_contract.dgs_elmsym_speed_var_uid = None
-    child.dynamic_model_contract.dgs_explicit_initialization_uids.add(-1)
-    with pytest.raises(KeyError, match="UID '-1' is not reachable"):
-        duplicate_block(parent, VarFactory())
 
 
 def test_duplicate_block_preserves_expression_only_external_variables() -> None:
@@ -968,10 +958,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
                                     output=out)],
         name="legacy_runtime_block",
     )
-    block.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
-    block.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid = x.uid
-    block.dynamic_model_contract.dgs_explicit_initialization_uids = set((x.uid,))
-    block.dynamic_model_contract.dgs_equipment_owned_signal_names = list(("u",))
     block.dynamic_model_contract.explicit_init_excluded_var_names = list(("x",))
     block.dynamic_model_contract.explicit_init_override_init_exprs["x"] = (
         x + sym.Const(3.0)
@@ -989,11 +975,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     direct_override: sym.Expr = (
         direct_restored.dynamic_model_contract.explicit_init_override_init_exprs["x"]
     )
-    assert direct_restored.dynamic_model_contract.dgs_elmsvs_runtime_adapter
-    assert (
-        direct_restored.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid
-        == direct_restored_x.uid
-    )
     assert isinstance(direct_override, sym.BinOp)
     assert direct_override.left.uid == direct_restored_x.uid
     assert direct_restored_x.ref is VarPowerFlowReferenceType.Vm
@@ -1007,8 +988,8 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     truncated_data: dict[str, object] = copy.deepcopy(source_data)
     truncated_contract: object = truncated_data["dynamic_model_contract"]
     assert isinstance(truncated_contract, dict)
-    truncated_contract.pop("dgs_elmsvs_runtime_adapter")
-    with pytest.raises(KeyError, match="dgs_elmsvs_runtime_adapter"):
+    truncated_contract.pop("explicit_init_excluded_var_names")
+    with pytest.raises(KeyError, match="explicit_init_excluded_var_names"):
         _parse_test_block(saver=saver,
             data=truncated_data,
             procedural_logic_codec=ProceduralLogicCodec(),
@@ -1018,7 +999,7 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     invalid_uid_contract: object = invalid_uid_data["dynamic_model_contract"]
     assert isinstance(invalid_uid_contract, dict)
     invalid_uid_contract["dgs_elmsvs_remote_voltage_var_uid"] = -1
-    with pytest.raises(KeyError, match="UID '-1' is not reachable"):
+    with pytest.raises(KeyError, match="extra"):
         _parse_test_block(saver=saver,
             data=invalid_uid_data,
             procedural_logic_codec=ProceduralLogicCodec(),
@@ -1061,14 +1042,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     restored_x: sym.Var = restored.algebraic_vars[0]
     restored_override: sym.Expr = (
         restored.dynamic_model_contract.explicit_init_override_init_exprs["x"]
-    )
-    assert restored.dynamic_model_contract.dgs_elmsvs_runtime_adapter
-    assert (
-        restored.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid
-        == restored_x.uid
-    )
-    assert restored.dynamic_model_contract.dgs_explicit_initialization_uids == set(
-        (restored_x.uid,)
     )
     assert isinstance(restored_override, sym.BinOp)
     assert restored_override.left is restored_x
@@ -1121,7 +1094,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = copy.deepcopy(source_data)
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 8
+    assert contract_data["version"] == 9
     assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
@@ -1158,7 +1131,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             version_seven_contract.pop("modal_template_config")
         version_seven_restored: Block = _parse_test_block(saver=saver, data=version_seven_data)
         assert version_seven_restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 8
+        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 9
         if has_modal_fields:
             assert version_seven_restored.modal_template_kind == block.modal_template_kind
             assert version_seven_restored.modal_template_config == block.modal_template_config
@@ -1411,105 +1384,18 @@ def test_rms_physical_measurement_point_roundtrips_and_indexes_by_fid() -> None:
         _parse_test_block(saver=saver, data=parent_owned_data)
 
 
-def test_dynamic_model_contract_rejects_incoherent_persistence_states() -> None:
-    """Reject incomplete adapters and contradictory runtime declarations.
-
-    :return: Nothing.
-    """
-    variable: sym.Var = sym.Var(name="x")
-
-    incomplete_elmsym: Block = Block(
-        algebraic_vars=list((variable,)),
-        algebraic_eqs=list((variable,)),
-    )
-    incomplete_elmsym.dynamic_model_contract.dgs_elmsym_runtime_adapter = True
-    with pytest.raises(ValueError, match="Completed ElmSym adapter contract is incomplete"):
-        incomplete_elmsym.to_dict()
-
-    incomplete_elmsvs: Block = Block(
-        algebraic_vars=list((variable,)),
-        algebraic_eqs=list((variable,)),
-    )
-    incomplete_elmsvs.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
-    with pytest.raises(ValueError, match="ElmSvs adapter contract is incomplete"):
-        incomplete_elmsvs.to_dict()
-
-    incomplete_genstat: Block = Block(
-        algebraic_vars=list((variable,)),
-        algebraic_eqs=list((variable,)),
-    )
-    incomplete_genstat.dynamic_model_contract.dgs_elmgenstat_runtime_adapter = True
-    with pytest.raises(ValueError, match="ElmGenstat adapter contract is incomplete"):
-        incomplete_genstat.to_dict()
-
-    conflicting_adapters: Block = Block()
-    conflicting_adapters.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = True
-    conflicting_adapters.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
-    with pytest.raises(ValueError, match="conflicting equipment adapters"):
-        conflicting_adapters.to_dict()
-
-    incomplete_ideal_connector: Block = Block()
-    incomplete_ideal_connector.dynamic_model_contract.rms_ideal_ac_connector = True
-    with pytest.raises(ValueError, match="RMS ideal AC connector contract is incomplete"):
-        incomplete_ideal_connector.to_dict()
-
-    incomplete_ideal_transformer: Block = Block()
-    incomplete_ideal_transformer.dynamic_model_contract.rms_ideal_transformer = True
-    with pytest.raises(ValueError, match="RMS ideal transformer contract is incomplete"):
-        incomplete_ideal_transformer.to_dict()
-
-    conflicting_ideal_models: Block = Block()
-    conflicting_ideal_models.dynamic_model_contract.rms_ideal_ac_connector = True
-    conflicting_ideal_models.dynamic_model_contract.rms_ideal_transformer = True
-    with pytest.raises(ValueError, match="mutually exclusive"):
-        conflicting_ideal_models.to_dict()
-
-    mismatched_shells: Block = Block()
-    mismatched_shells.dynamic_model_contract.runtime_equipment_shell_sync_names = list(("x",))
-    with pytest.raises(ValueError, match="names and UIDs must have equal lengths"):
-        mismatched_shells.to_dict()
-
-    incomplete_regc: Block = Block()
-    incomplete_regc.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
-    with pytest.raises(ValueError, match="requires a complete ElmGenstat adapter"):
-        incomplete_regc.to_dict()
-
-    duplicate_names: Block = Block()
-    duplicate_names.dynamic_model_contract.runtime_measurement_shell_sync_names = list(("x", "x"))
-    with pytest.raises(ValueError, match="non-empty and unique"):
-        duplicate_names.to_dict()
-
-    unreachable_override: Block = Block()
-    unreachable_override.dynamic_model_contract.explicit_init_override_init_exprs["x"] = variable
-    with pytest.raises(KeyError, match="override UID"):
-        unreachable_override.to_dict()
 
 
-def test_block_saver_rejects_incoherent_dynamic_model_contract() -> None:
-    """Reject an invalid runtime contract at the canonical file boundary.
-
-    :return: Nothing.
-    """
-    variable: sym.Var = sym.Var(name="x")
-    block: Block = Block(
-        algebraic_vars=list((variable,)),
-        algebraic_eqs=list((variable,)),
-    )
-    block.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
-    saver: BlockSaver = BlockSaver(VarFactory())
-
-    with pytest.raises(ValueError, match="ElmSvs adapter contract is incomplete"):
-        saver.save_block(block, main=True)
 
 
 @pytest.mark.parametrize(
     "invalid_resistance",
     (math.nan, math.inf, -math.inf, 0.0, -1.0),
 )
-def test_dynamic_model_contract_rejects_invalid_open_resistance(
+def test_dynamic_model_contract_rejects_removed_fields_in_current_schema(
         invalid_resistance: float,
 ) -> None:
-    """Reject non-finite and non-positive logical-actuator resistance.
+    """Reject removed import fields in the current persistent schema.
 
     :param invalid_resistance: Invalid serialized resistance value.
     :return: Nothing.
@@ -1522,7 +1408,7 @@ def test_dynamic_model_contract_rejects_invalid_open_resistance(
     source_contract["dgs_logical_actuator_root_id"] = "root-fid"
     source_contract["dgs_open_resistance_ohm"] = invalid_resistance
 
-    with pytest.raises((ValueError, TypeError)):
+    with pytest.raises(KeyError, match="extra"):
         _parse_test_block(saver=saver, data=source_data)
 
 
@@ -2079,3 +1965,53 @@ def test_modal_template_survives_block_copies() -> None:
     copy_block_state(block, target)
     assert target.modal_template_kind == block.modal_template_kind
     assert target.modal_template_config == block.modal_template_config
+
+
+def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
+    """Keep the persistent contract limited to the eight supported declarations.
+
+    :return: None.
+    """
+    fields: set[str] = set((
+        "explicit_init_excluded_var_names", "explicit_init_override_init_exprs",
+        "rms_physical_measurement_point", "emt_terminal_current_contributions",
+        "emt_internal_grounding_link", "emt_finite_reciprocal_source_mode_var_uid",
+        "modal_template_kind", "modal_template_config",
+    ))
+    contract: DynamicModelContract = DynamicModelContract()
+    payload: dict[str, object] = contract.to_data()
+    assert set(DynamicModelContract.__slots__) == fields
+    assert set(payload) == fields | set(("version",))
+    assert payload["version"] == 9
+    with pytest.raises(AttributeError):
+        contract.dgs_elmsym_runtime_adapter = True
+    restored: DynamicModelContract = dynamic_model_contract_from_data(payload)
+    assert restored.to_data() == payload
+
+
+def test_legacy_dynamic_model_contract_discards_import_metadata_on_resave() -> None:
+    """Load old import declarations while preserving retained runtime settings.
+
+    :return: None.
+    """
+    legacy: dict[str, object] = DynamicModelContract().to_data()
+    legacy["version"] = 8
+    legacy["dgs_elmsym_runtime_adapter"] = True
+    legacy["dgs_elmsym_speed_var_uid"] = 123
+    legacy["dgs_open_resistance_ohm"] = 99999.0
+    legacy["explicit_init_excluded_var_names"] = list(("boundary",))
+    legacy["emt_internal_grounding_link"] = True
+    legacy["modal_template_kind"] = "example"
+    legacy["modal_template_config"] = dict(gain=2.0)
+    restored: DynamicModelContract = dynamic_model_contract_from_data(legacy)
+    current: dict[str, object] = restored.to_data()
+    assert current["version"] == 9
+    assert restored.explicit_init_excluded_var_names == list(("boundary",))
+    assert restored.emt_internal_grounding_link is True
+    assert restored.modal_template_config == dict(gain=2.0)
+    assert "dgs_elmsym_runtime_adapter" not in current
+    assert "dgs_elmsym_speed_var_uid" not in current
+    assert "dgs_open_resistance_ohm" not in current
+    legacy["unexpected_field"] = True
+    with pytest.raises(KeyError, match="extra"):
+        dynamic_model_contract_from_data(legacy)

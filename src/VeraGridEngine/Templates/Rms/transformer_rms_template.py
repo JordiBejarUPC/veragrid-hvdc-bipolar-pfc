@@ -347,19 +347,7 @@ class IdealTrafoRmsTemplate(RmsModelTemplate):
         block.parameters[voltage_tap_from] = vf.add_const(1.0)
         block.parameters[voltage_tap_to] = vf.add_const(1.0)
         block.event_dict[conduction_status] = vf.add_const(1.0)
-        block.dynamic_model_contract.rms_conduction_status_var_uid = conduction_status.uid
-        block.dynamic_model_contract.rms_ideal_transformer = True
-        # An ideal transformer has no local constitutive equation that fixes
-        # transfer power: the two connected nodal balances determine it. Keep
-        # the power-flow Pf/Pt/Qf/Qt seeds until the global DAE is assembled
-        # instead of applying the underdetermined device-local initializer.
-        block.dynamic_model_contract.skip_device_local_explicit_init = True
-        block.dynamic_model_contract.startup_initial_reduced_polish_var_names = list([
-            "Pf",
-            "Pt",
-            "Qf",
-            "Qt",
-        ])
+
         self._block: Block = block
 
 class TrafoPhasorRmsTemplate(RmsModelTemplate):

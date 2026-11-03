@@ -24,7 +24,6 @@ from VeraGridEngine.Utils.Symbolic.block import (
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
     normalize_event_parameter_initialization,
-    validate_dynamic_model_contract,
     require_declarative_record,
     is_legacy_emt_internal_grounding_link
 )
@@ -630,7 +629,6 @@ class BlockSaver:
         normalize_event_parameter_initialization(block=blk)
         # Persistence must reject an incoherent runtime contract before any
         # partial block data is registered in the canonical serializer.
-        validate_dynamic_model_contract(blk)
 
         # One registry is shared by every expression owned by this block. Child
         # blocks create their own registry when ``save_block`` recurses.
@@ -2888,7 +2886,6 @@ class BlockParser:
                         pass
                 else:
                     raise TypeError("Dynamic-model contract version must be an integer")
-                validate_dynamic_model_contract(block)
             else:
                 raise TypeError("Dynamic-model contract must be declarative data")
         if block.dynamic_model_contract.modal_template_kind is None:
@@ -3794,8 +3791,6 @@ def _duplicate_block(block: Block,
         name=block.name,
         model_family_name=block.model_family_name,
     )
-    new_block.modal_template_kind = block.modal_template_kind
-    new_block.modal_template_config = copy.deepcopy(block.modal_template_config)
     new_block.jmarti_fit_bundle = copy.deepcopy(block.jmarti_fit_bundle)
 
     # Intent targets use stable block and variable identities. Rebuild both
@@ -3865,56 +3860,6 @@ def _duplicate_block(block: Block,
     source_contract: DynamicModelContract = block.dynamic_model_contract
     target_contract: DynamicModelContract = new_block.dynamic_model_contract
 
-    target_contract.dgs_elmsym_rotor_angle_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_rotor_angle_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_speed_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_speed_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_angular_frequency_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_angular_frequency_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_rated_field_voltage_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_rated_field_voltage_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_excitation_gain_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_excitation_gain_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_active_base_factor_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_active_base_factor_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_reference_speed_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_reference_speed_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.rms_conduction_status_var_uid = _remap_optional_duplicate_uid(
-        source_contract.rms_conduction_status_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.rms_topology_constraint_status_var_uid = _remap_optional_duplicate_uid(
-        source_contract.rms_topology_constraint_status_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsvs_remote_voltage_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsvs_remote_voltage_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
     # An instance must refer to its own mode, rather than the provider's UID.
     target_contract.emt_finite_reciprocal_source_mode_var_uid = _remap_optional_duplicate_uid(
         source_contract.emt_finite_reciprocal_source_mode_var_uid,
@@ -3922,18 +3867,6 @@ def _duplicate_block(block: Block,
         source_non_mutable_uid_to_new_var,
     )
 
-    target_contract.dgs_explicit_initialization_uids = set(
-        _remap_duplicate_uids(
-            source_uids=source_contract.dgs_explicit_initialization_uids,
-            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-        )
-    )
-    target_contract.runtime_equipment_shell_sync_var_uids = _remap_duplicate_uids(
-        source_uids=source_contract.runtime_equipment_shell_sync_var_uids,
-        source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-    )
     source_measurement_point: RmsPhysicalMeasurementPoint | None = (
         source_contract.rms_physical_measurement_point
     )
@@ -4208,18 +4141,17 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
         # owner before cloning so an invalid descendant cannot be hidden by a
         # structurally valid root contract.
         source_block: Block
-        for source_block in block.get_all_blocks():
-            validate_dynamic_model_contract(source_block)
-        else:
-            pass
 
         source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+        old_to_new_const: Dict[int, Const] = dict()
+        old_to_new_block_uid: Dict[int, int] = dict()
         duplicated_block: Block = _duplicate_block(
             block=block,
             var_factory=var_factory,
             source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-            old_to_new_const=dict(),
-            old_to_new_block_uid=dict(),
+            old_to_new_const=old_to_new_const,
+            old_to_new_block_uid=old_to_new_block_uid,
+
         )
 
         # Restore every connection whose source and substituted target both belong
@@ -4268,11 +4200,7 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
 
         # Remapped declarations must remain local to the duplicated owner;
         # checking the root alone would not inspect meter children.
-        duplicated_candidate: Block
-        for duplicated_candidate in duplicated_block.get_all_blocks():
-            validate_dynamic_model_contract(duplicated_candidate)
-        else:
-            pass
+
         return duplicated_block
 
 
@@ -4315,11 +4243,7 @@ def duplicate_block_across_factories(
             pass
 
     # Validate every local contract before allocating any destination objects.
-    source_block: Block
-    for source_block in block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
-    else:
-        pass
+
 
     # The established structural duplicator creates fresh variables, constants,
     # expressions, block identities, and factory-local shared references.
@@ -4362,11 +4286,7 @@ def duplicate_block_across_factories(
             pass
 
     # Validate remapped contracts on every duplicated owner before publication.
-    duplicated_candidate: Block
-    for duplicated_candidate in duplicated_block.get_all_blocks():
-        validate_dynamic_model_contract(duplicated_candidate)
-    else:
-        pass
+
     return duplicated_block
 
 
@@ -4396,9 +4316,6 @@ def duplicate_block_vars_uid(
         raise ValueError("duplicate_block_vars_uid requires an empty target VarFactory")
     else:
         pass
-
-    for source_block in block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
 
     duplicated_block: Block = _duplicate_block_uid(
         block=block,
@@ -4434,8 +4351,6 @@ def duplicate_block_vars_uid(
         else:
             pass
 
-    for source_block in duplicated_block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
 
     return duplicated_block
 

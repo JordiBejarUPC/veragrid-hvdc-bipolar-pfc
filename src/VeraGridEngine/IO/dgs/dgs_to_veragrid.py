@@ -8,6 +8,7 @@ import re
 import numpy as np
 from typing import Dict, List, Set, Tuple, TypeVar, Any
 
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
     SwitchGraphicType,
@@ -38,9 +39,7 @@ from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     bind_dgs_logical_actuator_runtime,
     prepare_dgs_logical_actuator_topology,
-    release_dgs_logical_actuator_import_context,
 )
-from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
     bind_dgs_switch_event_runtime,
@@ -52,6 +51,9 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     convert_and_add_dgs_dynamic_templates_to_circuit,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import *
+
+
+
 
 TDgsObject = TypeVar("TDgsObject")
 
@@ -8512,93 +8514,82 @@ def dgs_to_circuit(path: str,
             )
         else:
 
-            # Todo: Here we should start creating the object that will orchestrate the dynamics parsing
             dgs_dyn_parser = DynDgsParser(dgs_grid = dgs_grid,
                                           grid = grid,
                                           dynamic_simulation_mode = dynamic_simulation_mode,
                                           logger = logger)
 
-            # 1
-            # Iterate through elmcomp in dgs circuit and build models (blocks) from equations, parameters and other info from dgs.
-            # Assign the built models to the static models of the circuit.
-            # In this phase no all static models in the circuit will endup with an assigned dinamic model since
-            # in some cases we will not be able to build an rms model with the info provided.
-
-            dgs_dyn_parser.convert_and_add_dgs_dynamic_templates_to_circuit()
-
-            # Apply the model to the static devices of the grid
-            dgs_dyn_parser.apply_dgs_dynamic_templates_to_devices()
-
-            # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
+            # Resolve physical terminals before constructing any device template.
             dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
 
-            # to check if there are models missing
+            # Install each imported instance when its exact physical host is known.
+            dgs_dyn_parser.dynamic_model_import.convert_and_add_templates()
+            dgs_dyn_parser.dynamic_model_import.apply_templates_to_devices()
+
             if use_complete_models_for_injections:
-                imported_template_ids = {
+                imported_template_ids: Set[int] = set(
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
-
-                }
-                missing_dgs_models = [
+                )
+                missing_dgs_models: List[str] = list(
                     host.name for host in complete_injection_hosts
                     if host.rms_template is None
                     or id(host.rms_template) not in imported_template_ids
-                ]
+                )
                 if missing_dgs_models:
                     raise ValueError(
                         "Complete injection mode requires exported, assignable DGS RMS models; "
                         f"missing for {len(missing_dgs_models)} devices, including "
                         + ", ".join(missing_dgs_models[:5])
                     )
+                else:
+                    pass
+            else:
+                pass
 
             dgs_dyn_parser.prepare_dgs_circuit_for_rms()
-
             if use_complete_models_for_injections:
                 for host in complete_injection_hosts:
-                    if host.rms_template is None:
+                    base_template: RmsModelTemplate | None = host.rms_template
+                    if isinstance(base_template, RmsModelTemplate):
+                        complete_template = build_complete_injection_template(
+                            vfactory=grid.var_factory,
+                            base_template=base_template,
+                            name=f"{host.name} complete injection RMS model",
+                        )
+                        grid.add_rms_model(complete_template)
+                        # Clone the complete declaration together, then retain
+                        # the definitive instance for later reference binding.
+                        host.rms_template = complete_template
+                        root_dgs_id: str
+                        for root_dgs_id in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id:
+                            if dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[root_dgs_id] is base_template:
+                                dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[root_dgs_id] = complete_template
+                                dgs_dyn_parser.conversion_result.models_by_root_dgs_id[root_dgs_id] = host.rms_model
+                            else:
+                                pass
+                    else:
                         logger.add_warning(
                             "Complete injection has no RMS controller to enclose",
                             device=host.name,
                             device_class="ElmGenstat",
                         )
-                    else:
-                        complete_template = build_complete_injection_template(
-                            vfactory=grid.var_factory,
-                            base_template=host.rms_template,
-                            name=f"{host.name} complete injection RMS model",
-                        )
-                        grid.add_rms_model(complete_template)
-                        host.rms_template = complete_template
-
-
-
-                # Native meter binding also restores VSC terminal power targets
-                # before the static power flow and actuator runtime consume them.
-
-            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
-            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
-
-            # Finalize early meter outputs against the prepared physical
-            # topology before actuator runtime consumes their signals.
-            bind_dgs_rms_measurements(
-                circuit=grid,
-                dgs_circuit=dgs_grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                child_blocks_by_root_and_slot_id=dgs_dyn_parser.conversion_result.child_blocks_by_root_and_slot_id,
-                logger=logger,
-            )
-
-            if 0 < prepared_actuator_count == bound_actuator_count:
-                release_dgs_logical_actuator_import_context(circuit=grid)
             else:
-                if bound_actuator_count != prepared_actuator_count:
-                    logger.add_warning(
-                        msg="DGS logical actuator import context retained after incomplete binding",
-                        value=bound_actuator_count,
-                        expected_value=prepared_actuator_count,
-                    )
-                else:
-                    pass
+                pass
+
+            # Complete links directly between the definitive device-owned instances.
+            dgs_dyn_parser.complete_model_references()
+            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
+            if bound_actuator_count != prepared_actuator_count:
+                logger.add_warning(
+                    msg="DGS logical actuator import context retained after incomplete binding",
+                    value=bound_actuator_count,
+                    expected_value=prepared_actuator_count,
+                )
+            else:
+                pass
             dgs_dyn_parser.bind_dgs_switch_event_runtime()
+
 
     else:
         pass

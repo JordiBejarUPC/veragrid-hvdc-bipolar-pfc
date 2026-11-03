@@ -31,7 +31,7 @@ from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_te
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.block import (
     Block, DynamicModelContract, EmtTerminalCurrentContribution,
-    dynamic_model_contract_from_data, validate_dynamic_model_contract,
+    dynamic_model_contract_from_data
 )
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -872,7 +872,7 @@ def test_source_capability_declared_reference_validation(invalid_kind: str) -> N
 
 @pytest.mark.parametrize("version, has_modal_fields", (
     (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
-    (7, False), (7, True), (8, True),
+    (7, False), (7, True), (8, True), (9, True),
 ))
 def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
@@ -912,7 +912,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 8
+    assert restored.to_data()["version"] == 9
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]

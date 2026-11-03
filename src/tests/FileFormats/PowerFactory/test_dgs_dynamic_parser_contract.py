@@ -26,6 +26,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
 )
@@ -88,7 +89,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
-    _add_required_dgs_rms_measurements,
+    DynamicModelImport,
     _assign_dgs_external_input_references,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
@@ -186,6 +187,52 @@ def test_unresolved_elmsym_shell_uses_generator_power_mapping(
     assert ParamPowerFlowReferenceType.Ql0 not in mappings
 
 
+@pytest.mark.parametrize("target_domain", (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT))
+def test_dynamic_model_import_shares_parser_context_and_owns_conversion_result(
+        target_domain: DynamicSimulationMode,
+) -> None:
+    """Use one source, destination and result through the parser-owned importer.
+
+    :param target_domain: Explicit dynamic template destination.
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    destination: MultiCircuit = MultiCircuit()
+    logger: Logger = Logger()
+    parser: DynDgsParser = DynDgsParser(source, destination, target_domain, logger)
+    # Populate the source after construction: an importer that copied its
+    # context would miss this isolated definition and fail to register it.
+    source.parse_dgs(str(_get_dynamic_gain_block_dgs_path()))
+    result: DgsDynamicTemplateConversionResult = parser.dynamic_model_import.convert_and_add_templates()
+    assert result is parser.dynamic_model_import.get_conversion_result()
+    assert result is parser.conversion_result
+    parser.dynamic_model_import.apply_templates_to_devices()
+    if target_domain is DynamicSimulationMode.RMS:
+        templates: Sequence[RmsModelTemplate | EmtModelTemplate] = destination.rms_models
+        assert len(destination.emt_models) == 0
+    else:
+        templates = destination.emt_models
+        assert len(destination.rms_models) == 0
+    assert len(templates) == 1
+    assert templates[0].name == "Dynamic gain"
+    assert logger.error_count() == 0
+
+
+def test_dynamic_model_import_reports_invalid_domain_to_shared_logger() -> None:
+    """Reject an unspecified destination without registering partial templates.
+
+    :return: None.
+    """
+    logger: Logger = Logger()
+    destination: MultiCircuit = MultiCircuit()
+    importer: DynamicModelImport = DynamicModelImport(DgsCircuit(), destination, None, logger)
+    result: DgsDynamicTemplateConversionResult = importer.convert_and_add_templates()
+    assert result is importer.get_conversion_result()
+    assert result.templates_by_root_dgs_id == dict()
+    assert logger.error_count() == 1
+    assert len(destination.rms_models) == 0 and len(destination.emt_models) == 0
+
+
 def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
     """Create from/to measurements without exposing derived controller inputs.
 
@@ -223,11 +270,12 @@ def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
         block=root_block,
         device_tpe=DeviceType.VscDevice,
     )
-    _add_required_dgs_rms_measurements(
-        block=root_block,
-        host_device=converter,
-        circuit=MultiCircuit(),
-        native_specs=list(),
+    importer: DynamicModelImport = DynamicModelImport(
+        dgs_circuit=DgsCircuit(), circuit=MultiCircuit(),
+        target_domain=DynamicSimulationMode.RMS, logger=Logger(),
+    )
+    importer._add_required_dgs_rms_measurements(
+        block=root_block, host_device=converter, native_specs=list(),
     )
 
     child_names: set[str] = set(
@@ -1364,8 +1412,6 @@ def test_v3_dynamic_route_binds_both_logical_chopper_actuators() -> None:
             actuator_branch.rms_model.dynamic_model_contract
         )
         assert actuator_branch.bus_from is not actuator_branch.bus_to
-        assert contract.dgs_logical_actuator_root_id is None
-        assert contract.dgs_open_resistance_ohm is None
         projection_entries: list[SampledValueLogic] = list(
             entry
             for block in actuator_branch.rms_model.get_all_blocks()
