@@ -5921,12 +5921,13 @@ class Assets:
         """
         return len(self._facilities)
 
-    def add_facility(self, obj: dev.Facility):
+    def add_facility(self, obj: dev.Facility) -> dev.Facility:
         """
         Add facility
         :param obj: Facility object
         """
         self._facilities.append(obj)
+        return obj
 
     def delete_facility(self, obj: dev.Facility):
         """

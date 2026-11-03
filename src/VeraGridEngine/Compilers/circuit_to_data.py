@@ -1036,7 +1036,12 @@ def get_shunt_data(
             data.control_mode_int[ii] = elm.control_mode.idx()
             data.conn[ii] = elm.conn.idx()
 
-            data.vset[ii] = elm.get_Vset_at(t_idx)
+            if elm.facility is not None and elm.use_facility_control:
+                data.vset[ii] = elm.facility.get_Vset_at(t_idx)
+            else:
+                data.vset[ii] = elm.get_Vset_at(t_idx)
+
+
             data.vmin[ii] = elm.Vmin
             data.vmax[ii] = elm.Vmax
             if elm.control_mode == ShuntControlMode.Continuous:
@@ -1085,14 +1090,16 @@ def get_shunt_data(
                         admittance = data.Y[ii]
                     else:
                         pass
+
                     if elm.use_kw:
                         admittance /= 1000.0
                     else:
                         pass
-                    data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
-                        pattern * admittance * data.active[ii] / 3.0)
+
+                    data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = pattern * admittance * data.active[ii] / 3.0
                     data.qmin[ii] /= 1000.0 if elm.use_kw else 1.0
                     data.qmax[ii] /= 1000.0 if elm.use_kw else 1.0
+
                 elif elm.conn == ShuntConnectionType.GroundedStar:
 
                     data.Y3_star[3 * ii + 0, 1] = elm.get_Ya_at(t_idx)
@@ -1126,7 +1133,7 @@ def get_shunt_data(
                                         bus_name=elm.bus.name,
                                         bus_data=bus_data,
                                         bus_voltage_used=bus_voltage_used,
-                                        candidate_Vm=elm.get_Vset_at(t_idx),
+                                        candidate_Vm=data.vset[ii],
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
@@ -1134,7 +1141,7 @@ def get_shunt_data(
                 # pass kW to MW
                 data.Y[ii] /= 1000.0
 
-            # reactive power sharing data
+            # reactive power-sharing data
             if data.active[ii]:
                 if data.control_mode_int[ii] == ShuntControlMode.Locked.idx():
                     bus_data.q_shared_total[i] += data.Y[ii].imag
@@ -1231,7 +1238,11 @@ def fill_generator_parent(
     if hasattr(data, 'is_static_generator'):
         data.is_static_generator[k] = elm.is_static_generator
 
-    data.v[k] = elm.get_Vset_at(t_idx)
+    if elm.facility is not None and elm.use_facility_control:
+        data.v[k] = elm.facility.get_Vset_at(t_idx)
+    else:
+        data.v[k] = elm.get_Vset_at(t_idx)
+
     data.k_droop[k] = elm.k_droop
     data.dead_band[k] = elm.dead_band
     pmin, pmax = normalize_upper_bound(
@@ -1278,7 +1289,7 @@ def fill_generator_parent(
                                     bus_name=elm.bus.name,
                                     bus_data=bus_data,
                                     bus_voltage_used=bus_voltage_used,
-                                    candidate_Vm=elm.get_Vset_at(t_idx),
+                                    candidate_Vm=data.v[k],
                                     use_stored_guess=use_stored_guess,
                                     logger=logger)
             data.q[k] = 0.0
