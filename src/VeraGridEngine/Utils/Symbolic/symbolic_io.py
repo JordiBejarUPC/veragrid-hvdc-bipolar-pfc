@@ -20,7 +20,6 @@ from VeraGridEngine.Utils.Symbolic.block import (
     PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
-    RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
     normalize_event_parameter_initialization,
@@ -3867,29 +3866,6 @@ def _duplicate_block(block: Block,
         source_non_mutable_uid_to_new_var,
     )
 
-    source_measurement_point: RmsPhysicalMeasurementPoint | None = (
-        source_contract.rms_physical_measurement_point
-    )
-    if source_measurement_point is None:
-        target_contract.rms_physical_measurement_point = None
-    else:
-        remapped_measurement_uids: List[int] = _remap_duplicate_uids(
-            source_uids=source_measurement_point.get_output_var_uids(),
-            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-        )
-        target_contract.rms_physical_measurement_point = (
-            RmsPhysicalMeasurementPoint(
-                source_fid=source_measurement_point.get_source_fid(),
-                target_fid=source_measurement_point.get_target_fid(),
-                terminal_side=source_measurement_point.get_terminal_side(),
-                meter_kind=source_measurement_point.get_meter_kind(),
-                output_signal_names=(
-                    source_measurement_point.get_output_signal_names()
-                ),
-                output_var_uids=tuple(remapped_measurement_uids),
-            )
-        )
     target_contract.explicit_init_override_init_exprs = dict(
         (
             variable_name,

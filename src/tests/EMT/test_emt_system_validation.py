@@ -726,7 +726,6 @@ def _restore_version_three_grounding_block(
     legacy_contract["version"] = 3
     legacy_contract["rms_terminal_power_contributions"] = []
     legacy_contract.pop("emt_internal_grounding_link")
-    legacy_contract.pop("rms_physical_measurement_point")
     legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
@@ -741,7 +740,6 @@ def _restore_version_three_grounding_block(
         legacy_child_contract["version"] = 3
         legacy_child_contract["rms_terminal_power_contributions"] = []
         legacy_child_contract.pop("emt_internal_grounding_link")
-        legacy_child_contract.pop("rms_physical_measurement_point")
         legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
         legacy_child_contract.pop("modal_template_kind")
         legacy_child_contract.pop("modal_template_config")

@@ -872,7 +872,7 @@ def test_source_capability_declared_reference_validation(invalid_kind: str) -> N
 
 @pytest.mark.parametrize("version, has_modal_fields", (
     (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
-    (7, False), (7, True), (8, True), (9, True),
+    (7, False), (7, True), (8, True), (9, True), (10, True),
 ))
 def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
@@ -906,13 +906,13 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         del data["emt_internal_grounding_link"]
     else:
         pass
-    if version in (1, 2, 3, 4):
-        del data["rms_physical_measurement_point"]
+    if 5 <= version <= 9:
+        data["rms_physical_measurement_point"] = dict(source_fid="retired-meter")
     else:
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 9
+    assert restored.to_data()["version"] == 10
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]

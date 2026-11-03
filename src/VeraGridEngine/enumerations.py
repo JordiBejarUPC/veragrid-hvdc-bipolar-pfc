@@ -6216,7 +6216,6 @@ class DynamicTemplateCategory(Enum):
 
     DEVICE = "device"
     COMPONENT = "component"
-    MEASUREMENT = "measurement"
 
     def __str__(self) -> str:
         """Return the enum value as text."""

@@ -13,11 +13,9 @@ from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import DAGNode,
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     DynamicModelContract,
-    RmsPhysicalMeasurementPoint,
     RmsPhysicalMeterKind,
     RmsTerminalPowerContribution,
     RmsTerminalSide,
-    collect_rms_physical_measurement_points,
     dynamic_model_contract_from_data,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic_io import (
@@ -1094,7 +1092,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = copy.deepcopy(source_data)
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 9
+    assert contract_data["version"] == 10
     assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
@@ -1131,7 +1129,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             version_seven_contract.pop("modal_template_config")
         version_seven_restored: Block = _parse_test_block(saver=saver, data=version_seven_data)
         assert version_seven_restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 9
+        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 10
         if has_modal_fields:
             assert version_seven_restored.modal_template_kind == block.modal_template_kind
             assert version_seven_restored.modal_template_config == block.modal_template_config
@@ -1164,7 +1162,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     legacy_contract.pop("emt_terminal_current_contributions")
     legacy_contract.pop("emt_internal_grounding_link")
-    legacy_contract.pop("rms_physical_measurement_point")
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
     legacy_restored: Block = _parse_test_block(saver=saver, data=legacy_data)
@@ -1184,7 +1181,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     ]
     version_two_contract.pop("emt_terminal_current_contributions")
     version_two_contract.pop("emt_internal_grounding_link")
-    version_two_contract.pop("rms_physical_measurement_point")
     version_two_contract.pop("modal_template_kind")
     version_two_contract.pop("modal_template_config")
     version_two_restored: Block = _parse_test_block(saver=saver, data=version_two_data)
@@ -1203,7 +1199,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         contribution.to_data() for contribution in legacy_contributions
     ]
     version_three_contract.pop("emt_internal_grounding_link")
-    version_three_contract.pop("rms_physical_measurement_point")
     version_three_contract.pop("modal_template_kind")
     version_three_contract.pop("modal_template_config")
     version_three_restored: Block = _parse_test_block(saver=saver, data=version_three_data)
@@ -1218,11 +1213,9 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_four_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
-    version_four_contract.pop("rms_physical_measurement_point")
     version_four_contract.pop("modal_template_kind")
     version_four_contract.pop("modal_template_config")
     version_four_restored: Block = _parse_test_block(saver=saver, data=version_four_data)
-    assert version_four_restored.dynamic_model_contract.rms_physical_measurement_point is None
 
     # Version 6 predates both branches' version-seven declarations.
     version_six_data: dict[str, object] = copy.deepcopy(source_data)
@@ -1257,131 +1250,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         _parse_test_block(saver=saver, data=malformed_data)
 
 
-def test_rms_physical_measurement_point_roundtrips_and_indexes_by_fid() -> None:
-    """Persist selected meter signals and expose a transient global FID index.
-
-    :return: None.
-    """
-    active_power: sym.Var = sym.Var(name="p_meter")
-    reactive_power: sym.Var = sym.Var(name="q_meter")
-    internal_filter_state: sym.Var = sym.Var(name="meter_internal")
-    meter_block: Block = Block(
-        name="meter",
-        algebraic_vars=list((
-            active_power,
-            reactive_power,
-            internal_filter_state,
-        )),
-        algebraic_eqs=list((
-            active_power,
-            reactive_power,
-            internal_filter_state,
-        )),
-        out_vars=list((active_power, reactive_power)),
-    )
-    meter_block.dynamic_model_contract.rms_physical_measurement_point = (
-        RmsPhysicalMeasurementPoint(
-            source_fid="meter-fid",
-            target_fid="branch-fid",
-            terminal_side=RmsTerminalSide.TO,
-            meter_kind=RmsPhysicalMeterKind.POWER,
-            output_signal_names=tuple(("p", "q")),
-            output_var_uids=tuple((active_power.uid, reactive_power.uid)),
-        )
-    )
-    root_block: Block = Block(
-        name="global_measurement_root",
-        children=list((meter_block,)),
-    )
-    source_data: dict[str, Any]
-    saver: BlockSaver
-    source_data, saver = _save_block_parser_fixture(root_block)
-    restored_root: Block = _parse_test_block(saver=saver, data=copy.deepcopy(source_data))
-    measurement_by_fid: dict[str, RmsPhysicalMeasurementPoint] = (
-        collect_rms_physical_measurement_points(block=restored_root)
-    )
-    restored_point: RmsPhysicalMeasurementPoint = measurement_by_fid["meter-fid"]
-
-    assert restored_point.get_target_fid() == "branch-fid"
-    assert restored_point.get_terminal_side() is RmsTerminalSide.TO
-    assert restored_point.get_meter_kind() is RmsPhysicalMeterKind.POWER
-    assert restored_point.get_output_signal_names() == tuple(("p", "q"))
-    assert len(restored_point.get_output_var_uids()) == 2
-
-    duplicated_root: Block = duplicate_block(root_block, VarFactory())
-    duplicated_point_by_fid: dict[str, RmsPhysicalMeasurementPoint] = (
-        collect_rms_physical_measurement_points(block=duplicated_root)
-    )
-    duplicated_point: RmsPhysicalMeasurementPoint = duplicated_point_by_fid[
-        "meter-fid"
-    ]
-    duplicated_meter: Block = duplicated_root.children[0]
-    duplicated_output_uids: tuple[int, ...] = tuple(
-        output_var.uid for output_var in duplicated_meter.out_vars
-    )
-    assert duplicated_point.get_output_var_uids() == duplicated_output_uids
-    assert duplicated_output_uids != tuple((active_power.uid, reactive_power.uid))
-
-    invalid_meter_child: Block = copy.deepcopy(meter_block)
-    invalid_internal_var: sym.Var = invalid_meter_child.algebraic_vars[2]
-    invalid_meter_child.dynamic_model_contract.rms_physical_measurement_point = (
-        RmsPhysicalMeasurementPoint(
-            source_fid="invalid-child-meter",
-            target_fid="branch-fid",
-            terminal_side=RmsTerminalSide.TO,
-            meter_kind=RmsPhysicalMeterKind.POWER,
-            output_signal_names=tuple(("internal",)),
-            output_var_uids=tuple((invalid_internal_var.uid,)),
-        )
-    )
-    invalid_child_root: Block = Block(children=list((invalid_meter_child,)))
-    with pytest.raises(KeyError, match="outputs owned by the declaring Block"):
-        duplicate_block(invalid_child_root, VarFactory())
-
-    duplicate_root: Block = Block(
-        children=list((meter_block, copy.deepcopy(meter_block))),
-    )
-    with pytest.raises(ValueError, match="meter-fid.*duplicated"):
-        collect_rms_physical_measurement_points(block=duplicate_root)
-
-    malformed_data: dict[str, object] = copy.deepcopy(source_data)
-    malformed_children: object = malformed_data["children"]
-    assert isinstance(malformed_children, list)
-    malformed_meter_uid: object = malformed_children[0]
-    assert isinstance(malformed_meter_uid, int)
-    original_meter: dict[str, Any] = saver.get_blocks()[malformed_meter_uid]
-    malformed_meter: dict[str, Any] = copy.deepcopy(original_meter)
-    malformed_contract: object = malformed_meter["dynamic_model_contract"]
-    assert isinstance(malformed_contract, dict)
-    malformed_point: object = malformed_contract["rms_physical_measurement_point"]
-    assert isinstance(malformed_point, dict)
-    malformed_point["output_var_uids"] = list((
-        internal_filter_state.uid,
-        reactive_power.uid,
-    ))
-    saver.get_blocks()[malformed_meter_uid] = malformed_meter
-    with pytest.raises(KeyError, match="outputs owned by the declaring Block"):
-        _parse_test_block(saver=saver, data=malformed_data)
-    saver.get_blocks()[malformed_meter_uid] = original_meter
-
-    parent_owned_data: dict[str, object] = copy.deepcopy(source_data)
-    parent_contract: object = parent_owned_data["dynamic_model_contract"]
-    parent_children: object = parent_owned_data["children"]
-    assert isinstance(parent_contract, dict)
-    assert isinstance(parent_children, list)
-    parent_meter_uid: object = parent_children[0]
-    assert isinstance(parent_meter_uid, int)
-    parent_meter_data: dict[str, Any] = saver.get_blocks()[parent_meter_uid]
-    parent_meter_contract: object = parent_meter_data["dynamic_model_contract"]
-    assert isinstance(parent_meter_contract, dict)
-    child_point_data: object = parent_meter_contract[
-        "rms_physical_measurement_point"
-    ]
-    parent_contract["rms_physical_measurement_point"] = copy.deepcopy(
-        child_point_data
-    )
-    with pytest.raises(KeyError, match="outputs owned by the declaring Block"):
-        _parse_test_block(saver=saver, data=parent_owned_data)
 
 
 
@@ -1968,13 +1836,13 @@ def test_modal_template_survives_block_copies() -> None:
 
 
 def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
-    """Keep the persistent contract limited to the eight supported declarations.
+    """Keep the persistent contract limited to the seven supported declarations.
 
     :return: None.
     """
     fields: set[str] = set((
         "explicit_init_excluded_var_names", "explicit_init_override_init_exprs",
-        "rms_physical_measurement_point", "emt_terminal_current_contributions",
+        "emt_terminal_current_contributions",
         "emt_internal_grounding_link", "emt_finite_reciprocal_source_mode_var_uid",
         "modal_template_kind", "modal_template_config",
     ))
@@ -1982,7 +1850,7 @@ def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
     payload: dict[str, object] = contract.to_data()
     assert set(DynamicModelContract.__slots__) == fields
     assert set(payload) == fields | set(("version",))
-    assert payload["version"] == 9
+    assert payload["version"] == 10
     with pytest.raises(AttributeError):
         contract.dgs_elmsym_runtime_adapter = True
     restored: DynamicModelContract = dynamic_model_contract_from_data(payload)
@@ -2005,7 +1873,7 @@ def test_legacy_dynamic_model_contract_discards_import_metadata_on_resave() -> N
     legacy["modal_template_config"] = dict(gain=2.0)
     restored: DynamicModelContract = dynamic_model_contract_from_data(legacy)
     current: dict[str, object] = restored.to_data()
-    assert current["version"] == 9
+    assert current["version"] == 10
     assert restored.explicit_init_excluded_var_names == list(("boundary",))
     assert restored.emt_internal_grounding_link is True
     assert restored.modal_template_config == dict(gain=2.0)

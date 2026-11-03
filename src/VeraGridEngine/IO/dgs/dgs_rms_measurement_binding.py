@@ -1875,9 +1875,6 @@ def _connect_meter_aliases(
         targets_by_name: Dict[str, List[Var]],
         alias_expressions: Dict[str, Expr],
         meter_name: str,
-        meter_source_fid: str,
-        meter_target_fid: str,
-        meter_terminal_side: RmsTerminalSide,
         meter_kind: RmsPhysicalMeterKind,
         var_factory: VarFactory,
         prepared_meter_block: Block | None,
@@ -1893,9 +1890,6 @@ def _connect_meter_aliases(
     :param targets_by_name: Stable pre-connection control interfaces by name.
     :param alias_expressions: Exported signal aliases and physical expressions.
     :param meter_name: Stable user-facing native measurement identity.
-    :param meter_source_fid: Exact native meter or built-in slot FID.
-    :param meter_target_fid: Exact measured bus or physical-device FID.
-    :param meter_terminal_side: Canonical physical terminal selected by the meter.
     :param meter_kind: Typed physical quantity family.
     :param var_factory: Shared circuit variable factory that owns connections.
     :param prepared_meter_block: Optional stateful meter whose output variables
@@ -2005,11 +1999,7 @@ def _connect_meter_aliases(
                 alias_names=list(connected_expressions.keys()),
             ),
             name=meter_name,
-            source_fid=meter_source_fid,
-            target_fid=meter_target_fid,
-            terminal_side=meter_terminal_side,
-            meter_kind=meter_kind,
-                                            )
+        )
     else:
         meter_block = prepared_meter_block
         prepared_outputs_complete: bool = True
@@ -2913,9 +2903,6 @@ def bind_dgs_rms_measurements(
                                         meter_kind=physical_meter_kind,
                                         source_fid=meter_source_id,
                                     ),
-                                    meter_source_fid=meter_source_id,
-                                    meter_target_fid=meter_target_fid,
-                                    meter_terminal_side=meter_terminal_side,
                                     meter_kind=physical_meter_kind,
                                     var_factory=circuit.var_factory,
                                     prepared_meter_block=prepared_meter_block,
