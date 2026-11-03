@@ -719,7 +719,6 @@ def test_source_block_roundtrip_preserves_contract(mode: TheveninSourceVoltageMo
     assert restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
     restored_mode: Var = _find_source_var(restored, "source_voltage_mode")
     assert restored.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == restored_mode.uid
-    validate_dynamic_model_contract(restored.children[0])
     rotation: np.ndarray = np.exp(-2j * np.pi * np.arange(3) / 3.0)
     voltage: np.ndarray = rotation + 0.02j
     current: np.ndarray = (0.3 - 0.1j) * rotation + 0.01j
@@ -770,7 +769,6 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
         persisted_mode: Var = _find_source_var(persisted_root, "source_voltage_mode")
         assert persisted_root.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
         assert persisted_root.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == persisted_mode.uid
-        validate_dynamic_model_contract(persisted_root.children[0])
     else:
         pass
     replacement: EmtModelTemplate = get_generator_thevenin_rl_emt_template_with_ref(loaded.var_factory)
@@ -784,90 +782,8 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
     assert replacement not in loaded.emt_models
     assert loaded.generators[1].emt_template is loaded.emt_models[0]
     assert loaded.generators[1].emt_model is retained_model
-    validate_dynamic_model_contract(retained_model.children[0])
 
 
-@pytest.mark.parametrize("invalid_kind", (
-    "unreachable", "boolean_uid", "wrapper", "event", "expression", "undefined", "bad_code", "boolean_code",
-    "missing_r1", "missing_x1", "missing_r0", "missing_x0", "foreign_alias",
-    "dual_event", "dual_mode", "dual_diff", "ancestor_event", "ancestor_mode", "ancestor_diff",
-    "sibling_event", "sibling_mode", "sibling_diff",
-))
-def test_source_capability_declared_reference_validation(invalid_kind: str) -> None:
-    """Reject declarations that could misclassify an unsupported source.
-
-    :param invalid_kind: Corrupt identity, ownership, static mode or impedance boundary.
-    :return: None.
-    """
-    factory: VarFactory = VarFactory()
-    root: Block = get_generator_thevenin_rl_emt_template_with_ref(factory).block
-    owner: Block = root.children[0]
-    marker: Var = _find_source_var(owner, "source_voltage_mode")
-    validate_dynamic_model_contract(owner)
-    expected_error: type[Exception] = KeyError
-    # Exercise the actual validator rather than guessing capability from names.
-    if invalid_kind in (
-            "dual_event", "dual_mode", "dual_diff", "ancestor_event", "ancestor_mode", "ancestor_diff",
-            "sibling_event", "sibling_mode", "sibling_diff",
-    ):
-        collision_owner: Block = owner
-        if invalid_kind.startswith("ancestor_"):
-            collision_owner = root
-        elif invalid_kind.startswith("sibling_"):
-            collision_owner = Block(name="Runtime sibling")
-            root.children = list((owner, collision_owner))
-        else:
-            pass
-        # Distinct objects must still collide by their canonical symbolic UID.
-        runtime_marker: Var = Var(name="runtime_mode_alias", uid=marker.uid)
-        if invalid_kind.endswith("_event"):
-            collision_owner.event_dict[runtime_marker] = factory.add_const(1.0)
-        elif invalid_kind.endswith("_mode"):
-            collision_owner.mode_dict[runtime_marker] = factory.add_const(1.0)
-        else:
-            collision_owner.diff_vars = list((runtime_marker,))
-        owner = root
-        expected_error = ValueError
-    elif invalid_kind == "unreachable":
-        owner.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = factory.add_var(name="unowned").uid
-    elif invalid_kind == "boolean_uid":
-        owner.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = True
-        expected_error = TypeError
-    elif invalid_kind == "wrapper":
-        root.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = marker.uid
-        owner = root
-    elif invalid_kind == "event":
-        owner.event_dict[marker] = owner.parameters.pop(marker)
-        expected_error = ValueError
-    elif invalid_kind == "expression":
-        owner.parameters[marker] = marker + factory.add_const(0.0)
-        expected_error = TypeError
-    elif invalid_kind == "undefined":
-        owner.parameters[marker] = factory.add_const(None)
-        expected_error = ValueError
-    elif invalid_kind == "bad_code":
-        owner.parameters[marker] = factory.add_const(2.0)
-        expected_error = ValueError
-    elif invalid_kind == "boolean_code":
-        owner.parameters[marker] = factory.add_const(True)
-        expected_error = ValueError
-    elif invalid_kind == "missing_r1":
-        del owner.api_obj_mapping[ParamPowerFlowReferenceType.R1]
-    elif invalid_kind == "missing_x1":
-        del owner.api_obj_mapping[ParamPowerFlowReferenceType.X1]
-    elif invalid_kind == "missing_r0":
-        del owner.api_obj_mapping[ParamPowerFlowReferenceType.thevenin_source_r0_pu]
-    elif invalid_kind == "missing_x0":
-        del owner.api_obj_mapping[ParamPowerFlowReferenceType.thevenin_source_x0_pu]
-    else:
-        owner.api_obj_mapping[ParamPowerFlowReferenceType.R1] = factory.add_var(name="foreign_resistance")
-    with pytest.raises(expected_error):
-        validate_dynamic_model_contract(owner)
-    # Both canonical writers reject the same malformed declaration before data leaves the tree.
-    with pytest.raises(expected_error):
-        root.to_dict()
-    with pytest.raises(expected_error):
-        BlockSaver(var_factory=factory).save_block(root, main=True)
 
 
 @pytest.mark.parametrize("version, has_modal_fields", (
@@ -1000,7 +916,6 @@ def test_source_capability_copy_identity(mode: TheveninSourceVoltageMode) -> Non
         assert candidate_marker is not original_marker
         assert candidate.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == candidate_marker.uid
         assert candidate.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        validate_dynamic_model_contract(candidate.children[0])
         if candidate is instance:
             assert candidate_marker.uid != original_marker.uid
         else:

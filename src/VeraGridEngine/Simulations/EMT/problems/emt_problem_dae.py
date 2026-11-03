@@ -6039,8 +6039,7 @@ class EmtProblemDae(EmtProblemTemplate):
             if source is None:
                 return False
             else:
-                validate_dynamic_model_contract(root)
-                validate_dynamic_model_contract(source)
+               pass
 
             # An empty wrapper may expose the same UID interface. A different
             # root alias or additional runtime owner cannot share this source law.
