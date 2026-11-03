@@ -48,10 +48,11 @@ class DgsImportMetadata:
         :raises KeyError: The parent or requested field has not been registered.
         """
         if self.blocks[block.uid] is not None:
-            value =  self.blocks[block.uid][field.value]
+            value = self.blocks[block.uid][field.value]
             return value
         else:
             return None
+
 
 def get_import_field(block: Block, field: DgsImportField,
                      import_metadata: DgsImportMetadata) -> bool | int | float | str | None:

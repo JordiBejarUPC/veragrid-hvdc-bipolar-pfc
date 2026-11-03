@@ -13,27 +13,18 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
-from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
-from VeraGridEngine.Devices.Injections.generator import Generator
+
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
-from VeraGridEngine.Devices.Branches.switch import Switch
-from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Devices.Injections.load import Load
-from VeraGridEngine.Devices.Injections.shunt import Shunt
 
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside
 from VeraGridEngine.Utils.procedural_logic import sampled_value, DelayedSwitchEventLogic
 from VeraGridEngine.enumerations import (
-    ConverterControlType,
-    DeviceType,
     VarPowerFlowReferenceType,
     DgsImportField,
 )
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
     initialize_bus_rms,
-    promote_dc_bus_voltage_to_capacitive_state,
-)
-from VeraGridEngine.Devices.Injections.generator import Generator
+    promote_dc_bus_voltage_to_capacitive_state)
 
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (_find_common_passive_bus,
                                                                 _collect_unique_named_vars,
@@ -134,7 +125,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
 )
 
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_capacitance_pu_seconds,
-                                                        _select_ideal_ac_connector_constraint_ids,
+                                                       _select_ideal_ac_connector_constraint_ids,
                                                        _build_dgs_default_rms_template,
                                                        _bind_dgs_elmsym_reference_frequencies,
                                                        _find_unique_rms_conduction_parameter)
@@ -153,7 +144,6 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 
 from VeraGridEngine.enumerations import (
-    DeviceType,
     DynamicSimulationMode,
 )
 
@@ -192,6 +182,7 @@ def _entry_slot_sort_key(entry: ElmCompInstanceEntry) -> int:
     else:
         return slot_index
 
+
 class DynDgsParser:
     """
     DynDgsParser
@@ -210,7 +201,7 @@ class DynDgsParser:
                  "typeless_elm_lod_source_ids", "actuator_topology")
 
     def __init__(self,
-                 dgs_grid:  DgsCircuit,
+                 dgs_grid: DgsCircuit,
                  grid: MultiCircuit,
                  dynamic_simulation_mode: DynamicSimulationMode,
                  logger: Logger) -> None:
@@ -1588,7 +1579,7 @@ class DgsCircuit:
                                     # enriched physical-resistance envelope so
                                     # invalid data cannot masquerade as legacy.
                                     obj.initial_resistance_column_declared = (
-                                        "s:Rin" in header_map
+                                            "s:Rin" in header_map
                                     )
                                 else:
                                     obj.initial_resistance_column_declared = False

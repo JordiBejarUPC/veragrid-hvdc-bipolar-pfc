@@ -674,7 +674,8 @@ def _build_dgs_root_elmcomp_entries_with_progress(
 
         processed_root_count += 1
         completed_steps += 1
-        current_progress_value = progress_start + int(round(progress_span * float(completed_steps) / float(total_steps)))
+        current_progress_value = progress_start + int(
+            round(progress_span * float(completed_steps) / float(total_steps)))
         _emit_dynamic_model_import_progress(
             progress_callback,
             current_progress_value,
@@ -1089,7 +1090,8 @@ def _build_dgs_root_elmcomp_entries_with_progress(
 
                     processed_slot_count += 1
                     completed_steps += 1
-                    current_progress_value = progress_start + int(round(progress_span * float(completed_steps) / float(total_steps)))
+                    current_progress_value = progress_start + int(
+                        round(progress_span * float(completed_steps) / float(total_steps)))
                     _emit_dynamic_model_import_progress(
                         progress_callback,
                         current_progress_value,
@@ -1315,7 +1317,7 @@ def is_dgs_dynamic_block_runtime_assignable(
             VarPowerFlowReferenceType.Qt,
         )
         is_monopolar_vsc: bool = (
-            adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+                adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
         )
         if is_monopolar_vsc:
             required_input_values = (
@@ -1332,8 +1334,8 @@ def is_dgs_dynamic_block_runtime_assignable(
             )
     else:
         if device_tpe in {
-                DeviceType.ControllableShuntDevice,
-                DeviceType.StaticGeneratorDevice,
+            DeviceType.ControllableShuntDevice,
+            DeviceType.StaticGeneratorDevice,
         }:
             required_mapping_values = (
                 VarPowerFlowReferenceType.P,
@@ -1368,8 +1370,8 @@ def is_dgs_dynamic_block_runtime_assignable(
         result: bool = False
     else:
         result = (
-            required_mapping_refs.issubset(mapping_refs)
-            and required_input_refs.issubset(input_refs)
+                required_mapping_refs.issubset(mapping_refs)
+                and required_input_refs.issubset(input_refs)
         )
 
     return result
@@ -1506,11 +1508,11 @@ def _get_dgs_direct_runtime_adapter_kind(
                                 adapter_kind = None
                         else:
                             if (
-                                host_source_class == "ElmSvs"
-                                and host_device_tpe in {
-                                    DeviceType.ControllableShuntDevice,
-                                    DeviceType.StaticGeneratorDevice,
-                                }
+                                    host_source_class == "ElmSvs"
+                                    and host_device_tpe in {
+                                DeviceType.ControllableShuntDevice,
+                                DeviceType.StaticGeneratorDevice,
+                            }
                             ):
                                 required_outputs = set([
                                     "ysvs", "qreact", "qcap", "qfixcap",
@@ -1598,9 +1600,9 @@ class DynamicModelImport:
         return self._conversion_result
 
     def _build_exact_dgs_elmsym_machine_parameters(self,
-            source_machine_id: str,
-            host_device: Generator,
-    ) -> DgsElmSymMachineParameters | None:
+                                                   source_machine_id: str,
+                                                   host_device: Generator,
+                                                   ) -> DgsElmSymMachineParameters | None:
         """Resolve exact source ElmSym/TypSym rows without modifying the host.
 
         :param source_machine_id: Exact source machine FID.
@@ -1639,10 +1641,10 @@ class DynamicModelImport:
         )
 
     def _collect_native_dgs_rms_measurement_specs(self,
-            root_element: ElmComp,
-            direct_result: DgsDirectRootBuildResult,
-            host_device: DynamicDevice | None,
-    ) -> List[_DgsRmsMeasurementSpec]:
+                                                  root_element: ElmComp,
+                                                  direct_result: DgsDirectRootBuildResult,
+                                                  host_device: DynamicDevice | None,
+                                                  ) -> List[_DgsRmsMeasurementSpec]:
         """Resolve native meter semantics and exact consumers before adaptation.
 
         :param root_element: Composite root whose direct slots are materialized.
@@ -1670,11 +1672,11 @@ class DynamicModelImport:
                 pass
             else:
                 is_pll_slot: bool = (
-                    entry.slot_filter is not None
-                    and (
-                        "ElmPhi" in entry.slot_filter
-                        or "ElmPll" in entry.slot_filter
-                    )
+                        entry.slot_filter is not None
+                        and (
+                                "ElmPhi" in entry.slot_filter
+                                or "ElmPll" in entry.slot_filter
+                        )
                 )
                 meter_element: DGSElement | None
                 if entry.element_id is None:
@@ -1760,13 +1762,13 @@ class DynamicModelImport:
                         use_stationary_reference: bool = False
                         if isinstance(meter_element, ElmPhi):
                             use_stationary_reference = (
-                                meter_element.pbusbar is None
-                                or str(meter_element.pbusbar).strip() == ""
+                                    meter_element.pbusbar is None
+                                    or str(meter_element.pbusbar).strip() == ""
                             )
                         else:
                             if is_pll_slot and isinstance(host_device, VSC):
                                 use_stationary_reference = (
-                                    host_device.control1 is ConverterControlType.Pac
+                                        host_device.control1 is ConverterControlType.Pac
                                 )
                             else:
                                 pass
@@ -1790,10 +1792,10 @@ class DynamicModelImport:
         return specs
 
     def _build_native_dgs_measurement_expression(self,
-            spec: _DgsRmsMeasurementSpec,
-            alias_name: str,
-            physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
-    ) -> Expr | None:
+                                                 spec: _DgsRmsMeasurementSpec,
+                                                 alias_name: str,
+                                                 physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
+                                                 ) -> Expr | None:
         """Build one native meter output expression from physical placeholders.
 
         :param spec: Resolved native measurement specification.
@@ -1918,11 +1920,11 @@ class DynamicModelImport:
         return expression
 
     def _materialize_native_dgs_rms_measurements(self,
-            block: Block,
-            native_specs: List[_DgsRmsMeasurementSpec],
-            physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
-            var_factory: VarFactory,
-    ) -> Set[int]:
+                                                 block: Block,
+                                                 native_specs: List[_DgsRmsMeasurementSpec],
+                                                 physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
+                                                 var_factory: VarFactory,
+                                                 ) -> Set[int]:
         """Create native early measurements and connect exact controller inputs.
 
         :param block: Imported controller root receiving measurement children.
@@ -2008,10 +2010,10 @@ class DynamicModelImport:
         return replaced_input_object_ids
 
     def _add_required_dgs_rms_measurements(self,
-            block: Block,
-            host_device: DynamicDevice,
-            native_specs: List[_DgsRmsMeasurementSpec],
-    ) -> None:
+                                           block: Block,
+                                           host_device: DynamicDevice,
+                                           native_specs: List[_DgsRmsMeasurementSpec],
+                                           ) -> None:
         """Materialize and connect measurements required by one imported model.
 
         :param block: Imported DGS composite root.
@@ -2151,15 +2153,15 @@ class DynamicModelImport:
             )
 
     def _build_dgs_direct_runtime_template(self,
-            source_block: Block,
-            template_name: str,
-            device_tpe: DeviceType,
-            adapter_kind: _DgsRuntimeAdapterKind | None,
-            direct_result: DgsDirectRootBuildResult | None,
-            source_svs: ElmSvs | None,
-            host_device: DynamicDevice | None,
-            native_measurement_specs: List[_DgsRmsMeasurementSpec],
-    ) -> RmsModelTemplate | EmtModelTemplate:
+                                           source_block: Block,
+                                           template_name: str,
+                                           device_tpe: DeviceType,
+                                           adapter_kind: _DgsRuntimeAdapterKind | None,
+                                           direct_result: DgsDirectRootBuildResult | None,
+                                           source_svs: ElmSvs | None,
+                                           host_device: DynamicDevice | None,
+                                           native_measurement_specs: List[_DgsRmsMeasurementSpec],
+                                           ) -> RmsModelTemplate | EmtModelTemplate:
         """Wrap one directly materialized DGS block in its final template.
 
         The caller transfers ownership of ``source_block``.  No catalogue entry,
@@ -2282,8 +2284,8 @@ class DynamicModelImport:
         return result
 
     def _resolve_dgs_direct_root_host_identity(self,
-            root_element: ElmComp,
-    ) -> Tuple[str, DeviceType, str, str | None] | None:
+                                               root_element: ElmComp,
+                                               ) -> Tuple[str, DeviceType, str, str | None] | None:
         """Resolve at most one physical host directly from root ``pElm`` FIDs.
 
         :param root_element: Root composite whose host is being resolved.
@@ -2378,10 +2380,10 @@ class DynamicModelImport:
         return result
 
     def _register_dgs_direct_template(self,
-            template_obj: RmsModelTemplate | EmtModelTemplate,
-            root_dgs_id: str,
-            existing_names: Set[str],
-    ) -> bool:
+                                      template_obj: RmsModelTemplate | EmtModelTemplate,
+                                      root_dgs_id: str,
+                                      existing_names: Set[str],
+                                      ) -> bool:
         """Register one direct DGS template with a deterministic FID collision name.
 
         :param template_obj: Final template owning the parsed block.
@@ -2418,10 +2420,10 @@ class DynamicModelImport:
         return registered
 
     def _activate_dgs_direct_template(self,
-            template_obj: RmsModelTemplate | EmtModelTemplate,
-            host_identity: Tuple[str, DeviceType, str, str | None],
-            adapter_kind: _DgsRuntimeAdapterKind | None,
-    ) -> bool:
+                                      template_obj: RmsModelTemplate | EmtModelTemplate,
+                                      host_identity: Tuple[str, DeviceType, str, str | None],
+                                      adapter_kind: _DgsRuntimeAdapterKind | None,
+                                      ) -> bool:
         """Configure and assign one template to the exact imported device FID.
 
         :param template_obj: Registered direct template.
@@ -2501,14 +2503,14 @@ class DynamicModelImport:
             pass
 
         runtime_contract_ready: bool = (
-            host_device is not None
-            and template_obj.tpe == host_device_tpe
-            and adapter_configuration_ready
-            and is_dgs_dynamic_block_runtime_assignable(
-                block=template_obj.block,
-                device_tpe=host_device_tpe,
-                adapter_kind=runtime_adapter_kind,
-            )
+                host_device is not None
+                and template_obj.tpe == host_device_tpe
+                and adapter_configuration_ready
+                and is_dgs_dynamic_block_runtime_assignable(
+            block=template_obj.block,
+            device_tpe=host_device_tpe,
+            adapter_kind=runtime_adapter_kind,
+        )
         )
         if not runtime_contract_ready or host_device is None:
             # An incomplete physical wrapper remains inspectable, but it must not
@@ -2552,8 +2554,8 @@ class DynamicModelImport:
         return activated
 
     def _get_unique_dgs_dynamic_roots_by_id(self,
-            emit_diagnostics: bool,
-    ) -> Dict[str, ElmComp]:
+                                            emit_diagnostics: bool,
+                                            ) -> Dict[str, ElmComp]:
         """Select only roots with one non-empty normalized DGS FID.
 
         The first occurrence of a duplicated FID is deliberately excluded together
@@ -2699,9 +2701,9 @@ class DynamicModelImport:
                     root_dgs_id=root_id,
                 )
                 direct_result = build_direct_root_elmcomp_block(
-                        circuit=self._dgs_circuit,
-                        result=root_result,
-                        graphical_indexes=graphical_indexes,
+                    circuit=self._dgs_circuit,
+                    result=root_result,
+                    graphical_indexes=graphical_indexes,
                 )
                 source_block = direct_result.root_block
             except (
@@ -2744,8 +2746,8 @@ class DynamicModelImport:
                         )
                     )
                     adapter_supported: bool = (
-                        self._target_domain == DynamicSimulationMode.RMS
-                        and adapter_kind is not None
+                            self._target_domain == DynamicSimulationMode.RMS
+                            and adapter_kind is not None
                     )
                     typed_vsc_contract_ready: bool = bool(
                         host_device_tpe != DeviceType.VscDevice
@@ -3015,11 +3017,11 @@ class DynamicModelImport:
                 pass
             else:
                 host_identity: Tuple[
-                    str,
-                    DeviceType,
-                    str,
-                    str | None,
-                ] | None = self._resolve_dgs_direct_root_host_identity(
+                                   str,
+                                   DeviceType,
+                                   str,
+                                   str | None,
+                               ] | None = self._resolve_dgs_direct_root_host_identity(
 
                     root_element=root_element,
                 )
@@ -3102,7 +3104,6 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
             for power_flow_pair in power_flow_pairs:
                 for var in power_flow_pair:
                     intern_connected_vars_list.append(var)
-
 
     for child_block in block.children:
         # Preserve the child order so imported reusable-template ports stay stable.
@@ -3605,8 +3606,8 @@ def _build_dgs_rms_measurement_block(
                             include_var: bool = input_var in (vm, va, vdc)
                         else:
                             include_var = (
-                                input_var is not None
-                                and input_var.ref == required_reference
+                                    input_var is not None
+                                    and input_var.ref == required_reference
                             )
                         if (
                                 include_var
@@ -3652,7 +3653,7 @@ def _get_native_dgs_measurement_physical_references(
         if isinstance(candidate_reference, VarPowerFlowReferenceType):
             candidate_terminal_side: RmsTerminalSide | None = (
                 _classify_rms_measurement_terminal(
-                reference=candidate_reference,
+                    reference=candidate_reference,
                 )
             )
             if terminal_side is None and candidate_terminal_side is not None:
@@ -3770,9 +3771,9 @@ def _build_selected_template_from_import_entry(
                     entry.get_source_tpe() == DynamicModelImportSource.PowerFactoryDgs
                     and selection_request.get_device_tpe() == DeviceType.VscDevice
                     and (
-                        is_dgs_elmvsc_slot_contract(cloned_block)
-                        or is_dgs_elmvscmono_slot_contract(cloned_block)
-                    )
+                    is_dgs_elmvsc_slot_contract(cloned_block)
+                    or is_dgs_elmvscmono_slot_contract(cloned_block)
+            )
             ):
                 if is_dgs_elmvscmono_slot_contract(cloned_block):
                     adapted_template: RmsModelTemplate | None = (
@@ -4059,7 +4060,8 @@ def add_dynamic_import_selection_requests_to_circuit(
                 )
 
             if template_obj is None:
-                logger.add_warning(msg="Dynamic model entry skipped because it is not importable", value=entry.get_display_name())
+                logger.add_warning(msg="Dynamic model entry skipped because it is not importable",
+                                   value=entry.get_display_name())
                 if len(outcome_message) == 0:
                     outcome_message = "Source entry is not importable"
                 else:
@@ -4116,7 +4118,9 @@ def add_dynamic_import_selection_requests_to_circuit(
                                 template_renamed = True
                                 outcome_message = f"Name collision renamed to {template_obj.name}"
                             else:
-                                logger.add_warning(msg="Dynamic model entry skipped because the template name already exists", value=template_obj.name)
+                                logger.add_warning(
+                                    msg="Dynamic model entry skipped because the template name already exists",
+                                    value=template_obj.name)
                         else:
                             circuit.add_rms_model(template_obj)
                             existing_rms_names.add(template_obj.name)
@@ -4165,7 +4169,9 @@ def add_dynamic_import_selection_requests_to_circuit(
                                     template_renamed = True
                                     outcome_message = f"Name collision renamed to {template_obj.name}"
                                 else:
-                                    logger.add_warning(msg="Dynamic model entry skipped because the template name already exists", value=template_obj.name)
+                                    logger.add_warning(
+                                        msg="Dynamic model entry skipped because the template name already exists",
+                                        value=template_obj.name)
                             else:
                                 circuit.add_emt_model(template_obj)
                                 existing_emt_names.add(template_obj.name)

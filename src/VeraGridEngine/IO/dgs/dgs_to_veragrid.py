@@ -3,10 +3,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
-import math
+
 import re
 import numpy as np
-from typing import Dict, List, Set, Tuple, TypeVar, Any
+from typing import Set, Tuple, TypeVar
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import (
@@ -26,7 +26,6 @@ from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
 )
 
-
 import VeraGridEngine.Devices as dev
 
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
@@ -36,24 +35,10 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType,
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
-    bind_dgs_logical_actuator_runtime,
-    prepare_dgs_logical_actuator_topology,
-)
+
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
-    bind_dgs_switch_event_runtime,
-    prepare_dgs_circuit_for_rms,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DgsDynamicTemplateConversionResult,
-    apply_dgs_dynamic_templates_to_devices,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-)
+
 from VeraGridEngine.IO.dgs.dgs_objects import *
-
-
-
 
 TDgsObject = TypeVar("TDgsObject")
 
@@ -77,8 +62,6 @@ _GLOBAL_PHASE_INDEX: Dict[str, int] = {
     "B": 2,
     "C": 3,
 }
-
-
 
 
 def _is_element_closed_by_cubicle_switches(
@@ -2436,7 +2419,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
 
 
 def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
-                                  base_mva: float) -> complex:
+                                 base_mva: float) -> complex:
     """Convert a PF pairwise zero-sequence test to the system base.
 
     :param uk0: Impedance magnitude in percent on the smaller winding rating.
@@ -3394,7 +3377,8 @@ def convert_dgs_to_line(
                 section_template_found = True
                 # Sequence conversion includes G/G0; preserve the existing section
                 # aggregation of series, charging and rating at their new positions.
-                sequence_values: Tuple[float, float, float, float, float, float, float, float, float] = seq_section_template.get_values(
+                sequence_values: Tuple[
+                    float, float, float, float, float, float, float, float, float] = seq_section_template.get_values(
                     Sbase=baseMVA,
                     freq=freq,
                     length=float(section.dline),
@@ -6559,7 +6543,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
             # Keep the established VSC droop parameters without inventing a DC terminal for ABC.
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
-                buses=grid.buses, cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+                                             buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                                             bus_by_term_id=bus_by_term_id)
             static_gen: dev.StaticGenerator = dev.StaticGenerator(
                 name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
                 idtag=_ref_id(elmsvs.ID), active=not bool(elmsvs.outserv), P=0.0, Q=0.0,
@@ -8096,7 +8081,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                 else:
                     pass
                 ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
-                                              ypos=relationship.ypos, phase=new_phase)
+                                               ypos=relationship.ypos, phase=new_phase)
             # Existing per-circuit template accessors expect N, then electrical ABC blocks.
             order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
             ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
@@ -8160,7 +8145,6 @@ def dgs_to_circuit(path: str,
     :return: Function result.
     """
     logger = Logger() if logger_ is None else logger_
-
 
     if use_complete_models_for_injections:
         if use_vsc_for_injections:
@@ -8514,10 +8498,10 @@ def dgs_to_circuit(path: str,
             )
         else:
 
-            dgs_dyn_parser = DynDgsParser(dgs_grid = dgs_grid,
-                                          grid = grid,
-                                          dynamic_simulation_mode = dynamic_simulation_mode,
-                                          logger = logger)
+            dgs_dyn_parser = DynDgsParser(dgs_grid=dgs_grid,
+                                          grid=grid,
+                                          dynamic_simulation_mode=dynamic_simulation_mode,
+                                          logger=logger)
 
             # Resolve physical terminals before constructing any device template.
             dgs_dyn_parser.classify_static_dev_and_build_missing_models()
@@ -8564,7 +8548,8 @@ def dgs_to_circuit(path: str,
                         root_dgs_id: str
                         for root_dgs_id in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id:
                             if dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[root_dgs_id] is base_template:
-                                dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[root_dgs_id] = complete_template
+                                dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[
+                                    root_dgs_id] = complete_template
                                 dgs_dyn_parser.conversion_result.models_by_root_dgs_id[root_dgs_id] = host.rms_model
                             else:
                                 pass
