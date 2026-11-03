@@ -456,7 +456,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :param logger: Logger
         """
         super().__init__(progress_signal=progress_signal,
-                         progress_text=progress_text)
+                         progress_text=progress_text,
+                         sparse_solver=options.sparse_solver,
+                         logger=logger)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -793,7 +795,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             max_iter=max(500, int(self.options.max_iter)),
                             tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
-                        )
+                            sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 # add model to system block
                 self.sys_block.add(elm.rms_model)
@@ -991,7 +993,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         max_iter=max(500, int(self.options.max_iter)),
                         tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 else:
                     raise ValueError("Not implemented initialization method")
@@ -1111,7 +1113,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         max_iter=100,
                         tol=min(1e-5, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 else:
                     raise ValueError("Not implemented initialization method")
@@ -1537,7 +1539,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             for initial_parameter in self._variable_parameters:
                 self.event_params_init_dict[initial_parameter.uid] = float(
                     self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
             if consistency_converged:
                 pass
             else:

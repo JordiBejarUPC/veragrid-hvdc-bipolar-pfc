@@ -856,10 +856,16 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
                 f"Simulating the RMS model up to the assessment time ({self.assessment_time:g} s)..."
             )
 
-            sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_sparse_lu_provider(
-                self.rms_options.sparse_solver,
-                self.logger,
-            )
+            sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = self.problem.get_sparse_solver_backend_provider()
+            if sparse_solver_backend_provider is None:
+                # Direct callers without a binding retain the existing resolver.
+                sparse_solver_backend_provider = resolve_sparse_lu_provider(
+                    self.rms_options.sparse_solver,
+                    self.logger,
+                )
+            else:
+                # Initialization already resolved this execution's LU selection.
+                pass
             solver = self.integration_methods_dict[self.rms_options.integration_method](
                 problem=self.problem,
                 t0=0,

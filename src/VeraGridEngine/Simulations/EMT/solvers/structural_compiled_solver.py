@@ -24,7 +24,6 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     dense_lstsq_fallback,
     maybe_apply_backtracking,
     maybe_check_index1,
-    sparse_lsqr_fallback,
     with_newton_diagnostics,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
@@ -32,13 +31,17 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
     EagerEquationCompiler, _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
 )
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import (
-    SuperLUSparseBackendProvider,
     _permute_csc_data_by_columns,
     _scatter_permuted_solution_to_original_order,
 )
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
+    _get_adaptive_recompute_threshold, _needs_confirming_correction,
+    _confirms_with_fresh_factors, _factorization_inputs_changed, _needs_factor_refresh,
+)
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    SparseFactorizationManager as StructuralCompiledSparseFactorizationManager,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
-    SparseLinearFactorizationHandle,
-    SparseLinearSolverBackend,
     SparseLinearSolverBackendProvider,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
@@ -51,7 +54,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.basic_structures import Mat, Vec
+from VeraGridEngine.basic_structures import IntVec, Mat, Vec
 
 
 Float64Vector = npt.NDArray[np.float64]
@@ -870,147 +873,35 @@ def _fill_full_parameter_buffer(
         index += 1
 
 
-def _get_adaptive_recompute_threshold(last_macro_newton_iterations: int) -> float:
+def _reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod, state_vars: List[Var],
+                                               diff_base_var_indices: IntVec) -> None:
     """
-    Return the Newton contraction ratio above which a retained Jacobian factorization is refreshed.
+    Reject a trapezoidal model that declares differentials but leaves some state without one.
 
-    Substeps that converged in few iterations tolerate a slower contraction before paying a new
-    Jacobian evaluation and factorization.
+    The trapezoidal kernels read a derivative history for every state, and a state without a declared differential
+    would keep a zero history. A model that declares no differential keeps the caller's runtime-order vector as its
+    history. The other rules do not read the history in their kernels; backward Euler reads it only as the
+    predictor's initial guess.
 
-    :param last_macro_newton_iterations: Newton iterations of the last accepted substep.
-    :return: Residual-norm ratio threshold.
+    :param method: Requested integration rule.
+    :param state_vars: State variables in runtime order.
+    :param diff_base_var_indices: Base variable index per differential, -1 without base.
+    :return: None.
+    :raises ValueError: When the rule is trapezoidal, at least one differential is declared and some state has no
+        declared differential.
     """
-    if last_macro_newton_iterations <= 2:
-        threshold: float = 0.8
-    elif last_macro_newton_iterations <= 4:
-        threshold = 0.6
-    else:
-        threshold = 0.5
-    return threshold
-
-
-def _needs_confirming_correction(use_dense_solver: bool, confirming_correction_done: bool, newton_index: int,
-                                 newton_max_iter: int) -> bool:
-    """
-    Return whether a substep whose residual just passed must take one confirming correction before acceptance.
-
-    The sparse path runs chord Newton with factors retained across iterations and substeps, and stops as soon
-    as the residual infinity norm passes; on weakly scaled rows that can accept a state error far above the
-    tolerance. One more correction (with fresh factors when the last contraction was slow, see
-    _confirms_with_fresh_factors) removes most of it; it is discarded if it does not keep the residual within the
-    tolerance. An iterate that passes before any correction, and dense solves, are accepted directly.
-
-    :param use_dense_solver: Whether the substep solves with dense LU factors.
-    :param confirming_correction_done: Whether the confirming correction already ran.
-    :param newton_index: Current Newton iteration (number of corrections applied so far).
-    :param newton_max_iter: Newton correction budget.
-    :return: True when one more correction is required.
-    """
-    result: bool = (not use_dense_solver and not confirming_correction_done and 0 < newton_index < newton_max_iter)
-    return result
-
-
-def _confirms_with_fresh_factors(res_norm: float, last_res_norm: float) -> bool:
-    """
-    Return whether the confirming correction must use a freshly evaluated Jacobian.
-
-    A correction with the retained factors shrinks the remaining error only by the observed contraction, so when
-    the last correction reduced the residual by less than a factor of ten the confirming correction is a Newton
-    correction from the passing iterate instead.
-
-    :param res_norm: Residual infinity norm of the passing iterate.
-    :param last_res_norm: Residual infinity norm before the last correction.
-    :return: True when the confirming correction refreshes the factors.
-    """
-    result: bool = res_norm > 0.1 * (last_res_norm + 1e-16)
-    return result
-
-
-def _factorization_inputs_changed(has_snapshot: bool, compare_parameters: bool, full_params: Vec, parameter_snapshot: Vec,
-                                  step: float, factorization_step: float) -> bool:
-    """
-    Return whether the step size, or on aligned substeps the parameters, moved since the retained factors were computed.
-
-    Parameters that move on ordinary substeps (held outputs, time-varying sources) are left to the refresh rules and the
-    retry, so they do not force a factorization on every substep; aligned substeps exist because of an event and compare
-    them, as StructuralCompiledSolver did before.
-
-    :param has_snapshot: Whether a snapshot of the factorization inputs exists.
-    :param compare_parameters: Whether the parameters are compared (aligned substeps).
-    :param full_params: Current full parameter vector.
-    :param parameter_snapshot: Parameters at the last factorization.
-    :param step: Current substep size.
-    :param factorization_step: Substep size at the last factorization.
-    :return: True when the retained factors must be invalidated.
-    """
-    if has_snapshot:
-        # Grid-time rounding stays far below a relative step change of 1e-6, up to t / h of about 4e9.
-        step_changed: bool = abs(step - factorization_step) > 1.0e-6 * abs(factorization_step)
-        if compare_parameters:
-            result: bool = step_changed or _max_abs_diff_vectors(full_params, parameter_snapshot) > 1.0e-14
+    missing_states: IntVec
+    if method == DynamicIntegrationMethod.DaeTrapezoidal and diff_base_var_indices.size > 0:
+        missing_states = np.setdiff1d(np.arange(len(state_vars)), diff_base_var_indices)
+        if missing_states.size > 0:
+            raise ValueError(
+                "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                f"missing for {list([state_vars[i].name for i in missing_states])}"
+            )
         else:
-            result = step_changed
+            pass
     else:
-        result = True
-    return result
-
-
-def _needs_factor_refresh(newton_index: int, res_norm: float, last_res_norm: float, refresh_threshold: float,
-                          newton_tolerance: float, remaining_corrections: int) -> bool:
-    """
-    Return whether the retained factors must be refreshed before the next correction.
-
-    They are refreshed when the last correction contracted the residual by less than the adaptive threshold, or
-    when that observed linear contraction cannot bring the residual below the tolerance within the corrections
-    left in the budget, which a slow chord contraction would otherwise exhaust.
-
-    :param newton_index: Current Newton iteration (corrections applied so far).
-    :param res_norm: Current residual infinity norm.
-    :param last_res_norm: Residual infinity norm before the last correction.
-    :param refresh_threshold: Adaptive contraction threshold.
-    :param newton_tolerance: Residual tolerance.
-    :param remaining_corrections: Corrections left in the budget.
-    :return: True when the factors must be refreshed.
-    """
-    if newton_index > 0:
-        ratio: float = res_norm / (last_res_norm + 1e-16)
-        result: bool = ratio > refresh_threshold or res_norm * ratio ** remaining_corrections >= newton_tolerance
-    else:
-        result = False
-    return result
-
-
-@nb.jit(cache=True, fastmath=True)
-def _max_abs_diff_vectors(left_values: Float64Vector, right_values: Float64Vector) -> float:
-    """
-    Return the maximum absolute difference between two vectors.
-
-    :param left_values: Left vector.
-    :type left_values: Float64Vector
-    :param right_values: Right vector.
-    :type right_values: Float64Vector
-    :return: Maximum absolute difference.
-    :rtype: float
-    """
-    max_value: float = 0.0
-    index: int = 0
-
-    while index < left_values.shape[0]:
-        diff_value: float = left_values[index] - right_values[index]
-
-        if diff_value < 0.0:
-            diff_value = -diff_value
-        else:
-            diff_value = diff_value
-
-        if diff_value > max_value:
-            max_value = diff_value
-        else:
-            max_value = max_value
-
-        index += 1
-
-    return max_value
+        pass
 
 
 @nb.jit(cache=True, fastmath=False)
@@ -2119,152 +2010,6 @@ class StructuralCompiledSparseADJacobian:
         return dict(self._build_stats)
 
 
-class StructuralCompiledSparseFactorizationManager:
-    """
-    Sparse linear-solve manager for ``StructuralCompiledSolver``.
-
-    The manager keeps the current numeric factorization alive across time steps,
-    caches one column ordering once it has been discovered, and reuses
-    persistent numeric buffers so the solver hot loop does not rebuild sparse
-    matrix shells.
-    """
-
-    __slots__ = ["_base_matrix", "_backend", "_analysis_handle", "_cached_handle", "_solution_buffer", "_stats"]
-
-    def __init__(self,
-                 base_matrix: csc_matrix,
-                 base_data: Vec,
-                 backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
-        """
-        Create the sparse factorization manager.
-
-        :param base_matrix: Reusable Jacobian CSC shell in original variable order.
-        :type base_matrix: csc_matrix
-        :param base_data: Reusable CSC numeric buffer of ``base_matrix``.
-        :type base_data: Vec
-        :return: None
-        :rtype: None
-        """
-        n_cols: int = int(base_matrix.shape[1])
-        resolved_provider: SparseLinearSolverBackendProvider
-
-        if backend_provider is None:
-            resolved_provider = SuperLUSparseBackendProvider()
-        else:
-            resolved_provider = backend_provider
-
-        self._base_matrix: csc_matrix = base_matrix
-        self._backend: SparseLinearSolverBackend = resolved_provider.create_backend(base_matrix, base_data)
-        self._analysis_handle: Any | None = None
-        self._cached_handle: SparseLinearFactorizationHandle | None = None
-        self._solution_buffer: Vec = np.zeros(n_cols, dtype=np.float64)
-        self._stats: Dict[str, float] = {
-            "numeric_factorizations": 0.0,
-            "invalidations": 0.0,
-            "solve_calls": 0.0,
-            "fallback_solves": 0.0,
-        }
-
-        if self._backend.supports_symbolic_analysis_reuse():
-            self._analysis_handle = self._backend.analyze(base_matrix)
-        else:
-            self._analysis_handle = None
-
-    def invalidate(self) -> None:
-        """
-        Drop the current numeric factorization while keeping all persistent shells.
-
-        :return: None
-        :rtype: None
-        """
-        self._cached_handle = None
-        self._stats["invalidations"] += 1.0
-
-    def has_factorization(self) -> bool:
-        """
-        Return whether one numeric factorization is currently cached.
-
-        :return: ``True`` when a factorization is available.
-        :rtype: bool
-        """
-        return self._cached_handle is not None
-
-    def factorize(self) -> SparseLinearFactorizationHandle:
-        """
-        Factorize the current Jacobian numeric values.
-
-        :return: Active sparse factorization handle.
-        :rtype: SparseLinearFactorizationHandle
-        """
-        self._cached_handle = self._backend.factorize(self._base_matrix, self._analysis_handle)
-        self._stats["numeric_factorizations"] += 1.0
-        return self._cached_handle
-
-    def solve(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system using the current numeric factorization.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        self._stats["solve_calls"] += 1.0
-
-        if self._cached_handle is None:
-            self._solution_buffer[:] = 0.0
-        else:
-            self._cached_handle.solve_into(rhs, self._solution_buffer)
-
-        return self._solution_buffer
-
-    def solve_fallback(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system with an iterative sparse fallback.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        # The active matrix may be column-permuted by the backend; the base shell
-        # shares the factorised Jacobian values in original order, so the
-        # least-squares solution needs no backend-specific un-permutation.
-        raw_solution: Vec = np.asarray(sparse_lsqr_fallback(self._base_matrix, rhs), dtype=np.float64)
-        self._stats["fallback_solves"] += 1.0
-
-        self._solution_buffer[:] = raw_solution
-
-        return self._solution_buffer
-
-    def get_active_matrix(self) -> csc_matrix:
-        """
-        Return the matrix used by the active numeric factorization path.
-
-        :return: Active sparse matrix.
-        :rtype: csc_matrix
-        """
-        if self._cached_handle is None:
-            return self._base_matrix
-        else:
-            return self._cached_handle.get_active_matrix()
-
-    def get_stats(self) -> Dict[str, float]:
-        """
-        Return cumulative factorization-manager statistics.
-
-        :return: Cumulative statistics dictionary.
-        :rtype: Dict[str, float]
-        """
-        merged_stats: Dict[str, float] = dict(self._stats)
-        backend_stats: Dict[str, float] = self._backend.get_backend_stats()
-
-        for key, value in backend_stats.items():
-            merged_stats[key] = float(value)
-
-        return merged_stats
-
-
 class StructuralCompiledSolver:
     """
     Standalone structural EMT solver with eager kernels and reusable buffers.
@@ -2286,6 +2031,7 @@ class StructuralCompiledSolver:
         "_state_vars",
         "_algebraic_vars",
         "_diff_vars",
+        "_diff_base_var_indices",
         "_state_eqs",
         "_algebraic_eqs",
         "_sorted_vars",
@@ -2436,6 +2182,8 @@ class StructuralCompiledSolver:
             variable_obj: Var = self._sorted_vars[variable_index]
             self._uid2idx_vars[variable_obj.uid] = variable_index
             variable_index += 1
+        self._diff_base_var_indices: IntVec = self._problem.get_diff_base_var_indices()
+        _reject_states_without_trapezoidal_history(self._method, self._state_vars, self._diff_base_var_indices)
 
         # The residual and right-hand-side buffers are persistent across all Newton iterations.
         self._residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
@@ -2910,17 +2658,9 @@ class StructuralCompiledSolver:
         x_prev2: Vec = x_prev.copy()
         # Compiler history is in runtime-variable order, public dy in diff UID order.
         base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
-        diff_base_indices: np.ndarray = np.full(dx_prev.size, -1, dtype=np.int64)
-        differential: Var
-        for differential in self._diff_vars:
-            if differential.base_var is not None:
-                diff_index: int = self._problem.uid2idx_diff[differential.uid]
-                diff_base_indices[diff_index] = self._uid2idx_vars.get(differential.base_var.uid, -1)
-            else:
-                pass
         # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
-        diff_rows_with_base: np.ndarray = np.flatnonzero(diff_base_indices >= 0)
-        diff_base_rows: np.ndarray = diff_base_indices[diff_rows_with_base]
+        diff_rows_with_base: np.ndarray = np.flatnonzero(self._diff_base_var_indices >= 0)
+        diff_base_rows: np.ndarray = self._diff_base_var_indices[diff_rows_with_base]
         kernel_derivatives: Vec = base_slopes
         if bdf2_startup_pending:
             pass
@@ -2929,18 +2669,6 @@ class StructuralCompiledSolver:
             kernel_derivatives = dx_prev
         else:
             kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
-        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
-        if self._method == DynamicIntegrationMethod.DaeTrapezoidal and self._n_diff > 0:
-            missing_states: np.ndarray = np.setdiff1d(np.arange(self._n_state), diff_base_rows)
-            if missing_states.size > 0:
-                raise ValueError(
-                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
-                    f"missing for {list([self._state_vars[i].name for i in missing_states])}"
-                )
-            else:
-                pass
-        else:
-            pass
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer
@@ -3293,7 +3021,8 @@ class StructuralCompiledSolver:
                                 if sparse_factor_manager is None:
                                     raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
                                 else:
-                                    sparse_factor_manager.factorize()
+                                    sparse_factor_manager.factorize(
+                                        force_new=(confirming_correction_pending and confirming_with_fresh_factors))
                                     self._last_factorization_parameter_snapshot[:] = full_params
                                     self._last_factorization_step = h_eff
                                     self._has_factorization_parameter_snapshot = True

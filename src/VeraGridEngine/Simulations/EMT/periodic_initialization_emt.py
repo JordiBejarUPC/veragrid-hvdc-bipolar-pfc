@@ -19,8 +19,11 @@ import warnings
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.sparse.linalg import MatrixRankWarning, spsolve
+from scipy.sparse.linalg import MatrixRankWarning
 
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.enumerations import EmtInitializationMethod
@@ -42,6 +45,24 @@ def solve_periodic_initialization(
     The collocation solution is also checked halfway between all sample nodes
     to detect unresolved harmonics. Raise on failure and retain the PF seeds.
     """
+    sparse_provider: SparseLinearSolverBackendProvider | None = problem.get_sparse_solver_backend_provider(
+            options.sparse_solver, options.external_sparse_solver_plugin_name,
+            options.external_sparse_solver_directory, options.allow_internal_sparse_fallback)
+    if sparse_provider is None:
+        sparse_provider = resolve_emt_sparse_solver_backend_provider(
+            solver_type=options.sparse_solver,
+            external_plugin_name=options.external_sparse_solver_plugin_name,
+            external_plugin_directory=options.external_sparse_solver_directory,
+            allow_internal_fallback=options.allow_internal_sparse_fallback,
+            logger=None,
+        )
+        problem.set_sparse_solver_backend_provider(
+            sparse_provider, options.sparse_solver, options.external_sparse_solver_plugin_name,
+            options.external_sparse_solver_directory, options.allow_internal_sparse_fallback)
+    else:
+        pass
+    # The bordered collocation system owns factors independently of time simulation.
+    linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(sparse_provider)
     samples = options.init_periodic_samples
     tolerance = options.init_newton_tol
     use_ptc = options.initialization_method == EmtInitializationMethod.PseudoTransient
@@ -155,9 +176,9 @@ def solve_periodic_initialization(
         bordered = sp.bmat([[jacobian, phase_constraints.T], [phase_constraints, None]], format="csc")
         with warnings.catch_warnings():
             warnings.simplefilter("error", MatrixRankWarning)
-            step = spsolve(bordered, np.r_[
+            step: np.ndarray = solve_sparse_system_once(bordered, np.r_[
                 -(residual * row_scale).ravel(), initial_angles - orbit[0, angle_rows],
-            ])[:samples * variable_count].reshape(samples, variable_count)
+            ], sparse_provider, linear_solver)[:samples * variable_count].reshape(samples, variable_count)
         old_norm = np.max(np.abs(residual * row_scale))
         for factor in (1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125):
             trial = orbit + factor * step

@@ -213,9 +213,10 @@ def test_simulation_with_event(sparse_solver: SparseSolver) -> None:
     t, y, well_initialized, converged = solver.simulate()
 
     if counter is not None:
-        # Every native factorization is solved exactly once by its Newton correction.
+        # Chord Newton keeps the native factors across corrections and substeps, so one
+        # factorization may serve several solves.
         assert counter.factorizations > 0
-        assert counter.solves == counter.factorizations
+        assert counter.solves > counter.factorizations
         print(f"Native KLU factorizations: {counter.factorizations}")
     else:
         pass

@@ -40,18 +40,20 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     StructuralCompiledSparseFactorizationManager,
     _all_finite,
+    _reject_states_without_trapezoidal_history,
+    _sparse_factor_manager_fallback,
+)
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     _get_adaptive_recompute_threshold,
     _confirms_with_fresh_factors,
     _factorization_inputs_changed,
-    _max_abs_diff_vectors,
     _needs_confirming_correction,
     _needs_factor_refresh,
-    _sparse_factor_manager_fallback,
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.basic_structures import IntVec, Vec, Mat
 
 
 DenseFactorization = Tuple[Any, Any]
@@ -1192,11 +1194,8 @@ class StructuralVectorizedSolver:
         self._n_diff = len(self._diff_vars)
 
         self.uid2idx_vars = {v.uid: i for i, v in enumerate(self.sorted_vars)}
-        self._diff_base_var_indices = np.full(self._n_diff, -1, dtype=np.int64)
-        for diff_idx, diff_var in enumerate(self._diff_vars):
-            base_var = diff_var.base_var
-            if base_var is not None:
-                self._diff_base_var_indices[diff_idx] = self.uid2idx_vars.get(base_var.uid, -1)
+        self._diff_base_var_indices: IntVec = self.problem.get_diff_base_var_indices()
+        _reject_states_without_trapezoidal_history(self.method, self._state_vars, self._diff_base_var_indices)
 
         self._event_parameters = self.problem.get_variable_parameters()
         self._parameters = self.problem.get_constant_parameters()
@@ -1514,6 +1513,8 @@ class StructuralVectorizedSolver:
         :param dense_threshold: Largest system using dense factorization.
         :return: Completed time/state/derivative prefixes and solver status flags.
         """
+        # The public method may have changed since construction; check it again before the backend is built.
+        _reject_states_without_trapezoidal_history(method, self._state_vars, self._diff_base_var_indices)
         bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
         prepared_method: DynamicIntegrationMethod = (
             DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
@@ -1552,18 +1553,6 @@ class StructuralVectorizedSolver:
             kernel_derivatives = dx_prev
         else:
             kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
-        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
-        if method == DynamicIntegrationMethod.DaeTrapezoidal and self._n_diff > 0:
-            missing_states: np.ndarray = np.setdiff1d(np.arange(self._n_state), diff_base_rows)
-            if missing_states.size > 0:
-                raise ValueError(
-                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
-                    f"missing for {list([self._state_vars[i].name for i in missing_states])}"
-                )
-            else:
-                pass
-        else:
-            pass
         x_iter: Vec = x0.copy()
         res_global: Vec = self._residual_buffer
         trial_state: Vec = self._trial_state_buffer
@@ -1913,7 +1902,8 @@ class StructuralVectorizedSolver:
                                 if sparse_factor_manager is None:
                                     raise RuntimeError("StructuralVectorizedSolver sparse factorization manager is not initialized")
                                 else:
-                                    sparse_factor_manager.factorize()
+                                    sparse_factor_manager.factorize(
+                                        force_new=(confirming_correction_pending and confirming_with_fresh_factors))
                                     self._last_factorization_parameter_snapshot[:] = full_params
                                     self._last_factorization_step = h_eff
                                     self._has_factorization_parameter_snapshot = True

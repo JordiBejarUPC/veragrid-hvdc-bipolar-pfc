@@ -142,10 +142,12 @@ def test_structural_trapezoidal_direct_residual_follows_the_derivative_order(
                                atol=1e-8, rtol=0)
 
 
-@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+# StructuralAD's default predictor already is the explicit Euler one; StructuralCompiled's default copies the state.
+@pytest.mark.parametrize("solver_class, pred_method", ((StructuralVectorizedSolver, None),
+                                                       (StructuralCompiledSolver, None),
+                                                       (StructuralCompiledSolver, DynamicIntegrationMethod.OdeEuler)))
 @pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler,
                                     DynamicIntegrationMethod.DaeBDF2))
-@pytest.mark.parametrize("pred_method", (None, DynamicIntegrationMethod.OdeEuler))
 def test_structural_run_does_not_depend_on_the_derivative_order(
         solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
         method: DynamicIntegrationMethod, pred_method: DynamicIntegrationMethod | None) -> None:
@@ -206,24 +208,93 @@ def test_structural_run_does_not_depend_on_the_derivative_order(
 
 
 @pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
-def test_structural_trapezoidal_rejects_partially_declared_derivatives(
-        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver]) -> None:
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler,
+                                    DynamicIntegrationMethod.DaeBDF2))
+def test_structural_partially_declared_derivatives_are_rejected_only_by_the_trapezoidal_rule(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        method: DynamicIntegrationMethod) -> None:
     """
-    Under the trapezoidal rule a block that declares a derivative for one state but not for the other is rejected with
-    a clear error instead of integrating the undeclared state with a zero derivative history.
+    A block that declares a derivative for one state but not for the other is rejected when the trapezoidal solver is
+    built, before any kernel is compiled, with an error naming the undeclared state; the backward Euler and BDF2 rules,
+    whose kernels do not read the derivative history, integrate it and publish the declared derivative.
 
     :param solver_class: Structural EMT solver.
+    :param method: Integration rule.
     """
     declared: Var = Var("partial_declared")
     undeclared: Var = Var("partial_undeclared")
+    ddeclared: Var = Var("partial_ddeclared", base_var=declared)
     block: Block = Block(name="PartialDerivatives", state_vars=list((declared, undeclared)),
-                         state_eqs=list((-declared, -2.0 * undeclared)),
-                         diff_vars=list((Var("partial_ddeclared", base_var=declared),)), parameters=dict())
+                         state_eqs=list((-declared, -2.0 * undeclared)), diff_vars=list((ddeclared,)),
+                         parameters=dict())
+    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+        with pytest.raises(ValueError, match="partial_undeclared"):
+            make_solver(solver_class, block, 0.1, 0.01, method, 1e-10, 0)
+    else:
+        solver: StructuralVectorizedSolver | StructuralCompiledSolver
+        problem: GenericEmtProblem
+        solver, problem = make_solver(solver_class, block, 0.1, 0.01, method, 1e-10, 0)
+        times: np.ndarray
+        values: np.ndarray
+        derivatives: np.ndarray
+        well: bool
+        converged: bool
+        times, values, derivatives, well, converged = solver.simulate(x0=np.array((1.0, 2.0)), dx0=-np.ones(1))
+        assert well and converged and times.size == 11
+        declared_index: int = problem.uid2idx_vars[declared.uid]
+        undeclared_index: int = problem.uid2idx_vars[undeclared.uid]
+        np.testing.assert_allclose(derivatives[1:, problem.uid2idx_diff[ddeclared.uid]] + values[1:, declared_index],
+                                   0.0, atol=1e-8, rtol=0)
+        if method == DynamicIntegrationMethod.DaeBackEuler:
+            steps: np.ndarray = np.arange(times.size)
+            np.testing.assert_allclose(values[:, declared_index], 1.01 ** -steps, atol=1e-12, rtol=0)
+            np.testing.assert_allclose(values[:, undeclared_index], 2.0 * 1.02 ** -steps, atol=1e-12, rtol=0)
+        else:
+            np.testing.assert_allclose(values[:, undeclared_index], 2.0 * np.exp(-2.0 * times), atol=1e-3, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler))
+@pytest.mark.parametrize("same_order", (True, False))
+def test_structural_derivative_of_an_algebraic_variable_follows_the_rule(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        method: DynamicIntegrationMethod, same_order: bool) -> None:
+    """
+    A derivative declared on an algebraic variable (y = 2 x with x' = -x) is discretized and published like a state
+    derivative: its published value and the algebraic variable w = y' both equal -2 x, in either declaration order.
+
+    :param solver_class: Structural EMT solver.
+    :param method: Trapezoidal or backward Euler rule.
+    :param same_order: Declare the state derivative before the algebraic one instead of after it.
+    """
+    x: Var = Var("algebraic_base_x")
+    y: Var = Var("algebraic_base_y")
+    w: Var = Var("algebraic_base_w")
+    dx: Var = Var("algebraic_base_dx", base_var=x)
+    dy: Var = Var("algebraic_base_dy", base_var=y)
+    block: Block = Block(name="AlgebraicBaseDerivative", state_vars=list((x,)), state_eqs=list((-x,)),
+                         diff_vars=list((dx, dy) if same_order else (dy, dx)), algebraic_vars=list((y, w)),
+                         algebraic_eqs=list((y - 2.0 * x, w - dy)), parameters=dict())
     solver: StructuralVectorizedSolver | StructuralCompiledSolver
     problem: GenericEmtProblem
-    solver, problem = make_solver(solver_class, block, 0.1, 0.01, DynamicIntegrationMethod.DaeTrapezoidal, 1e-10, 0)
-    with pytest.raises(ValueError, match="partial_undeclared"):
-        solver.simulate(x0=np.array((1.0, 2.0)), dx0=np.array((-1.0,)))
+    solver, problem = make_solver(solver_class, block, 0.2, 0.01, method, 1e-12, 0)
+    seed: np.ndarray = np.empty(3)
+    seed[problem.uid2idx_vars[x.uid]] = 1.0
+    seed[problem.uid2idx_vars[y.uid]] = 2.0
+    seed[problem.uid2idx_vars[w.uid]] = -2.0
+    slope: np.ndarray = np.empty(2)
+    slope[problem.uid2idx_diff[dx.uid]] = -1.0
+    slope[problem.uid2idx_diff[dy.uid]] = -2.0
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+    assert well and converged and times.size == 21
+    state: np.ndarray = values[1:, problem.uid2idx_vars[x.uid]]
+    np.testing.assert_allclose(derivatives[1:, problem.uid2idx_diff[dy.uid]] + 2.0 * state, 0.0, atol=1e-8, rtol=0)
+    np.testing.assert_allclose(values[1:, problem.uid2idx_vars[w.uid]] + 2.0 * state, 0.0, atol=1e-8, rtol=0)
 
 
 @pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))

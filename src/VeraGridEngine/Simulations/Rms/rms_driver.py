@@ -202,11 +202,14 @@ class RmsSimulationDriver(DriverTemplate):
             has_event_group_results=has_event_group_results,
         )
 
-        # The sparse LU is resolved once per run so an unavailable selection is reported once.
-        sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_sparse_lu_provider(
-            self.options.sparse_solver,
-            self.logger,
-        )
+        # Concrete constructors already use this selection during initialization.
+        sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = (
+            problem.get_sparse_solver_backend_provider())
+        if sparse_solver_backend_provider is None:
+            sparse_solver_backend_provider = resolve_sparse_lu_provider(self.options.sparse_solver, self.logger)
+            problem.set_sparse_solver_backend_provider(sparse_solver_backend_provider)
+        else:
+            pass
 
         for group_idx, rms_events_group in enumerate(rms_events_groups):
 
@@ -248,7 +251,7 @@ class RmsSimulationDriver(DriverTemplate):
                         suppress_algebraic=self.options.bdf_suppress_algebraic,
                         linear_solver=self.options.bdf_linear_solver,
                         sparse_solver_backend_provider=sparse_solver_backend_provider,
-                    ) if bdf15 else {}
+                    ) if bdf15 else dict(sparse_solver_backend_provider=sparse_solver_backend_provider)
                     solver = solver_class(
                         problem=problem, t0=0, t_end=self.options.simulation_time,
                         h=self.options.time_step, max_iter=self.options.max_iter,
