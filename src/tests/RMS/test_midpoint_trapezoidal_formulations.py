@@ -5,7 +5,6 @@ import pytest
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.midpoint import MidpointImplicitIntegration
 from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import TrapezoidalImplicitIntegration
 
@@ -22,6 +21,13 @@ class _Problem:
 
     def rhs_algebraic(self, x, dx):
         return np.array([x[1] - x[0] ** 2])
+
+    def evaluate_equations(self, x, dx):
+        return np.r_[self.rhs_state(x, dx), self.rhs_algebraic(x, dx)]
+
+    def evaluate_jacobian_blocks(self, x, dx, h):
+        return (csc_matrix([[2 * x[0]]]), csc_matrix([[1.0]]),
+                csc_matrix([[-2 * x[0]]]), csc_matrix([[1.0]]))
 
     def get_jacobian(self, x, dx, h):
         return csc_matrix([[1 - 2 * h * x[0], -h], [-2 * x[0], 1]])
@@ -41,6 +47,9 @@ def test_midpoint_uses_midpoint_equations_and_half_step_jacobian():
         solver._jacobian_implicit(evaluation_point, np.empty(0), h).toarray(),
         [[1 - h * 1.1, -0.5 * h], [-1.1, 0.5]],
     )
+    assert solver._jacobian_assembler.get_pattern_build_count() == 1
+    solver._jacobian_implicit(evaluation_point, np.empty(0), h)
+    assert solver._jacobian_assembler.get_fast_assembly_count() == 2
 
 
 def test_trapezoidal_uses_endpoint_equations_and_full_algebraic_jacobian():
@@ -59,6 +68,9 @@ def test_trapezoidal_uses_endpoint_equations_and_full_algebraic_jacobian():
         solver._jacobian_implicit(evaluation_point, np.empty(0), h).toarray(),
         [[1 - h * 1.2, -0.5 * h], [-2 * 1.2, 1]],
     )
+    assert solver._jacobian_assembler.get_pattern_build_count() == 1
+    solver._jacobian_implicit(evaluation_point, np.empty(0), h)
+    assert solver._jacobian_assembler.get_fast_assembly_count() == 2
 
 
 def test_algebraic_only_trapezoidal_keeps_full_constraint_jacobian():
@@ -66,8 +78,17 @@ def test_algebraic_only_trapezoidal_keeps_full_constraint_jacobian():
         def get_states_number(self):
             return 0
 
+        def get_diff_var_number(self):
+            return 0
+
         def rhs_algebraic(self, x, dx):
             return np.array([2 * x[0]])
+
+        def evaluate_equations(self, x, dx):
+            return self.rhs_algebraic(x, dx)
+
+        def evaluate_jacobian_blocks(self, x, dx, h):
+            return None, None, None, csc_matrix([[2.0]])
 
         def get_jacobian(self, x, dx, h):
             return csc_matrix([[2.0]])
@@ -84,17 +105,34 @@ def test_trapezoidal_jacobian_keeps_the_derivative_chain():
         def get_states_number(self):
             return 1
 
+        def get_diff_var_number(self):
+            return 1
+
         def rhs_state(self, x, dx):
             return np.array([x[0] + 2 * dx[0]])
 
         def rhs_algebraic(self, x, dx):
             return np.empty(0)
 
-        def get_jacobian(self, x, dx, h):
-            return csc_matrix([[1 - h * (1 + 2 / h)]])
+        def evaluate_equations(self, x, dx):
+            return self.rhs_state(x, dx)
+
+        def supports_derivative_jacobian_partials(self):
+            return True
+
+        def evaluate_jacobian_partials(self, x, dx):
+            empty_row = csc_matrix((1, 0))
+            empty_column = csc_matrix((0, 1))
+            return (csc_matrix([[1.0]]), empty_row, csc_matrix([[2.0]]),
+                    empty_column, csc_matrix((0, 0)), empty_column)
+
+        def get_all_vars_number(self):
+            return 1
 
     solver = TrapezoidalImplicitIntegration.__new__(TrapezoidalImplicitIntegration)
     solver.problem = DerivativeProblem()
+    solver._derivative_base_indices = np.array([0])
+    solver._derivative_orders = np.array([1])
     previous = np.array([1.0])
     current = np.array([1.2])
     h = 0.1
@@ -116,7 +154,7 @@ def test_midpoint_rejects_backward_euler_chain_for_derivative_symbols():
 
     solver = MidpointImplicitIntegration.__new__(MidpointImplicitIntegration)
     solver.problem = DerivativeProblem()
-    with pytest.raises(ValueError, match="Backward Euler derivative chain"):
+    with pytest.raises(ValueError, match="separate derivative-variable Jacobian blocks"):
         solver._jacobian_implicit(np.array([1.0, 1.0]), np.array([0.0]), 0.1)
 
 
@@ -132,10 +170,15 @@ def test_half_step_assembly_adds_missing_state_diagonal_without_mutating_input()
     np.testing.assert_array_equal(newton.toarray(), original.toarray())
 
 
-def test_previous_assembler_import_and_method_remain_available():
-    assert ImplicitJacobianAssembler is JacobianAssembler
-    old = ImplicitJacobianAssembler()
-    block = csc_matrix([[2.0]])
-    np.testing.assert_allclose(old.assemble(1, 0.1, block, csc_matrix((1, 0)),
-                                            csc_matrix((0, 1)), csc_matrix((0, 0))).toarray(),
-                               [[0.8]])
+@pytest.mark.parametrize(
+    ("method", "expected"),
+    [("assemble_jacobian_midpoint_blocks", [[0.0, -0.5], [1.5, 2.0]]),
+     ("assemble_jacobian_trapezoidal_blocks", [[0.0, -0.5], [3.0, 4.0]])],
+)
+def test_half_step_block_kernel_falls_back_when_state_diagonal_cancels(method, expected):
+    assembler = JacobianAssembler()
+    blocks = (csc_matrix([[2.0]]), csc_matrix([[1.0]]),
+              csc_matrix([[3.0]]), csc_matrix([[4.0]]))
+    result = getattr(assembler, method)(1, 1.0, *blocks)
+    np.testing.assert_allclose(result.toarray(), expected)
+    assert assembler.get_fallback_assembly_count() == 1

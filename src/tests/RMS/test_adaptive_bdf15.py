@@ -31,6 +31,9 @@ class DecayDae:
     def report_progress2(self, *args): pass
     def rhs_state(self, y, dx): return -y[:1]
     def rhs_algebraic(self, y, dx): return self.scale * (y[1:] - y[:1]**2)
+    def evaluate_equations(self, y, dx): return np.r_[self.rhs_state(y, dx), self.rhs_algebraic(y, dx)]
+    def evaluate_jacobian_blocks(self, y, dx, h):
+        return self.get_fx_ct(y, dx), self.get_fy_ct(y, dx), self.get_gx_ct(y, dx), self.get_gy_ct(y, dx)
     def get_fx_ct(self, y, dx): return sparse.csc_matrix([[-1.]])
     def get_fy_ct(self, y, dx): return sparse.csc_matrix((1, 1))
     def get_gx_ct(self, y, dx): return sparse.csc_matrix([[-2*self.scale*y[0]]])
@@ -43,6 +46,32 @@ def make_solver(problem=None, end=.3, **kwargs):
     return AdaptiveBdf15Integration(DecayDae() if problem is None else problem,
                                    0., end, .01, 8, tolerance=1e-12,
                                    absolute_tolerance=1e-9, relative_tolerance=1e-7, **kwargs)
+
+
+def test_derivative_free_bdf_uses_raw_equations_and_compiled_discretization():
+    class RawDecayDae(DecayDae):
+        def evaluate_equations(self, y, dx):
+            return np.array([-y[0], y[1] - y[0] ** 2])
+
+        def rhs_state(self, y, dx):
+            raise AssertionError("Raw equation evaluation should serve the BDF residual")
+
+        def rhs_algebraic(self, y, dx):
+            raise AssertionError("Raw equation evaluation should serve the BDF residual")
+
+        def evaluate_jacobian_blocks(self, y, dx, h):
+            return (sparse.csc_matrix([[-1.0]]), sparse.csc_matrix((1, 1)),
+                    sparse.csc_matrix([[-2.0 * y[0]]]), sparse.csc_matrix([[1.0]]))
+
+        def get_fx_ct(self, y, dx):
+            raise AssertionError("Raw Jacobian blocks should serve the BDF assembler")
+
+    solver = make_solver(RawDecayDae())
+    residual = solver._residual(np.array([1.2, 1.4]), 3.0, np.array([-3.0, -3.0]))
+    np.testing.assert_allclose(residual, [1.8, -0.04])
+    np.testing.assert_allclose(solver._jacobian(np.array([1.2, 1.4]), 3.0).toarray(),
+                               [[4.0, 0.0], [-2.4, 1.0]])
+    assert solver._jacobian_assembler.get_pattern_build_count() == 1
 
 
 def test_vectorized_rms_derivative_variables_use_the_bdf_coefficient():
@@ -66,6 +95,22 @@ def test_vectorized_rms_derivative_variables_use_the_bdf_coefficient():
         alpha = 100.0
         history = -alpha * initial
         residual = solver._residual(initial, alpha, history)
+        j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(
+            initial, solver._dx_work, solver._derivative_base_indices)
+        assert j13.shape == (solver.state_count, problem.get_diff_var_number())
+        assert j23.shape == (solver.network_count - solver.state_count,
+                             problem.get_diff_var_number())
+        assert j23.nnz > 0
+        derivative_map = solver._derivative_to_variable
+        reconstructed = sparse.bmat(
+            [[j11, j12], [j21, j22]], format="csc") + alpha * sparse.vstack(
+            [j13, j23], format="csc") @ derivative_map
+        c11, c12, c21, c22 = problem.evaluate_jacobian_blocks(
+            initial, solver._dx_work, 1.0 / alpha)
+        chained = sparse.bmat([[c11, c12], [c21, c22]], format="csc")
+        raw = sparse.bmat([[j11, j12], [j21, j22]], format="csc")
+        np.testing.assert_allclose(raw.toarray(), chained.toarray(),
+                                   rtol=1e-8, atol=1e-8)
         jacobian = solver._jacobian(initial, alpha)
         column = int(solver._derivative_base_indices[0])
         perturbed = initial.copy()

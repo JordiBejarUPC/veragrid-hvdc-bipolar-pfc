@@ -5,10 +5,20 @@
 import numpy as np
 import time
 import scipy.sparse as sp
+from numba import njit
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.basic_structures import Vec, Mat
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_trapezoidal_residual(values: np.ndarray, previous: np.ndarray,
+                                    previous_slope: np.ndarray, h: float,
+                                    state_count: int, output: np.ndarray) -> None:
+    """Replace raw endpoint state equations with trapezoidal residuals."""
+    for row in range(state_count):
+        output[row] = values[row] - previous[row] - 0.5 * h * (output[row] + previous_slope[row])
 
 
 class TrapezoidalImplicitIntegration:
@@ -27,17 +37,20 @@ class TrapezoidalImplicitIntegration:
         "dx0_init",
         "use_fd_jacobian",
         "use_chain_rule_jacobian",
+        "_jacobian_assembler",
+        "_derivative_base_indices",
+        "_derivative_orders",
     )
 
     def __init__(self,
-                 problem: RmsProblemDae,
+                 problem: RmsProblemTemplate,
                  t0: float,
                  t_end: float,
                  h: float,
                  max_iter: int,
                  tolerance: float = 1e-7,
                  dx0_init: Vec | None = None,
-                 use_fd_jacobian: bool = True,
+                 use_fd_jacobian: bool = False,
                  use_chain_rule_jacobian: bool = True) -> None:
         """
 
@@ -62,6 +75,11 @@ class TrapezoidalImplicitIntegration:
         self.dx0_init = dx0_init
         self.use_fd_jacobian = use_fd_jacobian
         self.use_chain_rule_jacobian = use_chain_rule_jacobian
+        self._jacobian_assembler = JacobianAssembler()
+        self._derivative_base_indices = (problem.get_diff_var_base_indices()
+                                         if problem.get_diff_var_number() else np.empty(0, dtype=np.intp))
+        self._derivative_orders = (problem.get_diff_var_orders()
+                                   if problem.get_diff_var_number() else np.empty(0, dtype=np.intp))
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -70,24 +88,38 @@ class TrapezoidalImplicitIntegration:
                       h: float,
                       f_state_prev: Vec | None) -> tuple[Vec, Vec]:
         """Evaluate ``x - xn - h*(f(x) + f(xn))/2`` and ``g(x)``."""
-        f_algeb = self.problem.rhs_algebraic(x, dx)
-
-        if self.problem.get_states_number() > 0:
-            f_state = self.problem.rhs_state(x, dx)
-            if f_state_prev is None:
-                raise ValueError("Trapezoidal integration requires the previous state derivative")
-            f_state_update = x[:self.problem.get_states_number()] - xn[:self.problem.get_states_number()] - 0.5 * h * (f_state + f_state_prev)
-            return np.r_[f_state_update, f_algeb], x
-
-        return f_algeb, x
+        n_states = self.problem.get_states_number()
+        if n_states and f_state_prev is None:
+            raise ValueError("Trapezoidal integration requires the previous state derivative")
+        residual = np.array(self.problem.evaluate_equations(x, dx), copy=True)
+        previous_slope = f_state_prev if f_state_prev is not None else np.empty(0)
+        discretize_trapezoidal_residual(x, xn, previous_slope, h, n_states, residual)
+        return residual, x
 
     def _jacobian_implicit(self,
                            x_new: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """Halve the Newton state rows while retaining the algebraic rows."""
-        return JacobianAssembler.assemble_jacobian_trapezoidal(
-            self.problem.get_states_number(), self.problem.get_jacobian(x_new, dx, h))
+        """Assemble the endpoint Jacobian from raw equation blocks."""
+        n_states = self.problem.get_states_number()
+        assembler = getattr(self, "_jacobian_assembler", None)
+        if assembler is None:
+            assembler = JacobianAssembler()
+            self._jacobian_assembler = assembler
+        if self.problem.get_diff_var_number():
+            if not getattr(self.problem, "supports_derivative_jacobian_partials", lambda: False)():
+                raise ValueError("Trapezoidal requires separate derivative-variable Jacobian blocks")
+            bases = self._derivative_base_indices
+            chain = sp.csc_matrix(
+                (h ** (-self._derivative_orders.astype(float)),
+                 (np.arange(bases.size), bases)),
+                shape=(bases.size, self.problem.get_all_vars_number()))
+            blocks = self.problem.evaluate_jacobian_partials(x_new, dx)
+            return assembler.assemble_jacobian_trapezoidal_partials(n_states, h, *blocks, chain)
+        blocks = self.problem.evaluate_jacobian_blocks(x_new, dx, h)
+        if n_states == 0:
+            return blocks[3]
+        return assembler.assemble_jacobian_trapezoidal_blocks(n_states, h, *blocks)
 
     def _jacobian_fd(self,
                      x_new: Vec,
@@ -129,7 +161,7 @@ class TrapezoidalImplicitIntegration:
                              h_eff: float,
                              f_state_prev: Vec | None,
                              x_eval: Vec) -> sp.csc_matrix:
-        """Use the compiled Jacobian, which already includes derivative chains."""
+        """Assemble the endpoint Jacobian with the method's derivative chain."""
         return self._jacobian_implicit(x_eval, dx, h_eff)
 
     def simulate(self):
@@ -232,7 +264,9 @@ class TrapezoidalImplicitIntegration:
                             well_initialized = False
 
                         if not substep_converged:
-                            if self.use_fd_jacobian:
+                            if (self.use_fd_jacobian or
+                                    (self.problem.get_diff_var_number() and
+                                     not self.problem.supports_derivative_jacobian_partials())):
                                 Jf = self._jacobian_fd(x_new, x_prev, dx_last, h_eff, f_state_prev, rhs)
                             elif self.use_chain_rule_jacobian:
                                 Jf = self._jacobian_chain_rule(x_new, x_prev, dx, dx_last, h_eff, f_state_prev, x_eval)

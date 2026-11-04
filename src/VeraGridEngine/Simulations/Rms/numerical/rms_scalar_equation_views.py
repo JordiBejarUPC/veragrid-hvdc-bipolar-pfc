@@ -6,7 +6,7 @@ from enum import IntEnum
 import numpy as np
 from scipy.sparse import csc_matrix
 
-from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsBackwardEulerAdEvaluator
+from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsEquationAdEvaluator
 
 
 class RmsScalarRows(IntEnum):
@@ -21,7 +21,7 @@ class RmsScalarResidualView:
 
     __slots__ = ("_evaluator", "_slice", "_output")
 
-    def __init__(self, evaluator: RmsBackwardEulerAdEvaluator, state_count: int,
+    def __init__(self, evaluator: RmsEquationAdEvaluator, state_count: int,
                  algebraic_count: int, rows: RmsScalarRows) -> None:
         """Reserve one stable output for the selected raw f/g row range.
 
@@ -31,7 +31,7 @@ class RmsScalarResidualView:
         :param rows: Row family to expose.
         :return: None.
         """
-        self._evaluator: RmsBackwardEulerAdEvaluator = evaluator
+        self._evaluator: RmsEquationAdEvaluator = evaluator
         self._slice: slice = slice(0, state_count) if rows == RmsScalarRows.STATE else slice(state_count, None)
         self._output: np.ndarray = np.empty(state_count if rows == RmsScalarRows.STATE else algebraic_count)
 
@@ -54,7 +54,7 @@ class RmsScalarJacobianView:
 
     __slots__ = ("_evaluator", "_rows", "_columns")
 
-    def __init__(self, evaluator: RmsBackwardEulerAdEvaluator, state_count: int,
+    def __init__(self, evaluator: RmsEquationAdEvaluator, state_count: int,
                  rows: RmsScalarRows, columns: RmsScalarRows) -> None:
         """Record the two global ranges without owning compiled functions.
 
@@ -64,7 +64,7 @@ class RmsScalarJacobianView:
         :param columns: Selected variable family.
         :return: None.
         """
-        self._evaluator: RmsBackwardEulerAdEvaluator = evaluator
+        self._evaluator: RmsEquationAdEvaluator = evaluator
         self._rows: slice = slice(0, state_count) if rows == RmsScalarRows.STATE else slice(state_count, None)
         self._columns: slice = slice(0, state_count) if columns == RmsScalarRows.STATE else slice(state_count, None)
 

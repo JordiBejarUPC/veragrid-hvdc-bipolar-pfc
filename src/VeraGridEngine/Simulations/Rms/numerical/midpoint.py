@@ -4,10 +4,19 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import scipy.sparse as sp
+from numba import njit
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.basic_structures import Vec, Mat
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_midpoint_residual(values: np.ndarray, previous: np.ndarray, h: float,
+                                 state_count: int, output: np.ndarray) -> None:
+    """Replace raw midpoint state equations with the integration residual."""
+    for row in range(state_count):
+        output[row] = values[row] - previous[row] - h * output[row]
 
 
 class MidpointImplicitIntegration:
@@ -25,17 +34,20 @@ class MidpointImplicitIntegration:
         "tol",
         "dx0_init",
         "use_fd_jacobian",
+        "_jacobian_assembler",
+        "_derivative_base_indices",
+        "_derivative_orders",
     )
 
     def __init__(self,
-                 problem: RmsProblemDae,
+                 problem: RmsProblemTemplate,
                  t0: float,
                  t_end: float,
                  h: float,
                  max_iter: int,
                  tolerance: float = 1e-7,
                  dx0_init: Vec | None = None,
-                 use_fd_jacobian: bool = True) -> None:
+                 use_fd_jacobian: bool = False) -> None:
         self.problem = problem
         self.t0 = t0
         self.h = h
@@ -46,6 +58,11 @@ class MidpointImplicitIntegration:
         self.tol = tolerance
         self.dx0_init = dx0_init
         self.use_fd_jacobian = use_fd_jacobian
+        self._jacobian_assembler = JacobianAssembler()
+        self._derivative_base_indices = (problem.get_diff_var_base_indices()
+                                         if problem.get_diff_var_number() else np.empty(0, dtype=np.intp))
+        self._derivative_orders = (problem.get_diff_var_orders()
+                                   if problem.get_diff_var_number() else np.empty(0, dtype=np.intp))
 
     def _rhs_implicit(self,
                       x_new: Vec,
@@ -53,23 +70,33 @@ class MidpointImplicitIntegration:
                       dx: Vec,
                       h: float) -> tuple[Vec, Vec]:
         x_mid = 0.5 * (x_new + x_prev)
-        f_algeb = self.problem.rhs_algebraic(x_mid, dx)
-
-        if self.problem.get_states_number() > 0:
-            f_state = self.problem.rhs_state(x_mid, dx)
-            f_state_update = x_new[:self.problem.get_states_number()] - x_prev[:self.problem.get_states_number()] - h * f_state
-            return np.r_[f_state_update, f_algeb], x_mid
-
-        return f_algeb, x_mid
+        residual = np.array(self.problem.evaluate_equations(x_mid, dx), copy=True)
+        discretize_midpoint_residual(x_new, x_prev, h, self.problem.get_states_number(), residual)
+        return residual, x_mid
 
     def _jacobian_implicit(self,
                            x_mid: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        if self.problem.get_diff_var_number() > 0:
-            raise ValueError("Midpoint's analytic Jacobian cannot reuse the Backward Euler derivative chain")
-        return JacobianAssembler.assemble_jacobian_midpoint(
-            self.problem.get_states_number(), self.problem.get_jacobian(x_mid, dx, h))
+        n_states = self.problem.get_states_number()
+        assembler = getattr(self, "_jacobian_assembler", None)
+        if assembler is None:
+            assembler = JacobianAssembler()
+            self._jacobian_assembler = assembler
+        if self.problem.get_diff_var_number():
+            if not getattr(self.problem, "supports_derivative_jacobian_partials", lambda: False)():
+                raise ValueError("Midpoint requires separate derivative-variable Jacobian blocks")
+            bases = self._derivative_base_indices
+            chain = sp.csc_matrix(
+                (h ** (-self._derivative_orders.astype(float)),
+                 (np.arange(bases.size), bases)),
+                shape=(bases.size, self.problem.get_all_vars_number()))
+            blocks = self.problem.evaluate_jacobian_partials(x_mid, dx)
+            return assembler.assemble_jacobian_midpoint_partials(n_states, h, *blocks, chain)
+        blocks = self.problem.evaluate_jacobian_blocks(x_mid, dx, h)
+        if n_states == 0:
+            return (0.5 * blocks[3]).tocsc()
+        return assembler.assemble_jacobian_midpoint_blocks(n_states, h, *blocks)
 
     def _jacobian_fd(self,
                      x_new: Vec,
@@ -182,10 +209,9 @@ class MidpointImplicitIntegration:
                             well_initialized = False
 
                         if not substep_converged:
-                            # The compiled Jacobian includes the Backward Euler
-                            # derivative chain. At a midpoint, only direct
-                            # state dependence receives the half-step factor.
-                            if self.use_fd_jacobian or self.problem.get_diff_var_number() > 0:
+                            if (self.use_fd_jacobian or
+                                    (self.problem.get_diff_var_number() and
+                                     not self.problem.supports_derivative_jacobian_partials())):
                                 Jf = self._jacobian_fd(x_new, x_prev, dx_last, h_eff, rhs)
                             else:
                                 Jf = self._jacobian_implicit(x_mid, dx, h_eff)

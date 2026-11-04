@@ -50,7 +50,9 @@ class BatchAdVisitor(RmsAdVisitor):
         :param compiler: Global input slot owner.
         :return: None.
         """
-        super().__init__(compiler.var_map, compiler.param_map, compiler.strategy, compiler.diff_vars_objs, None)
+        super().__init__(compiler.var_map, compiler.param_map, compiler.strategy,
+                         compiler.diff_vars_objs, None,
+                         independent_derivatives=compiler.independent_derivatives)
         self.materialized: dict[int, tuple[str, str]] = dict()
 
     def visit(self, node: Expr, precedence: int = 0) -> tuple[str, str]:

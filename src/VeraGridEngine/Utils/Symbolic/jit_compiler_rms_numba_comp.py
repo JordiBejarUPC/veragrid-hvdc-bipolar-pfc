@@ -3025,11 +3025,12 @@ class RmsResidualVisitor(SymbolicToPythonVisitor):
 class RmsAdVisitor(ADVisitor):
     """Differentiate RMS raw derivative values with Backward Euler chain factors."""
 
-    __slots__ = ("_rms_diff_map",)
+    __slots__ = ("_rms_diff_map", "_independent_derivatives", "_derivative_seed_offset")
 
     def __init__(self, var_map: Dict[int, int], param_map: Dict[int, int],
                  method: DiscretizationMethod, diff_vars: List[Var],
-                 active_indices: Set[int] | None) -> None:
+                 active_indices: Set[int] | None,
+                 independent_derivatives: bool = False) -> None:
         """Bind directional seeds and the RMS derivative vector.
 
         :param var_map: State and algebraic UID lookup.
@@ -3040,6 +3041,8 @@ class RmsAdVisitor(ADVisitor):
         :return: None.
         """
         super().__init__(var_map, param_map, method, active_indices=active_indices)
+        self._independent_derivatives = independent_derivatives
+        self._derivative_seed_offset = len(var_map)
         self._rms_diff_map: Dict[int, int] = dict()
         index: int
         variable: Var
@@ -3054,6 +3057,11 @@ class RmsAdVisitor(ADVisitor):
         :return: Value and directional derivative source.
         """
         index: int = self._rms_diff_map[node.uid]
+        if self._independent_derivatives:
+            column = self._derivative_seed_offset + index
+            seed = (f"seeds[{column}]" if self.active_indices is None
+                    else ("1.0" if column in self.active_indices else "0.0"))
+            return f"d_history[{index}]", seed
         origin: Var = node
         order: int = 0
         while origin.base_var is not None:
@@ -3072,10 +3080,10 @@ class RmsAdVisitor(ADVisitor):
 class RmsEagerEquationCompiler(EagerEquationCompiler):
     """Compile the unchanged RMS residual and its global directional derivatives."""
 
-    __slots__ = ()
+    __slots__ = ("independent_derivatives",)
 
     def __init__(self, variables: List[Var], parameters: List[Var],
-                 diff_vars: List[Var]) -> None:
+                 diff_vars: List[Var], independent_derivatives: bool = False) -> None:
         """Install RMS value bindings on the eager EMT code-generation contract.
 
         :param variables: Differential and algebraic variables in solver order.
@@ -3085,6 +3093,7 @@ class RmsEagerEquationCompiler(EagerEquationCompiler):
         """
         super().__init__(variables=variables, parameters=parameters, diff_vars=diff_vars,
                          method=DynamicIntegrationMethod.DaeBackEuler)
+        self.independent_derivatives = independent_derivatives
         self.strategy = RmsBackwardEulerMethod()
         self.visitor = RmsResidualVisitor(self.var_map, self.param_map, self.strategy, diff_vars)
 
@@ -3095,7 +3104,8 @@ class RmsEagerEquationCompiler(EagerEquationCompiler):
         :return: RMS directional-derivative visitor.
         """
         return RmsAdVisitor(self.var_map, self.param_map, self.strategy,
-                            self.diff_vars_objs, active_indices)
+                            self.diff_vars_objs, active_indices,
+                            independent_derivatives=self.independent_derivatives)
 
 
 class RMSCompiler(EquationCompiler):

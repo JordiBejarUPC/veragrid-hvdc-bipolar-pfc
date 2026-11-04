@@ -11,10 +11,48 @@ from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import (
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     CompiledScalarRmsProblem,
     CompiledFullVectorizedRmsProblem,
+    RmsProblemTemplate,
 )
 
 
+class _NoDerivativeProblem(RmsProblemTemplate):
+    def get_diff_var_number(self):
+        return 0
+
+    def get_states_number(self):
+        return 1
+
+    def evaluate_equations(self, x, dx):
+        return np.array([2.0 * x[0], x[1] - x[0]])
+
+    def evaluate_jacobian_blocks(self, x, dx, h):
+        return (sparse.csc_matrix([[2.0]]), sparse.csc_matrix([[0.0]]),
+                sparse.csc_matrix([[-1.0]]), sparse.csc_matrix([[1.0]]))
+
+    def evaluate_backward_euler_residual(self, x, dx, xn, h):
+        raise AssertionError("The solver owns Backward Euler for derivative-free equations")
+
+    def get_jacobian(self, x, dx, h):
+        raise AssertionError("The solver owns the Newton assembly")
+
+
+def test_no_derivative_problem_uses_solver_owned_discretization():
+    problem = _NoDerivativeProblem()
+    solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
+    solver.problem = problem
+    solver._timings = {"rhs_evaluation_time": 0.0, "jacobian_blocks_time": 0.0}
+    x = np.array([3.0, 4.0])
+    previous = np.array([2.0, 4.0])
+    dx = np.empty(0)
+    np.testing.assert_allclose(solver._rhs_implicit(x, dx, previous, 0.1), [0.4, 1.0])
+    np.testing.assert_allclose(solver._jacobian_implicit(x, dx, 0.1).toarray(),
+                               [[0.8, 0.0], [-1.0, 1.0]])
+
+
 class _ScalarCompiledProblem(CompiledScalarRmsProblem):
+    def get_diff_var_number(self):
+        return 1
+
     def __init__(self):
         self._variable_parameters_values = np.array([2.0])
         self._constant_params = np.array([3.0])
@@ -22,7 +60,7 @@ class _ScalarCompiledProblem(CompiledScalarRmsProblem):
         self.evaluator.evaluate_residual.return_value = np.array([4.0])
         self.evaluator.evaluate_jacobian.return_value = sparse.csc_matrix([[5.0]])
 
-    def get_backward_euler_ad_evaluator(self):
+    def get_equation_ad_evaluator(self):
         return self.evaluator
 
     def evaluate_backward_euler_residual(self, x, dx, xn, h):
@@ -35,6 +73,9 @@ class _ScalarCompiledProblem(CompiledScalarRmsProblem):
 
 
 class _FullVectorizedCompiledProblem(CompiledFullVectorizedRmsProblem):
+    def get_diff_var_number(self):
+        return 1
+
     def __init__(self):
         self.evaluate_implicit_residual_numba = Mock(return_value=np.array([4.0]))
         self.evaluate_newton_matrix_numba = Mock(return_value=sparse.csc_matrix([[5.0]]))

@@ -6,16 +6,55 @@ import numpy as np
 import time
 import cProfile as profile
 import scipy.sparse as sp
+from numba import njit
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
+    CompiledScalarRmsProblem,
+    CompiledFullVectorizedRmsProblem,
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_residual(values: np.ndarray, previous: np.ndarray, h: float,
+                        state_count: int, output: np.ndarray) -> None:
+    """Replace raw differential equation rows with Backward Euler residuals."""
+    for row in range(state_count):
+        output[row] = values[row] - previous[row] - h * output[row]
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_jacobian(raw: np.ndarray, rows: np.ndarray, diagonal: np.ndarray,
+                        h: float, state_count: int, output: np.ndarray) -> None:
+    """Fill a fixed CSC Newton matrix from raw equation derivatives."""
+    for entry in range(raw.size):
+        if rows[entry] < state_count:
+            output[entry] = -h * raw[entry]
+        else:
+            output[entry] = raw[entry]
+    for entry in range(diagonal.size):
+        output[diagonal[entry]] += 1.0
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def project_derivative_columns(raw: np.ndarray, destinations: np.ndarray,
+                               orders: np.ndarray, h: float,
+                               projected: np.ndarray) -> None:
+    """Apply the Backward Euler derivative chain to independent AD columns."""
+    projected[:] = 0.0
+    for entry in range(raw.size):
+        order = orders[entry]
+        if order == 0:
+            projected[destinations[entry]] += raw[entry]
+        elif h != 0.0:
+            projected[destinations[entry]] += raw[entry] / (h ** order)
 
 
 class BackEulerImplicitIntegration:
@@ -34,6 +73,9 @@ class BackEulerImplicitIntegration:
         "_cancel_checker",
         "_sparse_solver_backend_provider",
         "_timings",
+        "_jacobian_assembler",
+        "_derivative_base_indices",
+        "_derivative_orders",
     )
 
     def __init__(self,
@@ -84,6 +126,13 @@ class BackEulerImplicitIntegration:
         self.tol: float = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        self._jacobian_assembler: JacobianAssembler = JacobianAssembler()
+        self._derivative_base_indices = None
+        self._derivative_orders = None
+        if (self.problem.get_diff_var_number()
+                and self.problem.supports_derivative_jacobian_partials()):
+            self._derivative_base_indices = self.problem.get_diff_var_base_indices()
+            self._derivative_orders = self.problem.get_diff_var_orders()
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -92,7 +141,11 @@ class BackEulerImplicitIntegration:
                       h: float) -> Vec:
         """Form the Backward Euler residual from problem equation values."""
         _t0 = time.time()
-        residual = self.problem.evaluate_backward_euler_residual(x, dx, xn, h)
+        if self.problem.get_diff_var_number() == 0:
+            residual = np.array(self.problem.evaluate_equations(x, dx), copy=True)
+            discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
+        else:
+            residual = self.problem.evaluate_backward_euler_residual(x, dx, xn, h)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
         return residual
 
@@ -102,7 +155,35 @@ class BackEulerImplicitIntegration:
                            h: float) -> sp.csc_matrix:
         """Form ``[[I-h J11, -h J12], [J21, J22]]`` from problem blocks."""
         t0 = time.time()
-        matrix = self.problem.get_jacobian(x, dx, h)
+        derivative_bases = getattr(self, "_derivative_base_indices", None)
+        assembler = getattr(self, "_jacobian_assembler", None)
+        if assembler is None:
+            assembler = JacobianAssembler()
+            self._jacobian_assembler = assembler
+        if (self.problem.get_diff_var_number() == 0
+                or (derivative_bases is not None
+                    and not isinstance(self.problem, (CompiledScalarRmsProblem,
+                                                       CompiledFullVectorizedRmsProblem)))):
+            if derivative_bases is not None:
+                j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
+                positions = np.arange(derivative_bases.size)
+                chain = sp.csc_matrix(
+                    (h ** (-self._derivative_orders.astype(float)),
+                     (positions, derivative_bases)),
+                    shape=(positions.size, self.problem.get_all_vars_number()))
+                matrix = assembler.assemble_jacobian_implicit_partials(
+                    self.problem.get_states_number(), h,
+                    j11, j12, j13, j21, j22, j23, chain)
+            else:
+                j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
+                n_states = self.problem.get_states_number()
+                if n_states == 0:
+                    matrix = j22
+                else:
+                    matrix = assembler.assemble_jacobian_implicit(
+                        n_states, h, j11, j12, j21, j22)
+        else:
+            matrix = self.problem.get_jacobian(x, dx, h)
         self._timings["jacobian_blocks_time"] += time.time() - t0
         return matrix
 

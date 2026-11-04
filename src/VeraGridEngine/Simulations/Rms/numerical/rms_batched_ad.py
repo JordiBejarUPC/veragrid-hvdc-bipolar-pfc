@@ -18,7 +18,8 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import (
 )
 
 
-def analyze_equation(equation: Expr, variable_positions: dict[int, int]) -> tuple[set[int], int]:
+def analyze_equation(equation: Expr, variable_positions: dict[int, int],
+                     independent_derivatives: bool = False) -> tuple[set[int], int]:
     """Find structural columns and count DAG nodes without expanding shared trees.
 
     :param equation: One global scalar f/g equation.
@@ -34,6 +35,11 @@ def analyze_equation(equation: Expr, variable_positions: dict[int, int]) -> tupl
         if identity not in seen:
             seen.add(identity)
             if isinstance(node, Var):
+                if independent_derivatives:
+                    column = variable_positions.get(node.uid)
+                    if column is not None:
+                        columns.add(column)
+                    continue
                 # RMS dt(...) values are inputs, but their tangents depend on
                 # every candidate base in the derivative chain through 1/h.
                 base: Var | None = node
@@ -149,7 +155,8 @@ class RmsBatchedAd:
 
     def __init__(self, equations: list[Expr], variables: list[Var], parameters: list[Var],
                  derivatives: list[Var], max_rows: int = 128, max_nodes: int = 1000,
-                 identity_rows: int = 0, compile_group_size: int = 8) -> None:
+                 identity_rows: int = 0, compile_group_size: int = 8,
+                 independent_derivatives: bool = False) -> None:
         """Discover the global pattern once and compile bounded row groups.
 
         :param equations: Raw state right-hand sides and algebraic residuals.
@@ -165,8 +172,12 @@ class RmsBatchedAd:
         assert max_rows > 0 and max_nodes > 0 and compile_group_size > 0
         print(f"RMS scalar batches: analyzing {len(equations)} equations, "
               f"{len(variables)} variables; limits={max_rows} rows/{max_nodes} nodes", flush=True)
-        column_rows: list[list[int]] = list(list() for _ in variables)
+        column_count = len(variables) + (len(derivatives) if independent_derivatives else 0)
+        column_rows: list[list[int]] = list(list() for _ in range(column_count))
         variable_positions: dict[int, int] = dict((variable.uid, index) for index, variable in enumerate(variables))
+        if independent_derivatives:
+            variable_positions.update((derivative.uid, len(variables) + index)
+                                      for index, derivative in enumerate(derivatives))
         ranges: list[tuple[int, int, int]] = list()
         row_batches: np.ndarray = np.empty(len(equations), dtype=np.int64)
         start: int = 0
@@ -176,7 +187,8 @@ class RmsBatchedAd:
         for row, equation in enumerate(equations):
             columns: set[int]
             count: int
-            columns, count = analyze_equation(equation, variable_positions)
+            columns, count = analyze_equation(equation, variable_positions,
+                                              independent_derivatives)
             if row < identity_rows:
                 columns.add(row)
             else:
@@ -199,29 +211,31 @@ class RmsBatchedAd:
 
         # Ordered rows per column yield canonical CSC, including structural
         # zeros that can become nonzero when a limiter changes branch.
-        pointers: np.ndarray = np.zeros(len(variables) + 1, dtype=np.int32)
-        for column in range(len(variables)):
+        pointers: np.ndarray = np.zeros(column_count + 1, dtype=np.int32)
+        for column in range(column_count):
             pointers[column + 1] = pointers[column] + len(column_rows[column])
         indices: np.ndarray = np.empty(int(pointers[-1]), dtype=np.int32)
-        for column in range(len(variables)):
+        for column in range(column_count):
             indices[pointers[column]:pointers[column + 1]] = column_rows[column]
         self.matrix: csc_matrix = csc_matrix(
-            (np.zeros(indices.size), indices, pointers), shape=(len(equations), len(variables)),
+            (np.zeros(indices.size), indices, pointers), shape=(len(equations), column_count),
         )
         colors: np.ndarray
         colors, self.n_colors = greedy_color_columns(column_rows, len(equations))
-        self._seeds: np.ndarray = np.zeros((self.n_colors, len(variables)), dtype=float)
-        for column in range(len(variables)):
+        self._seeds: np.ndarray = np.zeros((self.n_colors, column_count), dtype=float)
+        for column in range(column_count):
             self._seeds[colors[column], column] = 1.0
         entries: list[list[tuple[int, int, int]]] = list(list() for _ in ranges)
         position: int
-        for column in range(len(variables)):
+        for column in range(column_count):
             for position in range(int(pointers[column]), int(pointers[column + 1])):
                 row = int(indices[position])
                 batch_index: int = int(row_batches[row])
                 entries[batch_index].append((int(colors[column]), row - ranges[batch_index][0], position))
         self._work: np.ndarray = np.empty(max((stop - first for first, stop, _ in ranges), default=0))
-        compiler: RmsEagerEquationCompiler = RmsEagerEquationCompiler(variables, parameters, derivatives)
+        compiler: RmsEagerEquationCompiler = RmsEagerEquationCompiler(
+            variables, parameters, derivatives,
+            independent_derivatives=independent_derivatives)
         print(f"RMS scalar batches: global CSC={self.matrix.shape}, stored nnz={self.matrix.nnz}, "
               f"colors={self.n_colors}, batches={len(ranges)}, JVP workspace={self._work.nbytes} bytes", flush=True)
         batches: list[RmsAdBatch] = list()
