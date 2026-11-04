@@ -401,9 +401,10 @@ def build_timing_comparison(
     :param veragrid_standard_deviations: VeraGrid per-phase sample deviations.
     :return: Comparable timing table.
     """
-    # Build totals whose boundary starts at dynamic-problem preparation. Case
-    # construction and power flow provide inputs to the dynamic benchmark and
-    # are deliberately excluded from both totals.
+    # Build the benchmark total whose boundary starts at dynamic-problem
+    # preparation. The export-inclusive aggregate remains internal because it
+    # is needed only to derive unattributed script overhead. Case construction
+    # and power flow provide inputs and are excluded from the benchmark total.
     grouped_andes_timings: dict[str, str] = dict(andes_timings)
     grouped_veragrid_timings: dict[str, str] = dict(veragrid_timings)
     engine_timings: dict[str, str]
@@ -510,24 +511,24 @@ def build_timing_comparison(
             "EXCLUDED PREREQUISITE",
         ),
         (
-            "Dynamic problem preparation",
+            "Engine-specific post-power-flow preparation",
             ("dynamic_problem_preparation_s",),
             ("dynamic_problem_preparation_s",),
-            "ANDES system.setup plus TDS.init versus VeraGrid RmsProblemDae construction, initialization, numerical compilation and solver allocation",
-            "DYNAMIC SIMULATION COMPONENT",
+            "Architecture-dependent time from the solved power flow to a simulation-ready problem: ANDES reuses pregenerated numerical functions during system.setup and TDS.init, whereas VeraGrid constructs, initializes and compiles RmsProblemDae and allocates the solver",
+            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
         ),
         (
             "ANDES system setup",
             ("andes_system_setup_s",),
             ("not_available_s",),
-            "ANDES-only subcomponent of dynamic problem preparation: arrays, DAE addresses, references and sparse patterns",
+            "ANDES-only subcomponent of engine-specific post-power-flow preparation: arrays, DAE addresses, references and sparse patterns",
             "DIAGNOSTIC SUBCOMPONENT (already included)",
         ),
         (
             "ANDES TDS initialization",
             ("dynamic_initialization_and_symbolic_numeric_s",),
             ("not_available_s",),
-            "ANDES-only subcomponent of dynamic problem preparation: TDS initialization, DAE expansion and mass matrix",
+            "ANDES-only subcomponent of engine-specific post-power-flow preparation: TDS initialization, DAE expansion and mass matrix",
             "DIAGNOSTIC SUBCOMPONENT (already included)",
         ),
         (
@@ -549,7 +550,7 @@ def build_timing_comparison(
             ("rms_integration_s",),
             ("rms_integration_s",),
             "All fixed Backward Euler steps over the common horizon",
-            "DYNAMIC SIMULATION COMPONENT",
+            "COMPARABLE CALCULATION",
         ),
         (
             "VeraGrid integration RHS evaluation",
@@ -577,7 +578,7 @@ def build_timing_comparison(
             ("result_export_excluded_s",),
             ("result_export_excluded_s",),
             "Write trajectory files consumed by the comparator",
-            "DYNAMIC RESULTS COMPONENT",
+            "RESULT EXPORT",
         ),
         (
             "Workflow overhead",
@@ -587,18 +588,11 @@ def build_timing_comparison(
             "EXCLUDED DIAGNOSTIC",
         ),
         (
-            "Dynamic simulation total",
+            "Post-power-flow workflow total",
             ("dynamic_simulation_total_s",),
             ("dynamic_simulation_total_s",),
-            "Dynamic problem preparation + RMS integration; case/model preparation, power flow, export and script overhead excluded",
-            "DYNAMIC SIMULATION TOTAL (sum, not an extra component)",
-        ),
-        (
-            "Dynamic simulation + export total",
-            ("dynamic_results_total_s",),
-            ("dynamic_results_total_s",),
-            "Dynamic simulation total + result export; case/model preparation, power flow and script overhead excluded",
-            "DYNAMIC RESULTS TOTAL (sum, not an extra component)",
+            "Engine-specific post-power-flow preparation + RMS integration; useful as elapsed workflow time but not an internal phase-equivalence comparison",
+            "POST-POWER-FLOW WORKFLOW TOTAL (architecture-dependent sum)",
         ),
     )
     records: list[dict[str, Any]] = list()
@@ -636,21 +630,36 @@ def build_timing_comparison(
                     veragrid_standard_deviation * veragrid_standard_deviation
                 )
 
-        if andes_available and veragrid_available and veragrid_seconds > 0.0:
-            andes_over_veragrid: float = andes_seconds / veragrid_seconds
+        timing_role: str = phase_spec[4]
+        if timing_role == (
+            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)"
+        ):
+            # Both values remain visible as workflow costs, but a speed ratio
+            # would incorrectly imply equivalent internal preparation work.
+            andes_over_veragrid: float = np.nan
+            faster_engine: str = "N/A: phases differ"
+            speed_factor: float = np.nan
         else:
-            andes_over_veragrid = np.nan
-
-        if andes_available and veragrid_available and andes_seconds > 0.0 and veragrid_seconds > 0.0:
-            if andes_seconds < veragrid_seconds:
-                faster_engine: str = "ANDES"
-                speed_factor: float = veragrid_seconds / andes_seconds
+            if andes_available and veragrid_available and veragrid_seconds > 0.0:
+                andes_over_veragrid = andes_seconds / veragrid_seconds
             else:
-                faster_engine = "VeraGrid"
-                speed_factor = andes_seconds / veragrid_seconds
-        else:
-            faster_engine = "N/A"
-            speed_factor = np.nan
+                andes_over_veragrid = np.nan
+
+            if (
+                andes_available
+                and veragrid_available
+                and andes_seconds > 0.0
+                and veragrid_seconds > 0.0
+            ):
+                if andes_seconds < veragrid_seconds:
+                    faster_engine = "ANDES"
+                    speed_factor = veragrid_seconds / andes_seconds
+                else:
+                    faster_engine = "VeraGrid"
+                    speed_factor = andes_seconds / veragrid_seconds
+            else:
+                faster_engine = "N/A"
+                speed_factor = np.nan
         record: dict[str, Any] = dict()
         record["phase"] = phase_spec[0]
         record["what_it_contains"] = phase_spec[3]
@@ -663,9 +672,11 @@ def build_timing_comparison(
         record["andes_over_veragrid"] = andes_over_veragrid
         record["faster_engine"] = faster_engine
         record["speed_factor_x"] = speed_factor
-        timing_role: str = phase_spec[4]
-        record["included_in_dynamic_simulation_total"] = (
-            timing_role == "DYNAMIC SIMULATION COMPONENT"
+        record["included_in_post_power_flow_workflow_total"] = (
+            timing_role in (
+                "COMPARABLE CALCULATION",
+                "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
+            )
         )
         record["timing_role"] = timing_role
         records.append(record)
@@ -727,14 +738,13 @@ def save_comparison_figures(
     segment_figure.tight_layout()
     segment_figure.savefig(output_directory / "segment_error_comparison.png", dpi=180)
 
-    # Plot mutually exclusive workflow components and totals. Engine-specific
-    # diagnostic subcomponents would otherwise be mistaken for extra work.
+    # Plot the directly comparable calculation beside the architecture-
+    # dependent workflow total. Engine-specific preparation subcomponents are
+    # kept out so they cannot be mistaken for equivalent internal operations.
     timing_plot_frame: pd.DataFrame = timing_frame.loc[
         timing_frame["timing_role"].isin(list((
-            "DYNAMIC SIMULATION COMPONENT",
-            "DYNAMIC RESULTS COMPONENT",
-            "DYNAMIC SIMULATION TOTAL (sum, not an extra component)",
-            "DYNAMIC RESULTS TOTAL (sum, not an extra component)",
+            "COMPARABLE CALCULATION",
+            "POST-POWER-FLOW WORKFLOW TOTAL (architecture-dependent sum)",
         ))),
         :,
     ].dropna(subset=list(("andes_s", "veragrid_s")))
@@ -892,10 +902,13 @@ def build_text_report(
     lines.append(timing_frame.to_string(index=False, float_format=format_report_float))
     lines.append("")
     lines.append("INTERPRETATION")
-    lines.append("The dynamic simulation total is dynamic problem preparation plus RMS integration.")
-    lines.append("The dynamic simulation + export total adds only result-file writing.")
+    lines.append("RMS integration is the direct calculation-stage comparison.")
+    lines.append("The post-power-flow workflow total adds each engine's own preparation stage.")
+    lines.append("That preparation is architecture-dependent: ANDES reuses pregenerated numerical")
+    lines.append("functions, while VeraGrid constructs and compiles its RMS problem at this point.")
+    lines.append("Result-file export is reported only as a diagnostic phase and is outside the total.")
     lines.append("Case/model preparation, power flow, script overhead, comparison and figure")
-    lines.append("generation are outside both totals. All values are wall-clock times, not CPU time.")
+    lines.append("generation remain outside the reported measures. Values are wall-clock times, not CPU time.")
     lines.append("Internal RHS/Jacobian/linear-solver timings are exported only for VeraGrid because")
     lines.append("ANDES 2.0 does not expose equivalent phase accumulators without instrumenting its engine.")
     return "\n".join(lines) + "\n"

@@ -121,9 +121,10 @@ RMS/<SYSTEM>/
 A benchmark run writes numerical CSV/JSON results into these folders. Every
 system also gets a `results/timing_summary.txt`: small signal contains its
 complete phase breakdown, while RMS consolidates both the base and event
-breakdowns in one file. Each timing summary distinguishes the dynamic
-simulation total from the optional simulation-plus-export total and states
-exactly which operations belong to every phase. Subcomponent rows are
+breakdowns in one file. Each timing summary distinguishes the directly
+comparable calculation from the architecture-dependent post-power-flow
+workflow total and states exactly which operations belong to every phase.
+Subcomponent rows are
 diagnostic detail already included in a parent phase, not extra time to add.
 The output artifacts include
 representative PNG figures and the summary tables presented in the two
@@ -152,12 +153,17 @@ The last repetition supplies the numerical trajectories, matrices and
 eigenvalues used for the agreement comparison; these deterministic numerical
 results are not averaged.
 
-In these reports, **dynamic simulation total** means dynamic-problem
-preparation plus RMS integration or small-signal calculation. Case/model
-construction and power flow are prerequisites and are excluded. Result-file
-export is added only to the secondary total; script overhead, warm-ups,
-comparison and figure generation remain outside both totals. All reported
-durations are wall-clock times, not CPU times.
+The directly comparable calculation stage is **RMS integration** for the
+time-domain benchmark and **small-signal calculation** for the modal benchmark.
+The separate **post-power-flow workflow total** adds each engine's own
+preparation stage. That total measures practical elapsed workflow time, but its
+preparation components are not internally equivalent: ANDES reuses
+pregenerated numerical functions, whereas VeraGrid constructs and compiles the
+RMS problem at this point. Case/model construction and power flow remain
+excluded. Result-file export is retained only as a diagnostic phase and is not
+added to a benchmark total. Script overhead, warm-ups, comparison and figure
+generation also remain outside. All reported durations are wall-clock times,
+not CPU times.
 
 For methodology and benchmark results, see [small_signal.md](small_signal.md)
 and [rms.md](rms.md).

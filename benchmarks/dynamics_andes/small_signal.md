@@ -71,11 +71,11 @@ Each benchmark run writes the numerical files under the corresponding
 
 | Case | Modes | Mean eigenvalue error | Maximum eigenvalue error | Relative matrix error | Relative participation error |
 |---|---:|---:|---:|---:|---:|
-| Kundur | 8 | 0.000036% | 0.000070% | `1.692e-10` | `2.503e-5` |
-| IEEE14 | 56 | 0.000001% | 0.000009% | `1.835e-9` | `0` |
-| IEEE39 | 130 | 0.000012% | 0.000074% | `6.902e-8` | `7.683e-6` |
-| NPCC140 | 334 | <0.000001% | 0.000008% | `5.658e-8` | `2.249e-6` |
-| WECC179 | 507 | 0.000040% | 0.000559% | `6.024e-7` | `3.075e-5` |
+| Kundur | 8 | 0.000036% | 0.000070% | `1.692291e-10` | `2.502877e-5` |
+| IEEE14 | 56 | 0.000001% | 0.000009% | `1.835490e-9` | `0` |
+| IEEE39 | 130 | 0.000012% | 0.000074% | `6.902046e-8` | `7.682958e-6` |
+| NPCC140 | 334 | <0.000001% | 0.000008% | `5.657571e-8` | `2.248776e-6` |
+| WECC179 | 507 | 0.000040% | 0.000559% | `6.023567e-7` | `3.075126e-5` |
 
 The solved bus voltages are checked only as a prerequisite for the dynamic
 comparison. Their detailed differences remain in each case's
@@ -89,18 +89,21 @@ the factor by which VeraGrid was faster; a value below one means ANDES was
 faster.
 
 The timing boundary starts when the steady-state operating point is already
-available and the dynamic problem is prepared. Two totals are reported:
+available. The primary comparison is the **small-signal calculation**, measured
+after each engine has prepared and initialized its own problem. One additional
+workflow total is reported:
 
-- **Dynamic simulation total** = dynamic problem preparation + small-signal
-  calculation.
-- **Dynamic simulation + export total** = dynamic simulation total + writing
-  the numerical result files.
+- **Post-power-flow workflow total** = engine-specific post-power-flow
+  preparation + small-signal calculation.
 
-Case/model construction and power flow are prerequisites and are outside both
-totals. Script overhead, warm-up calls, ANDES–VeraGrid comparison and PNG
-generation are also excluded. Consequently, the principal total measures the
-dynamic-analysis work rather than a mixed network-loading, power-flow and
-small-signal workflow. All values are wall-clock times, not CPU times.
+Case/model construction and power flow are prerequisites and are outside the
+total. Script overhead, warm-up calls, ANDES–VeraGrid comparison, PNG
+generation and result export are also excluded. The workflow total measures
+the elapsed normal path of each engine after power flow, but their preparation
+components are not equivalent internal operations. ANDES reuses pregenerated
+numerical functions, whereas VeraGrid constructs and numerically compiles the
+RMS problem in the measured preparation phase. All values are wall-clock
+times, not CPU times.
 
 Each engine executes ten complete repetitions. The reported duration is the
 arithmetic mean and its uncertainty is the sample standard deviation. Raw
@@ -111,29 +114,28 @@ are not general performance guarantees. The installed ANDES version is saved
 with the generated results.
 
 The numerical timing tables in this Markdown report are curated report
-artifacts and are not edited by the runners. After regenerating the benchmark,
-refresh them from the new comparison CSV files; only those generated artifacts
-contain the current ten-repetition statistics.
+artifacts transcribed from the generated comparison CSV files. They report
+`mean ± sample standard deviation` for the ten repetitions.
 
-### Dynamic simulation totals
+### Small-signal calculation: directly comparable calculation
 
-| Case | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Case | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Kundur | 0.031373 | 0.232070 | 0.135 |
-| IEEE14 | 0.047187 | 0.603657 | 0.078 |
-| IEEE39 | 0.274482 | 1.158449 | 0.237 |
-| NPCC140 | 1.046797 | 4.569931 | 0.229 |
-| WECC179 | 1.115819 | 5.765639 | 0.194 |
+| Kundur | 0.000893 ± 0.000191 | 0.001717 ± 0.000494 | 0.520 |
+| IEEE14 | 0.003304 ± 0.000737 | 0.006844 ± 0.010778 | 0.483 |
+| IEEE39 | 0.304851 ± 0.093430 | 0.016564 ± 0.000904 | 18.404 |
+| NPCC140 | 1.043203 ± 0.399341 | 0.253027 ± 0.086723 | 4.123 |
+| WECC179 | 1.174386 ± 0.449940 | 0.428232 ± 0.160363 | 2.742 |
 
-### Dynamic simulation + export totals
+### Post-power-flow workflow totals (architecture-dependent)
 
-| Case | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Case | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Kundur | 0.072891 | 0.241151 | 0.302 |
-| IEEE14 | 0.081656 | 0.616288 | 0.132 |
-| IEEE39 | 0.360664 | 1.190990 | 0.303 |
-| NPCC140 | 1.553588 | 4.815270 | 0.323 |
-| WECC179 | 1.966348 | 6.441060 | 0.305 |
+| Kundur | 0.044340 ± 0.009668 | 0.161635 ± 0.005548 | 0.274 |
+| IEEE14 | 0.067438 ± 0.006387 | 0.593131 ± 0.129084 | 0.114 |
+| IEEE39 | 0.411049 ± 0.114728 | 0.892825 ± 0.097345 | 0.460 |
+| NPCC140 | 1.274944 ± 0.762382 | 11.329419 ± 4.821830 | 0.113 |
+| WECC179 | 1.347892 ± 0.438019 | 11.982219 ± 6.233291 | 0.112 |
 
 The exact phase boundaries are:
 
@@ -142,30 +144,37 @@ The exact phase boundaries are:
    RMS models.
 2. **Warm power flow (excluded prerequisite):** both engines execute one
    excluded solve and use the second solve to produce the operating point.
-3. **Dynamic problem preparation:** ANDES `system.setup()`, `TDS.init()` and
-   benchmark state folding; VeraGrid `RmsProblemDae` construction, explicit
-   dynamic initialization and numerical RHS/Jacobian compilation.
+3. **Engine-specific post-power-flow preparation:** ANDES `system.setup()`,
+   `TDS.init()` and benchmark state folding reuse numerical functions generated
+   outside this phase; VeraGrid constructs and explicitly initializes
+   `RmsProblemDae` and numerically compiles its RHS and Jacobians. These are
+   normal stages in each engine's workflow, but they are not equivalent
+   internal operations and their phase ratio must not be read as a like-for-like
+   preparation benchmark.
 4. **Small-signal calculation:** the second complete call after warm-up,
    including state matrix, eigensolution, participation factors and result
    assembly.
-5. **Result export:** writing the numerical files read by the comparator; this
-   is included only in the secondary total.
+5. **Result export (excluded diagnostic):** writing the numerical files read by
+   the comparator; this is outside the benchmark total.
 6. **Workflow overhead (excluded diagnostic):** script time between explicit
    phase timers.
 
-Rows marked **subcomponent** are already included in dynamic problem
-preparation and must not be added again. Rows marked **excluded diagnostic**
-are warm profiling repeats and are outside both totals. A dash means that the
-phase belongs to only one engine. Power-flow time is omitted from the tables
-below because it is outside the dynamic benchmark. The raw timing artifact
-records the second, warm solve separately.
+Rows marked **subcomponent** are already included in engine-specific
+post-power-flow preparation and must not be added again. Rows marked
+**excluded diagnostic** are warm profiling repeats and are outside the
+workflow total. A dash means that the phase belongs to only one engine.
+Power-flow time is omitted from the tables below because it is outside the
+dynamic benchmark. The raw timing artifact records the second, warm solve
+separately.
+The preparation row shows both elapsed workflow costs but deliberately omits
+`ANDES/VG`, because its internal operations are not equivalent.
 
 Both engines execute one complete small-signal call as an excluded warm-up and
 then measure a second complete call on the same initialized problem. The
 **small-signal calculation** row therefore compares warm ANDES `EIG.run()` with
 warm VeraGrid `SmallSignalStabilityRmsDriver.run()` under the same cache
 condition. The warm-up duration is recorded separately and belongs to neither
-total.
+workflow total.
 
 The measured call includes state-matrix construction, the complete
 eigensolution, left and right eigenvectors, participation factors, modal
@@ -176,88 +185,107 @@ or eigensolver microbenchmark.
 
 ### Kundur timing phases
 
-| Phase | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Phase | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Case/model preparation (excluded) | 0.567589 | 0.093655 | 6.060440 |
-| Dynamic problem preparation | 0.030354 | 0.229739 | 0.132124 |
-| ↳ ANDES system setup | 0.021894 | -- | -- |
-| ↳ ANDES TDS initialization | 0.008440 | -- | -- |
-| ↳ ANDES benchmark state folding | 0.000020 | -- | -- |
-| ↳ VeraGrid RMS problem preparation | -- | 0.229739 | -- |
-| Small-signal calculation | 0.001019 | 0.002331 | 0.437071 |
-| Result export | 0.041518 | 0.009081 | 4.571845 |
-| Workflow overhead (excluded) | 0.000773 | 0.000891 | 0.868096 |
-| **Dynamic simulation total** | **0.031373** | **0.232070** | **0.135188** |
-| **Dynamic simulation + export total** | **0.072891** | **0.241151** | **0.302263** |
-| Excluded first calculation (warm-up) | 0.001133 | 0.039725 | 0.028531 |
+| Case/model preparation (excluded) | 0.308270 ± 0.213060 | 0.015123 ± 0.012669 | 20.384350 |
+| Engine-specific post-power-flow preparation | 0.043447 ± 0.009649 | 0.159918 ± 0.005635 | -- |
+| ↳ ANDES system setup | 0.031828 ± 0.009448 | -- | -- |
+| ↳ ANDES TDS initialization | 0.011603 ± 0.002086 | -- | -- |
+| ↳ ANDES benchmark state folding | 0.000016 ± 0.000004 | -- | -- |
+| ↳ VeraGrid RMS problem preparation | -- | 0.159918 ± 0.005635 | -- |
+| Small-signal calculation | 0.000893 ± 0.000191 | 0.001717 ± 0.000494 | 0.520056 |
+| Result export | 0.024253 ± 0.005350 | 0.003859 ± 0.000894 | 6.285482 |
+| Workflow overhead (excluded) | 0.001224 ± 0.000355 | 0.000478 ± 0.000053 | 2.561057 |
+| **Post-power-flow workflow total** | **0.044340 ± 0.009668** | **0.161635 ± 0.005548** | **0.274324** |
+| Excluded first calculation (warm-up) | 0.002697 ± 0.005827 | 0.004732 ± 0.009371 | 0.569863 |
 
 ### IEEE14 timing phases
 
-| Phase | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Phase | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Case/model preparation (excluded) | 0.476354 | 0.192955 | 2.468735 |
-| Dynamic problem preparation | 0.043668 | 0.599898 | 0.072792 |
-| ↳ ANDES system setup | 0.021423 | -- | -- |
-| ↳ ANDES TDS initialization | 0.022159 | -- | -- |
-| ↳ ANDES benchmark state folding | 0.000086 | -- | -- |
-| ↳ VeraGrid RMS problem preparation | -- | 0.599898 | -- |
-| Small-signal calculation | 0.003519 | 0.003759 | 0.936132 |
-| Result export | 0.034469 | 0.012631 | 2.728945 |
-| Workflow overhead (excluded) | 0.001917 | 0.000465 | 4.119682 |
-| **Dynamic simulation total** | **0.047187** | **0.603657** | **0.078169** |
-| **Dynamic simulation + export total** | **0.081656** | **0.616288** | **0.132496** |
-| Excluded first calculation (warm-up) | 0.003334 | 0.033108 | 0.100701 |
+| Case/model preparation (excluded) | 0.452683 ± 0.145053 | 0.059998 ± 0.052593 | 7.544936 |
+| Engine-specific post-power-flow preparation | 0.064134 ± 0.006234 | 0.586287 ± 0.118347 | -- |
+| ↳ ANDES system setup | 0.029465 ± 0.004058 | -- | -- |
+| ↳ ANDES TDS initialization | 0.034539 ± 0.005879 | -- | -- |
+| ↳ ANDES benchmark state folding | 0.000130 ± 0.000050 | -- | -- |
+| ↳ VeraGrid RMS problem preparation | -- | 0.586287 ± 0.118347 | -- |
+| Small-signal calculation | 0.003304 ± 0.000737 | 0.006844 ± 0.010778 | 0.482768 |
+| Result export | 0.038713 ± 0.009621 | 0.009013 ± 0.003337 | 4.295376 |
+| Workflow overhead (excluded) | 0.001607 ± 0.000416 | 0.000520 ± 0.000082 | 3.091647 |
+| **Post-power-flow workflow total** | **0.067438 ± 0.006387** | **0.593131 ± 0.129084** | **0.113698** |
+| Excluded first calculation (warm-up) | 0.003351 ± 0.000725 | 0.103368 ± 0.314346 | 0.032418 |
 
 ### IEEE39 timing phases
 
-| Phase | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Phase | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Case/model preparation (excluded) | 0.364198 | 0.141509 | 2.573674 |
-| Dynamic problem preparation | 0.062284 | 1.135523 | 0.054851 |
-| ↳ ANDES system setup | 0.024145 | -- | -- |
-| ↳ ANDES TDS initialization | 0.037246 | -- | -- |
-| ↳ ANDES benchmark state folding | 0.000893 | -- | -- |
-| ↳ VeraGrid RMS problem preparation | -- | 1.135523 | -- |
-| Small-signal calculation | 0.212198 | 0.022926 | 9.255914 |
-| Result export | 0.086182 | 0.032541 | 2.648386 |
-| Workflow overhead (excluded) | 0.001017 | 0.000830 | 1.225072 |
-| **Dynamic simulation total** | **0.274482** | **1.158449** | **0.236939** |
-| **Dynamic simulation + export total** | **0.360664** | **1.190990** | **0.302827** |
-| Excluded first calculation (warm-up) | 0.263796 | 0.051249 | 5.147336 |
+| Case/model preparation (excluded) | 0.684935 ± 0.447037 | 0.052313 ± 0.015070 | 13.093036 |
+| Engine-specific post-power-flow preparation | 0.106198 ± 0.033765 | 0.876261 ± 0.096775 | -- |
+| ↳ ANDES system setup | 0.052199 ± 0.021511 | -- | -- |
+| ↳ ANDES TDS initialization | 0.053290 ± 0.014374 | -- | -- |
+| ↳ ANDES benchmark state folding | 0.000709 ± 0.000140 | -- | -- |
+| ↳ VeraGrid RMS problem preparation | -- | 0.876261 ± 0.096775 | -- |
+| Small-signal calculation | 0.304851 ± 0.093430 | 0.016564 ± 0.000904 | 18.404064 |
+| Result export | 0.121993 ± 0.020726 | 0.025671 ± 0.000925 | 4.752123 |
+| Workflow overhead (excluded) | 0.001915 ± 0.000248 | 0.000591 ± 0.000049 | 3.238245 |
+| **Post-power-flow workflow total** | **0.411049 ± 0.114728** | **0.892825 ± 0.097345** | **0.460391** |
+| Excluded first calculation (warm-up) | 0.461423 ± 0.158739 | 0.020125 ± 0.011124 | 22.927806 |
 
 ### NPCC140 timing phases
 
-| Phase | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Phase | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Case/model preparation (excluded) | 0.411062 | 0.612694 | 0.670909 |
-| Dynamic problem preparation | 0.075248 | 4.417878 | 0.017033 |
-| ↳ ANDES system setup | 0.033949 | -- | -- |
-| ↳ ANDES TDS initialization | 0.041240 | -- | -- |
-| ↳ ANDES benchmark state folding | 0.000058 | -- | -- |
-| ↳ VeraGrid RMS problem preparation | -- | 4.417878 | -- |
-| Small-signal calculation | 0.971549 | 0.152053 | 6.389539 |
-| Result export | 0.506791 | 0.245339 | 2.065679 |
-| Workflow overhead (excluded) | 0.001810 | 0.000802 | 2.258608 |
-| **Dynamic simulation total** | **1.046797** | **4.569931** | **0.229062** |
-| **Dynamic simulation + export total** | **1.553588** | **4.815270** | **0.322638** |
-| Excluded first calculation (warm-up) | 0.832049 | 0.172395 | 4.826418 |
+| Case/model preparation (excluded) | 0.495710 ± 0.145471 | 0.836118 ± 0.299301 | 0.592871 |
+| Engine-specific post-power-flow preparation | 0.231741 ± 0.430342 | 11.076392 ± 4.742415 | -- |
+| ↳ ANDES system setup | 0.175876 ± 0.411569 | -- | -- |
+| ↳ ANDES TDS initialization | 0.055744 ± 0.020969 | -- | -- |
+| ↳ ANDES benchmark state folding | 0.000122 ± 0.000077 | -- | -- |
+| ↳ VeraGrid RMS problem preparation | -- | 11.076392 ± 4.742415 | -- |
+| Small-signal calculation | 1.043203 ± 0.399341 | 0.253027 ± 0.086723 | 4.122888 |
+| Result export | 0.472218 ± 0.072028 | 0.557524 ± 0.236240 | 0.846992 |
+| Workflow overhead (excluded) | 0.002478 ± 0.000545 | 0.001678 ± 0.000516 | 1.476782 |
+| **Post-power-flow workflow total** | **1.274944 ± 0.762382** | **11.329419 ± 4.821830** | **0.112534** |
+| Excluded first calculation (warm-up) | 1.267758 ± 0.556008 | 0.255225 ± 0.093350 | 4.967220 |
 
 ### WECC179 timing phases
 
-| Phase | ANDES (s) | VeraGrid (s) | ANDES/VG |
+| Phase | ANDES mean ± std (s) | VeraGrid mean ± std (s) | ANDES/VG |
 |---|---:|---:|---:|
-| Case/model preparation (excluded) | 0.494980 | 0.838431 | 0.590364 |
-| Dynamic problem preparation | 0.130095 | 5.472895 | 0.023771 |
-| ↳ ANDES system setup | 0.062111 | -- | -- |
-| ↳ ANDES TDS initialization | 0.066056 | -- | -- |
-| ↳ ANDES benchmark state folding | 0.001928 | -- | -- |
-| ↳ VeraGrid RMS problem preparation | -- | 5.472895 | -- |
-| Small-signal calculation | 0.985724 | 0.292744 | 3.367189 |
-| Result export | 0.850529 | 0.675421 | 1.259257 |
-| Workflow overhead (excluded) | 0.002918 | 0.000708 | 4.119283 |
-| **Dynamic simulation total** | **1.115819** | **5.765639** | **0.193529** |
-| **Dynamic simulation + export total** | **1.966348** | **6.441060** | **0.305283** |
-| Excluded first calculation (warm-up) | 0.821035 | 0.314939 | 2.606969 |
+| Case/model preparation (excluded) | 0.690487 ± 0.209349 | 1.446129 ± 1.278574 | 0.477473 |
+| Engine-specific post-power-flow preparation | 0.173506 ± 0.066723 | 11.553987 ± 6.075203 | -- |
+| ↳ ANDES system setup | 0.073154 ± 0.030091 | -- | -- |
+| ↳ ANDES TDS initialization | 0.098308 ± 0.037698 | -- | -- |
+| ↳ ANDES benchmark state folding | 0.002044 ± 0.001050 | -- | -- |
+| ↳ VeraGrid RMS problem preparation | -- | 11.553987 ± 6.075203 | -- |
+| Small-signal calculation | 1.174386 ± 0.449940 | 0.428232 ± 0.160363 | 2.742408 |
+| Result export | 1.919998 ± 0.973777 | 1.090569 ± 0.478865 | 1.760547 |
+| Workflow overhead (excluded) | 0.003387 ± 0.000710 | 0.001807 ± 0.000944 | 1.874084 |
+| **Post-power-flow workflow total** | **1.347892 ± 0.438019** | **11.982219 ± 6.233291** | **0.112491** |
+| Excluded first calculation (warm-up) | 1.537091 ± 1.059676 | 0.436794 ± 0.165856 | 3.519031 |
+
+## Interpretation of the measured small-signal timings
+
+The architecture-dependent post-power-flow workflow total favors ANDES in all
+five systems. This does not establish that ANDES performs the same preparation
+faster: the two engines do different work inside that phase and place numerical
+generation at different points in their lifecycle. The total is useful only as
+the elapsed time of each engine's normal path from a solved power flow to a
+small-signal result.
+
+Once both problems are already initialized and warmed, the directly comparable
+calculation gives a different result. ANDES is faster for Kundur and IEEE14,
+but VeraGrid is about 18.4 times faster for IEEE39, 4.1 times faster for
+NPCC140 and 2.7 times faster for WECC179. VeraGrid therefore does not lose the
+large-system comparison in the state-matrix/eigenvalue calculation. The
+difference in the broader workflow total occurs before that calculation, in
+engine-specific preparation that must not be interpreted as a phase-for-phase
+speed ratio.
+
+The high standard deviations for NPCC140 and WECC179 preparation show that
+those timings changed substantially between repetitions. IEEE14's VeraGrid
+small-signal calculation also contains an isolated slow observation. The mean
+is the agreed summary statistic, but the accompanying deviation must be kept
+when interpreting these results.
 
 ## Result figures
 

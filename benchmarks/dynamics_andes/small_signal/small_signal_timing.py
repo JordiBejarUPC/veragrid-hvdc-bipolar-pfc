@@ -119,44 +119,46 @@ def benchmark_timing_metadata(
         "already warmed by one excluded solve.",
     )
     metadata["rms_problem_build_initialization_symbolic_to_numeric"] = (
-        "dynamic_simulation_component",
+        "engine_specific_workflow_component",
         "VeraGrid combined stage: build the RMS DAE problem, explicitly initialize dynamic states, "
-        "and compile numerical RHS and Jacobian functions.",
+        "and compile numerical RHS and Jacobian functions. ANDES loads pregenerated numerical "
+        "functions before its timed preparation, so this is not an internally equivalent phase.",
     )
     metadata["andes_system_setup"] = (
-        "dynamic_simulation_component",
+        "engine_specific_workflow_component",
         "ANDES system setup: arrays, per-unit data, DAE addresses, sparse patterns, references, and "
         "connectivity; generated numerical calls are normally loaded during case_and_model_build.",
     )
     metadata["dynamic_initialization"] = (
-        "dynamic_simulation_component",
+        "engine_specific_workflow_component",
         "ANDES TDS initialization and initial iterative step; VeraGrid performs its dynamic "
         "initialization inside its combined RMS-problem stage.",
     )
     metadata["benchmark_preprocessing"] = (
-        "dynamic_simulation_component",
+        "engine_specific_workflow_component",
         "ANDES benchmark-only folding of zero-time-constant or unused auxiliary states.",
     )
     metadata["small_signal_total"] = (
-        "dynamic_simulation_component",
+        "comparable_calculation",
         "Second complete small-signal driver call on the same initialized problem after one "
         "excluded warm-up call, including state matrix, eigensolution, left/right eigenvectors, "
         "participation factors, modal post-processing and result assembly.",
     )
     metadata["dynamic_problem_preparation"] = (
-        "dynamic_simulation_component",
-        "Complete engine-specific dynamic problem construction and initialization stage.",
+        "engine_specific_workflow_component",
+        "Complete engine-specific post-power-flow preparation. ANDES reuses pregenerated numerical "
+        "functions; VeraGrid constructs and compiles its RMS problem at this point.",
     )
     metadata["dynamic_simulation_total"] = (
-        "dynamic_simulation_total",
-        "Dynamic problem preparation plus the measured warm small-signal calculation.",
+        "post_power_flow_workflow_total",
+        "Engine-specific post-power-flow preparation plus the measured warm small-signal calculation.",
     )
     metadata["dynamic_results_total"] = (
-        "dynamic_results_total",
-        "Dynamic simulation total plus result-file export.",
+        "post_power_flow_results_total",
+        "Post-power-flow workflow total plus result-file export.",
     )
     metadata["result_export"] = (
-        "dynamic_results_component",
+        "result_export",
         "Write the engine numerical result artifacts used by the comparator.",
     )
     metadata["normal_workflow_unattributed_overhead"] = (
