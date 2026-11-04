@@ -914,22 +914,7 @@ class BlockSaver:
         dynamic_model_contract_data: Dict[str, PersistedValue] = (
             blk.dynamic_model_contract.to_data()
         )
-        override_expression_data: Dict[str, Dict[str, Any]] = dict()
-        override_name: str
-        override_expression: Expr
-        for override_name, override_expression in (
-                blk.dynamic_model_contract.explicit_init_override_init_exprs.items()
-        ):
-            override_expression_data[override_name] = expr_to_dict(
-                expr=override_expression,
-                const_dict=self.var_factory.get_const_dict(),
-                var_dict=self.var_factory.get_vars_dict(),
-                diff_var_dict=self.var_factory.get_diff_var_dict(),
-                composite_expression_ids=composite_expression_ids,
-            )
-        dynamic_model_contract_data[
-            "explicit_init_override_init_exprs"
-        ] = override_expression_data
+
 
         # save diagram
         diagram = blk.diagram.to_dict()
@@ -2874,23 +2859,7 @@ class BlockParser:
         if dynamic_model_contract_raw is None:
             pass
         else:
-            normalized_contract_data: PersistedRecord = dict(dynamic_model_contract_raw)
-            override_expression_data: PersistedRecordMap = data[
-                "dynamic_model_contract"
-            ]["explicit_init_override_init_exprs"]
-            normalized_contract_data["explicit_init_override_init_exprs"] = dict()
-            parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(normalized_contract_data)
-
-            override_name: str
-            override_expression_raw: PersistedRecord
-            for override_name, override_expression_raw in override_expression_data.items():
-                parsed_contract.explicit_init_override_init_exprs[override_name] = parse_expression(
-                    data=override_expression_raw,
-                    const_dict=self.var_factory.get_const_dict(),
-                    var_dict=self._var_identity_lookup,
-                    diff_var_dict=self._diff_var_identity_lookup,
-                    composite_expressions=composite_expressions,
-                )
+            parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(dynamic_model_contract_raw)
             block.dynamic_model_contract = parsed_contract
             contract_version: int = data["dynamic_model_contract"]["version"]
             if contract_version in (1, 2, 3) and is_legacy_emt_internal_grounding_link(block=block):
@@ -3887,20 +3856,6 @@ def _duplicate_block(block: Block,
         source_non_mutable_uid_to_new_var,
     )
 
-    target_contract.explicit_init_override_init_exprs = dict(
-        (
-            variable_name,
-            duplicate_expr(
-                var_factory,
-                old_to_new_const,
-                source_non_mutable_uid_to_new_var,
-                source_expression,
-            ),
-        )
-        for variable_name, source_expression
-        in source_contract.explicit_init_override_init_exprs.items()
-    )
-
     return new_block
 
 
@@ -4033,8 +3988,6 @@ def _collect_block_consts_by_uid(block: Block) -> Dict[int, Const]:
             _remember_expression_consts(mapped_expression, consts_by_uid)
         for condition in current_block.boolean_guards.values():
             _remember_expression_consts(condition, consts_by_uid)
-        for expression in current_block.dynamic_model_contract.explicit_init_override_init_exprs.values():
-            _remember_expression_consts(expression, consts_by_uid)
 
     return consts_by_uid
 

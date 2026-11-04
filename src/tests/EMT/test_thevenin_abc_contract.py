@@ -787,7 +787,7 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
 
 @pytest.mark.parametrize("version, has_modal_fields", (
     (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
-    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True),
+    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True), (12, True),
 ))
 def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
@@ -799,6 +799,10 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     data: dict[str, object] = DynamicModelContract().to_data()
     data["version"] = version
     # Reproduce the declared historical key sets, including discarded metadata.
+    if version < 12:
+        data["explicit_init_override_init_exprs"] = dict(x=dict(retired_expression=True))
+    else:
+        pass
     if version < 11:
         data["explicit_init_excluded_var_names"] = list(("retired_exclusion",))
     else:
@@ -831,7 +835,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 11
+    assert restored.to_data()["version"] == 12
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]

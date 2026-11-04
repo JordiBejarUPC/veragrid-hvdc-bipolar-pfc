@@ -407,7 +407,6 @@ class DynamicModelContract:
         'emt_finite_reciprocal_source_mode_var_uid',
         'emt_internal_grounding_link',
         'emt_terminal_current_contributions',
-        'explicit_init_override_init_exprs',
         'modal_template_config',
         'modal_template_kind',
     )
@@ -418,7 +417,6 @@ class DynamicModelContract:
 
         :return: None.
         """
-        self.explicit_init_override_init_exprs: dict[str, Expr] = dict()
         self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
         self.emt_internal_grounding_link: bool = False
         self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
@@ -431,17 +429,13 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 11,
+            "version": 12,
             "emt_terminal_current_contributions": list(
                 contribution.to_data()
                 for contribution in self.emt_terminal_current_contributions
             ),
             "emt_internal_grounding_link": self.emt_internal_grounding_link,
             "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
-            "explicit_init_override_init_exprs": dict(
-                (name, _expr_to_dict(expression))
-                for name, expression in self.explicit_init_override_init_exprs.items()
-            ),
             "modal_template_kind": self.modal_template_kind,
             "modal_template_config": (
                 None
@@ -762,7 +756,7 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -770,6 +764,11 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
     actual_keys: set[str] = set(data.keys())
+    # Historical override expressions no longer participate in initialization.
+    if version_number < 12:
+        actual_keys.discard("explicit_init_override_init_exprs")
+    else:
+        pass
     # Retired exclusions are ignored when loading historical initialization data.
     if version_number < 11:
         actual_keys.discard("explicit_init_excluded_var_names")
@@ -879,26 +878,6 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         result.emt_internal_grounding_link = _read_required_dynamic_contract_boolean(
             data, "emt_internal_grounding_link"
         )
-    expression_data: PersistedValue = _read_required_dynamic_contract_field(
-        data,
-        "explicit_init_override_init_exprs",
-    )
-    result.explicit_init_override_init_exprs = dict()
-    if isinstance(expression_data, dict):
-        expression_name: str
-        raw_expression: PersistedRecord
-        for expression_name, raw_expression in expression_data.items():
-            if isinstance(expression_name, str) and isinstance(raw_expression, dict):
-                result.explicit_init_override_init_exprs[expression_name] = _parse_persisted_expr(
-                    record=raw_expression,
-                    context=f"Dynamic-model override expression '{expression_name}'",
-                )
-            else:
-                raise TypeError(
-                    "Dynamic-model override expressions must be string-keyed expression data"
-                )
-    else:
-        raise TypeError("Dynamic-model override expressions must be a mapping")
     # Missing branch metadata keeps its constructor default, never an inferred
     # source capability. Exact key validation above has already identified it.
     if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:

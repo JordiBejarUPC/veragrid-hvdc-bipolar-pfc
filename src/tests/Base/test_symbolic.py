@@ -956,10 +956,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
                                     output=out)],
         name="legacy_runtime_block",
     )
-    block.dynamic_model_contract.explicit_init_override_init_exprs["x"] = (
-        x + sym.Const(3.0)
-    )
-
     source_data: dict[str, Any]
     saver: BlockSaver
     source_data, saver = _save_block_parser_fixture(block)
@@ -969,11 +965,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
         procedural_logic_codec=ProceduralLogicCodec(),
     )
     direct_restored_x: sym.Var = direct_restored.algebraic_vars[0]
-    direct_override: sym.Expr = (
-        direct_restored.dynamic_model_contract.explicit_init_override_init_exprs["x"]
-    )
-    assert isinstance(direct_override, sym.BinOp)
-    assert direct_override.left.uid == direct_restored_x.uid
     assert direct_restored_x.ref is VarPowerFlowReferenceType.Vm
     # Symbolic archives retain the physical reference and shared identity;
     # network_conn is a runtime flag absent from their variable records.
@@ -985,8 +976,8 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     truncated_data: dict[str, object] = copy.deepcopy(source_data)
     truncated_contract: object = truncated_data["dynamic_model_contract"]
     assert isinstance(truncated_contract, dict)
-    truncated_contract.pop("explicit_init_override_init_exprs")
-    with pytest.raises(KeyError, match="explicit_init_override_init_exprs"):
+    truncated_contract.pop("emt_internal_grounding_link")
+    with pytest.raises(KeyError, match="emt_internal_grounding_link"):
         _parse_test_block(saver=saver,
             data=truncated_data,
             procedural_logic_codec=ProceduralLogicCodec(),
@@ -1037,11 +1028,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     assert len(restored.procedural_logic) == 1
     assert isinstance(restored.procedural_logic[0], AnalogFlipFlopLogic)
     restored_x: sym.Var = restored.algebraic_vars[0]
-    restored_override: sym.Expr = (
-        restored.dynamic_model_contract.explicit_init_override_init_exprs["x"]
-    )
-    assert isinstance(restored_override, sym.BinOp)
-    assert restored_override.left is restored_x
     assert len(restored.inequalities) == 1
     restored_inequality: sym.Expr | sym.Comparison = restored.inequalities[0]
     assert isinstance(restored_inequality, sym.Comparison)
@@ -1091,7 +1077,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = copy.deepcopy(source_data)
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 11
+    assert contract_data["version"] == 12
     assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
@@ -1128,7 +1114,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             version_seven_contract.pop("modal_template_config")
         version_seven_restored: Block = _parse_test_block(saver=saver, data=version_seven_data)
         assert version_seven_restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 11
+        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 12
         if has_modal_fields:
             assert version_seven_restored.modal_template_kind == block.modal_template_kind
             assert version_seven_restored.modal_template_config == block.modal_template_config
@@ -1835,12 +1821,11 @@ def test_modal_template_survives_block_copies() -> None:
 
 
 def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
-    """Keep the persistent contract limited to the six supported declarations.
+    """Keep the persistent contract limited to the five supported declarations.
 
     :return: None.
     """
     fields: set[str] = set((
-        "explicit_init_override_init_exprs",
         "emt_terminal_current_contributions",
         "emt_internal_grounding_link", "emt_finite_reciprocal_source_mode_var_uid",
         "modal_template_kind", "modal_template_config",
@@ -1849,7 +1834,7 @@ def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
     payload: dict[str, object] = contract.to_data()
     assert set(DynamicModelContract.__slots__) == fields
     assert set(payload) == fields | set(("version",))
-    assert payload["version"] == 11
+    assert payload["version"] == 12
     with pytest.raises(AttributeError):
         contract.dgs_elmsym_runtime_adapter = True
     restored: DynamicModelContract = dynamic_model_contract_from_data(payload)
@@ -1872,7 +1857,7 @@ def test_legacy_dynamic_model_contract_discards_import_metadata_on_resave() -> N
     legacy["modal_template_config"] = dict(gain=2.0)
     restored: DynamicModelContract = dynamic_model_contract_from_data(legacy)
     current: dict[str, object] = restored.to_data()
-    assert current["version"] == 11
+    assert current["version"] == 12
     assert "explicit_init_excluded_var_names" not in current
     assert restored.emt_internal_grounding_link is True
     assert restored.modal_template_config == dict(gain=2.0)
