@@ -217,7 +217,7 @@ class VeraGridMainGUI(ScriptingMain):
 
     @QtCore.Slot(bool)
     def set_operator_view_visible(self, is_visible: bool) -> None:
-        """Create, show or close the managed Operator View from its toggle action.
+        """Create once, then show or hide the managed Operator View from its toggle action.
 
         :return: None.
         """
@@ -245,17 +245,17 @@ class VeraGridMainGUI(ScriptingMain):
             self.show_dialogue(
                 win=operator_view,
                 key=operator_view_key,
-                delete_on_close=True,
+                delete_on_close=False,
             )
         elif is_visible and isinstance(existing_window, OperatorView):
             # WindowManager retains this valid instance until Qt emits destroyed on close.
             self.show_dialogue(
                 win=existing_window,
                 key=operator_view_key,
-                delete_on_close=True,
+                delete_on_close=False,
             )
         elif not is_visible and isinstance(existing_window, OperatorView):
-            existing_window.close()
+            existing_window.hide()
         else:
             # This key is private to OperatorView and cannot safely be reused by another window type.
             return

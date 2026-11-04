@@ -65,17 +65,6 @@ class Ui_OperatorView(object):
         self.deviceListLayout = QVBoxLayout(self.deviceListFrame)
         self.deviceListLayout.setObjectName(u"deviceListLayout")
         self.deviceListLayout.setContentsMargins(0, 0, 0, 0)
-        self.deviceListLabel = QLabel(self.deviceListFrame)
-        self.deviceListLabel.setObjectName(u"deviceListLabel")
-
-        self.deviceListLayout.addWidget(self.deviceListLabel)
-
-        self.deviceSearchLineEdit = QLineEdit(self.deviceListFrame)
-        self.deviceSearchLineEdit.setObjectName(u"deviceSearchLineEdit")
-        self.deviceSearchLineEdit.setClearButtonEnabled(True)
-
-        self.deviceListLayout.addWidget(self.deviceSearchLineEdit)
-
         self.deviceTypeComboBox = QComboBox(self.deviceListFrame)
         self.deviceTypeComboBox.setObjectName(u"deviceTypeComboBox")
 
@@ -86,6 +75,12 @@ class Ui_OperatorView(object):
         self.devicesTableView.setFrameShape(QFrame.Shape.NoFrame)
 
         self.deviceListLayout.addWidget(self.devicesTableView)
+
+        self.deviceSearchLineEdit = QLineEdit(self.deviceListFrame)
+        self.deviceSearchLineEdit.setObjectName(u"deviceSearchLineEdit")
+        self.deviceSearchLineEdit.setClearButtonEnabled(True)
+
+        self.deviceListLayout.addWidget(self.deviceSearchLineEdit)
 
         self.mainSplitter.addWidget(self.deviceListFrame)
         self.leftSplitter = QSplitter(self.mainSplitter)
@@ -143,6 +138,10 @@ class Ui_OperatorView(object):
         OperatorView.setCentralWidget(self.centralwidget)
         self.toolBar = QToolBar(OperatorView)
         self.toolBar.setObjectName(u"toolBar")
+        self.simulationResultsComboBox = QComboBox(self.toolBar)
+        self.simulationResultsComboBox.setObjectName(u"simulationResultsComboBox")
+        self.simulationResultsComboBox.setMinimumSize(QSize(180, 0))
+        self.toolBar.addWidget(self.simulationResultsComboBox)
         OperatorView.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.toolBar)
 
         self.toolBar.addAction(self.actionPower_flow)
@@ -173,9 +172,11 @@ class Ui_OperatorView(object):
 #if QT_CONFIG(tooltip)
         self.actionOPF.setToolTip(QCoreApplication.translate("OperatorView", u"Run an optimal power flow analysis", None))
 #endif // QT_CONFIG(tooltip)
-        self.deviceListLabel.setText(QCoreApplication.translate("OperatorView", u"Devices", None))
         self.deviceSearchLineEdit.setPlaceholderText(QCoreApplication.translate("OperatorView", u"Search devices", None))
         self.operatorDiagramLabel.setText(QCoreApplication.translate("OperatorView", u"Operator diagrams", None))
         self.selectionInformationLabel.setText(QCoreApplication.translate("OperatorView", u"Selection information", None))
         self.toolBar.setWindowTitle(QCoreApplication.translate("OperatorView", u"toolBar", None))
+#if QT_CONFIG(tooltip)
+        self.simulationResultsComboBox.setToolTip(QCoreApplication.translate("OperatorView", u"Available simulation results to show on the operator diagram", None))
+#endif // QT_CONFIG(tooltip)
     # retranslateUi

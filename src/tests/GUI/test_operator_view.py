@@ -1,11 +1,16 @@
 """Regression coverage for the Operator View device navigation workflow."""
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtTest, QtWidgets
 from PySide6.QtGui import QAction
 import shiboken6
 
 import VeraGridEngine.Devices as dev
 from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
+from VeraGrid.Gui.OperatorsView.operator_schematic import (
+    OperatorSchematic,
+    get_operator_focal_buses,
+    make_operator_diagram,
+)
 from VeraGrid.Gui.Main.SubClasses.base_gui import BaseMainGui
 from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
 from VeraGridEngine.enumerations import DeviceType
@@ -158,12 +163,13 @@ def test_operator_view_filters_devices_and_shows_selected_properties(
 
     assert window.ui.deviceTypeComboBox.count() == len(device_types)
     assert window.get_session() is main_gui.session
-    assert window.ui.toolBar.actions() == [
+    assert window.ui.toolBar.actions()[-4:] == [
         window.ui.actionPower_flow,
         window.ui.actionShort_Circuit,
         window.ui.actionRun_Dynamic_RMS_Simulation,
         window.ui.actionOPF,
     ]
+    assert window.ui.simulationResultsComboBox.count() == 1
     window.ui.actionPower_flow.trigger()
     window.ui.actionShort_Circuit.trigger()
     window.ui.actionRun_Dynamic_RMS_Simulation.trigger()
@@ -187,6 +193,8 @@ def test_operator_view_filters_devices_and_shows_selected_properties(
     assert selection_model.rowCount() > 0
     first_schematic: object = window._schematic_widget
     assert first_schematic is not None
+    assert window._schematic_widget.parent() is window.ui.operatorDiagramFrame
+    assert window.ui.operatorDiagramLabel.text() == 'Operator diagram: South bus'
 
     window.ui.deviceSearchLineEdit.setText('north')
     application.processEvents()
@@ -243,10 +251,66 @@ def test_operator_view_is_reused_then_pruned_after_qt_destruction(
     assert not first_window.isEnabled()
     BaseMainGui.LOCK_UI(lock_owner, False)
     assert first_window.isEnabled()
-    assert first_window.close()
+    assert not first_window.close()
     application.processEvents()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
-    application.processEvents()
-
-    assert window_manager.get(key='operator_view') is None
+    assert window_manager.get(key='operator_view') is first_window
+    assert not first_window.isVisible()
     assert not main_gui.operator_view_visible
+
+
+def test_operator_schematic_stops_at_context_nodes_and_navigates(
+        qt_app: QtWidgets.QApplication) -> None:
+    """Keep only direct context and emit navigation from a context node.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    _ = qt_app
+    circuit: dev.MultiCircuit = dev.MultiCircuit()
+    north_bus: dev.Bus = circuit.add_bus(dev.Bus(name='North', Vnom=110.0))
+    central_bus: dev.Bus = circuit.add_bus(dev.Bus(name='Central', Vnom=110.0))
+    south_bus: dev.Bus = circuit.add_bus(dev.Bus(name='South', Vnom=110.0))
+    circuit.add_load(bus=central_bus, api_obj=dev.Load(name='Central load', P=10.0, Q=2.0))
+    circuit.add_line(dev.Line(name='North-Central', bus_from=north_bus, bus_to=central_bus))
+    circuit.add_line(dev.Line(name='Central-South', bus_from=central_bus, bus_to=south_bus))
+    focal_buses: list[dev.Bus] = get_operator_focal_buses(circuit=circuit, device=central_bus)
+    diagram = make_operator_diagram(circuit=circuit, focal_buses=focal_buses)
+    schematic: OperatorSchematic = OperatorSchematic(circuit=circuit, focal_buses=focal_buses)
+    navigated_buses: list[dev.Bus] = list()
+    schematic.bus_navigation_requested.connect(navigated_buses.append)
+
+    assert diagram is not None
+    assert diagram.query_point(device=central_bus) is not None
+    assert diagram.query_point(device=north_bus) is not None
+    assert diagram.query_point(device=south_bus) is not None
+    context_nodes: list[QtWidgets.QGraphicsEllipseItem] = [
+        item for item in schematic.scene().items()
+        if (isinstance(item, QtWidgets.QGraphicsEllipseItem)
+            and item.parentItem() is None
+            and isinstance(item.data(0), dev.Bus))
+    ]
+    assert len(context_nodes) == 2
+    assert len(schematic._bus_graphics[central_bus]._child_graphics) == 1
+    north_graphic = schematic._node_graphics[north_bus]
+    branch_graphic = schematic._branch_graphics[circuit.lines[0]]
+    initial_endpoint_x: float = branch_graphic.pos1.x()
+    initial_other_endpoint_x: float = branch_graphic.pos2.x()
+    north_graphic.setPos(north_graphic.pos() + QtCore.QPointF(100.0, 0.0))
+    qt_app.processEvents()
+    assert (branch_graphic.pos1.x() != initial_endpoint_x
+            or branch_graphic.pos2.x() != initial_other_endpoint_x)
+
+    schematic.show()
+    qt_app.processEvents()
+    north_node: QtWidgets.QGraphicsEllipseItem = next(
+        item for item in context_nodes if item.data(0) is north_bus
+    )
+    node_position = schematic.mapFromScene(north_node.sceneBoundingRect().center())
+    QtTest.QTest.mouseClick(
+        schematic.viewport(),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.ControlModifier,
+        node_position,
+    )
+    assert navigated_buses == [north_bus]
+    schematic.prepare_to_delete()

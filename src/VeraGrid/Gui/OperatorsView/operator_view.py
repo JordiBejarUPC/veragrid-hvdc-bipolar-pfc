@@ -11,15 +11,14 @@ from typing import TYPE_CHECKING, List
 from PySide6 import QtCore, QtGui
 from PySide6.QtWidgets import QAbstractItemView, QMainWindow, QWidget
 
+import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.gui_functions import ComboModel
-from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget, make_vicinity_diagram
+from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic, get_operator_focal_buses
 from VeraGrid.Gui.OperatorsView.operator_view_ui import Ui_OperatorView
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Session.session import SimulationSession
 import VeraGridEngine.Devices as dev
-from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
-from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
-from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import DeviceType
@@ -53,11 +52,11 @@ class OperatorView(QMainWindow):
         self._circuit: MultiCircuit = main_gui.circuit
         self._devices_model: ObjectsModel | None = None
         self._devices_proxy_model: QtCore.QSortFilterProxyModel | None = None
-        self._selection_model: ObjectsModel | None = None
+        self._selection_model: QtGui.QStandardItemModel | None = None
         self._device_types: list[DeviceType] = list(device_types)
         self._main_gui: VeraGridMainGUI = main_gui
         self._session: SimulationSession = main_gui.session
-        self._schematic_widget: SchematicWidget | None = None
+        self._schematic_widget: OperatorSchematic | None = None
 
         # The table is a read-only navigation surface; device editing remains in its editor windows.
         self.ui.devicesTableView.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -65,13 +64,23 @@ class OperatorView(QMainWindow):
         self.ui.selectionInformationTableView.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 
         # ComboModel preserves DeviceType runtime data while translating only the displayed labels.
-        device_types_model: ComboModel = ComboModel(enum_values=self._device_types, translate=self.tr)
+        device_icons: list[tuple[DeviceType, str]] = list()
+        device_type: DeviceType
+        for device_type in self._device_types:
+            icon_path: str | None = device_type_icons.get(device_type.value, None)
+            if icon_path is not None:
+                device_icons.append((device_type, icon_path))
+            else:
+                device_icons.append((device_type, ""))
+        device_types_model: ComboModel = ComboModel(icon_enum_values=device_icons, translate=self.tr)
         self.ui.deviceTypeComboBox.setModel(device_types_model)
         self._connect_main_gui_actions()
+        self.refresh_simulation_results()
 
         # Device types own the contents of the main table, while text only reduces its visible rows.
         self.ui.deviceTypeComboBox.currentIndexChanged.connect(self._set_device_type)
         self.ui.deviceSearchLineEdit.textChanged.connect(self._filter_devices)
+        self.ui.simulationResultsComboBox.currentIndexChanged.connect(self._show_selected_results)
 
         if self.ui.deviceTypeComboBox.count() > 0:
             self._set_device_type(combo_index=0)
@@ -104,6 +113,7 @@ class OperatorView(QMainWindow):
         :return: None.
         """
         self._main_gui.set_operator_view_action_checked(is_checked=True)
+        self.refresh_simulation_results()
         QMainWindow.showEvent(self, event)
 
     def hideEvent(self, event: QtGui.QHideEvent) -> None:
@@ -116,13 +126,13 @@ class OperatorView(QMainWindow):
         QMainWindow.hideEvent(self, event)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
-        """Release the embedded schematic before Qt deletes the window hierarchy.
+        """Hide the reusable Operator View when its title-bar close button is used.
 
         :param event: Qt close event.
         :return: None.
         """
-        self._clear_schematic_diagram()
-        QMainWindow.closeEvent(self, event)
+        event.ignore()
+        self.hide()
 
     @QtCore.Slot(int)
     def _set_device_type(self, combo_index: int) -> None:
@@ -183,15 +193,6 @@ class OperatorView(QMainWindow):
             source_row: int = source_index.row()
             if 0 <= source_row < len(self._devices_model.objects):
                 selected_device: ALL_DEV_TYPES = self._devices_model.objects[source_row]
-                self._selection_model = ObjectsModel(
-                    objects=[selected_device],
-                    property_list=list(selected_device.property_list),
-                    time_index=None,
-                    parent=self.ui.selectionInformationTableView,
-                    editable=False,
-                    transposed=True,
-                )
-                self.ui.selectionInformationTableView.setModel(self._selection_model)
                 self._show_vicinity_diagram(device=selected_device)
             else:
                 self._clear_selection_information()
@@ -201,62 +202,126 @@ class OperatorView(QMainWindow):
             self._clear_schematic_diagram()
 
     def _show_vicinity_diagram(self, device: ALL_DEV_TYPES) -> None:
-        """Show the level-one reticular vicinity diagram for one selected device.
+        """Show the reduced level-one operator context for one selected device.
 
         :param device: Device selected from the right-side device table.
         :return: None.
         """
-        root_bus: Bus | None = self._get_vicinity_root_bus(device=device)
-        if root_bus is not None:
-            diagram = make_vicinity_diagram(
-                circuit=self._circuit,
-                root_bus=root_bus,
-                max_level=1,
-            )
+        focal_buses = get_operator_focal_buses(circuit=self._circuit, device=device)
+        if len(focal_buses) > 0:
             self._clear_schematic_diagram()
-            diagram_widget: SchematicWidget = SchematicWidget(
+            self.ui.operatorDiagramLabel.setText(self.tr("Operator diagram: {0}").format(device.name))
+            diagram_widget: OperatorSchematic = OperatorSchematic(
+                circuit=self._circuit,
+                focal_buses=focal_buses,
                 gui=self._main_gui,
-                diagram=diagram,
             )
-            diagram_widget.center_nodes()
+            diagram_widget.bus_navigation_requested.connect(self._show_operator_bus_context)
             self.ui.operatorDiagramContentLayout.addWidget(diagram_widget)
             self._schematic_widget = diagram_widget
+            self._show_selected_results(self.ui.simulationResultsComboBox.currentIndex())
         else:
+            self.ui.operatorDiagramLabel.setText(self.tr("Operator diagrams"))
             self._clear_schematic_diagram()
 
-    def _get_vicinity_root_bus(self, device: ALL_DEV_TYPES) -> Bus | None:
-        """Resolve one selected device to the bus anchoring its vicinity diagram.
+    @QtCore.Slot(object)
+    def _show_operator_bus_context(self, bus: object) -> None:
+        """Center the existing diagram on the Ctrl-clicked context bus.
 
-        :param device: Device selected from the right-side device table.
-        :return: Anchor bus, or None when the device has no electrical vicinity.
+        :param bus: Adjacent bus emitted by the reduced schematic.
+        :return: None.
         """
-        root_bus: Bus | None = None
-        if isinstance(device, Bus):
-            root_bus = device
-        elif isinstance(device, InjectionParent):
-            root_bus = device.bus
-        elif isinstance(device, BranchParent):
-            root_bus = device.bus_from
-        elif isinstance(device, dev.Transformer3W):
-            root_bus = device.bus0
-        elif isinstance(device, dev.TransformerNW):
-            root_bus = device.bus0
-        elif isinstance(device, dev.Substation):
-            substation_buses: list[Bus] = self._circuit.get_substation_buses(substation=device)
-            if len(substation_buses) > 0:
-                root_bus = substation_buses[0]
-            else:
-                root_bus = None
+        if isinstance(bus, dev.Bus):
+            self._show_vicinity_diagram(device=bus)
         else:
-            root_bus = None
-        return root_bus
+            pass
+
+    def refresh_simulation_results(self) -> None:
+        """Populate the Designer-owned combo with completed session simulations.
+
+        :return: None.
+        """
+        current_type: object = self.ui.simulationResultsComboBox.currentData()
+        self.ui.simulationResultsComboBox.blockSignals(True)
+        result_items: list[tuple[str, object, str]] = list()
+        simulation_icons: dict = gf.get_simulation_tree_icons()
+        if isinstance(self._session, SimulationSession):
+            driver: object
+            for driver in self._session.get_available_drivers():
+                if driver.results is not None:
+                    icon_path: str | None = simulation_icons.get(driver.tpe, None)
+                    if icon_path is not None:
+                        result_items.append((str(driver.tpe.value), driver.tpe, icon_path))
+                    else:
+                        result_items.append((str(driver.tpe.value), driver.tpe, ""))
+                else:
+                    pass
+        else:
+            pass
+        result_model: ComboModel = ComboModel(
+            text_items=[(self.tr("No results"), None)],
+            icon_text_items=result_items,
+            translate=self.tr,
+        )
+        self.ui.simulationResultsComboBox.setModel(result_model)
+        result_index: int = self.ui.simulationResultsComboBox.findData(current_type)
+        if result_index >= 0:
+            self.ui.simulationResultsComboBox.setCurrentIndex(result_index)
+        else:
+            self.ui.simulationResultsComboBox.setCurrentIndex(0)
+        self.ui.simulationResultsComboBox.blockSignals(False)
+        self._show_selected_results(self.ui.simulationResultsComboBox.currentIndex())
+
+    @QtCore.Slot(int)
+    def _show_selected_results(self, combo_index: int) -> None:
+        """Apply the selected completed study to the active operator canvas.
+
+        :param combo_index: Current result-combo row supplied by Qt.
+        :return: None.
+        """
+        simulation_type: object = self.ui.simulationResultsComboBox.itemData(combo_index)
+        if self._schematic_widget is not None:
+            if isinstance(self._session, SimulationSession):
+                results: object | None = self._session.get_results(driver_type=simulation_type)
+                if results is not None:
+                    self._schematic_widget.set_results(results=results)
+                    self._set_diagram_summary(results=results)
+                else:
+                    self._schematic_widget.clear_results()
+                    self._set_diagram_summary(results=None)
+            else:
+                self._schematic_widget.clear_results()
+                self._set_diagram_summary(results=None)
+        else:
+            pass
+
+    def _set_diagram_summary(self, results: object | None) -> None:
+        """Show flow and voltage values for every element in the active diagram.
+
+        :param results: Selected completed simulation result object, if any.
+        :return: None.
+        """
+        if self._schematic_widget is not None:
+            rows: list[list[str]] = self._schematic_widget.get_summary_rows(results=results)
+            model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self.ui.selectionInformationTableView)
+            model.setHorizontalHeaderLabels([
+                self.tr("Element"), self.tr("Name"), self.tr("Voltage"), self.tr("Angle"), self.tr("P"),
+                self.tr("Q"), self.tr("Loading"),
+            ])
+            row: list[str]
+            for row in rows:
+                model.appendRow([QtGui.QStandardItem(value) for value in row])
+            self._selection_model = model
+            self.ui.selectionInformationTableView.setModel(model)
+        else:
+            self._clear_selection_information()
 
     def _clear_schematic_diagram(self) -> None:
         """Dispose the current schematic before replacing it or closing the window.
 
         :return: None.
         """
-        schematic_widget: SchematicWidget | None = self._schematic_widget
+        schematic_widget: OperatorSchematic | None = self._schematic_widget
         self._schematic_widget = None
         if schematic_widget is not None:
             # Match the Main GUI disposal sequence to avoid retaining scene-owned graphics wrappers.
