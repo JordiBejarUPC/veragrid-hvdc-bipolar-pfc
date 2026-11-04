@@ -62,6 +62,8 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
     _resolve_direct_slot_runtime_output_indices,
+    _slot_contract_accepts_element_kind,
+    _slot_contract_requires_dynamic_instance,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
     build_graphical_arithmetic_block,
@@ -6221,6 +6223,104 @@ def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -
     selector: Block = next(child for child in graphical_tree.view_block.children
                            if child.name == child_reference.cdisName)
     assert held.uid in _uids_read_by(selector)
+
+
+def test_dgs_slot_named_by_an_unparsed_equipment_class_accepts_its_registered_equivalent() -> None:
+    """Accept a static generator in a PV system slot, which the DGS registry does not parse.
+
+    GB WECC Large-scale PV Plant frames filter their Generator slot with
+    ``ElmPvsys*`` and hold an ``ElmGenstat`` of category Solar.
+
+    :return: None.
+    """
+    assert _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmGenstat")
+    assert not _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmPvsys*"])
+    assert not _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmSym")
+    assert _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmRee*"])
+
+
+def _build_labelled_root_input_tree(port: int, label: str) -> tuple[DgsGraphicTreeResult | None, str]:
+    """Build the graphical parent with a second root input cabled to a child from one drawing port.
+
+    :param port: Root drawing port the cable leaves from.
+    :param label: Cable label.
+    :return: Graphical tree and the child instance name.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.inputs.append("second_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "COPY_DEFINITION"
+    child_definition.loc_name = "Copy"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "COPY_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Copy instance"
+    circuit.blkrefs.append(child_reference)
+    signal: BlkSig = BlkSig()
+    signal.ID = "ROOT_TO_COPY"
+    signal.loc_name = label
+    signal.inodfrom = port
+    signal.iconfrom = 1
+    signal.inodto = 0
+    signal.iconto = 1
+    signal.pnodfrom = "MACRO"
+    signal.pnodto = child_reference.ID
+    circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    ), child_reference.cdisName
+
+
+@pytest.mark.parametrize("port,label", [(2, "second_x"), (0, "second_x(1)")])
+def test_graphical_root_input_cable_binds_to_the_input_its_label_names(port: int, label: str) -> None:
+    """Bind a root-input cable to the input its label names, not to the drawing port position.
+
+    GB REGC_A draws its inputs on ports 0, 1, 3, 4, 5: port 5 carries Ipcmd
+    and port 3 carries Vt, the third declared input.
+
+    :param port: Root drawing port the cable leaves from.
+    :param label: Cable label.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_labelled_root_input_tree(port=port, label=label)
+
+    assert graphical_tree is not None
+    copy: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    assert {var.name.rsplit("__", 1)[-1] for var in copy.in_vars} == {"second_x"}
+
+
+@pytest.mark.parametrize("port,root_input", [(0, "external_x"), (1, "second_x")])
+def test_graphical_root_input_cable_without_an_input_label_binds_by_port(port: int, root_input: str) -> None:
+    """Bind a root-input cable whose label names no root input to the input at its drawing port.
+
+    :param port: Root drawing port the cable leaves from.
+    :param root_input: Root input declared at that port.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_labelled_root_input_tree(port=port, label="foo")
+
+    assert graphical_tree is not None
+    copy: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    assert {var.name.rsplit("__", 1)[-1] for var in copy.in_vars} == {root_input}
 
 
 def _build_state_binding_fixture(

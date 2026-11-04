@@ -5375,6 +5375,20 @@ def build_dgs_root_block_from_circuit(
 
 
 # Dynamic validation: BlkSlot filters match exact classes, never substrings.
+def _slot_class_equivalents(slot_element_kind: str) -> Tuple[str, ...]:
+    """
+    Registered DGS classes that stand in for a slot class the registry does not parse.
+    A WECC PV plant frame filters its Generator slot with ElmPvsys*, while GB models
+    the plant as a static generator (ElmGenstat, category Solar).
+    :param slot_element_kind: slot class without the trailing wildcard
+    :return: registered equivalent classes, empty when the slot class has none
+    """
+    if slot_element_kind == "ElmPvsys":
+        return ("ElmGenstat",)
+    else:
+        return tuple()
+
+
 def _extract_slot_contract_element_kinds(
         entry: ElmCompInstanceEntry,
 ) -> List[str]:
@@ -5431,6 +5445,10 @@ def _slot_contract_accepts_element_kind(
                 accepts_element_kind = True
             else:
                 pass
+        if element_kind in _slot_class_equivalents(slot_element_kind=element_kind_pattern.rstrip("*")):
+            accepts_element_kind = True
+        else:
+            pass
 
     if (
             not accepts_element_kind
@@ -5468,7 +5486,7 @@ def _slot_pattern_targets_registered_element_kind(
     """
     normalized_kind: str = element_kind_pattern.rstrip("*")
     pattern_has_wildcard: bool = element_kind_pattern.endswith("*")
-    targets_registered_kind: bool = False
+    targets_registered_kind: bool = len(_slot_class_equivalents(slot_element_kind=normalized_kind)) > 0
     registered_element_kind: str
     for registered_element_kind in DgsCircuit.ELEMENT_CLASS_BY_KIND.keys():
         if pattern_has_wildcard:
@@ -7159,6 +7177,14 @@ def _resolve_graphic_block_connections(
                         None,
                     )
                 )
+                labelled_root_input: str = _normalize_graph_signal_name(str(graphical_signal.loc_name))
+                if root_input_names.count(labelled_root_input) == 1:
+                    # A drawing may skip a port number: REGC_A draws Qgen0,
+                    # Iqcmd, Vt, Lvplsw0, Ipcmd on ports 0, 1, 3, 4, 5. A
+                    # cable labelled with one root input binds to that input.
+                    root_runtime_input_index = root_input_names.index(labelled_root_input)
+                else:
+                    pass
                 if (
                         root_runtime_input_index is None
                         or root_runtime_input_index >= len(root_input_names)
