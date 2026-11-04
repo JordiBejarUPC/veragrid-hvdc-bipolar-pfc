@@ -1077,7 +1077,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = copy.deepcopy(source_data)
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 12
+    assert contract_data["version"] == 13
     assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
@@ -1114,7 +1114,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             version_seven_contract.pop("modal_template_config")
         version_seven_restored: Block = _parse_test_block(saver=saver, data=version_seven_data)
         assert version_seven_restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 12
+        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 13
         if has_modal_fields:
             assert version_seven_restored.modal_template_kind == block.modal_template_kind
             assert version_seven_restored.modal_template_config == block.modal_template_config
@@ -1145,15 +1145,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 1
     legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
-    legacy_contract.pop("emt_terminal_current_contributions")
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
     legacy_restored: Block = _parse_test_block(saver=saver, data=legacy_data)
-    assert (
-        legacy_restored.dynamic_model_contract.emt_terminal_current_contributions
-        == list()
-    )
 
     # Version 2 retains the RMS declaration and predates only the EMT field.
     version_two_data: dict[str, object] = copy.deepcopy(source_data)
@@ -1164,15 +1159,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_two_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
-    version_two_contract.pop("emt_terminal_current_contributions")
     version_two_contract.pop("emt_internal_grounding_link")
     version_two_contract.pop("modal_template_kind")
     version_two_contract.pop("modal_template_config")
     version_two_restored: Block = _parse_test_block(saver=saver, data=version_two_data)
-    assert (
-        version_two_restored.dynamic_model_contract.emt_terminal_current_contributions
-        == list()
-    )
 
     # Version 3 includes both terminal contracts but predates typed grounding.
     version_three_data: dict[str, object] = copy.deepcopy(source_data)
@@ -1821,12 +1811,11 @@ def test_modal_template_survives_block_copies() -> None:
 
 
 def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
-    """Keep the persistent contract limited to the five supported declarations.
+    """Keep the persistent contract limited to the four supported declarations.
 
     :return: None.
     """
     fields: set[str] = set((
-        "emt_terminal_current_contributions",
         "emt_internal_grounding_link", "emt_finite_reciprocal_source_mode_var_uid",
         "modal_template_kind", "modal_template_config",
     ))
@@ -1834,7 +1823,7 @@ def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
     payload: dict[str, object] = contract.to_data()
     assert set(DynamicModelContract.__slots__) == fields
     assert set(payload) == fields | set(("version",))
-    assert payload["version"] == 12
+    assert payload["version"] == 13
     with pytest.raises(AttributeError):
         contract.dgs_elmsym_runtime_adapter = True
     restored: DynamicModelContract = dynamic_model_contract_from_data(payload)
@@ -1857,7 +1846,7 @@ def test_legacy_dynamic_model_contract_discards_import_metadata_on_resave() -> N
     legacy["modal_template_config"] = dict(gain=2.0)
     restored: DynamicModelContract = dynamic_model_contract_from_data(legacy)
     current: dict[str, object] = restored.to_data()
-    assert current["version"] == 12
+    assert current["version"] == 13
     assert "explicit_init_excluded_var_names" not in current
     assert restored.emt_internal_grounding_link is True
     assert restored.modal_template_config == dict(gain=2.0)

@@ -25,9 +25,6 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
 )
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    EmtTerminalConductor,
-    EmtTerminalCurrentContribution,
-    EmtTerminalSide,
     has_emt_internal_grounding_link,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
@@ -145,11 +142,6 @@ def test_standard_dc_load_uses_mapped_emt_terminal_current() -> None:
     :return: None.
     """
     model: Block = get_dc_load_emt_template(vf=VarFactory()).block
-    contributions: List[EmtTerminalCurrentContribution] = (
-        model.dynamic_model_contract.emt_terminal_current_contributions
-    )
-
-    assert contributions == list()
     assert VarPowerFlowReferenceType.Idc in model.external_mapping
 
 
@@ -171,7 +163,6 @@ def test_converter_templates_use_side_specific_mapped_currents(
         1: [Const(0.0), Const(0.0), Const(0.0), Const(0.0)],
     }
 
-    assert model.dynamic_model_contract.emt_terminal_current_contributions == list()
     assert VarPowerFlowReferenceType.If_dc in model.external_mapping
     assert VarPowerFlowReferenceType.it_A in model.external_mapping
     assert VarPowerFlowReferenceType.it_B in model.external_mapping
@@ -190,7 +181,7 @@ def test_converter_templates_use_side_specific_mapped_currents(
     assert model.E(VarPowerFlowReferenceType.it_C) in get_expression_vars(current_balance[1][3])
 
 
-def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> None:
+def test_single_bus_emt_mapping_assembles_selected_current_without_ports() -> None:
     """Assemble one selected EMT current independently of visible ports.
 
     :return: None.
@@ -202,13 +193,6 @@ def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> N
         out_vars=list(),
         external_mapping=dict(((VarPowerFlowReferenceType.i_A, selected_current),)),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.BUS,
-            conductor=EmtTerminalConductor.PHASE_A,
-            current_reference=VarPowerFlowReferenceType.i_A,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
     })
@@ -220,17 +204,22 @@ def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> N
         bus_is_dc=False,
     )
     restored_model: Block = roundtrip_block(model)
-    restored_contribution: EmtTerminalCurrentContribution = (
-        restored_model.dynamic_model_contract.emt_terminal_current_contributions[0]
-    )
-
     assert len(model.out_vars) == 0
     assert current_balance[0][1].eval(selected_current=0.3) == pytest.approx(0.3)
-    assert restored_contribution.get_terminal_side() is EmtTerminalSide.BUS
-    assert restored_contribution.get_conductor() is EmtTerminalConductor.PHASE_A
+    assert restored_model.external_mapping[VarPowerFlowReferenceType.i_A].uid == selected_current.uid
+    restored_balance: Dict[int, List[Expr | Var | Const]] = dict({
+        0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
+    })
+    assert assemble_emt_mapped_current_references(
+        model=restored_model,
+        current_balance=restored_balance,
+        bus_index=0,
+        bus_is_dc=False,
+    )
+    assert restored_balance[0][1].eval(selected_current=0.3) == pytest.approx(0.3)
 
 
-def test_two_terminal_emt_contract_uses_physical_dc_topology() -> None:
+def test_two_terminal_emt_mapping_uses_physical_dc_topology() -> None:
     """Assemble both DC branch terminals with the branch-current convention.
 
     :return: None.
@@ -245,18 +234,6 @@ def test_two_terminal_emt_contract_uses_physical_dc_topology() -> None:
             (VarPowerFlowReferenceType.It_dc, to_current),
         )),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.FROM,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.If_dc,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.It_dc,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0),)),
         1: list((Const(0.0),)),
@@ -307,7 +284,7 @@ def test_mixed_current_mappings_use_only_the_physical_device_contract() -> None:
     assert bus_balance[0][0].eval(shared_current=0.3) == pytest.approx(0.3)
 
 
-def test_emt_contract_rejects_bus_domain_mismatch_atomically() -> None:
+def test_emt_mapping_rejects_bus_domain_mismatch_atomically() -> None:
     """Reject a DC current on an AC bus before changing any KCL entry.
 
     :return: None.
@@ -318,13 +295,6 @@ def test_emt_contract_rejects_bus_domain_mismatch_atomically() -> None:
         algebraic_eqs=list((dc_current,)),
         external_mapping=dict(((VarPowerFlowReferenceType.Idc, dc_current),)),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.BUS,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.Idc,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
     })

@@ -6384,56 +6384,6 @@ class RmsPhysicalMeterKind(Enum):
             return s
 
 
-class EmtTerminalSide(Enum):
-    """Identify one physical EMT network terminal of a device."""
-
-    BUS = "bus"
-    FROM = "from"
-    TO = "to"
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    @staticmethod
-    def argparse(s: str) -> Enum | str:
-        """Parse an enum member by name, returning unknown input unchanged."""
-        try:
-            return EmtTerminalSide[s]
-        except KeyError:
-            return s
-
-
-class EmtTerminalConductor(Enum):
-    """Identify one instantaneous EMT terminal conductor."""
-
-    DC = "dc"
-    NEUTRAL = "neutral"
-    PHASE_A = "phase_a"
-    PHASE_B = "phase_b"
-    PHASE_C = "phase_c"
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    @staticmethod
-    def argparse(s: str) -> Enum | str:
-        """Parse an enum member by name, returning unknown input unchanged."""
-        try:
-            return EmtTerminalConductor[s]
-        except KeyError:
-            return s
-
-
 class DynamicDeviceTemplateType(Enum):
     """Identify one built-in complete dynamic-device template."""
 

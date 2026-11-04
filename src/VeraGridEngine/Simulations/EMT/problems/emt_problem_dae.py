@@ -6086,10 +6086,6 @@ class EmtProblemDae(EmtProblemTemplate):
                     else:
                         return False
             for block in blocks:
-                if len(block.dynamic_model_contract.emt_terminal_current_contributions) > 0:
-                    return False
-                else:
-                    pass
                 for reference in extra_terminals:
                     if block.external_mapping.get(reference, None) is None:
                         pass

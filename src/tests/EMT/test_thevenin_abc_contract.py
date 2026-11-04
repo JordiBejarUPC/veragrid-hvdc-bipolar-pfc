@@ -29,7 +29,7 @@ from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.block import (
-    Block, DynamicModelContract, EmtTerminalCurrentContribution,
+    Block, DynamicModelContract,
     dynamic_model_contract_from_data
 )
 from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
@@ -40,7 +40,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod, EmtInitializationMethod, EmtInitializationStatus,
     EmtSolverTypes, ParamPowerFlowReferenceType, ShuntConnectionType, TheveninSourceVoltageMode,
-    GeneratorControlMode, VarPowerFlowReferenceType, EmtTerminalSide, EmtTerminalConductor,
+    GeneratorControlMode, VarPowerFlowReferenceType,
     DynamicSimulationMode,
 )
 
@@ -590,12 +590,6 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
         assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
             grid.Sbase, mapping, scratch)
         first.emt_model.external_mapping[ref] = original_ref
-    first.emt_model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(EmtTerminalSide.BUS, EmtTerminalConductor.PHASE_A, VarPowerFlowReferenceType.i_A),
-    ))
-    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
-        grid.Sbase, mapping, scratch)
-    first.emt_model.dynamic_model_contract.emt_terminal_current_contributions = list()
     first.emt_model.external_mapping[VarPowerFlowReferenceType.i_N] = first.emt_model.external_mapping[VarPowerFlowReferenceType.i_A]
     assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
         grid.Sbase, mapping, scratch)
@@ -787,7 +781,7 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
 
 @pytest.mark.parametrize("version, has_modal_fields", (
     (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
-    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True), (12, True),
+    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True), (12, True), (13, True),
 ))
 def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
@@ -821,8 +815,8 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         data["rms_terminal_power_contributions"] = list()
     else:
         pass
-    if version in (1, 2):
-        del data["emt_terminal_current_contributions"]
+    if 3 <= version <= 12:
+        data["emt_terminal_current_contributions"] = list((dict(retired_current=True),))
     else:
         pass
     if version in (1, 2, 3):
@@ -835,7 +829,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 12
+    assert restored.to_data()["version"] == 13
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]
