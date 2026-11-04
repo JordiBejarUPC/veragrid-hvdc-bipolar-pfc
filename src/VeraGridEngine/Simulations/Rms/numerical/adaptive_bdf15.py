@@ -23,10 +23,8 @@ from scipy.optimize import brentq
 from numpy.polynomial.polynomial import polymul, polyval, polyder
 
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
-from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
@@ -39,6 +37,14 @@ def evaluate_bdf_derivatives(y_trial: np.ndarray, a0: float,
                              yp_out: np.ndarray) -> None:
     """Calculate the BDF derivative vector for a Newton trial."""
     yp_out[:] = a0 * y_trial + history_term
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_bdf_residual(derivatives: np.ndarray, state_count: int,
+                            output: np.ndarray) -> None:
+    """Replace raw state equations with BDF derivative minus state RHS."""
+    for row in range(state_count):
+        output[row] = derivatives[row] - output[row]
 
 
 @njit(cache=True)
@@ -88,7 +94,6 @@ class AdaptiveBdf15Integration:
                 or h <= 0 or t_end < t0 or not isinstance(max_iter, (int, np.integer)) or max_iter < 1):
             raise ValueError("Adaptive BDF requires positive step and iteration limits")
         self.problem = problem
-        self._problem_adapter = BdfProblemAdapter(problem)
         self.t0 = t0
         self.t_end = t_end
         self.h = h
@@ -111,30 +116,40 @@ class AdaptiveBdf15Integration:
         self.fmu_event_retries = 0
         self._forced_event_times = problem.get_forced_event_times()
         self._derivative_base_indices = np.empty(problem.get_diff_var_number(), dtype=np.intp)
-        if problem.get_diff_var_number() and not self._problem_adapter.vectorized:
+        self._uses_derivative_partials = bool(
+            problem.get_diff_var_number()
+            and problem.supports_derivative_jacobian_partials())
+        if problem.get_diff_var_number() and not self._uses_derivative_partials:
             equations = problem._state_eqs + problem._algebraic_eqs
             derivatives = {v.uid for v in problem._diff_vars}
             if not equations or not derivatives or any(
                     v.uid in derivatives for equation in equations for v in equation.get_vars()):
                 raise ValueError("Adaptive BDF requires semi-explicit equations without derivative symbols on the RHS")
-        if problem.get_diff_var_number() and self._problem_adapter.vectorized:
-            for position, derivative in enumerate(problem._diff_vars):
-                base = derivative.base_var
-                if base is None or base.uid not in problem.uid2idx_vars:
-                    raise ValueError("Adaptive BDF supports first derivatives of declared RMS variables only")
-                self._derivative_base_indices[position] = problem.uid2idx_vars[base.uid]
+        if self._uses_derivative_partials:
+            if np.any(problem.get_diff_var_orders() != 1):
+                raise ValueError("Adaptive BDF supports first-order derivative variables only")
+            self._derivative_base_indices[:] = problem.get_diff_var_base_indices()
             self._differential_indices = np.unique(np.r_[self._differential_indices,
                                                           self._derivative_base_indices])
             if self._fmu_adapters:
                 raise NotImplementedError("Adaptive BDF does not support FMU coupling with vectorized derivative variables")
+        if self._uses_derivative_partials:
+            positions = np.arange(problem.get_diff_var_number())
+            self._derivative_to_variable = sp.csc_matrix(
+                (np.ones(positions.size), (positions, self._derivative_base_indices)),
+                shape=(positions.size, self.network_count))
+        else:
+            self._derivative_to_variable = None
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
         self._dx_work = np.zeros(problem.get_diff_var_number(), dtype=float)
-        self._jacobian_assembler = ImplicitJacobianAssembler()
+        self._jacobian_assembler = JacobianAssembler()
         self.jacobian_refreshes = 0
         self.jacobian_reuses = 0
         # Compile the two kernels before timing or entering the adaptive loop.
         zero = np.zeros(problem.get_all_vars_number(), dtype=float)
         evaluate_bdf_derivatives(zero, 0.0, zero, self._yp_work)
+        if problem.get_diff_var_number() == 0:
+            discretize_bdf_residual(self._yp_work, self.state_count, zero.copy())
         self.accepted_steps = 0
         self.rejected_steps = 0
 
@@ -174,7 +189,7 @@ class AdaptiveBdf15Integration:
         self.stop_reason = None
         self.linear_solver, self.jvp, self.preconditioner = linear_solver, jacobian_vector_product, preconditioner
         # A direct constructor inherits the problem's resolved LU selection; SuperLU otherwise.
-        if sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+        if sparse_solver_backend_provider is None:
             sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
         else:
             pass
@@ -194,7 +209,7 @@ class AdaptiveBdf15Integration:
         evaluate_bdf_derivatives(y, alpha, beta, self._yp_work)
         yp = self._yp_work
         dx = self._dx_work
-        if self._problem_adapter.vectorized:
+        if self._uses_derivative_partials:
             dx[:] = yp[self._derivative_base_indices]
         residual = np.empty_like(y)
         network = y[:self.network_count]
@@ -206,10 +221,11 @@ class AdaptiveBdf15Integration:
                 )
                 adapter.apply_outputs(self.problem._variable_parameters_values, outputs)
                 residual[indices] = yp[indices] - derivatives
-        state_rhs, algebraic_rhs = self._problem_adapter.residual_parts(network, dx, self.state_count)
-        if self.state_count:
-            residual[:self.state_count] = yp[:self.state_count] - state_rhs
-        residual[self.state_count:self.network_count] = algebraic_rhs
+        residual[:self.network_count] = self.problem.evaluate_equations(network, dx)
+        if self.problem.get_diff_var_number() == 0:
+            discretize_bdf_residual(yp, self.state_count, residual)
+        else:
+            residual[:self.state_count] = yp[:self.state_count] - residual[:self.state_count]
         return residual
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
@@ -231,10 +247,18 @@ class AdaptiveBdf15Integration:
             diagonal[:self.state_count] = alpha
             diagonal[self.network_count:] = alpha
             return sp.csc_matrix(np.column_stack(columns)) + sp.diags(diagonal, format="csc")
-        j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count, alpha)
+        if self._uses_derivative_partials:
+            j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(
+                y[:self.network_count], dx, self._derivative_base_indices)
+            return self._jacobian_assembler.assemble_jacobian_bdf_partials(
+                self.state_count, alpha, j11, j12, j13, j21, j22, j23,
+                self._derivative_to_variable)
+        else:
+            j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(
+                y[:self.network_count], dx, 1.0)
         if self.state_count == 0:
             return j22.tocsc()
-        return self._jacobian_assembler.assemble_bdf(
+        return self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
         )
 

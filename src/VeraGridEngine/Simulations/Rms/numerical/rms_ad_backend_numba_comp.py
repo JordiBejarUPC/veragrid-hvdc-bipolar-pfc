@@ -2,63 +2,30 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""Global Backward Euler residual and colored AD Jacobian for experimental RMS."""
+"""Compiled RMS equations and colored AD, with a legacy Backward Euler transform."""
 
 from typing import List
 
 import numpy as np
-from numba import njit, types
+from numba import types
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Rms.numerical.rms_batched_ad import RmsBatchedAd
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import (
+    discretize_residual, discretize_jacobian, project_derivative_columns,
+)
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import kernel_compile_job, prepare_kernel_group
 
 
-@njit(cache=True, fastmath=False, error_model="numpy")
-def discretize_residual(values: np.ndarray, previous: np.ndarray, h: float,
-                        state_count: int, output: np.ndarray) -> None:
-    """Apply Backward Euler to raw state rows in place.
-
-    :param values: Newton candidate.
-    :param previous: Accepted preceding candidate.
-    :param h: Local step.
-    :param state_count: Number of differential rows.
-    :param output: Raw f/g buffer, overwritten with the implicit residual.
-    :return: None.
-    """
-    for row in range(state_count):
-        output[row] = values[row] - previous[row] - h * output[row]
-
-
-@njit(cache=True, fastmath=False, error_model="numpy")
-def discretize_jacobian(raw: np.ndarray, rows: np.ndarray, diagonal: np.ndarray,
-                        h: float, state_count: int, output: np.ndarray) -> None:
-    """Fill the global Newton matrix while retaining the raw Jacobian separately.
-
-    :param raw: Raw f/g derivatives in CSC order.
-    :param rows: Global row of every stored derivative.
-    :param diagonal: Reserved differential identity positions.
-    :param h: Local step.
-    :param state_count: Number of differential rows.
-    :param output: Persistent implicit CSC data.
-    :return: None.
-    """
-    for entry in range(raw.size):
-        if rows[entry] < state_count:
-            output[entry] = -h * raw[entry]
-        else:
-            output[entry] = raw[entry]
-    for entry in range(diagonal.size):
-        output[diagonal[entry]] += 1.0
-
-
-class RmsBackwardEulerAdEvaluator:
-    """Own fixed global buffers evaluated by bounded scalar residual/JVP batches."""
+class RmsEquationAdEvaluator:
+    """Own compiled raw equations and fixed buffers for scalar residual/JVP batches."""
 
     __slots__ = ("_backend", "_parameters", "_residual", "_newton", "_diagonal",
                  "_discretize_residual", "_discretize_jacobian", "_helper_compile_seconds",
-                 "_runtime_count", "_constant_count", "_state_count")
+                 "_runtime_count", "_constant_count", "_state_count",
+                 "_projected", "_projection_destinations", "_projection_orders",
+                 "_project_derivative_columns")
 
     def __init__(self, state_vars: List[Var], algebraic_vars: List[Var],
                  state_equations: List[Expr], algebraic_equations: List[Expr],
@@ -95,9 +62,41 @@ class RmsBackwardEulerAdEvaluator:
 
         self._backend: RmsBatchedAd = RmsBatchedAd(
             equations, variables, parameters, diff_vars, max_rows=batch_size, max_nodes=batch_max_nodes,
-            identity_rows=self._state_count,
+            identity_rows=self._state_count, independent_derivatives=True,
         )
-        self._newton: csc_matrix = self._backend.matrix.copy()
+        raw_pattern: csc_matrix = self._backend.matrix
+        if diff_vars:
+            n_vars = len(variables)
+            variable_positions = {variable.uid: index for index, variable in enumerate(variables)}
+            column_targets = np.arange(n_vars + len(diff_vars), dtype=np.int64)
+            column_orders = np.zeros(column_targets.size, dtype=np.int64)
+            for index, derivative in enumerate(diff_vars):
+                origin = derivative
+                while origin.base_var is not None:
+                    origin = origin.base_var
+                    column_orders[n_vars + index] += 1
+                if origin.uid not in variable_positions:
+                    raise ValueError("RMS derivative base is not a problem variable")
+                column_targets[n_vars + index] = variable_positions[origin.uid]
+            raw_columns = np.repeat(np.arange(raw_pattern.shape[1]), np.diff(raw_pattern.indptr))
+            row_indices = raw_pattern.indices
+            target_columns = column_targets[raw_columns]
+            self._projected = csc_matrix(
+                (np.ones(raw_pattern.nnz), (row_indices, target_columns)),
+                shape=(len(equations), n_vars))
+            self._projected.data[:] = 0.0
+            self._projection_destinations = np.empty(raw_pattern.nnz, dtype=np.int64)
+            self._projection_orders = column_orders[raw_columns]
+            for entry in range(raw_pattern.nnz):
+                target = int(target_columns[entry])
+                start, stop = self._projected.indptr[target:target + 2]
+                position = int(np.searchsorted(self._projected.indices[start:stop], row_indices[entry]))
+                self._projection_destinations[entry] = start + position
+        else:
+            self._projected = raw_pattern
+            self._projection_destinations = None
+            self._projection_orders = None
+        self._newton: csc_matrix = self._projected.copy()
         self._diagonal: np.ndarray = np.empty(self._state_count, dtype=np.int64)
         column: int
         for column in range(self._state_count):
@@ -107,14 +106,19 @@ class RmsBackwardEulerAdEvaluator:
         # Prepare helper signatures in an auxiliary process too: all evaluation
         # paths enter native code from cache, including the first Newton step.
         vector = types.float64[::1]
-        helpers = prepare_kernel_group((
+        helper_jobs = [
             kernel_compile_job(discretize_residual, types.void(vector, vector, types.float64, types.int64, vector)),
             kernel_compile_job(discretize_jacobian, types.void(
                 vector, types.int32[::1], types.int64[::1], types.float64, types.int64, vector,
             )),
-        ))
+        ]
+        if diff_vars:
+            helper_jobs.append(kernel_compile_job(project_derivative_columns, types.void(
+                vector, types.int64[::1], types.int64[::1], types.float64, vector)))
+        helpers = prepare_kernel_group(tuple(helper_jobs))
         self._discretize_residual = helpers[0].dispatcher
         self._discretize_jacobian = helpers[1].dispatcher
+        self._project_derivative_columns = helpers[2].dispatcher if diff_vars else None
         self._helper_compile_seconds: float = sum(helper.compile_seconds for helper in helpers)
 
     def _fill_parameters(self, runtime_values: np.ndarray, constant_values: np.ndarray) -> None:
@@ -189,7 +193,20 @@ class RmsBackwardEulerAdEvaluator:
         :return: Borrowed raw CSC matrix.
         """
         self._fill_parameters(runtime_values, constant_values)
-        return self._backend.evaluate_jacobian(values, self._parameters, values, derivatives, h)
+        raw = self._backend.evaluate_jacobian(values, self._parameters, values, derivatives, h)
+        if self._project_derivative_columns is not None:
+            self._project_derivative_columns(raw.data, self._projection_destinations,
+                                             self._projection_orders, h,
+                                             self._projected.data)
+        return self._projected
+
+    def evaluate_independent_partials(self, values: np.ndarray, derivatives: np.ndarray,
+                                      runtime_values: np.ndarray,
+                                      constant_values: np.ndarray) -> csc_matrix:
+        """Return raw equation partials in ``[x, y, dx]`` column order."""
+        self._fill_parameters(runtime_values, constant_values)
+        return self._backend.evaluate_jacobian(
+            values, self._parameters, values, derivatives, 1.0)
 
     def get_color_count(self) -> int:
         """Report the number of directional sweeps used for one Jacobian.
