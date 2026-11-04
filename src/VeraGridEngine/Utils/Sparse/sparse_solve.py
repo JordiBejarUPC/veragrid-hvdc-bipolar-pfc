@@ -180,6 +180,18 @@ class CluLinearSolver:
         self._solver: SparseProviderLinearSolver = SparseProviderLinearSolver(provider)
         self._lock: Lock = Lock()
 
+    @property
+    def _factorizer(self) -> SparseLinearSolverBackend | None:
+        """Expose the current retained CLU analysis owner for legacy diagnostics.
+
+        :return: Current phase backend, or None before the first factorization.
+        """
+        manager: SparseFactorizationManager | None = self._solver._factorization_manager
+        if manager is None:
+            return None
+        else:
+            return manager._backend
+
     def solve(self, A: CscMat, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
         """Retain vector/block shape, zero canonicalization and legacy error behavior.
 

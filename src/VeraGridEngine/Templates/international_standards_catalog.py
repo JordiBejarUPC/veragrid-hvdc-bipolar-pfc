@@ -11,7 +11,71 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import DeviceType, InternationalStandardModel
+from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
+    GenericNonLinearLoadModelKind,
+    RotorKind,
+    SynchronousMachineModelKind,
+)
 from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms.international_standards.load_characteristics.load_generic_non_linear import (
+    build_load_generic_non_linear_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.synchronous_machine_time_constant_reactance import (
+    build_synchronous_machine_time_constant_reactance_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_curr_lim_iec import (
+    build_wind_cont_curr_lim_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_p_type3_iec import (
+    build_wind_cont_p_type3_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_q_p_q_u_lim_iec import (
+    build_wind_cont_q_p_q_u_lim_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_rotor_r_iec import (
+    build_wind_cont_rotor_r_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_pitch_cont_power_iec import (
+    build_wind_pitch_cont_power_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_plant_freq_pcontrol_iec import (
+    build_wind_plant_freq_pcontrol_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_protection_iec import (
+    build_wind_protection_i_e_c_template,
+)
+from VeraGridEngine.Utils.Symbolic.block import Block
+
+
+def expose_runtime_connector_block(template: RmsModelTemplate) -> RmsModelTemplate:
+    """Expose a parameter wrapper's one executable child at catalogue level.
+
+    :param template: Template returned by an international-standard builder.
+    :return: Template whose root exposes the runtime public connectors.
+    """
+    wrapper_block: Block = template.block
+    runtime_blocks: list[Block] = list()
+    child_block: Block
+    for child_block in wrapper_block.children:
+        if len(child_block.in_vars) > 0 and len(child_block.out_vars) > 0:
+            runtime_blocks.append(child_block)
+        else:
+            pass
+    if len(wrapper_block.in_vars) > 0 or len(wrapper_block.out_vars) > 0:
+        result: RmsModelTemplate = template
+    else:
+        if len(runtime_blocks) == 1:
+            runtime_block: Block = runtime_blocks[0]
+            for child_block in wrapper_block.children:
+                if child_block is runtime_block:
+                    pass
+                else:
+                    runtime_block.children.append(child_block)
+            template.block = runtime_block
+            result = template
+        else:
+            result = template
+    return result
 
 
 class InternationalStandardTemplateDescriptor:
@@ -132,8 +196,81 @@ def load_international_standard_template(
     :param name: Optional explicit runtime instance name.
     :return: Materialized international-standard RMS template.
     """
-    return build_international_standard_template(
-        model=descriptor.model,
-        vf=var_factory,
-        name=name,
-    )
+    if descriptor.model == InternationalStandardModel.LoadGenericNonLinear:
+        template: RmsModelTemplate = build_load_generic_non_linear_template(
+            vfactory=var_factory,
+            name=name,
+            model_kind=GenericNonLinearLoadModelKind.exponentialRecovery,
+        )
+    elif descriptor.model == InternationalStandardModel.SynchronousMachineTimeConstantReactance:
+        template = build_synchronous_machine_time_constant_reactance_template(
+            vfactory=var_factory,
+            name=name,
+            rotor_type=RotorKind.salientPole,
+            model_type=SynchronousMachineModelKind.subtransientSimplifiedDirectAxis,
+            parameters=(
+                ("nominalFrequency", 50.0), ("inertia", 3.0),
+                ("xDirectSync", 1.8), ("xDirectTrans", 0.3),
+                ("xDirectSubtrans", 0.2), ("xQuadSync", 1.7),
+                ("xQuadSubtrans", 0.2), ("tpdo", 5.0), ("tppdo", 0.04),
+                ("tppqo", 0.04), ("statorLeakageReactance", 0.1),
+                ("statorResistance", 0.01), ("ratedS", 100.0),
+                ("systemBaseMVA", 100.0),
+            ),
+        )
+    elif descriptor.model == InternationalStandardModel.WindContCurrLimIEC:
+        template = build_wind_cont_curr_lim_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            ipmax_curve=((0.0, 1.0), (1.0, 1.0)),
+            iqmax_curve=((0.0, 1.0), (1.0, 1.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindContPType3IEC:
+        template = build_wind_cont_p_type3_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            omegap_curve=((0.0, 0.0), (1.0, 1.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindContQPQULimIEC:
+        template = build_wind_cont_q_p_q_u_lim_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            qmaxp_curve=((0.0, 1.0), (1.0, 1.0)),
+            qminp_curve=((0.0, -1.0), (1.0, -1.0)),
+            qmaxu_curve=((0.0, 1.0), (1.0, 1.0)),
+            qminu_curve=((0.0, -1.0), (1.0, -1.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindContRotorRIEC:
+        template = build_wind_cont_rotor_r_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            prr_curve=((0.0, 0.0), (1.0, 1.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindPitchContPowerIEC:
+        template = build_wind_pitch_cont_power_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            tduwt_curve=((0.0, 0.0), (1.0, 0.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindPlantFreqPcontrolIEC:
+        template = build_wind_plant_freq_pcontrol_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            frequency_power_curve=((0.0, 0.0), (1.0, 0.0)),
+        )
+    elif descriptor.model == InternationalStandardModel.WindProtectionIEC:
+        template = build_wind_protection_i_e_c_template(
+            vfactory=var_factory,
+            name=name,
+            tuover_curve=((1.2, 0.0),),
+            tuunder_curve=((0.8, 0.0),),
+            tfover_curve=((1.0, 0.0),),
+            tfunder_curve=((1.0, 0.0),),
+        )
+    else:
+        template = build_international_standard_template(
+            model=descriptor.model,
+            vf=var_factory,
+            name=name,
+        )
+    return expose_runtime_connector_block(template)

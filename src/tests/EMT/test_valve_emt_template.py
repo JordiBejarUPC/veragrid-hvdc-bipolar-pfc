@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import VeraGridEngine.api as gce
-import VeraGridEngine.Templates as tem
+import VeraGridEngine.Templates.Emt as tem
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
