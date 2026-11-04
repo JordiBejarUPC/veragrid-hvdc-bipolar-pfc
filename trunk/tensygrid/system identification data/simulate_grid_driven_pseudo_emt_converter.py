@@ -51,7 +51,7 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
     get_generator_thevenin_rl_emt_template_with_ref,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, Var, find_name_in_block
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.enumerations import (

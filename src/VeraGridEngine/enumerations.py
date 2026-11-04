@@ -3794,6 +3794,7 @@ class SparseSolver(Enum):
     ILU = 'ILU'
     KLU = 'KLU'
     CLU = 'CLU'
+    CLU_Numba = 'CLU_Numba'
     SuperLU = 'SuperLU'
     Pardiso = 'Pardiso'
     GMRES = 'GMRES'

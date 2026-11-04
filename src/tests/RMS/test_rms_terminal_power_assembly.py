@@ -33,7 +33,6 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import (
     RmsProblemDaeFullVec,
 )
@@ -44,7 +43,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import RmsProblemMultilinear
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate, project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms,
 )
@@ -82,7 +82,7 @@ from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc
 from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import (
     DynamicEventTransitionType, LogSeverity, ParamPowerFlowReferenceType,

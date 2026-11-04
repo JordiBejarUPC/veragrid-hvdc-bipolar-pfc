@@ -36,7 +36,7 @@ def _new_uid() -> int:
 # -----------------------------------------------------------------------------
 
 
-def _to_expr(val: Any) -> "Expr":
+def _to_expr(val: "Expr | NUMBER | None") -> "Expr":
     """
 
     returns an expression
@@ -146,7 +146,7 @@ class Comparison:
     def __repr__(self) -> str:
         return f"Comparison(lhs={self.lhs!r}, op={self.op!r}, rhs={self.rhs!r})"
 
-    def subs(self, mapping: Dict[Any, "Expr"]) -> "Comparison":
+    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Comparison":
         rhs_expr: Expr = _to_expr(self.rhs)
         return Comparison(self.lhs.subs(mapping), self.op, rhs_expr.subs(mapping))
 
@@ -219,7 +219,7 @@ class Expr:
         """
         return self
 
-    def subs(self, mapping: Dict[Any, "Expr"]) -> "Expr":
+    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
         """
         substitute variables
         :param mapping:
@@ -260,34 +260,34 @@ class Expr:
     # ------------------------------------------------------------------
     # Operator helpers
     # ------------------------------------------------------------------
-    def __add__(self, other: Any) -> Expr:
+    def __add__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(self, "+", _to_expr(other))
 
-    def __radd__(self, other: Any) -> Expr:
+    def __radd__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(_to_expr(other), "+", self)
 
-    def __sub__(self, other: Any) -> Expr:
+    def __sub__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(self, "-", _to_expr(other))
 
-    def __rsub__(self, other: Any) -> Expr:
+    def __rsub__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(_to_expr(other), "-", self)
 
-    def __mul__(self, other: Any) -> Expr:
+    def __mul__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(self, "*", _to_expr(other))
 
-    def __rmul__(self, other: Any) -> Expr:
+    def __rmul__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(_to_expr(other), "*", self)
 
-    def __truediv__(self, other: Any) -> Expr:
+    def __truediv__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(self, "/", _to_expr(other))
 
-    def __rtruediv__(self, other: Any) -> Expr:
+    def __rtruediv__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(_to_expr(other), "/", self)
 
-    def __pow__(self, other: Any) -> Expr:
+    def __pow__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(self, "**", _to_expr(other))
 
-    def __rpow__(self, other: Any) -> Expr:
+    def __rpow__(self, other: "Expr | NUMBER | None") -> Expr:
         return BinOp(_to_expr(other), "**", self)
 
     def __neg__(self) -> "Expr":
@@ -378,7 +378,7 @@ class Const(Expr):
     def _diff1(self, var: Var | str, dt: Var | None = None) -> "Expr":
         return Const(0)
 
-    def subs(self, mapping: Dict[Any, Expr]) -> Expr:
+    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
         if self in mapping:
             return mapping[self]
         if self.name in mapping:
@@ -995,7 +995,7 @@ class BinOp(Expr):
 
         return BinOp(l, self.op, r)
 
-    def subs(self, mapping: Dict[Any, Expr]) -> Expr:
+    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
         """
         Substitution
         :param mapping: mapping of variables to expressions
@@ -1115,7 +1115,7 @@ class UnOp(Expr):
             return Const(-opr.value)
         return UnOp(self.op, opr)
 
-    def subs(self, mapping: Dict[Any, Expr]) -> Expr:
+    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
         """
 
         :param mapping:
@@ -1460,7 +1460,7 @@ class Func(Expr):
         else:
             return _differentiate_unary_function(self.op, u, du)
 
-    def subs(self, mapping: Dict[Any, "Expr"]) -> "Expr":
+    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
         if self in mapping:
             return mapping[self]
         return Func(self.arg.subs(mapping), self.op)
@@ -1792,7 +1792,7 @@ def f_exc(In: Expr) -> Expr:
     return b + c + d
 
 
-def piecewise(time_var: Expr, t_events: np.ndarray, new_values: np.ndarray, default_value: Any) -> Expr:
+def piecewise(time_var: Expr, t_events: np.ndarray, new_values: np.ndarray, default_value: "Expr | NUMBER | None") -> Expr:
     """
     Symbolic piecewise function.
     Returns default_value before the first event, then switches to
@@ -1927,7 +1927,7 @@ class Func2(Expr):
         # return simplified symbolic form
         return Func2(self.name, a_s, b_s)
 
-    def subs(self, mapping: Dict[Any, "Expr"]) -> "Expr":
+    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
         """
 
         substitude
@@ -2082,7 +2082,7 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
         else:
             obj = Const(data["value"])
     elif t == "Var":
-        non_mutable_uid_value: object = data.get("non_mutable_uid", data["uid"])
+        non_mutable_uid_value: Any = data.get("non_mutable_uid", data["uid"])
         if isinstance(non_mutable_uid_value, int) and not isinstance(non_mutable_uid_value, bool):
             non_mutable_uid: int = non_mutable_uid_value
         else:
@@ -2092,7 +2092,7 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
 
         # Preserve the optional physical-network meaning of every variable.
         # Missing fields keep legacy dictionaries readable.
-        reference_name_data: object = data.get("reference", None)
+        reference_name_data: Any = data.get("reference", None)
         if reference_name_data is None:
             reference: VarPowerFlowReferenceType | None = None
         elif (
@@ -2105,18 +2105,18 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
                 f"Unknown power-flow variable reference '{reference_name_data}'"
             )
 
-        network_conn_data: object = data.get("network_conn", False)
+        network_conn_data: Any = data.get("network_conn", False)
         if isinstance(network_conn_data, bool):
             network_conn: bool = network_conn_data
         else:
             raise TypeError("Variable network_conn must be a boolean")
 
-        shared_reference_data: object = data.get("shared_reference", None)
+        shared_reference_data: Any = data.get("shared_reference", None)
         if shared_reference_data is None:
             shared_reference: SharedVarReferenceType | None = None
         elif isinstance(shared_reference_data, dict):
-            shared_reference_name: object = shared_reference_data.get("name", None)
-            shared_reference_uid: object = shared_reference_data.get("uid", None)
+            shared_reference_name: Any = shared_reference_data.get("name", None)
+            shared_reference_uid: Any = shared_reference_data.get("uid", None)
             if (
                     isinstance(shared_reference_name, str)
                     and isinstance(shared_reference_uid, int)

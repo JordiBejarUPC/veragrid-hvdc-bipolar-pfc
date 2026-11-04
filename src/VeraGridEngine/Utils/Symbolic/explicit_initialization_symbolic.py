@@ -49,6 +49,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     SampledValueLogic,
     TimeDelayLogic,
 )
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 
 
 class SelfImplicitSolveResult:
@@ -733,7 +734,7 @@ def apply_procedural_initializers(
     :param init_event: Runtime initialization equations updated in place.
     :return: None.
     """
-    procedural_entry: object
+    procedural_entry: ProceduralLogicBase
 
     for procedural_entry in mdl.procedural_logic:
         source_expression: Expr | None

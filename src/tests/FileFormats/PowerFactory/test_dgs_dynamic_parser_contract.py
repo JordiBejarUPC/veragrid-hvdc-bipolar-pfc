@@ -117,7 +117,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsPhysicalMeterKind,
     RmsTerminalSide,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,

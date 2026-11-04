@@ -114,7 +114,10 @@ def add_fluid_injections(circuit: MultiCircuit,
     :param time_indices: Optional selected VeraGrid snapshots.
     :return: None.
     """
-    generator_dict: Dict[str, "pg.Generator"] = {generator.idtag: generator for generator in gslv_grid.generators}
+    generator_dict: Dict[str, "pg.Generator"] = {
+        generator.get_idtag(): generator
+        for generator in gslv_grid.generators
+    }
     injection_groups: tuple[tuple[list[FluidInjectionTemplate], object], ...] = (
         (circuit.get_fluid_turbines(), pg.FluidTurbine),
         (circuit.get_fluid_pumps(), pg.FluidPump),

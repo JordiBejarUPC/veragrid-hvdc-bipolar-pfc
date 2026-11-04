@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Set, Tuple, Union
+from types import FunctionType
+from typing import TYPE_CHECKING, Callable, Dict, List, Set, Tuple, Union
 import time
 import numba as nb
 import numpy as np
+from numba.core.registry import CPUDispatcher
+from numba.core.typing.templates import Signature
 from scipy.sparse import csc_matrix
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -22,24 +25,25 @@ else:
     pass
 
 
-def _safe_njit(py_func: Callable[..., Any], fastmath: bool = True, cache: bool = True, signature: Any = None) -> Callable[..., Any]:
+def _safe_njit(py_func: FunctionType, fastmath: bool = True, cache: bool = True,
+               signature: Signature | None = None) -> CPUDispatcher:
     """
     Safely wraps a python function with Numba's njit compiler.
     The caller must explicitly pass cache=False if the function is generated via strings.
 
     :param py_func: The python function to compile.
-    :type py_func: Callable[..., Any]
+    :type py_func: FunctionType
     :param fastmath: Flag to enable fastmath operations, defaults to True.
     :type fastmath: bool
     :param cache: Flag to enable caching of the compiled function, defaults to True.
     :type cache: bool
     :param signature: Optional Numba signature.
-    :type signature: Any
+    :type signature: Signature | None
     :return: The Numba JIT compiled function.
-    :rtype: Callable[..., Any]
+    :rtype: CPUDispatcher
     """
     if signature is not None:
-        compiled_kernel: Callable[..., Any] = nb.jit(signature, fastmath=fastmath, cache=cache)(py_func)
+        compiled_kernel: CPUDispatcher = nb.jit(signature, fastmath=fastmath, cache=cache)(py_func)
     else:
         compiled_kernel = nb.jit(fastmath=fastmath, cache=cache)(py_func)
 
@@ -66,16 +70,17 @@ def _scatter_color_jvp_to_csc_data(jvp: np.ndarray,
             data[data_idx[p]] = jvp[row_idx[p]]
 
 
-def _compile_master_jacobian_kernel(ad_kernel: Callable[..., Any], n_colors: int) -> Callable[..., Any]:
+def _compile_master_jacobian_kernel(ad_kernel: CPUDispatcher,
+                                    n_colors: int) -> "SparseAdMasterJacobianDispatcher":
     """
     Build the eager sparse Jacobian dispatcher.
 
     :param ad_kernel: Generic AD kernel reused across graph colors.
-    :type ad_kernel: Callable[..., Any]
+    :type ad_kernel: CPUDispatcher
     :param n_colors: Number of graph colors.
     :type n_colors: int
     :return: Jacobian dispatcher.
-    :rtype: Callable[..., Any]
+    :rtype: SparseAdMasterJacobianDispatcher
     """
     return SparseAdMasterJacobianDispatcher(ad_kernel=ad_kernel, n_colors=n_colors)
 
@@ -87,7 +92,7 @@ class SparseAdMasterJacobianDispatcher:
 
     __slots__ = ("_ad_kernel", "_n_colors")
 
-    def __init__(self, ad_kernel: Callable[..., Any], n_colors: int) -> None:
+    def __init__(self, ad_kernel: CPUDispatcher, n_colors: int) -> None:
         """
         Store the generic AD kernel and the number of graph colors.
 
@@ -95,7 +100,7 @@ class SparseAdMasterJacobianDispatcher:
         :param n_colors: Number of graph colors.
         :return: None.
         """
-        self._ad_kernel: Callable[..., Any] = ad_kernel
+        self._ad_kernel: CPUDispatcher = ad_kernel
         self._n_colors: int = n_colors
 
     def __call__(self,
@@ -210,12 +215,12 @@ class SparseADJacobian:
     ]
 
     def __init__(self,
-                 equations: List[Any],
-                 variables: List[Any],
-                 parameters: List[Any],
+                 equations: List[Expr],
+                 variables: List[Var],
+                 parameters: List[Var],
                  method: DynamicIntegrationMethod,
                  use_cse: bool = True,
-                 dtype: Any=np.float64,
+                 dtype: np.dtype | type[np.float64] = np.float64,
                  compiler: EagerEquationCompiler | RmsEagerEquationCompiler | None = None) -> None:
 
         t_start = time.perf_counter()
@@ -248,13 +253,13 @@ class SparseADJacobian:
 
         count_edges: int = 0
         for r, eq in enumerate(equations):
-            stack: List[Any] = list()
+            stack: List[Expr] = list()
             stack.append(eq)
             visited: Set[int] = set()
             uids: Set[int] = set()
 
             while stack:
-                n: Any = stack.pop()
+                n: Expr = stack.pop()
                 if id(n) in visited:
                     pass
                 else:

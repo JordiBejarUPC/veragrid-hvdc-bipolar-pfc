@@ -55,7 +55,7 @@ from VeraGridEngine.Templates.Rms.voltage_source_template import (
     build_thevenin_voltage_source,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     initialize_bus_rms,
     promote_dc_bus_voltage_to_capacitive_state,
 )

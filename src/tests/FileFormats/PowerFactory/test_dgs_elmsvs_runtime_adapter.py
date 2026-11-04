@@ -237,7 +237,7 @@ def test_elmsvs_adapter_preserves_equipment_values_from_real_dgs() -> None:
     """
 
     dgs_path: Path = (
-        Path(__file__).resolve().parents[1]
+        Path(__file__).resolve().parents[2]
         / "data"
         / "grids"
         / "test_ieee14_svs.dgs"

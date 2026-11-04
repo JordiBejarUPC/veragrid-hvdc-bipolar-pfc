@@ -56,7 +56,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     build_name_to_vars_lookup,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     Const,

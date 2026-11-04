@@ -48,7 +48,7 @@ class VariableSignature:
             self.path_signature,
         ))
 
-    def __eq__(self, other: object) -> bool:
+    def __eq__(self, other: "VariableSignature") -> bool:
         if not isinstance(other, VariableSignature):
             return False
         return (
