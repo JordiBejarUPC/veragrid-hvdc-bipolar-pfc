@@ -10,8 +10,16 @@ from numba import njit
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
+    _get_adaptive_recompute_threshold, _needs_confirming_correction,
+    _confirms_with_fresh_factors, _factorization_inputs_changed, _needs_factor_refresh,
+)
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
+)
+from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
@@ -70,6 +78,13 @@ class BackEulerImplicitIntegration:
         "tol",
         "_cancel_checker",
         "_sparse_solver_backend_provider",
+        "_sparse_linear_solver",
+        "_regularized_linear_solver",
+        "_last_jacobian_evaluations",
+        "_last_factorization_reuse_hits",
+        "_last_forced_factorization_invalidations",
+        "_last_inherited_factor_retries",
+        "_last_confirming_corrections",
         "_timings",
         "_jacobian_assembler",
         "_derivative_base_indices",
@@ -107,7 +122,7 @@ class BackEulerImplicitIntegration:
         :type tolerance: float
         :param cancel_checker: Optional cancellation callback checked at each macro time step.
         :type cancel_checker: Callable[[], bool] | None
-        :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
+        :param sparse_solver_backend_provider: Sparse LU provider; None inherits the problem selection or uses SuperLU.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
         :return: None
         :rtype: None
@@ -135,6 +150,23 @@ class BackEulerImplicitIntegration:
                 and self.problem.supports_derivative_jacobian_partials()):
             self._derivative_base_indices = self.problem.get_diff_var_base_indices()
             self._derivative_orders = self.problem.get_diff_var_orders()
+        # A direct constructor inherits the problem's already-resolved selection.
+        if self._sparse_solver_backend_provider is None:
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        resolved_provider: SparseLinearSolverBackendProvider = (
+            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            else self._sparse_solver_backend_provider)
+        # Each temporal integrator owns its own factors; projections own another phase.
+        self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
+        self._regularized_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
+        # Work counters of the last simulate call (chord Newton reuse).
+        self._last_jacobian_evaluations: int = 0
+        self._last_factorization_reuse_hits: int = 0
+        self._last_forced_factorization_invalidations: int = 0
+        self._last_inherited_factor_retries: int = 0
+        self._last_confirming_corrections: int = 0
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -184,18 +216,22 @@ class BackEulerImplicitIntegration:
         return matrix
 
     def _solve_linear_correction(self, jacobian: sp.csc_matrix, residual: Vec,
-                                 reference_column: int | None) -> Vec:
-        """Try the direct solve, regularization, then least squares."""
+                                 reference_column: int | None, direct_failed: bool = False) -> Vec:
+        """Try the direct solve (unless the caller has just seen it fail), regularization, then least squares."""
         delta = np.full(jacobian.shape[1], np.nan)
-        try:
-            delta = solve_rms_newton_correction(
-                jacobian=jacobian,
-                residual=residual,
-                reference_column=reference_column,
-                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
-            )
-        except (RuntimeError, ValueError, np.linalg.LinAlgError):
+        if direct_failed:
             pass
+        else:
+            try:
+                delta = solve_rms_newton_correction(
+                    jacobian=jacobian,
+                    residual=residual,
+                    reference_column=reference_column,
+                    sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+                    linear_solver=self._sparse_linear_solver,
+                )
+            except (RuntimeError, ValueError, np.linalg.LinAlgError):
+                pass
         if np.all(np.isfinite(delta)):
             return delta
 
@@ -203,9 +239,11 @@ class BackEulerImplicitIntegration:
             lam = 1e-4
             while lam <= 1e-1:
                 try:
-                    delta = sp.linalg.spsolve(
+                    delta = solve_sparse_system_once(
                         (jacobian + lam * sp.eye(jacobian.shape[0], format="csc")).tocsc(),
                         -residual,
+                        self._sparse_solver_backend_provider,
+                        self._regularized_linear_solver,
                     )
                 except (RuntimeError, ValueError, np.linalg.LinAlgError):
                     pass
@@ -248,6 +286,7 @@ class BackEulerImplicitIntegration:
             differential_values=dx0,
             tolerance=self.tol,
             max_iter=self.max_iter_0,
+            sparse_solver_backend_provider=self._sparse_solver_backend_provider,
         )
         if well_initialized:
             pass
@@ -283,6 +322,32 @@ class BackEulerImplicitIntegration:
         residual = 0.0
         self.y[0, :] = x0.copy()
 
+        # This numerical phase owns eligibility; prior simulate calls cannot lend it.
+        self._sparse_linear_solver.invalidate()
+        self._regularized_linear_solver.invalidate()
+        self._last_jacobian_evaluations = 0
+        self._last_factorization_reuse_hits = 0
+        self._last_forced_factorization_invalidations = 0
+        self._last_inherited_factor_retries = 0
+        self._last_confirming_corrections = 0
+        # Active FMI adapters carry external state, so they keep the fresh-Jacobian path.
+        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
+                               and len(self.problem._fmu_cs_adapters) == 0)
+        cached_jacobian: sp.csc_matrix | None = None
+        factorization_step: float = 0.0
+        factorization_reference: tuple[int, int] | None = None
+        last_macro_iterations: int = 0
+        runtime_count: int = self.problem._variable_parameters_values.shape[0]
+        if self.problem._constant_params is None:
+            constant_count: int = 0
+        else:
+            constant_count = self.problem._constant_params.shape[0]
+        full_parameters: Vec = np.empty(runtime_count + constant_count, dtype=np.float64)
+        factorization_parameters: Vec = np.empty_like(full_parameters)
+        attempt_seed: Vec = np.empty_like(x0)
+        confirming_state: Vec = np.empty_like(x0)
+        confirming_derivatives: Vec = np.empty_like(dx0)
+
         has_fmu_cs = True
         has_fmu_me = True
 
@@ -302,6 +367,8 @@ class BackEulerImplicitIntegration:
             # pr.enable()
             for step_idx in range(self.steps):
                 if self._cancel_checker is not None and self._cancel_checker():
+                    self._sparse_linear_solver.invalidate()
+                    self._regularized_linear_solver.invalidate()
                     return self.t[:step_idx + 1].copy(), self.y[:step_idx + 1, :].copy(), well_initialized, converged
 
                 self.problem.report_progress2(step_idx, self.steps)
@@ -372,151 +439,333 @@ class BackEulerImplicitIntegration:
                     else:
                         pass
 
+                    # Retained factors are valid only for the same step, parameters and gauge.
+                    allow_reuse: bool = reuse_enabled
+                    current_reference: tuple[int, int] | None = self.problem.get_small_signal_reference_indices()
+                    full_parameters[:runtime_count] = self.problem._variable_parameters_values
+                    if constant_count > 0:
+                        full_parameters[runtime_count:] = self.problem._constant_params
+                    else:
+                        pass
+                    if cached_jacobian is not None:
+                        inputs_changed: bool = _factorization_inputs_changed(
+                            True, forced_event_time is not None, full_parameters,
+                            factorization_parameters, h_eff, factorization_step)
+                        if not allow_reuse or inputs_changed or current_reference != factorization_reference:
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            self._last_forced_factorization_invalidations += 1
+                        else:
+                            pass
+                    else:
+                        pass
+                    attempt_seed[:] = x_new
                     n_iter: int = 0
-                    substep_converged = state_event_retry_time is not None
                     tol: float = self.tol
-
-                    # Validate the last corrected point, even when no further
-                    # correction is permitted, before resolving the FMI boundary.
-                    while not substep_converged:
-                        if not np.all(np.isfinite(x_new)):
-                            self.problem.logger.add_error(
-                                msg=(f"Non-finite RMS candidate at {t_curr:g} s "
-                                     f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                device=type(self).__name__,
-                            )
-                            break
-                        else:
-                            pass
-                        if step_idx == 0 and is_first_local_step:
-                            dx = dx0.copy()
-                        else:
-                            dx = self.problem.get_dx(x_new, x_prev, dx_last, h_eff)
-
-                        rhs_start = time.time()
-                        rhs = self._rhs_implicit(x_new, dx, x_prev, h_eff)
-                        rhs_end = time.time()
-                        timings["rhs_time"] += rhs_end - rhs_start
-
-                        # A full finite residual is required before either
-                        # acceptance or a Jacobian evaluation can be safe.
-                        if not np.all(np.isfinite(rhs)):
-                            self.problem.logger.add_error(
-                                msg=(f"Non-finite RMS residual at {t_curr:g} s "
-                                     f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                device=type(self).__name__,
-                            )
-                            break
-                        else:
-                            pass
-                        residual = np.linalg.norm(rhs, np.inf)
-                        substep_converged = residual < tol
-
-                        if not substep_converged:
-                            # The residual check consumes no correction budget;
-                            # never assemble a Jacobian after that budget is spent.
-                            if n_iter >= self.max_iter_0:
-                                self.problem.logger.add_error(
-                                    msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
-                                         f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                    device=type(self).__name__,
-                                    value=residual,
-                                    expected_value=tol,
-                                )
+                    attempt: int
+                    for attempt in range(2):
+                        # A failed attempt on retained factors retries once with fresh Jacobians.
+                        n_iter = 0
+                        substep_converged = state_event_retry_time is not None
+                        last_residual: float = 1.0
+                        attempt_reused_jacobian: bool = False
+                        confirming_done: bool = False
+                        confirming_pending: bool = False
+                        confirming_fresh: bool = False
+                        # Validate the last corrected point, even when no further
+                        # correction is permitted, before resolving the FMI boundary.
+                        while not substep_converged:
+                            # A confirming trial may be discarded without publishing it.
+                            if confirming_pending and not np.all(np.isfinite(x_new)):
+                                x_new[:] = confirming_state
+                                dx[:] = confirming_derivatives
+                                substep_converged = True
+                                cached_jacobian = None
+                                self._sparse_linear_solver.invalidate()
                                 break
                             else:
                                 pass
-                            solved = False
-                            jac_start = time.time()
-                            Jf = self._jacobian_implicit(x_new, dx, h_eff)
-                            jac_end = time.time()
-                            timings["jacobian_time"] += jac_end - jac_start
-                            reference_indices: tuple[int, int] | None = (
-                                self.problem.get_small_signal_reference_indices()
-                            )
-                            reference_column: int | None
-                            if reference_indices is not None:
-                                reference_column = reference_indices[1]
-                            else:
-                                reference_column = None
-
-                            linear_start = time.time()
-                            delta: Vec = self._solve_linear_correction(Jf, rhs, reference_column)
-                            linear_end = time.time()
-                            timings["linear_solver_time"] += linear_end - linear_start
-                            solved = np.all(np.isfinite(delta))
-
-                            if not solved:
-                                nonfinite_rhs = np.flatnonzero(~np.isfinite(rhs)).tolist()
-                                self.problem.logger.add_error(
-                                    msg=(f"RMS linear solve returned non-finite values at "
-                                         f"time {t_curr:g} s (macro step {step_idx + 1}); "
-                                         f"Jacobian shape={Jf.shape}, "
-                                         f"non-finite RHS indices={nonfinite_rhs}. "
-                                         f"Completed results through "
-                                         f"{self.t[completed_samples - 1]:g} s are retained; "
-                                         f"the failed step is omitted."),
-                                    device=type(self).__name__,
-                                )
-                                substep_converged = False
-                                break
-
-                            # Bound large Newton corrections at discontinuities. A full
-                            # step can jump to the zero-voltage power-balance root.
-                            correction_max = np.max(np.abs(delta))
-                            if correction_max > 1.0:
-                                delta = delta / correction_max
-                            else:
-                                pass
-                            previous_candidate: Vec = x_new.copy()
-                            x_new += delta
-                            # A finite correction below the current floating-point resolution cannot improve the residual.
-                            if np.array_equal(x_new, previous_candidate):
-                                self.problem.logger.add_error(
-                                    msg=(f"RMS Newton correction did not change the candidate at "
-                                         f"{t_curr:g} s (macro step {step_idx + 1}); "
-                                         f"the failed step is omitted."),
-                                    device=type(self).__name__,
-                                )
-                                break
-                            else:
-                                pass
-                            # Finite operands can overflow during the correction;
-                            # reject before presenting this point to FMI ME inputs.
                             if not np.all(np.isfinite(x_new)):
-                                self.problem.logger.add_error(
-                                    msg=(f"Non-finite corrected RMS candidate at {t_curr:g} s "
-                                         f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                    device=type(self).__name__,
-                                )
-                                break
-                            else:
-                                pass
-                            if has_fmu_me:
-                                # Replace the candidate with outputs evaluated
-                                # from the corrected network iterate before the
-                                # next residual is formed.
-                                self.problem.advance_fmu_me_devices(
-                                    t=t_local_prev,
-                                    x_snapshot=x_new,
-                                    h=h_eff,
-                                )
-                                state_event_retry_time = (
-                                    self.problem.prepare_fmu_me_state_event_retry()
-                                )
-                                if state_event_retry_time is not None:
-                                    if co_simulation_advanced:
-                                        raise RuntimeError(
-                                            "RMS FMI ME state event cannot retry after "
-                                            f"Co-Simulation devices advanced at {t_curr:g} s"
-                                        )
-                                    else:
-                                        substep_converged = True
+                                if not attempt_reused_jacobian or attempt > 0:
+                                    self.problem.logger.add_error(
+                                        msg=(f"Non-finite RMS candidate at {t_curr:g} s "
+                                             f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                        device=type(self).__name__,
+                                    )
                                 else:
                                     pass
+                                break
                             else:
                                 pass
-                            n_iter += 1
+                            if step_idx == 0 and is_first_local_step:
+                                dx = dx0.copy()
+                            else:
+                                dx = self.problem.get_dx(x_new, x_prev, dx_last, h_eff)
+
+                            rhs_start = time.time()
+                            rhs = self._rhs_implicit(x_new, dx, x_prev, h_eff)
+                            rhs_end = time.time()
+                            timings["rhs_time"] += rhs_end - rhs_start
+
+                            # A full finite residual is required before either
+                            # acceptance or a Jacobian evaluation can be safe.
+                            if confirming_pending and not np.all(np.isfinite(rhs)):
+                                x_new[:] = confirming_state
+                                dx[:] = confirming_derivatives
+                                substep_converged = True
+                                cached_jacobian = None
+                                self._sparse_linear_solver.invalidate()
+                                break
+                            else:
+                                pass
+                            if not np.all(np.isfinite(rhs)):
+                                if not attempt_reused_jacobian or attempt > 0:
+                                    self.problem.logger.add_error(
+                                        msg=(f"Non-finite RMS residual at {t_curr:g} s "
+                                             f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                        device=type(self).__name__,
+                                    )
+                                else:
+                                    pass
+                                break
+                            else:
+                                pass
+                            residual = np.linalg.norm(rhs, np.inf)
+                            substep_converged = residual < tol
+                            if substep_converged and allow_reuse and attempt == 0 and _needs_confirming_correction(
+                                    False, confirming_done, n_iter, self.max_iter_0):
+                                # Chord acceptance on weakly scaled rows: take one confirming correction.
+                                confirming_done = True
+                                confirming_pending = True
+                                confirming_fresh = _confirms_with_fresh_factors(residual, last_residual)
+                                confirming_state[:] = x_new
+                                confirming_derivatives[:] = dx
+                                substep_converged = False
+                                self._last_confirming_corrections += 1
+                            elif not substep_converged and confirming_pending:
+                                # The confirming correction broke the residual: restore the passing iterate.
+                                x_new[:] = confirming_state
+                                dx[:] = confirming_derivatives
+                                substep_converged = True
+                                cached_jacobian = None
+                                self._sparse_linear_solver.invalidate()
+                                break
+                            else:
+                                pass
+
+                            if not substep_converged:
+                                # The residual check consumes no correction budget;
+                                # never assemble a Jacobian after that budget is spent.
+                                if n_iter >= self.max_iter_0:
+                                    if not attempt_reused_jacobian or attempt > 0:
+                                        self.problem.logger.add_error(
+                                            msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
+                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                            device=type(self).__name__,
+                                            value=residual,
+                                            expected_value=tol,
+                                        )
+                                    else:
+                                        pass
+                                    break
+                                else:
+                                    pass
+                                refresh_factors: bool = (
+                                    attempt > 0 or not allow_reuse or cached_jacobian is None
+                                    or _needs_factor_refresh(n_iter, residual, last_residual,
+                                                             _get_adaptive_recompute_threshold(last_macro_iterations),
+                                                             tol, self.max_iter_0 - n_iter)
+                                    or (confirming_pending and confirming_fresh))
+                                Jf: sp.csc_matrix
+                                if refresh_factors:
+                                    jac_start = time.time()
+                                    if allow_reuse:
+                                        # Own the retained matrix; the assembler may hand back a reused buffer.
+                                        cached_jacobian = self._jacobian_implicit(x_new, dx, h_eff).copy()
+                                        Jf = cached_jacobian
+                                    else:
+                                        # Reuse disabled (active FMI adapters): nothing is retained.
+                                        Jf = self._jacobian_implicit(x_new, dx, h_eff)
+                                    timings["jacobian_time"] += time.time() - jac_start
+                                    self._last_jacobian_evaluations += 1
+                                    factorization_parameters[:] = full_parameters
+                                    factorization_step = h_eff
+                                    factorization_reference = current_reference
+                                    if confirming_pending and confirming_fresh:
+                                        self._sparse_linear_solver.invalidate()
+                                    else:
+                                        pass
+                                elif cached_jacobian is not None:
+                                    Jf = cached_jacobian
+                                    attempt_reused_jacobian = True
+                                    self._last_factorization_reuse_hits += 1
+                                else:
+                                    raise RuntimeError("RMS chord Newton has no retained Jacobian to reuse")
+                                reference_indices: tuple[int, int] | None = (
+                                    self.problem.get_small_signal_reference_indices()
+                                )
+                                reference_column: int | None
+                                if reference_indices is not None:
+                                    reference_column = reference_indices[1]
+                                else:
+                                    reference_column = None
+
+                                if not np.all(np.isfinite(Jf.data)):
+                                    cached_jacobian = None
+                                    self._sparse_linear_solver.invalidate()
+                                    if confirming_pending:
+                                        x_new[:] = confirming_state
+                                        dx[:] = confirming_derivatives
+                                        substep_converged = True
+                                    else:
+                                        pass
+                                    break
+                                else:
+                                    pass
+                                direct_eligible: bool = (Jf.shape[0] == Jf.shape[1]
+                                    or (Jf.shape[0] + 1 == Jf.shape[1] and current_reference is not None
+                                        and 0 <= current_reference[1] < Jf.shape[1]))
+                                linear_start = time.time()
+                                delta: Vec
+                                # The direct solve owns the retained factors; try it first in both cases.
+                                try:
+                                    delta = solve_rms_newton_correction(
+                                        jacobian=Jf,
+                                        residual=rhs,
+                                        reference_column=reference_column,
+                                        sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+                                        linear_solver=self._sparse_linear_solver,
+                                    )
+                                except (RuntimeError, ValueError, np.linalg.LinAlgError):
+                                    delta = np.full(Jf.shape[1], np.nan)
+                                if refresh_factors and not np.all(np.isfinite(delta)):
+                                    # A fresh Jacobian whose direct solve failed: drop it and use the regularized
+                                    # and least-squares fallbacks, so no later correction reuses these factors.
+                                    cached_jacobian = None
+                                    self._sparse_linear_solver.invalidate()
+                                    delta = self._solve_linear_correction(Jf, rhs, reference_column, direct_failed=True)
+                                else:
+                                    pass
+                                linear_end = time.time()
+                                timings["linear_solver_time"] += linear_end - linear_start
+                                solved = np.all(np.isfinite(delta))
+                                if not direct_eligible:
+                                    # The rectangular least-squares branch creates no LU to retain.
+                                    cached_jacobian = None
+                                    self._sparse_linear_solver.invalidate()
+                                else:
+                                    pass
+
+                                if not solved:
+                                    cached_jacobian = None
+                                    self._sparse_linear_solver.invalidate()
+                                    if confirming_pending:
+                                        x_new[:] = confirming_state
+                                        dx[:] = confirming_derivatives
+                                        substep_converged = True
+                                        break
+                                    elif attempt_reused_jacobian and attempt == 0:
+                                        # Retry with fresh Jacobians before reporting a failure.
+                                        break
+                                    else:
+                                        pass
+                                    nonfinite_rhs = np.flatnonzero(~np.isfinite(rhs)).tolist()
+                                    self.problem.logger.add_error(
+                                        msg=(f"RMS linear solve returned non-finite values at "
+                                             f"time {t_curr:g} s (macro step {step_idx + 1}); "
+                                             f"Jacobian shape={Jf.shape}, "
+                                             f"non-finite RHS indices={nonfinite_rhs}. "
+                                             f"Completed results through "
+                                             f"{self.t[completed_samples - 1]:g} s are retained; "
+                                             f"the failed step is omitted."),
+                                        device=type(self).__name__,
+                                    )
+                                    substep_converged = False
+                                    break
+                                else:
+                                    pass
+
+                                # Bound large Newton corrections at discontinuities. A full
+                                # step can jump to the zero-voltage power-balance root.
+                                correction_max = np.max(np.abs(delta))
+                                if correction_max > 1.0:
+                                    delta = delta / correction_max
+                                else:
+                                    pass
+                                previous_candidate: Vec = x_new.copy()
+                                x_new += delta
+                                # A finite correction below the current floating-point resolution cannot improve the residual.
+                                if np.array_equal(x_new, previous_candidate):
+                                    if confirming_pending:
+                                        substep_converged = True
+                                    elif not attempt_reused_jacobian or attempt > 0:
+                                        self.problem.logger.add_error(
+                                            msg=(f"RMS Newton correction did not change the candidate at "
+                                                 f"{t_curr:g} s (macro step {step_idx + 1}); "
+                                                 f"the failed step is omitted."),
+                                            device=type(self).__name__,
+                                        )
+                                    else:
+                                        pass
+                                    break
+                                else:
+                                    pass
+                                # Finite operands can overflow during the correction;
+                                # reject before presenting this point to FMI ME inputs.
+                                if not confirming_pending and not np.all(np.isfinite(x_new)):
+                                    if not attempt_reused_jacobian or attempt > 0:
+                                        self.problem.logger.add_error(
+                                            msg=(f"Non-finite corrected RMS candidate at {t_curr:g} s "
+                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                            device=type(self).__name__,
+                                        )
+                                    else:
+                                        pass
+                                    break
+                                else:
+                                    pass
+                                if has_fmu_me:
+                                    # Replace the candidate with outputs evaluated
+                                    # from the corrected network iterate before the
+                                    # next residual is formed.
+                                    self.problem.advance_fmu_me_devices(
+                                        t=t_local_prev,
+                                        x_snapshot=x_new,
+                                        h=h_eff,
+                                    )
+                                    state_event_retry_time = (
+                                        self.problem.prepare_fmu_me_state_event_retry()
+                                    )
+                                    if state_event_retry_time is not None:
+                                        if co_simulation_advanced:
+                                            raise RuntimeError(
+                                                "RMS FMI ME state event cannot retry after "
+                                                f"Co-Simulation devices advanced at {t_curr:g} s"
+                                            )
+                                        else:
+                                            substep_converged = True
+                                    else:
+                                        pass
+                                else:
+                                    pass
+                                last_residual = float(residual)
+                                n_iter += 1
+                            else:
+                                pass
+
+                        if substep_converged or not attempt_reused_jacobian or attempt > 0 or state_event_retry_time is not None:
+                            break
+                        else:
+                            x_new[:] = attempt_seed
+                            cached_jacobian = None
+                            self._sparse_linear_solver.invalidate()
+                            self._regularized_linear_solver.invalidate()
+                            self._last_inherited_factor_retries += 1
+                    if substep_converged and state_event_retry_time is None:
+                        last_macro_iterations = n_iter
+                    else:
+                        cached_jacobian = None
+                        self._sparse_linear_solver.invalidate()
 
                     if substep_converged:
                         if state_event_retry_time is None:

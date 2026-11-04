@@ -227,12 +227,12 @@ def _run_espt_rms(compilation_timer: TimingListener, model_path: Path | None,
     print(f"Simulating {simulation_time:g}s; history={history.nbytes / 2**30:.2f} GiB on disk", flush=True)
     result: tuple[np.ndarray, np.ndarray, bool, bool]
     try:
-        # pr.enable()
+        pr.enable()
         print("start simulating")
         result = solver.simulate()
         print("end simulationg")
-        # pr.disable()
-        # pr.dump_stats(output_directory / "profile_espt_vec.pstat")
+        pr.disable()
+        pr.dump_stats(output_directory / "profile_espt_vec_v2.pstat")
     finally:
         # Retain accepted rows and diagnostic messages even if integration raises.
         history.flush()

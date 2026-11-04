@@ -100,10 +100,12 @@ def test_linear_fallback_reaches_lsqr_after_failed_direct_and_regularized_solves
     calls.attach_mock(least_squares, "lsqr")
 
     monkeypatch.setattr(back_euler_fx, "solve_rms_newton_correction", direct)
-    monkeypatch.setattr(back_euler_fx.sp.linalg, "spsolve", regularized)
+    monkeypatch.setattr(back_euler_fx, "solve_sparse_system_once", regularized)
     monkeypatch.setattr(back_euler_fx.sp.linalg, "lsqr", least_squares)
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
     solver._sparse_solver_backend_provider = None
+    solver._sparse_linear_solver = None
+    solver._regularized_linear_solver = None
     correction = solver._solve_linear_correction(sparse.csc_matrix([[1.0]]), np.array([1.0]), None)
     np.testing.assert_array_equal(correction, [2.0])
     assert [call[0] for call in calls.mock_calls] == ["direct", "regularized", "regularized", "lsqr"]

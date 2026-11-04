@@ -17,14 +17,18 @@ import warnings
 import numpy as np
 import scipy.sparse as sp
 from numba import njit
-from scipy.sparse.linalg import splu, LinearOperator, gmres
+from scipy.sparse.linalg import LinearOperator, gmres
 from scipy import linalg
 from scipy.optimize import brentq
 from numpy.polynomial.polynomial import polymul, polyval, polyder
 
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
+from VeraGridEngine.Utils.Sparse.sparse_solve import solve_sparse_system_once
 
 
 @njit(cache=True)
@@ -114,7 +118,7 @@ class AdaptiveBdf15Integration:
         self._derivative_base_indices = np.empty(problem.get_diff_var_number(), dtype=np.intp)
         self._uses_derivative_partials = bool(
             problem.get_diff_var_number()
-            and getattr(problem, "supports_derivative_jacobian_partials", lambda: False)())
+            and problem.supports_derivative_jacobian_partials())
         if problem.get_diff_var_number() and not self._uses_derivative_partials:
             equations = problem._state_eqs + problem._algebraic_eqs
             derivatives = {v.uid for v in problem._diff_vars}
@@ -184,8 +188,17 @@ class AdaptiveBdf15Integration:
         self.terminal_time = None
         self.stop_reason = None
         self.linear_solver, self.jvp, self.preconditioner = linear_solver, jacobian_vector_product, preconditioner
-        self.sparse_solver_backend_provider = sparse_solver_backend_provider
-        self._linear_backend = None
+        # A direct constructor inherits the problem's resolved LU selection; SuperLU otherwise.
+        if sparse_solver_backend_provider is None:
+            sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        if sparse_solver_backend_provider is None:
+            sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+        else:
+            pass
+        self.sparse_solver_backend_provider: SparseLinearSolverBackendProvider = sparse_solver_backend_provider
+        self._factor_manager: SparseFactorizationManager | None = None
         self.residual_evaluations = self.nonlinear_iterations = self.linear_iterations = 0
         self.error_failures = self.nonlinear_failures = self.constraint_failures = 0
         self.tolerance_scale_factor = 1.0
@@ -312,7 +325,12 @@ class AdaptiveBdf15Integration:
             if not len(residual) or np.max(np.abs(residual)) < self.tolerance:
                 return value
             jacobian = self._jacobian(value, 0.0)[algebraic, algebraic]
-            value[algebraic] -= splu(jacobian).solve(residual)
+            step: np.ndarray = solve_sparse_system_once(jacobian.tocsc(), residual, self.sparse_solver_backend_provider)
+            if not np.all(np.isfinite(step)):
+                raise RuntimeError("BDF FMU algebraic projection hit a singular Jacobian")
+            else:
+                pass
+            value[algebraic] -= step
         raise RuntimeError("BDF FMU algebraic projection did not converge")
 
     def _synchronize_fmu_point(self, now: float, value: np.ndarray) -> np.ndarray:
@@ -499,22 +517,28 @@ class AdaptiveBdf15Integration:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", linalg.LinAlgWarning)
                 return linalg.lu_factor(matrix.toarray())
-        if self.sparse_solver_backend_provider is None:
-            return splu(matrix.tocsc())
-        if self._linear_backend is None:
-            self._linear_backend = self.sparse_solver_backend_provider.create_backend(matrix, matrix.data)
-        analysis = self._linear_backend.analyze(matrix)
-        return self._linear_backend.factorize(matrix, analysis)
+        matrix = matrix.tocsc()
+        if self._factor_manager is None:
+            # Own the matrix: a problem may hand back the same template mutated in place on later refreshes.
+            owned: sp.csc_matrix = matrix.copy()
+            self._factor_manager = SparseFactorizationManager(owned, owned.data, self.sparse_solver_backend_provider)
+            self._factor_manager.factorize()
+        elif not self._factor_manager.update_matrix(matrix):
+            # A value change is already refactorized by update_matrix; only a new pattern or lost factors remain.
+            self._factor_manager.factorize()
+        else:
+            pass
+        return self._factor_manager
 
     def _linear_solve(self, rhs):
         self.linear_iterations += 1
         if self.linear_solver == "dense":
             return linalg.lu_solve(self.factorization, rhs)
-        if self.sparse_solver_backend_provider is None:
-            return self.factorization.solve(rhs)
-        solution = np.empty_like(rhs)
-        self.factorization.solve_into(rhs, solution)
-        return solution
+        try:
+            return self._factor_manager.solve(rhs).copy()
+        except RuntimeError:
+            # Factors invalidated by an earlier non-finite solve: reject this correction like a failed solve.
+            return np.full(rhs.shape, np.nan)
 
     def _newton(self, target, prediction, derivative):
         """Modified Newton with IDA's correction-rate test and cj rescaling."""
@@ -722,7 +746,8 @@ class AdaptiveBdf15Integration:
         problem.update_variable_params(self.t0, x_snapshot=current, scheduled_t=self.t0)
         problem.update(self.t0, current, problem._variable_parameters_values)
         current, initialized, residual = project_initial_algebraic_state(
-            problem, current, problem.get_dx0(), self.tolerance, self.max_iter)
+            problem, current, problem.get_dx0(), self.tolerance, self.max_iter,
+            sparse_solver_backend_provider=self.sparse_solver_backend_provider)
         self.t[0] = self.t0
         self._store_output(0, current)
         if not initialized:
@@ -836,7 +861,8 @@ class AdaptiveBdf15Integration:
                     candidate = self._synchronize_fmu_point(trial_time, candidate)
                 else:
                     candidate, projected, _ = project_initial_algebraic_state(
-                        problem, candidate, problem.get_dx0(), self.tolerance, self.max_iter)
+                        problem, candidate, problem.get_dx0(), self.tolerance, self.max_iter,
+                        sparse_solver_backend_provider=self.sparse_solver_backend_provider)
                     if not projected:
                         return self._failure_result(output_index, "Post-event algebraic projection failed")
             current = candidate

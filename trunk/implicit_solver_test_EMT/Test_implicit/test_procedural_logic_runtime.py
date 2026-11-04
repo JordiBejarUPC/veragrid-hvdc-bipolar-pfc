@@ -3,6 +3,7 @@ import time
 import statistics
 from typing import Mapping
 
+
 import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -26,6 +27,8 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonTraceCollector
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def _read_benchmark_float(
@@ -437,8 +440,8 @@ class TestProceduralLogicRuntime(unittest.TestCase):
         vf = VarFactory()
         block, _ = create_integrator_trip_system(vf)
 
-        restored = Block.parse(
-            data=block.to_dict(),
+        restored = roundtrip_block(
+            block,
             procedural_logic_codec=ProceduralLogicCodec(),
         )
 

@@ -5,7 +5,7 @@ import pytest
 import scipy.sparse as sp
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     ExplicitInitializationResult,

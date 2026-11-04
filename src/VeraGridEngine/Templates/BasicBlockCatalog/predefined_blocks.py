@@ -26,7 +26,7 @@ from VeraGridEngine.enumerations import (
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import reset, sampled_value, selfix
-from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicEntryContract
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 
 
 
@@ -471,7 +471,7 @@ def build_configurable_integrator_block(
     event_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
     mode_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
     initial_equations: dict[sym.Var, sym.Expr] = dict()
-    procedural_logic_entries: list[ProceduralLogicEntryContract[sym.Expr]] = list()
+    procedural_logic_entries: list[ProceduralLogicBase] = list()
 
     # Scaling changes the differential equation while keeping the external
     # signal interface stable. K and T remain normal editable parameters.
@@ -768,7 +768,7 @@ def build_configurable_derivative_block(
     differential_variables: List[sym.Var] = list()
     event_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
     mode_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
-    procedural_logic_entries: list[ProceduralLogicEntryContract[sym.Expr]] = list()
+    procedural_logic_entries: list[ProceduralLogicBase] = list()
     event_parameters[time_constant] = var_factory.add_const(1.0, name="T")
 
     # The numerator coefficient is independent of the state realization. This

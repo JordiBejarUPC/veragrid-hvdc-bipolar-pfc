@@ -1,9 +1,10 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 import pytest
 
@@ -30,16 +31,25 @@ from VeraGridEngine.Utils.Symbolic.block import (
     has_emt_internal_grounding_link,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
+from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
 from VeraGridEngine.enumerations import BlockType, VarPowerFlowReferenceType
 
+from tests.symbolic_block_roundtrip import parse_saved_block, roundtrip_block, save_block_fixture
 
-def _serialize_grounding_contract_as_version_three(block: Block) -> dict[str, object]:
+
+def _serialize_grounding_contract_as_version_three(
+        block: Block,
+) -> tuple[dict[int, dict[str, Any]], BlockSaver]:
     """Downgrade one grounding block fixture to its pre-typed contract shape.
 
     :param block: Canonical grounding block used by the migration test.
-    :return: Declarative version-three record for the parent and ideal-ground child.
+    :return: Version-three block table and its symbolic archive tables.
     """
-    legacy_data: dict[str, object] = block.to_dict()
+    legacy_records: dict[int, dict[str, Any]]
+    legacy_data: dict[str, object]
+    saver: BlockSaver
+    legacy_records, saver = save_block_fixture(block)
+    legacy_data = legacy_records[block.uid]
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
@@ -54,9 +64,10 @@ def _serialize_grounding_contract_as_version_three(block: Block) -> dict[str, ob
     # schema before the parent migration inspects their shared symbolic UIDs.
     legacy_children_data: object = legacy_data["children"]
     assert isinstance(legacy_children_data, list)
-    legacy_child_data: object
-    for legacy_child_data in legacy_children_data:
-        assert isinstance(legacy_child_data, dict)
+    legacy_child_uid: object
+    for legacy_child_uid in legacy_children_data:
+        assert isinstance(legacy_child_uid, int)
+        legacy_child_data: dict[str, Any] = legacy_records[legacy_child_uid]
         legacy_child_contract: object = legacy_child_data["dynamic_model_contract"]
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
@@ -68,7 +79,7 @@ def _serialize_grounding_contract_as_version_three(block: Block) -> dict[str, ob
         legacy_child_contract.pop("modal_template_config")
     else:
         pass
-    return legacy_data
+    return legacy_records, saver
 
 
 def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
@@ -99,21 +110,25 @@ def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
         name="canonical_model",
         children=list((grounding_block,)),
     )
-    restored_model: Block = Block.parse(data=canonical_model.to_dict())
-    decoy_grounding_block: Block = Block.parse(data=grounding_block.to_dict())
+    restored_model: Block = roundtrip_block(canonical_model)
+    decoy_grounding_block: Block = roundtrip_block(grounding_block)
     decoy_grounding_block.dynamic_model_contract.emt_internal_grounding_link = False
     isolated_voltage: Var = Var(name="isolated_voltage")
     decoy_ground_block: Block = decoy_grounding_block.children[0]
     decoy_ground_block.in_vars[0] = isolated_voltage
     decoy_ground_block.algebraic_eqs[0] = isolated_voltage
-    legacy_grounding_data: dict[str, object] = (
+    legacy_grounding_data: dict[int, dict[str, Any]]
+    legacy_grounding_saver: BlockSaver
+    legacy_grounding_data, legacy_grounding_saver = (
         _serialize_grounding_contract_as_version_three(block=grounding_block)
     )
-    legacy_restored_grounding: Block = Block.parse(data=legacy_grounding_data)
-    legacy_decoy_data: dict[str, object] = (
+    legacy_restored_grounding: Block = parse_saved_block(legacy_grounding_data, legacy_grounding_saver)
+    legacy_decoy_data: dict[int, dict[str, Any]]
+    legacy_decoy_saver: BlockSaver
+    legacy_decoy_data, legacy_decoy_saver = (
         _serialize_grounding_contract_as_version_three(block=decoy_grounding_block)
     )
-    legacy_restored_decoy: Block = Block.parse(data=legacy_decoy_data)
+    legacy_restored_decoy: Block = parse_saved_block(legacy_decoy_data, legacy_decoy_saver)
 
     assert not has_emt_internal_grounding_link(block=projected_model)
     assert not has_emt_internal_grounding_link(block=legacy_restored_decoy)
@@ -206,7 +221,7 @@ def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> N
         bus_index=0,
         bus_is_dc=False,
     )
-    restored_model: Block = Block.parse(data=model.to_dict())
+    restored_model: Block = roundtrip_block(model)
     restored_contribution: EmtTerminalCurrentContribution = (
         restored_model.dynamic_model_contract.emt_terminal_current_contributions[0]
     )

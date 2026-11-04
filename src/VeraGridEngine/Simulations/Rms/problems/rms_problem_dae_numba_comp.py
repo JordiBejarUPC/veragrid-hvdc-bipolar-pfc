@@ -13,11 +13,10 @@ from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, eval_uid as eval_expr_uid, piecewise,
                                                     get_expression_vars, hard_sat)
-from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVector, SymbolicDerivative, SymbolicJacobian
+from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVector, SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
-    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
     RmsInitializationMethod,
 )
@@ -49,10 +48,11 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import RMSCompiler, ProceduralExpressionCompiler
 from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsEquationAdEvaluator
+from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -565,7 +565,9 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         :param logger: Optional logger owned by the simulation driver.
         """
         super().__init__(progress_signal=progress_signal,
-                         progress_text=progress_text)
+                         progress_text=progress_text,
+                         sparse_solver=options.sparse_solver,
+                         logger=logger)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -622,7 +624,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
 
         # function pointers
-        self._derivative_fn: SymbolicDerivative | None = None
+        self._derivative_fn: RmsDerivativeEvaluator | None = None
         self._event_params_fn: SymbolicParamsVector | None = None
         self._rhs_algeb_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
         self._rhs_state_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
@@ -854,7 +856,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                             max_iter=max(500, int(self.options.max_iter)),
                             tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
-                        )
+                            sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
                     else:
                         raise ValueError("Not implemented initialization method")
 
@@ -1131,7 +1133,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                         max_iter=max(500, int(self.options.max_iter)),
                         tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 else:
                     raise ValueError("Not implemented initialization method")
@@ -1304,7 +1306,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                         max_iter=self.options.max_iter,
                         tol=self.options.tolerance,
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 # not implemented yet
                 # elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
@@ -1736,7 +1738,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         timings["Compiler Setup"] = _toc(t0)
 
         t0 = _tic()
-        self._derivative_fn = rms_compiler.compile_derivative_fn(self._uid2idx_vars)
+        self._derivative_fn = RmsDerivativeEvaluator(self._diff_vars, self._uid2idx_vars)
         timings["SymbolicDerivative"] = _toc(t0)
 
         t0 = _tic()
@@ -1820,7 +1822,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             for initial_parameter in self._variable_parameters:
                 self.event_params_init_dict[initial_parameter.uid] = float(
                     self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
             if consistency_converged:
                 pass
             else:

@@ -19,6 +19,7 @@ class DecayDae:
         self._manufacturer_native_runtime_session = None
         self.logger = None
         self.scale = algebraic_scale
+    def get_sparse_solver_backend_provider(self): return None
     def get_all_vars_number(self): return 2
     def get_states_number(self): return 1
     def get_diff_var_number(self): return 0

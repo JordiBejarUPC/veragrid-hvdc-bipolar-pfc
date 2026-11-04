@@ -14,12 +14,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory, find_var_by_persisted_identity
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
-from VeraGridEngine.Utils.procedural_logic_contract import (
-    ProceduralLogicCodecContract,
-    ProceduralLogicData,
-    ProceduralLogicEntryContract,
-    ManufacturerNativeRuntimeSessionProtocol,
-)
+from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData, ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var
@@ -617,7 +612,7 @@ class ProceduralNumericEvaluator:
         )
 
 
-class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
+class ProceduralLogicBase:
     """
     Base class for procedural logic objects attached to symbolic blocks.
 
@@ -6804,17 +6799,17 @@ def procedural_logic_from_dict(
 
 
 def clone_procedural_logic_entries(
-        entries: Iterable[ProceduralLogicEntryContract[Expr]],
+        entries: Iterable[ProceduralLogicBase],
         var_mapping: VarRemap,
-) -> List[ProceduralLogicEntryContract[Expr]]:
+) -> List[ProceduralLogicBase]:
     """Clone procedural logic entries under a variable remapping.
 
     :param entries: Source procedural logic entries.
     :param var_mapping: Mapping from old variables/names to remapped expressions.
     :return: Remapped procedural logic entries.
     """
-    remapped_entries: List[ProceduralLogicEntryContract[Expr]] = list()
-    entry: ProceduralLogicEntryContract[Expr]
+    remapped_entries: List[ProceduralLogicBase] = list()
+    entry: ProceduralLogicBase
     for entry in entries:
         remapped_entries.append(entry.remap(var_mapping))
     else:
@@ -6822,7 +6817,7 @@ def clone_procedural_logic_entries(
     return remapped_entries
 
 
-class ProceduralLogicCodec(ProceduralLogicCodecContract[Expr]):
+class ProceduralLogicCodec:
     """Reconstruct procedural state machines at an explicit parse boundary."""
 
     __slots__ = ()
@@ -6831,7 +6826,7 @@ class ProceduralLogicCodec(ProceduralLogicCodecContract[Expr]):
             self,
             entries: Iterable[ProceduralLogicData],
             var_factory: VarFactory | None = None,
-    ) -> Iterable[ProceduralLogicEntryContract[Expr]]:
+    ) -> Iterable[ProceduralLogicBase]:
         """Build typed state machines from declarative entry data.
 
         :param entries: Declarative procedural entries.
@@ -6866,7 +6861,7 @@ def build_boundary_updater_from_block(
     """
     entries: List[ProceduralLogicBase] = list()
     block: Block
-    contract_entry: ProceduralLogicEntryContract[Expr]
+    contract_entry: ProceduralLogicBase
     for block in problem.sys_block.get_all_blocks():
         for contract_entry in block.procedural_logic:
             if isinstance(contract_entry, ProceduralLogicBase):

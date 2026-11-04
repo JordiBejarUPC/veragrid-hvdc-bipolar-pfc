@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -32,7 +33,6 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import (
     RmsProblemDaeFullVec,
 )
@@ -43,7 +43,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import RmsProblemMultilinear
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate, project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms,
 )
@@ -81,12 +82,14 @@ from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc
 from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import (
     DynamicEventTransitionType, LogSeverity, ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType, RmsProblemTypes,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def build_current_balance_load_case(
@@ -2013,9 +2016,7 @@ def test_renewable_partial_chain_integrates_current_limits_on_polar_network() ->
         ),
     )
     assert len(template.block.procedural_logic) == 3
-    restored_logic: Block = Block.parse(
-        data=template.block.to_dict(), procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    restored_logic: Block = roundtrip_block(template.block, procedural_logic_codec=ProceduralLogicCodec())
     assert len(restored_logic.procedural_logic) == 3
     assert len(template.block.state_vars) == 6
     limited_active: Var = next(

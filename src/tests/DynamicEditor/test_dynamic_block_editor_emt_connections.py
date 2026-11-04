@@ -41,7 +41,7 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import attach_emt_
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.enumerations import DynamicSimulationMode, VarPowerFlowReferenceType, BlockType
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_mask
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_mask
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template

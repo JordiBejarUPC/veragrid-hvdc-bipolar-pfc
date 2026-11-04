@@ -2,6 +2,7 @@
 """Independent two-input transfer functions, structural bypasses and clipping checks."""
 from __future__ import annotations
 
+
 import json
 import numpy as np
 import pytest
@@ -13,6 +14,8 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.Utils.procedural_logic import PickupDropoffLogic
 from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller, linearized_response
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 @pytest.mark.parametrize('kind', tuple(RampStabilizerKind))
@@ -139,7 +142,7 @@ def test_ramp_tracking_graph_persistence(kind: RampStabilizerKind, interface: St
     block: Block = build_ramp_tracking_stabilizer(VarFactory(), 'tracking', kind,
         RampStabilizerParameters(ramp_m=2, ramp_n=2), interface).block
     payload: dict[str, object] = json.loads(json.dumps(block.to_dict()))
-    restored: Block = Block.parse(payload)
+    restored: Block = roundtrip_block(block)
     assert json.loads(json.dumps(restored.to_dict())) == payload
     assert len(restored.in_vars) == (2 if interface == StabilizerInterface.SELECTED_SIGNALS else 3)
 

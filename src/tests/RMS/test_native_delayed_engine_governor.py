@@ -2,6 +2,7 @@
 """Independent fuel-actuator transfer, bounded output and sampled combustion history."""
 from __future__ import annotations
 
+
 import json
 import numpy as np
 import pytest
@@ -14,6 +15,8 @@ from VeraGridEngine.Utils.procedural_logic import ProceduralExpressionMode, Proc
 from VeraGridEngine.enumerations import InternationalStandardModel
 from tests.DynamicCatalog._catalog_functional_support import FunctionalRuntimeProblem
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response, evaluate_controller
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 @pytest.mark.parametrize('feedback',(EngineDroopFeedback.THROTTLE,EngineDroopFeedback.ELECTRICAL_POWER))
@@ -103,7 +106,7 @@ def test_engine_delay_persistence_and_runtime_clone(model: InternationalStandard
     """The saved graph retains the delay expression and a clone remaps its output mode."""
     source: Block = build_international_standard_template(model,VarFactory(),'engine').block
     payload: dict[str,object] = json.loads(json.dumps(source.to_dict()))
-    restored: Block = Block.parse(payload,procedural_logic_codec=ProceduralLogicCodec())
+    restored: Block = roundtrip_block(source, procedural_logic_codec=ProceduralLogicCodec())
     assert json.loads(json.dumps(restored.to_dict())) == payload
     logic: TimeDelayLogic = restored.procedural_logic[0]
     assert isinstance(logic,TimeDelayLogic)

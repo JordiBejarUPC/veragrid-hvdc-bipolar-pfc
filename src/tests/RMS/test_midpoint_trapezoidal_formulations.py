@@ -10,6 +10,9 @@ from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import TrapezoidalImpl
 
 
 class _Problem:
+    def supports_derivative_jacobian_partials(self):
+        return False
+
     def get_states_number(self):
         return 1
 
@@ -35,6 +38,7 @@ class _Problem:
 
 def test_midpoint_uses_midpoint_equations_and_half_step_jacobian():
     solver = MidpointImplicitIntegration.__new__(MidpointImplicitIntegration)
+    solver._jacobian_assembler = JacobianAssembler()
     solver.problem = _Problem()
     previous = np.array([1.0, 1.0])
     current = np.array([1.2, 1.4])
@@ -54,6 +58,7 @@ def test_midpoint_uses_midpoint_equations_and_half_step_jacobian():
 
 def test_trapezoidal_uses_endpoint_equations_and_full_algebraic_jacobian():
     solver = TrapezoidalImplicitIntegration.__new__(TrapezoidalImplicitIntegration)
+    solver._jacobian_assembler = JacobianAssembler()
     solver.problem = _Problem()
     previous = np.array([1.0, 1.0])
     current = np.array([1.2, 1.4])
@@ -94,6 +99,7 @@ def test_algebraic_only_trapezoidal_keeps_full_constraint_jacobian():
             return csc_matrix([[2.0]])
 
     solver = TrapezoidalImplicitIntegration.__new__(TrapezoidalImplicitIntegration)
+    solver._jacobian_assembler = JacobianAssembler()
     solver.problem = AlgebraicProblem()
     residual, _ = solver._rhs_implicit(np.array([3.0]), np.empty(0), np.array([1.0]), 0.1, None)
     np.testing.assert_allclose(residual, [6.0])
@@ -130,6 +136,7 @@ def test_trapezoidal_jacobian_keeps_the_derivative_chain():
             return 1
 
     solver = TrapezoidalImplicitIntegration.__new__(TrapezoidalImplicitIntegration)
+    solver._jacobian_assembler = JacobianAssembler()
     solver.problem = DerivativeProblem()
     solver._derivative_base_indices = np.array([0])
     solver._derivative_orders = np.array([1])
@@ -153,6 +160,7 @@ def test_midpoint_rejects_backward_euler_chain_for_derivative_symbols():
             return 1
 
     solver = MidpointImplicitIntegration.__new__(MidpointImplicitIntegration)
+    solver._jacobian_assembler = JacobianAssembler()
     solver.problem = DerivativeProblem()
     with pytest.raises(ValueError, match="separate derivative-variable Jacobian blocks"):
         solver._jacobian_implicit(np.array([1.0, 1.0]), np.array([0.0]), 0.1)

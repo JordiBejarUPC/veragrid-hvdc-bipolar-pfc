@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Exercise actual source library and structural-property recovery owners."""
 
+
 import pytest
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
@@ -15,6 +16,8 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, TheveninSourceVoltageMode
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def test_thevenin_library_uses_registered_builder() -> None:
@@ -46,7 +49,7 @@ def test_thevenin_properties_recover_selected_mode(mode: TheveninSourceVoltageMo
     builder: TheveninSourceEmtTemplate = TheveninSourceEmtTemplate(VarFactory())
     builder.params_dict["source_voltage_mode"].value = mode
     original: Block = builder.eval().block
-    restored: Block = Block.parse(original.to_dict())
+    restored: Block = roundtrip_block(original)
     recovered: TheveninSourceEmtTemplate = TheveninSourceEmtTemplate(VarFactory())
     initialize_template_builder_from_block(recovered, restored, BlockType.EMT_THEVENIN)
     assert recovered.get_value("source_voltage_mode") == mode

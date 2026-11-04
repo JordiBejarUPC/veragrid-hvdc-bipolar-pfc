@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Independent phase-matrix and native lifecycle checks of the passive source."""
 
+
 import copy
 from pathlib import Path
 
@@ -20,7 +21,6 @@ from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Simulations.EMT.injection_operating_point import EmtInjectionOperatingPoint
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -32,7 +32,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     Block, DynamicModelContract, EmtTerminalCurrentContribution,
     dynamic_model_contract_from_data, validate_dynamic_model_contract,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, duplicate_block, duplicate_block_vars_uid
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
@@ -43,6 +43,8 @@ from VeraGridEngine.enumerations import (
     GeneratorControlMode, VarPowerFlowReferenceType, EmtTerminalSide, EmtTerminalConductor,
     DynamicSimulationMode,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def _find_source_var(block: Block, name: str) -> Var:
@@ -711,7 +713,7 @@ def test_source_block_roundtrip_preserves_contract(mode: TheveninSourceVoltageMo
     :return: None.
     """
     original: Block = get_generator_thevenin_rl_emt_template_with_ref(VarFactory(), source_voltage_mode=mode).block
-    restored: Block = Block.parse(original.to_dict())
+    restored: Block = roundtrip_block(original)
     # Only the electrical child declares capability, through its own parameter.
     assert restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
     restored_mode: Var = _find_source_var(restored, "source_voltage_mode")
@@ -864,7 +866,7 @@ def test_source_capability_declared_reference_validation(invalid_kind: str) -> N
     with pytest.raises(expected_error):
         root.to_dict()
     with pytest.raises(expected_error):
-        BlockSaver(var_factory=factory).save_block(root, main=True)
+        BlockSaver(var_factory=factory).save_block(root)
 
 
 @pytest.mark.parametrize("version, has_modal_fields", (

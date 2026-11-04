@@ -68,7 +68,9 @@ class _CurrentPointCouplingProblem:
     __slots__ = (
         "_algebraic_eqs",
         "_variable_parameters_values",
+        "_constant_params",
         "_fmu_me_adapters",
+        "_fmu_cs_adapters",
         "algebraic_vars",
         "logger",
         "me_advance_snapshots",
@@ -126,7 +128,14 @@ class _CurrentPointCouplingProblem:
 
         self._algebraic_eqs: list[object] = list()
         self._variable_parameters_values: np.ndarray = np.empty(0, dtype=float)
-        self._fmu_me_adapters: list[object] = list()
+        self._constant_params: np.ndarray | None = None
+        # This double owns the ME transactions (and CS when enabled), so the integrators must see active
+        # adapters and keep their fresh-Jacobian path.
+        self._fmu_me_adapters: list[object] = list((self,))
+        if enable_cs:
+            self._fmu_cs_adapters: list[object] = list((self,))
+        else:
+            self._fmu_cs_adapters = list()
         self.algebraic_vars: list[object] = list()
         self.logger: Mock = Mock()
         self.me_advance_snapshots: list[np.ndarray] = list()

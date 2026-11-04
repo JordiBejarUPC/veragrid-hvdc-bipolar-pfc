@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 import pytest
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
@@ -47,6 +48,8 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def test_rms_templates_keep_api_mappings_on_local_storage_owners() -> None:
@@ -211,7 +214,7 @@ def test_rms_save_keeps_child_static_mappings_owner_local(roundtrip: bool) -> No
             if key not in expected_api_uids
         )
     if roundtrip:
-        root = Block.parse(root.to_dict())
+        root = roundtrip_block(root)
     else:
         pass
     device: VSC = VSC(alpha1=0.001, alpha2=0.015, alpha3=0.20)

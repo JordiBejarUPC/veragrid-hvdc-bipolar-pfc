@@ -11,7 +11,6 @@ output; there is deliberately no hard-coded S0 closing event.
 """
 
 import csv
-import cProfile as profile
 from pathlib import Path
 from time import perf_counter
 
@@ -34,7 +33,7 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_t
 from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
@@ -48,7 +47,6 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     SolverType,
     WindingType,
-    WindingsConnection,
 )
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.external_grid import (
@@ -204,7 +202,8 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         iron_losses=system_base_mva * 1000.0 / 500.0,
         no_load_current=100.0 * np.sqrt(2.0) / 500.0,
         short_circuit_voltage=100.0 * np.sqrt(transformer_r * transformer_r + transformer_x * transformer_x),
-        r=transformer_r, x=transformer_x, rate=system_base_mva, conn=WindingsConnection.GG,
+        r=transformer_r, x=transformer_x, rate=system_base_mva,
+        conn_f=WindingType.GroundedStar, conn_t=WindingType.GroundedStar,
     )
     transformer_breaker: gce.Switch = gce.Switch(
         name="S1 transformer energization breaker", bus_from=bus_transformer_lv,

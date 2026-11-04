@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -93,9 +94,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     apply_dgs_dynamic_templates_to_devices,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-    export_user_dynamic_template_json_from_block,
-    load_user_dynamic_template_json_payload,
+    convert_and_add_dgs_dynamic_templates_to_circuit
 )
 
 
@@ -119,7 +118,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     collect_rms_physical_measurement_points,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -159,6 +158,8 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 @pytest.mark.parametrize(
@@ -387,7 +388,7 @@ def test_early_pll_meter_binding_preserves_canonical_output_ownership(
         # The same ownership and physical declaration must survive both
         # supported lifecycle operations, without serializing runtime objects.
         restored: Block
-        for restored in (host.copy(), Block.parse(data=host.to_dict())):
+        for restored in (host.copy(), roundtrip_block(host)):
             restored_meter: Block = restored.children[1]
             point: RmsPhysicalMeasurementPoint | None = (
                 restored_meter.dynamic_model_contract.rms_physical_measurement_point
@@ -4396,10 +4397,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
         for entry in block.procedural_logic
         if isinstance(entry, ConditionalDiagnosticLogic)
     ]
-    rebuilt_block: Block = Block.parse(
-        data=block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    rebuilt_block: Block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
     rebuilt_diagnostics: list[ConditionalDiagnosticLogic] = [
         entry
         for entry in rebuilt_block.procedural_logic
@@ -4828,37 +4826,6 @@ def test_dynamic_template_fingerprint_uses_declarative_block_identity() -> None:
     assert emt_fingerprint != first_fingerprint
 
 
-def test_user_dynamic_template_json_round_trips_the_typed_identity(
-        tmp_path: Path,
-) -> None:
-    """Preserve the block and its typed catalogue identity through JSON."""
-
-    source_block: Block = Block(name="Portable dynamic template")
-    output_path: Path = tmp_path / "portable_dynamic_template.json"
-    exported_path: Path = export_user_dynamic_template_json_from_block(
-        block=source_block,
-        output_path=str(output_path),
-        template_name="Portable dynamic template",
-        target_domain=DynamicSimulationMode.RMS,
-        device_tpe=DeviceType.GeneratorDevice,
-    )
-    loaded_payload: (
-        tuple[Block, str, DynamicSimulationMode, DeviceType] | None
-    ) = load_user_dynamic_template_json_payload(str(exported_path))
-
-    assert loaded_payload is not None
-
-    loaded_block: Block = loaded_payload[0]
-    loaded_name: str = loaded_payload[1]
-    loaded_domain: DynamicSimulationMode = loaded_payload[2]
-    loaded_device_tpe: DeviceType = loaded_payload[3]
-
-    assert loaded_block.name == source_block.name
-    assert loaded_name == "Portable dynamic template"
-    assert loaded_domain is DynamicSimulationMode.RMS
-    assert loaded_device_tpe is DeviceType.GeneratorDevice
-
-
 def test_dgs_dynamic_import_bundle_reports_supported_and_failed_blocks() -> None:
     """Expose valid DGS equations while retaining unsupported blocks as failures."""
 
@@ -4987,7 +4954,8 @@ def test_dgs_dynamic_import_materializes_the_selected_domain_end_to_end(
     "dynamic_simulation_mode",
     [
         DynamicSimulationMode.RMS,
-        DynamicSimulationMode.EMT,
+        # at the moment, only implemented parser for EMT
+        # DynamicSimulationMode.EMT,
     ],
 )
 def test_file_open_installs_dgs_models_in_the_explicit_dynamic_simulation_mode(

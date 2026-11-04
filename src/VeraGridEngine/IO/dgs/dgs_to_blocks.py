@@ -3508,54 +3508,6 @@ def _clone_block_with_var_factory_recursive(block: Block,
     ]
     return cloned
 
-
-def materialize_block_with_var_factory(block_data: dict | Block, vf: VarFactory, name: str) -> Block:
-    """
-    Recreate a serialized block using the target VarFactory and a runtime suffix.
-
-    :param block_data: Serialized block dict or an already-built Block.
-    :param vf: VarFactory-like object exposing add_var/add_diff_var/add_const.
-    :param name: Runtime suffix used to make names unique.
-    :return: Materialized Block.
-    """
-    if isinstance(block_data, dict):
-        source_block: Block = Block.parse(
-            data=block_data,
-            procedural_logic_codec=ProceduralLogicCodec(),
-        )
-    else:
-        source_block = block_data.copy()
-
-    vars_out: Dict[int, Var] = dict()
-    consts_out: Dict[int, Const] = dict()
-    _collect_block_vars_recursive(source_block, vars_out, consts_out)
-
-    var_mapping: Dict[Var | Const | str, Expr | Const] = dict()
-    created_vars: Dict[int, Var] = dict()
-
-    non_diff_vars = [var for var in vars_out.values() if var.base_var is None]
-    diff_vars = [var for var in vars_out.values() if var.base_var is not None]
-
-    for var in sorted(non_diff_vars, key=_var_name_sort_key):
-        new_var = vf.add_var(f"{var.name}_{name}")
-        created_vars[var.uid] = new_var
-        var_mapping[var] = new_var
-        var_mapping[var.name] = new_var
-
-    for var in sorted(diff_vars, key=_var_name_sort_key):
-        base_var = created_vars[var.base_var.uid]
-        new_var = vf.add_diff_var(f"{var.name}_{name}", base_var=base_var)
-        created_vars[var.uid] = new_var
-        var_mapping[var] = new_var
-        var_mapping[var.name] = new_var
-
-    for const in consts_out.values():
-        new_const = vf.add_const(value=const.value, name=const.name)
-        var_mapping[const] = new_const
-
-    return _clone_block_with_var_factory_recursive(source_block, name, created_vars, var_mapping, vf)
-
-
 def _build_symbol_table(
     blkdef: BlkDef,
     shared_signals: Dict[str, Var],

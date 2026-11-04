@@ -36,7 +36,7 @@ class GovHydro3Parameters:
             governor_control: bool = True,
             rgate: float = 0.05,
             relec: float = 0.05,
-            td: float = 0.0,
+            td: float = 0.05,
             tf: float = 0.05,
             tp: float = 0.05,
             velop: float = 0.1,

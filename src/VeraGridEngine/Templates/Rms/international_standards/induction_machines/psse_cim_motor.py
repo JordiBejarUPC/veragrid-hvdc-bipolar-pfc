@@ -19,7 +19,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.international_standards.common.auxiliary_functions import _build_diff_vars
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicEntryContract
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 from VeraGridEngine.Utils.procedural_logic import delay, flipflop, pickup_dropoff
 from VeraGridEngine.enumerations import (
     DeviceType,
@@ -833,7 +833,7 @@ def build_psse_cim_motor_template(
     event_parameters[breaker_open] = vf.add_const(value=0.0)
     event_parameters[relay_timer] = vf.add_const(value=0.0)
     event_parameters[breaker_command] = vf.add_const(value=0.0)
-    procedural_logic: list[ProceduralLogicEntryContract[Expr]] = list()
+    procedural_logic: list[ProceduralLogicBase] = list()
     if parameters.vi > 0.0:
         relay_pickup_seconds: Expr = vf.add_const(value=parameters.ti / nominal_frequency_hz)
         breaker_delay_seconds: Expr = vf.add_const(value=parameters.tb / nominal_frequency_hz)

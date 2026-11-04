@@ -24,17 +24,50 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     build_exact_mathematical_block_descriptors,
     get_editor_ready_basic_block_catalog_descriptors,
 )
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockParameterSpec,
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standards_catalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
 from VeraGridEngine.Templates.Rms.international_standards import (
     get_international_model_builders,
 )
+from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+    get_complete_generator_template_rms,
+    get_genqec_rms,
+)
+from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import get_bergeron_line_emt_template
+from VeraGridEngine.Templates.Emt.bess_avm_emt_template import get_bess_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter, get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_with_power_input_emt_template
+from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.induction_motor_emt_template import get_induction_motor_double_cage_emt_template, get_induction_motor_single_cage_emt_template
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_c_emt_template, get_shunt_l_emt_template, get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
+from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.pv_emt_template import get_pv_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transformer_emt_template
+from VeraGridEngine.Templates.Emt.vsc_gfm_emt import get_gfm_emt_template
+from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Rms.basic_devices import get_gfl_converter_rms
+from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2, build_dc_line_rms_v2
+from VeraGridEngine.Templates.Rms.esd1_rms_template import get_esd1_rms_template
+from VeraGridEngine.Templates.Rms.gencls_rms_template import get_gencls_rms_template
+from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
+from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.pvd1_rms_template import get_pvd1_complete_rms_template, get_pvd1_dc_link_bess_rms_template, get_pvd1_dc_link_mppt_rms_template, get_pvd1_dc_mppt_rms_template, get_pvd1_rms_template
+from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
 from VeraGridEngine.enumerations import (
     BlockType,
     DerivativeInactiveBehavior,
@@ -56,7 +89,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilit
 )
 from VeraGridEngine.Templates.template_definition import TemplateDefinition
 from VeraGridEngine.Utils.Symbolic.block import Block
-import VeraGridEngine.Templates as tem
 
 
 def _new_uid() -> int:
@@ -2134,83 +2166,83 @@ def build_dynamic_library_device_template(
         else:
             template = None
     elif source == DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR:
-        template = tem.get_complete_generator_template_rms(var_factory)
+        template = get_complete_generator_template_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GENCLS:
-        template = tem.get_gencls_rms_template(var_factory)
+        template = get_gencls_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GENQEC:
-        template = tem.get_genqec_rms(var_factory)
+        template = get_genqec_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GENROW:
-        template = tem.get_genrow_rms_template(var_factory)
+        template = get_genrow_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_LINE:
-        template = tem.get_line_rms_template(var_factory)
+        template = get_line_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_DC_LINE:
-        template = tem.build_dc_line_rms_v2(var_factory)
+        template = build_dc_line_rms_v2(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_LOAD:
-        template = tem.get_load_rms_template(var_factory)
+        template = get_load_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_TRANSFORMER_2W:
-        template = tem.get_transformer2w_rms(var_factory)
+        template = get_transformer2w_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_SHUNT:
-        template = tem.get_shunt_template(var_factory)
+        template = get_shunt_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_PVD1:
-        template = tem.get_pvd1_rms_template(var_factory)
+        template = get_pvd1_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_PVD1_COMPLETE:
-        template = tem.get_pvd1_complete_rms_template(var_factory)
+        template = get_pvd1_complete_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT:
-        template = tem.get_pvd1_dc_mppt_rms_template(var_factory)
+        template = get_pvd1_dc_mppt_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT:
-        template = tem.get_pvd1_dc_link_mppt_rms_template(var_factory)
+        template = get_pvd1_dc_link_mppt_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS:
-        template = tem.get_pvd1_dc_link_bess_rms_template(var_factory)
+        template = get_pvd1_dc_link_bess_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_ESD1:
-        template = tem.get_esd1_rms_template(var_factory)
+        template = get_esd1_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_VOLTAGE_SOURCE:
-        template = tem.VoltageSourceBuild(var_factory)
+        template = VoltageSourceBuild(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GFL_CONVERTER:
-        template = tem.get_gfl_converter_rms(var_factory)
+        template = get_gfl_converter_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL:
-        template = tem.build_hvdc_vsc_gfl_rms(var_factory)
+        template = build_hvdc_vsc_gfl_rms(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
-        template = tem.get_complete_generator_template_emt(var_factory)
+        template = get_complete_generator_template_emt(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_THEVENIN_GENERATOR:
-        template = tem.get_generator_thevenin_rl_emt_template_with_ref(var_factory)
+        template = get_generator_thevenin_rl_emt_template_with_ref(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER:
-        template = tem.get_emt_ideal_converter(var_factory)
+        template = get_emt_ideal_converter(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_FULL_PSEUDO_CONVERTER:
-        template = tem.get_full_pseudo_emt_converter(var_factory)
+        template = get_full_pseudo_emt_converter(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER:
-        template = tem.get_switched_emt_converter(var_factory)
+        template = get_switched_emt_converter(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_DC_LOAD:
-        template = tem.get_dc_load_emt_template(var_factory)
+        template = get_dc_load_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_DC_LINE:
-        template = tem.get_dc_line_with_power_input_emt_template(var_factory)
+        template = get_dc_line_with_power_input_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_TRANSFORMER:
-        template = tem.get_transformer_emt_template(var_factory)
+        template = get_transformer_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_XFMR:
-        template = tem.get_xfmr_emt_template(var_factory)
+        template = get_xfmr_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_SHUNT_C_ABC:
-        template = tem.get_shunt_c_emt_template(var_factory, True, True, True)
+        template = get_shunt_c_emt_template(var_factory, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_SHUNT_L_ABC:
-        template = tem.get_shunt_l_emt_template(var_factory, True, True, True)
+        template = get_shunt_l_emt_template(var_factory, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_SHUNT_R_ABC:
-        template = tem.get_shunt_r_emt_template(var_factory, True, True, True)
+        template = get_shunt_r_emt_template(var_factory, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC:
-        template = tem.get_exponential_load_emt(var_factory, True, True, True)
+        template = get_exponential_load_emt(var_factory, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC:
-        template = tem.get_load_ZIP_emt_template(var_factory, True, True, True)
+        template = get_load_ZIP_emt_template(var_factory, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_PI_LINE_ABC:
-        template = tem.get_pi_line_emt_template(var_factory, False, True, True, True)
+        template = get_pi_line_emt_template(var_factory, False, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_BERGERON_LINE_ABC:
-        template = tem.get_bergeron_line_emt_template(var_factory, False, True, True, True)
+        template = get_bergeron_line_emt_template(var_factory, False, True, True, True)
     elif source == DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR:
-        template = tem.get_induction_motor_single_cage_emt_template(var_factory)
+        template = get_induction_motor_single_cage_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR:
-        template = tem.get_induction_motor_double_cage_emt_template(var_factory)
+        template = get_induction_motor_double_cage_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_BESS:
-        template = tem.get_bess_avm_grid_following_emt_template(var_factory)
+        template = get_bess_avm_grid_following_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_PV_GRID_FOLLOWING:
-        template = tem.get_pv_avm_grid_following_emt_template(var_factory)
+        template = get_pv_avm_grid_following_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_GFM:
-        template = tem.get_gfm_emt_template(var_factory)
+        template = get_gfm_emt_template(var_factory)
     else:
         template = None
 

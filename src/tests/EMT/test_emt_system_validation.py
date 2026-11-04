@@ -9,6 +9,7 @@ These tests verify that the validation methods (_validate_emt_models_exist and
 _validate_connections) correctly detect topology issues in 5 different scenarios.
 """
 
+
 import pytest
 import numpy as np
 import warnings
@@ -37,18 +38,20 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     get_shunt_rlc_combo_emt_template,
 )
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transformer_emt_template
 from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter
 from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
 from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
 from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_emt_template
-from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 import VeraGridEngine.api as gce
+
+from tests.symbolic_block_roundtrip import parse_saved_block, save_block_fixture
 
 
 def get_default_emt_options() -> EmtOptions:
@@ -712,7 +715,11 @@ def _restore_version_three_grounding_block(
     else:
         pass
 
-    legacy_data: dict[str, object] = block.to_dict()
+    legacy_records: dict[int, dict[str, object]]
+    legacy_data: dict[str, object]
+    legacy_saver: BlockSaver
+    legacy_records, legacy_saver = save_block_fixture(block)
+    legacy_data = legacy_records[block.uid]
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
@@ -724,9 +731,10 @@ def _restore_version_three_grounding_block(
     legacy_contract.pop("modal_template_config")
     legacy_children_data: object = legacy_data["children"]
     assert isinstance(legacy_children_data, list)
-    legacy_child_data: object
-    for legacy_child_data in legacy_children_data:
-        assert isinstance(legacy_child_data, dict)
+    legacy_child_uid: object
+    for legacy_child_uid in legacy_children_data:
+        assert isinstance(legacy_child_uid, int)
+        legacy_child_data: dict[str, object] = legacy_records[legacy_child_uid]
         legacy_child_contract: object = legacy_child_data["dynamic_model_contract"]
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
@@ -738,7 +746,7 @@ def _restore_version_three_grounding_block(
         legacy_child_contract.pop("modal_template_config")
     else:
         pass
-    return Block.parse(data=legacy_data)
+    return parse_saved_block(legacy_records, legacy_saver)
 
 
 def test_connection_validation_counts_typed_internal_ground_without_diagram() -> None:

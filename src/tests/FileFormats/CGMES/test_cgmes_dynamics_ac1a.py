@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Focused checks for equation-backed CGMES dynamic model conversion."""
 
+
 from math import atan2, cos, isclose, pi, sin
 from copy import deepcopy
 
@@ -605,6 +606,8 @@ from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, CmpOp, Comparison, Con
 from VeraGridEngine.Utils.procedural_logic import TimeDelayLogic
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.data_logger import DataLogger
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def test_asynchronous_machine_saturation_fields_are_retained_as_data_only() -> None:
@@ -3875,7 +3878,7 @@ def test_exc_ac1a_equations_and_rdf_mapping() -> None:
     assert len(template.block.state_eqs) == 3
     assert len(template.block.algebraic_eqs) == 5
     assert len(template.block.out_vars) == 1
-    restored_block: Block = Block.parse(template.block.to_dict())
+    restored_block: Block = roundtrip_block(template.block)
     assert len(restored_block.in_vars) == 7
     assert event_values[f'KA_{template_name}'].value == 287.0
     assert event_values[f'KF1_{template_name}'].value == 0.2

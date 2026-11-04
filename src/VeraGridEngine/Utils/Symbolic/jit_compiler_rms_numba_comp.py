@@ -39,7 +39,8 @@ import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
 from numba import njit, types
-from typing import Dict, List, Callable, Tuple, Set, Any
+from numba.core.typing.templates import Signature
+from typing import Dict, List, Callable, Tuple, Set
 import os
 from pathlib import Path
 import importlib.util
@@ -63,14 +64,14 @@ class GeneratedKernelCacheEntry:
 
     __slots__ = ["_python_function", "_signature_tpe"]
 
-    def __init__(self, python_function: Callable, signature_tpe: object) -> None:
+    def __init__(self, python_function: Callable, signature_tpe: Signature) -> None:
         """
         Build one generated-kernel cache entry.
 
         :param python_function: Generated Python function.
         :type python_function: Callable
         :param signature_tpe: Eager Numba signature.
-        :type signature_tpe: object
+        :type signature_tpe: Signature
         :return: None.
         :rtype: None
         """
@@ -86,12 +87,12 @@ class GeneratedKernelCacheEntry:
         """
         return self._python_function
 
-    def get_signature_tpe(self) -> object:
+    def get_signature_tpe(self) -> Signature:
         """
         Return the eager Numba signature.
 
         :return: Eager Numba signature.
-        :rtype: object
+        :rtype: Signature
         """
         return self._signature_tpe
 
@@ -1680,7 +1681,7 @@ class RuntimeParameterCompiler:
             time_uids=time_uids,
         )
 
-    def compile(self, equations: List[Any], output_offset: int = 0) -> Callable:
+    def compile(self, equations: List[Expr], output_offset: int = 0) -> Callable:
         """Compile ordered expressions into an eagerly specialized Numba kernel.
 
         Each assignment is emitted in declaration order. Consequently, an
@@ -1694,11 +1695,11 @@ class RuntimeParameterCompiler:
         """
         source_lines: List[str] = list()
         equation_index: int
-        expression: Any
+        expression: Expr
         expression_code: str
         full_source: str
         python_function: Callable
-        signature_tpe: object
+        signature_tpe: Signature
 
         source_lines.append("def runtime_parameter_update(runtime_values, fixed_values, tm):")
         for equation_index, expression in enumerate(equations):
@@ -1804,7 +1805,7 @@ class ProceduralExpressionCompiler:
             function_source,
             "procedural_expression",
         )
-        signature_tpe: object = types.float64(
+        signature_tpe: Signature = types.float64(
             types.float64[::1],
             types.float64[::1],
             types.float64[::1],
@@ -1866,7 +1867,7 @@ class ProceduralExpressionCompiler:
             function_source,
             "procedural_boundary_update",
         )
-        signature_tpe: object = types.int64(
+        signature_tpe: Signature = types.int64(
             types.float64[::1],
             types.float64[::1],
             types.float64[::1],
@@ -2586,7 +2587,7 @@ class EagerEquationCompiler(EquationCompiler):
             n_parameters: int,
             nnz: int,
             with_history2: bool = True,
-    ) -> object:
+    ) -> Signature:
         """
         Build the eager Numba signature for a generated kernel.
 
@@ -2601,10 +2602,10 @@ class EagerEquationCompiler(EquationCompiler):
         :param with_history2: Whether the generated ABI includes ``history2``.
         :type with_history2: bool
         :return: Numba eager signature object.
-        :rtype: object
+        :rtype: Signature
         """
-        float64_vector_tpe: object = types.Array(types.float64, 1, "C")
-        int32_matrix_tpe: object = types.Array(types.int32, 2, "C", readonly=True)
+        float64_vector_tpe: types.Array = types.Array(types.float64, 1, "C")
+        int32_matrix_tpe: types.Array = types.Array(types.int32, 2, "C", readonly=True)
 
         if n_variables <= 0:
             raise ValueError("n_variables must be greater than zero")
@@ -2628,7 +2629,7 @@ class EagerEquationCompiler(EquationCompiler):
                 "EagerEquationCompiler requires an explicit history2 array to keep a strict ABI."
             )
 
-        signature_tpe: object
+        signature_tpe: Signature
         if kernel_tpe == EagerKernelKind.Residual:
             signature_tpe = types.void(
                 float64_vector_tpe,
@@ -2673,7 +2674,7 @@ class EagerEquationCompiler(EquationCompiler):
             use_cse: bool = True,
             offset: int = 0,
             inplace: bool = True,
-    ) -> Tuple[Callable, object]:
+    ) -> Tuple[Callable, Signature]:
         """
         Compile residual equations into an in-place eager kernel.
 
@@ -2688,11 +2689,11 @@ class EagerEquationCompiler(EquationCompiler):
         :param inplace: Compatibility argument that must stay ``True``.
         :type inplace: bool
         :return: Pair ``(python_function, eager_signature)``.
-        :rtype: Tuple[Callable, object]
+        :rtype: Tuple[Callable, Signature]
         """
         lines: List[str] = list()
         py_func: Callable
-        signature_tpe: object
+        signature_tpe: Signature
         full_source: str
         cache_key: str
         cache_entry: GeneratedKernelCacheEntry | None
@@ -2804,7 +2805,7 @@ class EagerEquationCompiler(EquationCompiler):
             func_name: str = "ad_step",
             use_cse: bool = True,
             active_indices: set | None = None,
-    ) -> Tuple[Callable, object]:
+    ) -> Tuple[Callable, Signature]:
         """
         Compile a sparse forward-mode AD kernel into an in-place eager function.
 
@@ -2817,12 +2818,12 @@ class EagerEquationCompiler(EquationCompiler):
         :param active_indices: Colored column subset activated in the current JVP sweep.
         :type active_indices: set | None
         :return: Pair ``(python_function, eager_signature)``.
-        :rtype: Tuple[Callable, object]
+        :rtype: Tuple[Callable, Signature]
         """
         adv: ADVisitor = self.build_ad_visitor(active_indices)
         lines: List[str] = list()
         py_func: Callable
-        signature_tpe: object
+        signature_tpe: Signature
         full_source: str
         cache_key: str
         cache_entry: GeneratedKernelCacheEntry | None
@@ -2911,7 +2912,7 @@ class EagerEquationCompiler(EquationCompiler):
             template_eq: Expr,
             func_name: str,
             template_vars: List[Var],
-    ) -> Tuple[Callable, object]:
+    ) -> Tuple[Callable, Signature]:
         """
         Compile a vectorized matrix kernel into an in-place eager function.
 
@@ -2922,14 +2923,14 @@ class EagerEquationCompiler(EquationCompiler):
         :param template_vars: Ordered runtime variables of the structural group.
         :type template_vars: List[Var]
         :return: Pair ``(python_function, eager_signature)``.
-        :rtype: Tuple[Callable, object]
+        :rtype: Tuple[Callable, Signature]
         """
         col_map: Dict[int, int] = dict()
         visitor: MatrixVectorizedVisitor
         rhs_code: str
         lines: List[str] = list()
         py_func: Callable
-        signature_tpe: object
+        signature_tpe: Signature
         full_source: str
 
         # The template variables define the deterministic position of each grouped runtime value.

@@ -8,6 +8,9 @@ from numba import njit
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 
 
@@ -25,6 +28,8 @@ class MidpointImplicitIntegration:
     """
     __slots__ = (
         "problem",
+        "_sparse_solver_backend_provider",
+        "_sparse_linear_solver",
         "t0",
         "h",
         "max_iter_0",
@@ -47,8 +52,24 @@ class MidpointImplicitIntegration:
                  max_iter: int,
                  tolerance: float = 1e-7,
                  dx0_init: Vec | None = None,
-                 use_fd_jacobian: bool = False) -> None:
+                 use_fd_jacobian: bool = False, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
+        """Initialize this time integration phase and its sparse correction session.
+
+        :param sparse_solver_backend_provider: Optional resolved LU provider; inherit the problem binding when absent, then use the existing SuperLU default. Factors belong to this numerical phase.
+        :return: None; initialize an independent numerical phase.
+        """
         self.problem = problem
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        # A direct constructor inherits the problem's already-resolved selection.
+        if self._sparse_solver_backend_provider is None:
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        resolved_provider: SparseLinearSolverBackendProvider = (
+            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            else self._sparse_solver_backend_provider)
+        # Each temporal integrator owns its own factors; projections own another phase.
+        self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
         self.t0 = t0
         self.h = h
         self.max_iter_0 = max_iter
@@ -79,12 +100,9 @@ class MidpointImplicitIntegration:
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
         n_states = self.problem.get_states_number()
-        assembler = getattr(self, "_jacobian_assembler", None)
-        if assembler is None:
-            assembler = JacobianAssembler()
-            self._jacobian_assembler = assembler
+        assembler = self._jacobian_assembler
         if self.problem.get_diff_var_number():
-            if not getattr(self.problem, "supports_derivative_jacobian_partials", lambda: False)():
+            if not self.problem.supports_derivative_jacobian_partials():
                 raise ValueError("Midpoint requires separate derivative-variable Jacobian blocks")
             bases = self._derivative_base_indices
             chain = sp.csc_matrix(
@@ -215,7 +233,7 @@ class MidpointImplicitIntegration:
                                 Jf = self._jacobian_fd(x_new, x_prev, dx_last, h_eff, rhs)
                             else:
                                 Jf = self._jacobian_implicit(x_mid, dx, h_eff)
-                            delta = sp.linalg.spsolve(Jf, -rhs)
+                            delta: Vec = solve_sparse_system_once(Jf, -rhs, self._sparse_solver_backend_provider, self._sparse_linear_solver)
                             solved = np.all(np.isfinite(delta))
                             if not solved:
                                 delta, *_ = sp.linalg.lsqr(Jf, -rhs)
