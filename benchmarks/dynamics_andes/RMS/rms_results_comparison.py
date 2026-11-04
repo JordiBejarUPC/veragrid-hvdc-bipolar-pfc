@@ -86,6 +86,24 @@ def load_key_value_table(input_path: Path) -> dict[str, str]:
     return values
 
 
+def load_timing_standard_deviations(input_path: Path) -> dict[str, float]:
+    """Load per-phase standard deviations from repeated timing statistics.
+
+    :param input_path: ``timing_statistics.csv`` generated beside timings.csv.
+    :return: Phase-to-standard-deviation mapping.
+    """
+    frame: pd.DataFrame = pd.read_csv(input_path)
+    standard_deviations: dict[str, float] = dict()
+    row_index: int
+    for row_index in range(frame.shape[0]):
+        phase_name: str = str(frame.iloc[row_index]["phase"])
+        standard_deviation: float = float(
+            frame.iloc[row_index]["standard_deviation_seconds"]
+        )
+        standard_deviations[phase_name] = standard_deviation
+    return standard_deviations
+
+
 def validate_numerical_configuration(
     andes_metadata: dict[str, str],
     veragrid_metadata: dict[str, str],
@@ -372,16 +390,21 @@ def parse_optional_timing(timings: dict[str, str], metric_name: str) -> float | 
 def build_timing_comparison(
     andes_timings: dict[str, str],
     veragrid_timings: dict[str, str],
+    andes_standard_deviations: dict[str, float],
+    veragrid_standard_deviations: dict[str, float],
 ) -> pd.DataFrame:
     """Build a phase-by-phase timing table with faster-tool factors.
 
     :param andes_timings: ANDES timing values.
     :param veragrid_timings: VeraGrid timing values.
+    :param andes_standard_deviations: ANDES per-phase sample deviations.
+    :param veragrid_standard_deviations: VeraGrid per-phase sample deviations.
     :return: Comparable timing table.
     """
-    # Build totals whose boundary starts at dynamic-problem preparation. Case
-    # construction and power flow provide inputs to the dynamic benchmark and
-    # are deliberately excluded from both totals.
+    # Build the benchmark total whose boundary starts at dynamic-problem
+    # preparation. The export-inclusive aggregate remains internal because it
+    # is needed only to derive unattributed script overhead. Case construction
+    # and power flow provide inputs and are excluded from the benchmark total.
     grouped_andes_timings: dict[str, str] = dict(andes_timings)
     grouped_veragrid_timings: dict[str, str] = dict(veragrid_timings)
     engine_timings: dict[str, str]
@@ -442,24 +465,33 @@ def build_timing_comparison(
             engine_timings,
             "power_flow_warm_analyzed_s",
         )
-        if (
-            process_total is not None
-            and cold_power_flow is not None
-            and case_build is not None
-            and warm_power_flow is not None
-            and np.isfinite(dynamic_results_total)
-        ):
-            workflow_overhead: float = max(
-                0.0,
-                process_total
-                - cold_power_flow
-                - case_build
-                - warm_power_flow
-                - dynamic_results_total,
-            )
-            engine_timings["workflow_overhead_s"] = f"{workflow_overhead:.12e}"
+        saved_workflow_overhead: float | None = parse_optional_timing(
+            engine_timings,
+            "workflow_overhead_s",
+        )
+        if saved_workflow_overhead is not None:
+            pass
         else:
-            engine_timings["workflow_overhead_s"] = "N/A: workflow components unavailable"
+            if (
+                process_total is not None
+                and cold_power_flow is not None
+                and case_build is not None
+                and warm_power_flow is not None
+                and np.isfinite(dynamic_results_total)
+            ):
+                workflow_overhead: float = max(
+                    0.0,
+                    process_total
+                    - cold_power_flow
+                    - case_build
+                    - warm_power_flow
+                    - dynamic_results_total,
+                )
+                engine_timings["workflow_overhead_s"] = f"{workflow_overhead:.12e}"
+            else:
+                engine_timings["workflow_overhead_s"] = (
+                    "N/A: workflow components unavailable"
+                )
 
     phase_specs: tuple[
         tuple[str, tuple[str, ...], tuple[str, ...], str, str], ...
@@ -479,24 +511,24 @@ def build_timing_comparison(
             "EXCLUDED PREREQUISITE",
         ),
         (
-            "Dynamic problem preparation",
-            ("andes_system_setup_s", "dynamic_initialization_and_symbolic_numeric_s"),
-            ("dynamic_initialization_and_symbolic_numeric_s", "solver_setup_s"),
-            "ANDES system.setup plus TDS.init versus VeraGrid RmsProblemDae construction, initialization, numerical compilation and solver allocation",
-            "DYNAMIC SIMULATION COMPONENT",
+            "Engine-specific post-power-flow preparation",
+            ("dynamic_problem_preparation_s",),
+            ("dynamic_problem_preparation_s",),
+            "Architecture-dependent time from the solved power flow to a simulation-ready problem: ANDES reuses pregenerated numerical functions during system.setup and TDS.init, whereas VeraGrid constructs, initializes and compiles RmsProblemDae and allocates the solver",
+            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
         ),
         (
             "ANDES system setup",
             ("andes_system_setup_s",),
             ("not_available_s",),
-            "ANDES-only subcomponent of dynamic problem preparation: arrays, DAE addresses, references and sparse patterns",
+            "ANDES-only subcomponent of engine-specific post-power-flow preparation: arrays, DAE addresses, references and sparse patterns",
             "DIAGNOSTIC SUBCOMPONENT (already included)",
         ),
         (
             "ANDES TDS initialization",
             ("dynamic_initialization_and_symbolic_numeric_s",),
             ("not_available_s",),
-            "ANDES-only subcomponent of dynamic problem preparation: TDS initialization, DAE expansion and mass matrix",
+            "ANDES-only subcomponent of engine-specific post-power-flow preparation: TDS initialization, DAE expansion and mass matrix",
             "DIAGNOSTIC SUBCOMPONENT (already included)",
         ),
         (
@@ -518,7 +550,7 @@ def build_timing_comparison(
             ("rms_integration_s",),
             ("rms_integration_s",),
             "All fixed Backward Euler steps over the common horizon",
-            "DYNAMIC SIMULATION COMPONENT",
+            "COMPARABLE CALCULATION",
         ),
         (
             "VeraGrid integration RHS evaluation",
@@ -546,7 +578,7 @@ def build_timing_comparison(
             ("result_export_excluded_s",),
             ("result_export_excluded_s",),
             "Write trajectory files consumed by the comparator",
-            "DYNAMIC RESULTS COMPONENT",
+            "RESULT EXPORT",
         ),
         (
             "Workflow overhead",
@@ -556,18 +588,11 @@ def build_timing_comparison(
             "EXCLUDED DIAGNOSTIC",
         ),
         (
-            "Dynamic simulation total",
+            "Post-power-flow workflow total",
             ("dynamic_simulation_total_s",),
             ("dynamic_simulation_total_s",),
-            "Dynamic problem preparation + RMS integration; case/model preparation, power flow, export and script overhead excluded",
-            "DYNAMIC SIMULATION TOTAL (sum, not an extra component)",
-        ),
-        (
-            "Dynamic simulation + export total",
-            ("dynamic_results_total_s",),
-            ("dynamic_results_total_s",),
-            "Dynamic simulation total + result export; case/model preparation, power flow and script overhead excluded",
-            "DYNAMIC RESULTS TOTAL (sum, not an extra component)",
+            "Engine-specific post-power-flow preparation + RMS integration; useful as elapsed workflow time but not an internal phase-equivalence comparison",
+            "POST-POWER-FLOW WORKFLOW TOTAL (architecture-dependent sum)",
         ),
     )
     records: list[dict[str, Any]] = list()
@@ -575,6 +600,8 @@ def build_timing_comparison(
     for phase_spec in phase_specs:
         andes_seconds: float = 0.0
         veragrid_seconds: float = 0.0
+        andes_variance: float = 0.0
+        veragrid_variance: float = 0.0
         andes_available: bool = True
         veragrid_available: bool = True
         metric_name: str
@@ -584,39 +611,72 @@ def build_timing_comparison(
                 andes_available = False
             else:
                 andes_seconds += andes_value
+                andes_standard_deviation: float = andes_standard_deviations.get(
+                    metric_name,
+                    0.0,
+                )
+                andes_variance += andes_standard_deviation * andes_standard_deviation
         for metric_name in phase_spec[2]:
             veragrid_value: float | None = parse_optional_timing(grouped_veragrid_timings, metric_name)
             if veragrid_value is None:
                 veragrid_available = False
             else:
                 veragrid_seconds += veragrid_value
+                veragrid_standard_deviation: float = veragrid_standard_deviations.get(
+                    metric_name,
+                    0.0,
+                )
+                veragrid_variance += (
+                    veragrid_standard_deviation * veragrid_standard_deviation
+                )
 
-        if andes_available and veragrid_available and veragrid_seconds > 0.0:
-            andes_over_veragrid: float = andes_seconds / veragrid_seconds
+        timing_role: str = phase_spec[4]
+        if timing_role == (
+            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)"
+        ):
+            # Both values remain visible as workflow costs, but a speed ratio
+            # would incorrectly imply equivalent internal preparation work.
+            andes_over_veragrid: float = np.nan
+            faster_engine: str = "N/A: phases differ"
+            speed_factor: float = np.nan
         else:
-            andes_over_veragrid = np.nan
-
-        if andes_available and veragrid_available and andes_seconds > 0.0 and veragrid_seconds > 0.0:
-            if andes_seconds < veragrid_seconds:
-                faster_engine: str = "ANDES"
-                speed_factor: float = veragrid_seconds / andes_seconds
+            if andes_available and veragrid_available and veragrid_seconds > 0.0:
+                andes_over_veragrid = andes_seconds / veragrid_seconds
             else:
-                faster_engine = "VeraGrid"
-                speed_factor = andes_seconds / veragrid_seconds
-        else:
-            faster_engine = "N/A"
-            speed_factor = np.nan
+                andes_over_veragrid = np.nan
+
+            if (
+                andes_available
+                and veragrid_available
+                and andes_seconds > 0.0
+                and veragrid_seconds > 0.0
+            ):
+                if andes_seconds < veragrid_seconds:
+                    faster_engine = "ANDES"
+                    speed_factor = veragrid_seconds / andes_seconds
+                else:
+                    faster_engine = "VeraGrid"
+                    speed_factor = andes_seconds / veragrid_seconds
+            else:
+                faster_engine = "N/A"
+                speed_factor = np.nan
         record: dict[str, Any] = dict()
         record["phase"] = phase_spec[0]
         record["what_it_contains"] = phase_spec[3]
         record["andes_s"] = andes_seconds if andes_available else np.nan
         record["veragrid_s"] = veragrid_seconds if veragrid_available else np.nan
+        record["andes_std_s"] = np.sqrt(andes_variance) if andes_available else np.nan
+        record["veragrid_std_s"] = (
+            np.sqrt(veragrid_variance) if veragrid_available else np.nan
+        )
         record["andes_over_veragrid"] = andes_over_veragrid
         record["faster_engine"] = faster_engine
         record["speed_factor_x"] = speed_factor
-        timing_role: str = phase_spec[4]
-        record["included_in_dynamic_simulation_total"] = (
-            timing_role == "DYNAMIC SIMULATION COMPONENT"
+        record["included_in_post_power_flow_workflow_total"] = (
+            timing_role in (
+                "COMPARABLE CALCULATION",
+                "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
+            )
         )
         record["timing_role"] = timing_role
         records.append(record)
@@ -678,14 +738,13 @@ def save_comparison_figures(
     segment_figure.tight_layout()
     segment_figure.savefig(output_directory / "segment_error_comparison.png", dpi=180)
 
-    # Plot mutually exclusive workflow components and totals. Engine-specific
-    # diagnostic subcomponents would otherwise be mistaken for extra work.
+    # Plot the directly comparable calculation beside the architecture-
+    # dependent workflow total. Engine-specific preparation subcomponents are
+    # kept out so they cannot be mistaken for equivalent internal operations.
     timing_plot_frame: pd.DataFrame = timing_frame.loc[
         timing_frame["timing_role"].isin(list((
-            "DYNAMIC SIMULATION COMPONENT",
-            "DYNAMIC RESULTS COMPONENT",
-            "DYNAMIC SIMULATION TOTAL (sum, not an extra component)",
-            "DYNAMIC RESULTS TOTAL (sum, not an extra component)",
+            "COMPARABLE CALCULATION",
+            "POST-POWER-FLOW WORKFLOW TOTAL (architecture-dependent sum)",
         ))),
         :,
     ].dropna(subset=list(("andes_s", "veragrid_s")))
@@ -693,12 +752,34 @@ def save_comparison_figures(
     timing_axis: Any
     timing_figure, timing_axis = plt.subplots(figsize=(11.0, 6.0))
     timing_positions: np.ndarray = np.arange(timing_plot_frame.shape[0], dtype=float)
-    timing_axis.barh(timing_positions - 0.18, timing_plot_frame["andes_s"], height=0.36, label="ANDES")
-    timing_axis.barh(timing_positions + 0.18, timing_plot_frame["veragrid_s"], height=0.36, label="VeraGrid")
+    andes_errors: np.ndarray = np.minimum(
+        timing_plot_frame["andes_std_s"].to_numpy(dtype=float),
+        0.999 * timing_plot_frame["andes_s"].to_numpy(dtype=float),
+    )
+    veragrid_errors: np.ndarray = np.minimum(
+        timing_plot_frame["veragrid_std_s"].to_numpy(dtype=float),
+        0.999 * timing_plot_frame["veragrid_s"].to_numpy(dtype=float),
+    )
+    timing_axis.barh(
+        timing_positions - 0.18,
+        timing_plot_frame["andes_s"],
+        height=0.36,
+        xerr=andes_errors,
+        capsize=3.0,
+        label="ANDES mean ± sample standard deviation",
+    )
+    timing_axis.barh(
+        timing_positions + 0.18,
+        timing_plot_frame["veragrid_s"],
+        height=0.36,
+        xerr=veragrid_errors,
+        capsize=3.0,
+        label="VeraGrid mean ± sample standard deviation",
+    )
     timing_axis.set_yticks(timing_positions, list(timing_plot_frame["phase"]))
     timing_axis.set_xscale("log")
     timing_axis.set_xlabel("Wall-clock time [s], logarithmic scale")
-    timing_axis.set_title("RMS benchmark timing by phase")
+    timing_axis.set_title("RMS benchmark timing by phase (10 repetitions)")
     timing_axis.grid(True, axis="x", alpha=0.3)
     timing_axis.legend()
     timing_figure.tight_layout()
@@ -821,10 +902,13 @@ def build_text_report(
     lines.append(timing_frame.to_string(index=False, float_format=format_report_float))
     lines.append("")
     lines.append("INTERPRETATION")
-    lines.append("The dynamic simulation total is dynamic problem preparation plus RMS integration.")
-    lines.append("The dynamic simulation + export total adds only result-file writing.")
+    lines.append("RMS integration is the direct calculation-stage comparison.")
+    lines.append("The post-power-flow workflow total adds each engine's own preparation stage.")
+    lines.append("That preparation is architecture-dependent: ANDES reuses pregenerated numerical")
+    lines.append("functions, while VeraGrid constructs and compiles its RMS problem at this point.")
+    lines.append("Result-file export is reported only as a diagnostic phase and is outside the total.")
     lines.append("Case/model preparation, power flow, script overhead, comparison and figure")
-    lines.append("generation are outside both totals. All values are wall-clock times, not CPU time.")
+    lines.append("generation remain outside the reported measures. Values are wall-clock times, not CPU time.")
     lines.append("Internal RHS/Jacobian/linear-solver timings are exported only for VeraGrid because")
     lines.append("ANDES 2.0 does not expose equivalent phase accumulators without instrumenting its engine.")
     return "\n".join(lines) + "\n"
@@ -896,7 +980,18 @@ def compare_rms_case(
     )
     andes_timings: dict[str, str] = load_key_value_table(andes_directory / "timings.csv")
     veragrid_timings: dict[str, str] = load_key_value_table(veragrid_directory / "timings.csv")
-    timing_frame: pd.DataFrame = build_timing_comparison(andes_timings, veragrid_timings)
+    andes_standard_deviations: dict[str, float] = load_timing_standard_deviations(
+        andes_directory / "timing_statistics.csv"
+    )
+    veragrid_standard_deviations: dict[str, float] = load_timing_standard_deviations(
+        veragrid_directory / "timing_statistics.csv"
+    )
+    timing_frame: pd.DataFrame = build_timing_comparison(
+        andes_timings=andes_timings,
+        veragrid_timings=veragrid_timings,
+        andes_standard_deviations=andes_standard_deviations,
+        veragrid_standard_deviations=veragrid_standard_deviations,
+    )
 
     segment_frame.to_csv(output_directory / "segment_error_metrics.csv", index=False, float_format="%.12e")
     per_state_frame.to_csv(output_directory / "per_state_error_metrics.csv", index=False, float_format="%.12e")
@@ -935,10 +1030,21 @@ def compare_rms_case(
                     scenario_timing_frame["andes_s"]
                     / scenario_timing_frame["veragrid_s"]
                 )
+            standard_deviation_column: str
+            for standard_deviation_column in ("andes_std_s", "veragrid_std_s"):
+                if standard_deviation_column in scenario_timing_frame.columns:
+                    pass
+                else:
+                    # A scenario from the earlier single-observation format
+                    # can coexist briefly while the two scenarios are being
+                    # regenerated in sequence.
+                    scenario_timing_frame[standard_deviation_column] = np.nan
             summary_columns: list[str] = list((
                 "phase",
                 "andes_s",
+                "andes_std_s",
                 "veragrid_s",
+                "veragrid_std_s",
                 "andes_over_veragrid",
                 "timing_role",
             ))

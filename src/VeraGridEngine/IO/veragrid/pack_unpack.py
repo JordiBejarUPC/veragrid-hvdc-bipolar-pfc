@@ -738,7 +738,7 @@ def veragrid_object_to_json(elm: ALL_DEV_TYPES,
             data[name] = obj.to_dict()
 
         elif prop.tpe == SubObjectType.DaeBlockType:
-            block_saver.save_block(blk=obj, main=True)
+            block_saver.save_block(blk=obj)
             if isinstance(obj, Block):
                 data[name] = obj.uid
             else:
@@ -874,7 +874,6 @@ def gather_model_as_jsons(circuit: MultiCircuit,
             "shared_references": block_saver.get_shared_references_to_save(),
             "connections": block_saver.get_connections_to_save(),
             "blocks": block_saver.get_blocks(),
-            "main_block_uids": block_saver.main_block_uids,
         }
     }
 
@@ -2393,11 +2392,6 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     # Allow compatibility with old VeraGrid versions
     symbolic_data = normalize_dynamic_legacy(data=data, logger=logger)
 
-    if symbolic_data is not None:
-        blocks_data = symbolic_data.get("blocks", dict())
-    else:
-        blocks_data = dict()
-
     block_parser = BlockParser(
         var_factory=circuit.var_factory,
         logger=logger,
@@ -2405,23 +2399,9 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     )
     if symbolic_data is not None:
         if len(symbolic_data) > 0:
-            if "shared_references" in symbolic_data:
-                block_parser.parse_references(symbolic_data["shared_references"])
-            else:
-                pass
-            block_parser.parse_consts(symbolic_data["consts"])
-            block_parser.parse_vars(symbolic_data["vars"])
-            block_parser.parse_diff_vars(symbolic_data["diff_vars"])
-
-            if "connections" in symbolic_data:
-                block_parser.parse_connections(symbolic_data["connections"])
-            else:
-                pass
-            # BlockParser owns compatibility with all historical dynamics
-            # containers, including list-based tables, inline children and
-            # archives created before main_block_uids existed.
-            block_parser.parse_blocks(blocks_data=blocks_data,
-                                      main_block_uids=symbolic_data.get("main_block_uids", None))
+            # BlockParser owns symbolic dependency ordering and compatibility
+            # with historical dynamics containers.
+            block_parser.parse(data=symbolic_data)
         else:
             pass  # the symbolic data is empty
     else:

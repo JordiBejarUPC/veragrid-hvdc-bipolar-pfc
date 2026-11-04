@@ -8,10 +8,15 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
+
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 import VeraGridEngine.api as gce
 
+from benchmarks.dynamics_andes.RMS.rms_simulation import engine_results_directory
+from benchmarks.dynamics_andes.RMS.rms_simulation import rms_timing_phase_names
 from benchmarks.dynamics_andes.RMS.rms_simulation import run_veragrid_rms_benchmark
+from benchmarks.dynamics_andes.RMS.rms_simulation import save_rms_timing_repetitions
 from benchmarks.dynamics_andes.RMS.rms_results_comparison import compare_rms_case
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_benchmark_case import build_wecc179_rms_benchmark_grid
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import get_wecc179_andes_style_state_labels
@@ -24,6 +29,8 @@ def main() -> None:
 
     :return: None.
     """
+    repetitions: int = 10
+
     # 1. Keep the model labels and power-flow options beside the run sequence.
     dynamic_tables: Wecc179DynamicTables = load_wecc179_dynamic_tables()
     power_flow_options: PowerFlowOptions = PowerFlowOptions(
@@ -49,39 +56,56 @@ def main() -> None:
         generate_report=False,
     )
 
-    # 2. Run and compare the one-second base scenario.
-    workflow_start: float = time.perf_counter()
-    build_start: float = time.perf_counter()
-    grid: gce.MultiCircuit = build_wecc179_rms_benchmark_grid()
-    build_seconds: float = time.perf_counter() - build_start
-    run_veragrid_rms_benchmark(
-        grid=grid,
-        power_flow_options=power_flow_options,
-        system_name="WECC179",
-        scenario_name="base",
-        case_build_seconds=build_seconds,
-        workflow_start=workflow_start,
-        canonical_state_labels=get_wecc179_andes_style_state_labels(dynamic_tables),
+    # 2. Rebuild and simulate the base scenario ten independent times.
+    phase_count: int = len(rms_timing_phase_names())
+    state_labels: list[str] = get_wecc179_andes_style_state_labels(dynamic_tables)
+    base_timing_samples: np.ndarray = np.empty((repetitions, phase_count), dtype=float)
+    repetition_index: int
+    for repetition_index in range(repetitions):
+        print(f"\nWECC179 base: repetition {repetition_index + 1}/{repetitions}")
+        workflow_start: float = time.perf_counter()
+        build_start: float = time.perf_counter()
+        grid: gce.MultiCircuit = build_wecc179_rms_benchmark_grid()
+        build_seconds: float = time.perf_counter() - build_start
+        base_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
+            grid=grid,
+            power_flow_options=power_flow_options,
+            system_name="WECC179",
+            scenario_name="base",
+            case_build_seconds=build_seconds,
+            workflow_start=workflow_start,
+            canonical_state_labels=state_labels,
+        )
+    save_rms_timing_repetitions(
+        output_directory=engine_results_directory("WECC179", "VeraGrid", "base"),
+        timing_samples=base_timing_samples,
     )
     compare_rms_case(system_name="WECC179", scenario_name="base")
 
-    # 3. Build a fresh grid, run the event scenario and compare it.
-    workflow_start = time.perf_counter()
-    build_start = time.perf_counter()
-    grid = build_wecc179_rms_benchmark_grid()
-    build_seconds = time.perf_counter() - build_start
-    run_veragrid_rms_benchmark(
-        grid=grid,
-        power_flow_options=power_flow_options,
-        system_name="WECC179",
-        scenario_name="event",
-        case_build_seconds=build_seconds,
-        workflow_start=workflow_start,
-        canonical_state_labels=get_wecc179_andes_style_state_labels(dynamic_tables),
-        simulation_time=2.0,
-        speed_perturbation_pu=0.0,
-        event_time=0.2,
-        event_state_step_pu=1.0e-4,
+    # 3. Repeat the event scenario with a fresh grid and solver every time.
+    event_timing_samples: np.ndarray = np.empty((repetitions, phase_count), dtype=float)
+    for repetition_index in range(repetitions):
+        print(f"\nWECC179 event: repetition {repetition_index + 1}/{repetitions}")
+        workflow_start = time.perf_counter()
+        build_start = time.perf_counter()
+        grid = build_wecc179_rms_benchmark_grid()
+        build_seconds = time.perf_counter() - build_start
+        event_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
+            grid=grid,
+            power_flow_options=power_flow_options,
+            system_name="WECC179",
+            scenario_name="event",
+            case_build_seconds=build_seconds,
+            workflow_start=workflow_start,
+            canonical_state_labels=state_labels,
+            simulation_time=2.0,
+            speed_perturbation_pu=0.0,
+            event_time=0.2,
+            event_state_step_pu=1.0e-4,
+        )
+    save_rms_timing_repetitions(
+        output_directory=engine_results_directory("WECC179", "VeraGrid", "event"),
+        timing_samples=event_timing_samples,
     )
     compare_rms_case(system_name="WECC179", scenario_name="event")
 

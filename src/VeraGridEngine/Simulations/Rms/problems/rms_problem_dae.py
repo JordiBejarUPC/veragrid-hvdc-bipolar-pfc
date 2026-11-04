@@ -520,6 +520,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_fy_ct_fn",
         "_gx_ct_fn",
         "_gy_ct_fn",
+        "_raw_partial_fns",
         "_variable_parameters_values",
         "_last_variable_parameters_values",
         "_constant_params",
@@ -640,6 +641,7 @@ class RmsProblemDae(RmsProblemTemplate):
         self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._gy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._raw_partial_fns = None
 
         self._variable_parameters_values: Optional[Vec] = None
         self._last_variable_parameters_values: Optional[Vec] = None
@@ -1801,30 +1803,47 @@ class RmsProblemDae(RmsProblemTemplate):
             timings["RHS state"] = _toc(t0)
 
             t0 = _tic()
-            self._j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs, self._state_vars, "j11")
+            self._j11_fn = rms_compiler.compile_sparse_jacobian(
+                self._state_eqs, self._state_vars, "j11", independent_partials=True)
             timings["J11 (dF/dx)"] = _toc(t0)
             self._fx_ct_fn = self._j11_fn
 
             t0 = _tic()
-            self._j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs, self._algebraic_vars, "j12")
+            self._j12_fn = rms_compiler.compile_sparse_jacobian(
+                self._state_eqs, self._algebraic_vars, "j12", independent_partials=True)
             timings["J12 (dF/dy)"] = _toc(t0)
             self._fy_ct_fn = self._j12_fn
 
             t0 = _tic()
-            self._j21_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._state_vars, "j21")
+            self._j21_fn = rms_compiler.compile_sparse_jacobian(
+                self._algebraic_eqs, self._state_vars, "j21", independent_partials=True)
             timings["J21 (dG/dx)"] = _toc(t0)
             self._gx_ct_fn = self._j21_fn
 
             t0 = _tic()
-            self._j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._algebraic_vars, "j22")
+            self._j22_fn = rms_compiler.compile_sparse_jacobian(
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
             timings["J22 (dG/dy)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
 
         else:
             t0 = _tic()
-            self._j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._algebraic_vars, "j22")
+            self._j22_fn = rms_compiler.compile_sparse_jacobian(
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
             timings["J22 only (no states)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
+
+        if self._diff_vars:
+            t0 = _tic()
+            j13_fn = rms_compiler.compile_sparse_jacobian(
+                self._state_eqs, self._diff_vars, "j13", independent_partials=True)
+            j23_fn = rms_compiler.compile_sparse_jacobian(
+                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True)
+            self._raw_partial_fns = (self._j11_fn, self._j12_fn, j13_fn,
+                                     self._j21_fn, self._j22_fn, j23_fn)
+            timings["Derivative Jacobian partials"] = _toc(t0)
+        else:
+            self._raw_partial_fns = None
 
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
@@ -3193,6 +3212,19 @@ class RmsProblemDae(RmsProblemTemplate):
         return self._rhs_algeb_fn(x, dx,
                                   self._variable_parameters_values,
                                   self._constant_params)
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        return True
+
+    def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
+                                   derivative_base_indices: np.ndarray | None = None):
+        if not self.get_diff_var_number():
+            return super().evaluate_jacobian_partials(x, dx, derivative_base_indices)
+        if self._raw_partial_fns is None:
+            raise ValueError("Independent Jacobian partials have not been compiled")
+        return tuple(fn(x, dx, self._variable_parameters_values,
+                        self._constant_params, 0.0).copy()
+                     for fn in self._raw_partial_fns)
 
     def get_j11(self, x: Vec, dx: Vec, h: float):
 

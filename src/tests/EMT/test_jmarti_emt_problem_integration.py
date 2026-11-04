@@ -641,7 +641,7 @@ def _build_jmarti_coupled_network_case(
     # Use the persisted block owner, which encodes Enum mappings and retains
     # symbolic identities in its canonical tables before runtime preparation.
     source_saver: BlockSaver = BlockSaver(var_factory=grid.var_factory)
-    source_saver.save_block(source_block, main=True)
+    source_saver.save_block(source_block)
     saved_source: str = json.dumps((source_saver.get_blocks(), source_saver.get_const_to_save(),
         source_saver.get_vars_to_save(), source_saver.get_diff_vars_to_save(),
         source_saver.get_shared_references_to_save(), source_saver.get_connections_to_save()), sort_keys=True)
@@ -655,7 +655,7 @@ def _build_jmarti_coupled_network_case(
     problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results=pf, pf_results_3ph=pf3)
     assert line.emt_model is source_block
     prepared_source_saver: BlockSaver = BlockSaver(var_factory=grid.var_factory)
-    prepared_source_saver.save_block(source_block, main=True)
+    prepared_source_saver.save_block(source_block)
     assert json.dumps((prepared_source_saver.get_blocks(), prepared_source_saver.get_const_to_save(),
         prepared_source_saver.get_vars_to_save(), prepared_source_saver.get_diff_vars_to_save(),
         prepared_source_saver.get_shared_references_to_save(), prepared_source_saver.get_connections_to_save()), sort_keys=True) == saved_source
@@ -937,7 +937,7 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
     # Persistence uses the same existing declarative codec as the constructor
     # guard; no source generator or lossy conversion is part of this snapshot.
     source_saver: BlockSaver = BlockSaver(var_factory=problem.grid.var_factory)
-    source_saver.save_block(source, main=True)
+    source_saver.save_block(source)
     serialization: str = json.dumps((source_saver.get_blocks(), source_saver.get_const_to_save(),
         source_saver.get_vars_to_save(), source_saver.get_diff_vars_to_save(),
         source_saver.get_shared_references_to_save(), source_saver.get_connections_to_save()), sort_keys=True)
@@ -1100,7 +1100,7 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
     assert get_jmarti_block_runtime_data(source) is source_data
     assert get_jmarti_block_fit_bundle(source) is source_fit
     replayed_source_saver: BlockSaver = BlockSaver(var_factory=problem.grid.var_factory)
-    replayed_source_saver.save_block(source, main=True)
+    replayed_source_saver.save_block(source)
     assert json.dumps((replayed_source_saver.get_blocks(), replayed_source_saver.get_const_to_save(),
         replayed_source_saver.get_vars_to_save(), replayed_source_saver.get_diff_vars_to_save(),
         replayed_source_saver.get_shared_references_to_save(), replayed_source_saver.get_connections_to_save()), sort_keys=True) == serialization

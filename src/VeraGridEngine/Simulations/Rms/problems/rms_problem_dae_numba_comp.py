@@ -47,8 +47,8 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import RMSCompiler, ProceduralExpressionCompiler
+from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsEquationAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
-from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsBackwardEulerAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
@@ -497,7 +497,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         "_scheduled_mode_events",
         "_mode_event_cursor",
         "_active_events_group",
-        "_backward_euler_ad",
+        "_equation_ad",
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
@@ -616,7 +616,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         self._scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]] = dict()
         self._mode_event_cursor: Dict[int, int] = dict()
         self._active_events_group: RmsEventsGroup | None = None
-        self._backward_euler_ad: RmsBackwardEulerAdEvaluator | None = None
+        self._equation_ad: RmsEquationAdEvaluator | None = None
         self._mode_runtime_expression_by_uid: Dict[int, Expr | Const] = dict()
         self._mode_runtime_initialized_uids: Set[int] = set()
         self._procedural_expression_compiler: ProceduralExpressionCompiler | None = None
@@ -1597,7 +1597,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             pass
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
-        self._backward_euler_ad = None
+        self._equation_ad = None
 
         active_runtime_eqs: List[Expr | Const] = list(self._runtime_all_eqs_source0)
 
@@ -1770,7 +1770,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         # Prepare a single native batch family before any consistent initialization
         # requests raw f/g or J22. No monolithic symbolic Jacobian is generated.
         t0 = _tic()
-        self._backward_euler_ad = RmsBackwardEulerAdEvaluator(
+        self._equation_ad = RmsEquationAdEvaluator(
             state_vars=self._state_vars, algebraic_vars=self._algebraic_vars,
             state_equations=self._state_eqs, algebraic_equations=self._algebraic_eqs,
             diff_vars=self._diff_vars, runtime_parameters=self._variable_parameters,
@@ -1778,22 +1778,22 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         )
         state_count: int = len(self._state_vars)
         self._rhs_state_fn = RmsScalarResidualView(
-            self._backward_euler_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.STATE,
+            self._equation_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.STATE,
         )
         self._rhs_algeb_fn = RmsScalarResidualView(
-            self._backward_euler_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.ALGEBRAIC,
+            self._equation_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.ALGEBRAIC,
         )
         self._j11_fn = RmsScalarJacobianView(
-            self._backward_euler_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.STATE,
+            self._equation_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.STATE,
         )
         self._j12_fn = RmsScalarJacobianView(
-            self._backward_euler_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.ALGEBRAIC,
+            self._equation_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.ALGEBRAIC,
         )
         self._j21_fn = RmsScalarJacobianView(
-            self._backward_euler_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.STATE,
+            self._equation_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.STATE,
         )
         self._j22_fn = RmsScalarJacobianView(
-            self._backward_euler_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.ALGEBRAIC,
+            self._equation_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.ALGEBRAIC,
         )
         self._fx_ct_fn = self._j11_fn
         self._fy_ct_fn = self._j12_fn
@@ -3127,16 +3127,51 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
 
         return self._derivative_fn(x, xn, dx, h)
 
-    def get_backward_euler_ad_evaluator(self) -> RmsBackwardEulerAdEvaluator:
-        """Return the compiled global backend after the event group is prepared.
+    def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        return self.get_equation_ad_evaluator().evaluate_residual(
+            x, dx, xn, self._variable_parameters_values, self._constant_params, h)
 
-        :return: Problem-owned reusable Backward Euler residual/Jacobian evaluator.
+    def evaluate_equations(self, x: Vec, dx: Vec) -> Vec:
+        """Evaluate the compiled raw equations before integration."""
+        return self.get_equation_ad_evaluator().evaluate_raw_residual(
+            x, dx, self._variable_parameters_values, self._constant_params)
+
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+        """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
+        raw = self.get_equation_ad_evaluator().evaluate_independent_partials(
+            x, dx, self._variable_parameters_values, self._constant_params)
+        if self.get_diff_var_number():
+            return raw[:, :self.get_all_vars_number()].tocsc()
+        return raw
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """AD owns immutable CSC structure for the lifetime of its matrix."""
+        return True
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Extract equation blocks from one compiled AD evaluation."""
+        matrix = self.get_equation_ad_evaluator().evaluate_raw_jacobian(
+            x, dx, self._variable_parameters_values, self._constant_params, h)
+        n_states = self.get_states_number()
+        return (matrix[:n_states, :n_states], matrix[:n_states, n_states:],
+                matrix[n_states:, :n_states], matrix[n_states:, n_states:])
+
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Return the compiled Newton matrix without splitting its CSC pattern."""
+        return self.get_equation_ad_evaluator().evaluate_jacobian(
+            x, dx, x,
+            self._variable_parameters_values, self._constant_params, h)
+
+    def get_equation_ad_evaluator(self) -> RmsEquationAdEvaluator:
+        """Return the compiled raw equation backend after event preparation.
+
+        :return: Problem-owned reusable equation and AD evaluator.
         :raises RuntimeError: If the active group has not been compiled.
         """
-        if self._backward_euler_ad is None:
+        if self._equation_ad is None:
             raise RuntimeError("Prepare the RMS event group before requesting the AD backend.")
         else:
-            return self._backward_euler_ad
+            return self._equation_ad
 
     def rhs_state(self, x: Vec, dx: Vec) -> Vec:
 
@@ -3154,6 +3189,25 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         return self._rhs_algeb_fn(x, dx,
                                   self._variable_parameters_values,
                                   self._constant_params)
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        return True
+
+    def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
+                                   derivative_base_indices: np.ndarray | None = None):
+        """Split the compiled independent AD Jacobian into six raw blocks."""
+        if not self.get_diff_var_number():
+            return super().evaluate_jacobian_partials(x, dx, derivative_base_indices)
+        raw = self._equation_ad.evaluate_independent_partials(
+            x, dx, self._variable_parameters_values, self._constant_params)
+        n_states = self.get_states_number()
+        n_vars = self.get_all_vars_number()
+        return (raw[:n_states, :n_states].tocsc(),
+                raw[:n_states, n_states:n_vars].tocsc(),
+                raw[:n_states, n_vars:].tocsc(),
+                raw[n_states:, :n_states].tocsc(),
+                raw[n_states:, n_states:n_vars].tocsc(),
+                raw[n_states:, n_vars:].tocsc())
 
     def get_j11(self, x: Vec, dx: Vec, h: float):
 
