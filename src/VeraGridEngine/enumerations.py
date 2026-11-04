@@ -5458,6 +5458,8 @@ class VarPowerFlowReferenceType(Enum):
     ID = "ID"
     IQ = "IQ"
 
+    MODE_MARKER = "Mode_Marker"
+
     def __str__(self) -> str:
         """Return the enum value as text."""
         return str(self.value)

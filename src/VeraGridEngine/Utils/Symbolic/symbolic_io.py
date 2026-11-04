@@ -24,7 +24,6 @@ from VeraGridEngine.Utils.Symbolic.block import (
     normalize_dynamic_connection_intents,
     normalize_event_parameter_initialization,
     require_declarative_record,
-    is_legacy_emt_internal_grounding_link
 )
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
@@ -2861,21 +2860,6 @@ class BlockParser:
         else:
             parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(dynamic_model_contract_raw)
             block.dynamic_model_contract = parsed_contract
-            contract_version: int = data["dynamic_model_contract"]["version"]
-            if contract_version in (1, 2, 3) and is_legacy_emt_internal_grounding_link(block=block):
-                # Contracts before version four inferred grounding from
-                # the canonical symbolic topology instead of storing it.
-                block.dynamic_model_contract.emt_internal_grounding_link = True
-                if block.in_vars[0].ref is None:
-                    block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
-                else:
-                    pass
-                if block.out_vars[0].ref is None:
-                    block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
-                else:
-                    pass
-            else:
-                pass
 
         if block.dynamic_model_contract.modal_template_kind is None:
             block.dynamic_model_contract.modal_template_kind = legacy_template_kind

@@ -25,7 +25,6 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
 )
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    has_emt_internal_grounding_link,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
@@ -51,7 +50,7 @@ def _serialize_grounding_contract_as_version_three(
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
     legacy_contract["rms_terminal_power_contributions"] = []
-    legacy_contract.pop("emt_internal_grounding_link")
+    legacy_contract.pop("emt_internal_grounding_link", None)
     legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
@@ -68,7 +67,7 @@ def _serialize_grounding_contract_as_version_three(
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
         legacy_child_contract["rms_terminal_power_contributions"] = []
-        legacy_child_contract.pop("emt_internal_grounding_link")
+        legacy_child_contract.pop("emt_internal_grounding_link", None)
         legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
         legacy_child_contract.pop("modal_template_kind")
         legacy_child_contract.pop("modal_template_config")
@@ -77,19 +76,11 @@ def _serialize_grounding_contract_as_version_three(
     return legacy_records, saver
 
 
-def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
-    """Keep editor layout from becoming an electrical grounding authority.
+def test_emt_grounding_initializer_survives_legacy_roundtrip() -> None:
+    """Preserve symbolic grounding initialization without retired metadata.
 
     :return: None.
     """
-    projected_model: Block = Block(name="projected_model")
-    projected_model.diagram.add_node(
-        name="drawn_ground",
-        x=0.0,
-        y=0.0,
-        tpe=BlockType.GROUNDING_LINK_EMT.name,
-        device_uid=1,
-    )
     grounding_block: Block = get_grounding_link_emt_template(
         vf=VarFactory(),
         include_r=True,
@@ -97,43 +88,17 @@ def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
         include_c=False,
         nested=True,
         direct_r_value=1.0,
-        name="renamed_without_magic_suffix",
+        name="grounding",
     ).block
-    grounding_block.diagram.node_data.clear()
-    grounding_block.diagram.con_data.clear()
-    canonical_model: Block = Block(
-        name="canonical_model",
-        children=list((grounding_block,)),
-    )
-    restored_model: Block = roundtrip_block(canonical_model)
-    decoy_grounding_block: Block = roundtrip_block(grounding_block)
-    decoy_grounding_block.dynamic_model_contract.emt_internal_grounding_link = False
-    isolated_voltage: Var = Var(name="isolated_voltage")
-    decoy_ground_block: Block = decoy_grounding_block.children[0]
-    decoy_ground_block.in_vars[0] = isolated_voltage
-    decoy_ground_block.algebraic_eqs[0] = isolated_voltage
-    legacy_grounding_data: dict[int, dict[str, Any]]
-    legacy_grounding_saver: BlockSaver
-    legacy_grounding_data, legacy_grounding_saver = (
-        _serialize_grounding_contract_as_version_three(block=grounding_block)
-    )
-    legacy_restored_grounding: Block = parse_saved_block(legacy_grounding_data, legacy_grounding_saver)
-    legacy_decoy_data: dict[int, dict[str, Any]]
-    legacy_decoy_saver: BlockSaver
-    legacy_decoy_data, legacy_decoy_saver = (
-        _serialize_grounding_contract_as_version_three(block=decoy_grounding_block)
-    )
-    legacy_restored_decoy: Block = parse_saved_block(legacy_decoy_data, legacy_decoy_saver)
-
-    assert not has_emt_internal_grounding_link(block=projected_model)
-    assert not has_emt_internal_grounding_link(block=legacy_restored_decoy)
-    assert canonical_model.diagram.empty()
-    assert has_emt_internal_grounding_link(block=canonical_model)
-    assert has_emt_internal_grounding_link(block=restored_model)
-    assert legacy_restored_grounding.dynamic_model_contract.emt_internal_grounding_link
-    assert legacy_restored_grounding.in_vars[0].ref is VarPowerFlowReferenceType.v_N
-    assert legacy_restored_grounding.out_vars[0].ref is VarPowerFlowReferenceType.i_N
-    assert has_emt_internal_grounding_link(block=legacy_restored_grounding)
+    # Loading an old archive must retain the authored zero current initializer.
+    legacy_records: dict[int, dict[str, Any]]
+    saver: BlockSaver
+    legacy_records, saver = _serialize_grounding_contract_as_version_three(block=grounding_block)
+    restored: Block = parse_saved_block(legacy_records, saver)
+    initializer: Expr = restored.init_eqs[restored.out_vars[0]]
+    assert isinstance(initializer, Const)
+    assert initializer.value == 0.0
+    assert "emt_internal_grounding_link" not in restored.dynamic_model_contract.to_data()
 
 
 def test_standard_dc_load_uses_mapped_emt_terminal_current() -> None:

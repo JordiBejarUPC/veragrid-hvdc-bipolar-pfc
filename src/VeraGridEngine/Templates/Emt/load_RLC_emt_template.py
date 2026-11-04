@@ -381,9 +381,6 @@ def get_grounding_link_emt_template(
     templ.tpe = DeviceType.LoadDevice
     templ.name = name
     templ.block.name = name
-    # Runtime topology reads this typed declaration from the canonical block;
-    # the diagram remains a removable editor projection.
-    templ.block.dynamic_model_contract.emt_internal_grounding_link = True
 
     # Internal grounding ports must not declare a public bus-neutral terminal.
     voltage_reference: VarPowerFlowReferenceType | None = None if nested else VarPowerFlowReferenceType.v_N

@@ -32,7 +32,7 @@ from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, piecewise, Const, hard_sat, heaviside
-from VeraGridEngine.Utils.Symbolic.block import Block, has_emt_internal_grounding_link
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     ParamPowerFlowReferenceType,
@@ -3524,16 +3524,6 @@ class EmtProblemDae(EmtProblemTemplate):
     #                 for injection_phase in connected_phases:
     #                     bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
     #
-    #                 # An internal star-point ground does not connect the bus
-    #                 # neutral unless this injection already has a counted
-    #                 # external neutral voltage connection.
-    #                 if (VarPowerFlowReferenceType.v_N in connected_phases
-    #                         and has_emt_internal_grounding_link(block=inj_emt_model)):
-    #                     bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
-    #                         f"internal_ground:{inj.idtag}"
-    #                     )
-    #                 else:
-    #                     pass
     #             else:
     #                 pass
     #         else:
@@ -6054,12 +6044,17 @@ class EmtProblemDae(EmtProblemTemplate):
             blocks: List[Block] = root.get_all_blocks()
             source: Block | None = None
             block: Block
+
+
             for block in blocks:
-                if block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is not None:
-                    if source is None:
-                        source = block
+                if VarPowerFlowReferenceType.MODE_MARKER in block.external_mapping.keys():
+                    if block.external_mapping[VarPowerFlowReferenceType.MODE_MARKER] in block.parameters.keys():
+                        if source is None:
+                            source = block
+                        else:
+                            return False
                     else:
-                        return False
+                        pass
                 else:
                     pass
             if source is None:
@@ -6118,13 +6113,9 @@ class EmtProblemDae(EmtProblemTemplate):
 
             # Use the same UID-based effective constant resolution as normal
             # device construction, including mapped mode and optional Z0 fallback.
-            mode_parameter: Var | None = None
-            parameter: Var
-            for parameter in source.parameters:
-                if parameter.uid == source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid:
-                    mode_parameter = parameter
-                else:
-                    pass
+
+            mode_parameter: Var | None = source.external_mapping[VarPowerFlowReferenceType.MODE_MARKER]
+
             if mode_parameter is None:
                 return False
             else:
@@ -6570,7 +6561,13 @@ class EmtProblemDae(EmtProblemTemplate):
         """Warn when a balanced internal source cannot sustain the PF phasors."""
         balanced_source: bool = False
         for block in mdl.get_all_blocks():
-            mode_uid: int | None = block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
+            mode_uid = None
+            if VarPowerFlowReferenceType.MODE_MARKER in block.external_mapping.keys():
+                mode_var = block.external_mapping[VarPowerFlowReferenceType.MODE_MARKER]
+                if mode_var is not None:
+                    mode_uid: int | None = mode_var.uid
+            else:
+                mode_uid = None
             for parameter, value in block.parameters.items():
                 if parameter.uid == mode_uid:
                     balanced_source = value.value == 0.0
@@ -6951,14 +6948,13 @@ class EmtProblemDae(EmtProblemTemplate):
                     ia_inst = self._temp_init_guess.get(ia_var.uid, 0.0) if ia_var is not None else 0.0
                     ib_inst = self._temp_init_guess.get(ib_var.uid, 0.0) if ib_var is not None else 0.0
                     ic_inst = self._temp_init_guess.get(ic_var.uid, 0.0) if ic_var is not None else 0.0
-                    # A grounded-star load returns phase imbalance through its
-                    # internal grounding link, not the external neutral port.
-                    neutral_inst = -(ia_inst + ib_inst + ic_inst)
-                    if isinstance(mdl.init_eqs[neutral_var], Const):
-                        neutral_inst = mdl.init_eqs[neutral_var].eval_uid
-
+                    # Respect an explicit zero initializer; otherwise retain the PF neutral seed.
+                    neutral_init: Expr | None = mdl.init_eqs.get(neutral_var, None)
+                    neutral_inst: float
+                    if isinstance(neutral_init, Const) and neutral_init.value == 0.0:
+                        neutral_inst = 0.0
                     else:
-                        pass
+                        neutral_inst = -(ia_inst + ib_inst + ic_inst)
 
                     self._temp_init_guess[neutral_var.uid] = float(neutral_inst)
                     self._temp_post_init_guess[neutral_var.uid] = float(neutral_inst)

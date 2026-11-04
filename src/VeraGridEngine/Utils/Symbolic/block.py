@@ -257,7 +257,6 @@ class DynamicModelContract:
 
     __slots__ = (
         'emt_finite_reciprocal_source_mode_var_uid',
-        'emt_internal_grounding_link',
         'modal_template_config',
         'modal_template_kind',
     )
@@ -268,7 +267,6 @@ class DynamicModelContract:
 
         :return: None.
         """
-        self.emt_internal_grounding_link: bool = False
         self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
         self.modal_template_kind: str | None = None
         self.modal_template_config: Dict[str, str | int | float | bool | None] | None = None
@@ -279,8 +277,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 13,
-            "emt_internal_grounding_link": self.emt_internal_grounding_link,
+            "version": 14,
             "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
             "modal_template_kind": self.modal_template_kind,
             "modal_template_config": (
@@ -306,25 +303,6 @@ def _read_required_dynamic_contract_field(
     else:
         raise KeyError(
             f"Dynamic-model contract field '{field_name}' is missing"
-        )
-
-
-def _read_required_dynamic_contract_boolean(
-        data: PersistedRecord,
-        field_name: str,
-) -> bool:
-    """Read one required boolean contract field.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Exact field whose declaration must be boolean.
-    :return: Validated boolean value.
-    """
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, bool):
-        return value
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be boolean"
         )
 
 
@@ -557,7 +535,7 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -565,6 +543,11 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
     actual_keys: set[str] = set(data.keys())
+    # Grounding initialization is owned by symbolic equations in current models.
+    if version_number < 14:
+        actual_keys.discard("emt_internal_grounding_link")
+    else:
+        pass
     # Legacy terminal declarations are superseded by canonical current mappings.
     if version_number < 13:
         actual_keys.discard("emt_terminal_current_contributions")
@@ -631,10 +614,6 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         expected_keys.add("rms_terminal_power_contributions")
     else:
         pass
-    if version_number in (1, 2, 3):
-        expected_keys.remove("emt_internal_grounding_link")
-    else:
-        pass
     if version_number in (1, 2, 3, 4, 5, 6):
         expected_keys.remove("modal_template_kind")
         expected_keys.remove("modal_template_config")
@@ -668,12 +647,6 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         _read_rms_terminal_power_contributions(data)
     else:
         pass
-    if version_number in (1, 2, 3):
-        result.emt_internal_grounding_link = False
-    else:
-        result.emt_internal_grounding_link = _read_required_dynamic_contract_boolean(
-            data, "emt_internal_grounding_link"
-        )
     # Missing branch metadata keeps its constructor default, never an inferred
     # source capability. Exact key validation above has already identified it.
     if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:
@@ -3238,178 +3211,6 @@ def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False
 #         result[new_uid] = eq_class
 #
 #     return result
-
-def _is_legacy_emt_ground_block(block: Block) -> bool:
-    """Recognize the canonical ideal-ground structure used before contract v4.
-
-    The historical ideal ground owns one input voltage, one output current and
-    one algebraic equation that clamps that exact input voltage to zero. This
-    structural signature is independent of display names and diagram records.
-
-    :param block: Parsed legacy child block to inspect.
-    :return: ``True`` when the child is the historical ideal EMT ground.
-    """
-    has_exact_container_shape: bool = (
-            len(block.in_vars) == 1
-            and len(block.out_vars) == 1
-            and len(block.algebraic_vars) == 1
-            and len(block.algebraic_eqs) == 1
-            and len(block.init_eqs) == 1
-            and len(block.state_vars) == 0
-            and len(block.state_eqs) == 0
-            and len(block.diff_vars) == 0
-            and len(block.reformulated_vars) == 0
-            and len(block.differential_eqs) == 0
-            and len(block.inequalities) == 0
-            and len(block.children) == 0
-            and len(block.parameters) == 0
-            and len(block.init_values) == 0
-            and len(block.diff_init_eqs) == 0
-            and len(block.event_dict) == 0
-            and len(block.mode_dict) == 0
-            and len(block.boolean_guards) == 0
-            and len(block.discrete_eqs) == 0
-            and len(block.post_init_seed_eqs) == 0
-            and len(block.procedural_logic) == 0
-            and len(block.connection_intents) == 0
-            and len(block.external_mapping) == 0
-            and len(block.api_obj_mapping) == 0
-    )
-    if has_exact_container_shape:
-        grounding_voltage: Var = block.in_vars[0]
-        grounding_current: Var = block.out_vars[0]
-        grounding_equation: Expr = block.algebraic_eqs[0]
-        initial_current: Expr | None = block.init_eqs.get(grounding_current, None)
-        if (
-                block.algebraic_vars[0].uid == grounding_current.uid
-                and grounding_voltage.ref is None
-                and grounding_current.ref is None
-                and isinstance(grounding_equation, Var)
-                and grounding_equation.uid == grounding_voltage.uid
-                and isinstance(initial_current, Const)
-                and initial_current.value == 0.0
-        ):
-            return True
-        else:
-            return False
-    else:
-        return False
-
-
-def _is_legacy_emt_ground_current_kcl(
-        equation: Expr,
-        grounding_current_uid: int,
-        terminal_current_uid: int,
-) -> bool:
-    """Recognize the exact historical two-current grounding KCL.
-
-    :param equation: Candidate parent algebraic equation.
-    :param grounding_current_uid: Current output UID of the ideal-ground child.
-    :param terminal_current_uid: External neutral-current output UID of the parent.
-    :return: ``True`` when the equation is exactly their sum.
-    """
-    if (
-            isinstance(equation, BinOp)
-            and equation.op == "+"
-            and isinstance(equation.left, Var)
-            and isinstance(equation.right, Var)
-    ):
-        left_uid: int = equation.left.uid
-        right_uid: int = equation.right.uid
-        if (
-                left_uid == grounding_current_uid
-                and right_uid == terminal_current_uid
-        ):
-            return True
-        elif (
-                left_uid == terminal_current_uid
-                and right_uid == grounding_current_uid
-        ):
-            return True
-        else:
-            return False
-    else:
-        return False
-
-
-def is_legacy_emt_internal_grounding_link(block: Block) -> bool:
-    """Recognize one pre-v4 grounding link from canonical symbolic structure.
-
-    :param block: Parsed legacy block whose contract lacks the typed flag.
-    :return: ``True`` when neutral voltage/current ports own an ideal-ground child.
-    """
-    if len(block.in_vars) == 1 and len(block.out_vars) == 1:
-        # Historical expression records did not persist physical references.
-        # Accept only missing or already-neutral ports; an explicit conflicting
-        # conductor remains a fail-closed rejection.
-        has_compatible_neutral_ports: bool = (
-                block.in_vars[0].ref in (None, VarPowerFlowReferenceType.v_N)
-                and block.out_vars[0].ref in (None, VarPowerFlowReferenceType.i_N)
-        )
-    else:
-        has_compatible_neutral_ports = False
-
-    if has_compatible_neutral_ports:
-        terminal_current_uid: int = block.out_vars[0].uid
-        parent_algebraic_uids: set[int] = set()
-        algebraic_var: Var
-        for algebraic_var in block.algebraic_vars:
-            parent_algebraic_uids.add(algebraic_var.uid)
-        else:
-            pass
-        child_block: Block
-        for child_block in block.children:
-            if _is_legacy_emt_ground_block(block=child_block):
-                grounding_voltage_uid: int = child_block.in_vars[0].uid
-                grounding_current_uid: int = child_block.out_vars[0].uid
-                has_internal_voltage_connection: bool = (
-                        grounding_voltage_uid in parent_algebraic_uids
-                        and grounding_voltage_uid != block.in_vars[0].uid
-                        and terminal_current_uid in parent_algebraic_uids
-                )
-                if has_internal_voltage_connection:
-                    parent_equation: Expr
-                    for parent_equation in block.algebraic_eqs:
-                        if _is_legacy_emt_ground_current_kcl(
-                                equation=parent_equation,
-                                grounding_current_uid=grounding_current_uid,
-                                terminal_current_uid=terminal_current_uid,
-                        ):
-                            return True
-                        else:
-                            pass
-                else:
-                    pass
-            else:
-                pass
-        return False
-    else:
-        return False
-
-
-def has_emt_internal_grounding_link(block: Block) -> bool:
-    """Return whether a canonical block hierarchy declares internal grounding.
-
-    Diagram nodes are deliberately excluded because they persist editor layout,
-    not executable electrical topology. The declaration lives on the canonical
-    symbolic block and therefore survives diagram removal and block renaming.
-
-    :param block: Root symbolic block to inspect.
-    :return: ``True`` when the root or one descendant owns a grounding link.
-    """
-    if block.dynamic_model_contract.emt_internal_grounding_link:
-        return True
-    else:
-        pass
-
-    child_block: Block
-    for child_block in block.children:
-        if has_emt_internal_grounding_link(block=child_block):
-            return True
-        else:
-            pass
-    return False
-
 
 def compare_blocks_structurally(block1: Block, block2: Block) -> bool:
     block1_compare = block1.copy().unify_blocks()

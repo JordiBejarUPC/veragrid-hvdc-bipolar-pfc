@@ -330,6 +330,7 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         VarPowerFlowReferenceType.Q_B: None,
         VarPowerFlowReferenceType.P_C: None,
         VarPowerFlowReferenceType.Q_C: None,
+        VarPowerFlowReferenceType.MODE_MARKER: mode_marker,
     })
 
     # ------------------------------------------------------------------

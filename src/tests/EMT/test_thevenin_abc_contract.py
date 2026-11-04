@@ -820,7 +820,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     else:
         pass
     if version in (1, 2, 3):
-        del data["emt_internal_grounding_link"]
+        data.pop("emt_internal_grounding_link", None)
     else:
         pass
     if 5 <= version <= 9:
@@ -829,7 +829,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 13
+    assert restored.to_data()["version"] == 14
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]
