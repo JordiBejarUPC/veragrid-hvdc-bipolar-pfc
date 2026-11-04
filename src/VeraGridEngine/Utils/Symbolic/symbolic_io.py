@@ -993,6 +993,42 @@ class BlockSaver:
         return d
 
 
+def migrate_legacy_thevenin_mode_reference(block: Block, mode_uid: int) -> None:
+    """Translate a historical source-mode UID into its owner's external mapping.
+
+    :param block: Parsed legacy block with its complete descendant hierarchy.
+    :param mode_uid: Historical symbolic identity of the immutable source mode.
+    :return: None.
+    :raises ValueError: If the identity has no unique owner or conflicts with a reference.
+    """
+    owner: Block | None = None
+    mode_parameter: Var | None = None
+    candidate: Block
+    parameter: Var
+    # Resolve the original identity against canonical parameters, never variable names.
+    for candidate in block.get_all_blocks():
+        for parameter in candidate.parameters:
+            if parameter.uid == mode_uid:
+                if owner is None:
+                    owner = candidate
+                    mode_parameter = parameter
+                else:
+                    raise ValueError(f"Legacy Thevenin mode uid={mode_uid} has multiple parameter owners")
+            else:
+                pass
+    if owner is None or mode_parameter is None:
+        raise ValueError(f"Legacy Thevenin mode uid={mode_uid} does not identify an owned constant parameter")
+    else:
+        # Existing aliases must agree before migration installs the owner's declaration.
+        for candidate in block.get_all_blocks():
+            existing: Var | None = candidate.external_mapping.get(VarPowerFlowReferenceType.MODE_MARKER, None)
+            if existing is None or existing.uid == mode_uid:
+                pass
+            else:
+                raise ValueError(f"Legacy Thevenin mode uid={mode_uid} conflicts with MODE_MARKER")
+        owner.external_mapping[VarPowerFlowReferenceType.MODE_MARKER] = mode_parameter
+
+
 class BlockParser:
     __slots__ = (
         "var_factory",
@@ -2860,6 +2896,14 @@ class BlockParser:
         else:
             parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(dynamic_model_contract_raw)
             block.dynamic_model_contract = parsed_contract
+            # Legacy mode identities become canonical references after all parameters exist.
+            legacy_mode_uid: PersistedValue = dynamic_model_contract_raw.get(
+                "emt_finite_reciprocal_source_mode_var_uid", None,
+            )
+            if isinstance(legacy_mode_uid, int) and not isinstance(legacy_mode_uid, bool):
+                migrate_legacy_thevenin_mode_reference(block=block, mode_uid=legacy_mode_uid)
+            else:
+                pass
 
         if block.dynamic_model_contract.modal_template_kind is None:
             block.dynamic_model_contract.modal_template_kind = legacy_template_kind
@@ -3824,22 +3868,11 @@ def _duplicate_block(block: Block,
     normalize_dynamic_connection_intents(block=new_block)
     normalize_event_parameter_initialization(block=new_block)
 
-    # Runtime identity is part of the declared Block contract. Copy every
-    # scalar declaration explicitly, then translate symbolic UIDs through the
-    # same map that owns the duplicated variables and expressions.
+    # Template selections are independent metadata; symbolic mode references
+    # have already been translated with the external mapping above.
     new_block.dynamic_model_contract = copy.deepcopy(
         block.dynamic_model_contract
     )
-    source_contract: DynamicModelContract = block.dynamic_model_contract
-    target_contract: DynamicModelContract = new_block.dynamic_model_contract
-
-    # An instance must refer to its own mode, rather than the provider's UID.
-    target_contract.emt_finite_reciprocal_source_mode_var_uid = _remap_optional_duplicate_uid(
-        source_contract.emt_finite_reciprocal_source_mode_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-
     return new_block
 
 

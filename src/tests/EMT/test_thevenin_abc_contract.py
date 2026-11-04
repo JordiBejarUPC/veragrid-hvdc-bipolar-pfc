@@ -44,7 +44,7 @@ from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
 )
 
-from tests.symbolic_block_roundtrip import roundtrip_block
+from tests.symbolic_block_roundtrip import parse_saved_block, roundtrip_block, save_block_fixture
 
 
 def _find_source_var(block: Block, name: str) -> Var:
@@ -563,17 +563,17 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
     load.bus = load_bus
     source: Block
     for source in first.emt_model.get_all_blocks():
-        mode_uid: int | None = source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
-        if mode_uid is None:
+        mode_parameter: Var | None = source.external_mapping.get(VarPowerFlowReferenceType.MODE_MARKER, None)
+        if mode_parameter is None or mode_parameter not in source.parameters:
             pass
         else:
-            source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = None
+            del source.external_mapping[VarPowerFlowReferenceType.MODE_MARKER]
             assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
                 grid.Sbase, mapping, scratch)
-            source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = mode_uid
+            source.external_mapping[VarPowerFlowReferenceType.MODE_MARKER] = mode_parameter
             parameter: Var
             for parameter in source.parameters:
-                if parameter.uid == mode_uid:
+                if parameter.uid == mode_parameter.uid:
                     mapping[parameter] = Const(1)
                     assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
                         grid.Sbase, mapping, scratch)
@@ -596,7 +596,7 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
     del first.emt_model.external_mapping[VarPowerFlowReferenceType.i_N]
     # Legacy differential residuals belong to an additional equation owner even
     # when that wrapper has no declared derivative variables.
-    assert first.emt_model.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
+    assert "emt_finite_reciprocal_source_mode_var_uid" not in first.emt_model.dynamic_model_contract.to_data()
     legacy_equations: list[Expr] = first.emt_model.differential_eqs
     first.emt_model.differential_eqs = list((Const(1.0),))
     assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
@@ -709,9 +709,9 @@ def test_source_block_roundtrip_preserves_contract(mode: TheveninSourceVoltageMo
     original: Block = get_generator_thevenin_rl_emt_template_with_ref(VarFactory(), source_voltage_mode=mode).block
     restored: Block = roundtrip_block(original)
     # Only the electrical child declares capability, through its own parameter.
-    assert restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
+    assert "emt_finite_reciprocal_source_mode_var_uid" not in restored.dynamic_model_contract.to_data()
     restored_mode: Var = _find_source_var(restored, "source_voltage_mode")
-    assert restored.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == restored_mode.uid
+    assert restored.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is restored_mode
     rotation: np.ndarray = np.exp(-2j * np.pi * np.arange(3) / 3.0)
     voltage: np.ndarray = rotation + 0.02j
     current: np.ndarray = (0.3 - 0.1j) * rotation + 0.01j
@@ -744,8 +744,8 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
     first_marker: Var = _find_source_var(first.emt_model, "source_voltage_mode")
     second_marker: Var = _find_source_var(second.emt_model, "source_voltage_mode")
     assert first_marker is not second_marker
-    assert first.emt_model.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == first_marker.uid
-    assert second.emt_model.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == second_marker.uid
+    assert first.emt_model.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is first_marker
+    assert second.emt_model.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is second_marker
     path: Path = tmp_path / "thevenin.veragrid"
     assert not FileSave(circuit=grid, file_name=str(path)).save().has_errors()
     loaded: gce.MultiCircuit | None = FileOpen(str(path)).open()
@@ -760,15 +760,15 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
     persisted_root: Block
     for persisted_root in (loaded.emt_models[0].block, loaded.generators[0].emt_model, loaded.generators[1].emt_model):
         persisted_mode: Var = _find_source_var(persisted_root, "source_voltage_mode")
-        assert persisted_root.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert persisted_root.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == persisted_mode.uid
+        assert "emt_finite_reciprocal_source_mode_var_uid" not in persisted_root.dynamic_model_contract.to_data()
+        assert persisted_root.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is persisted_mode
     else:
         pass
     replacement: EmtModelTemplate = get_generator_thevenin_rl_emt_template_with_ref(loaded.var_factory)
     loaded.add_emt_model(replacement)
     loaded.generators[0].emt_template = replacement
     replacement_mode: Var = _find_source_var(loaded.generators[0].emt_model, "source_voltage_mode")
-    assert loaded.generators[0].emt_model.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == replacement_mode.uid
+    assert loaded.generators[0].emt_model.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is replacement_mode
     retained_model: Block = loaded.generators[1].emt_model
     assert loaded.generators[1].emt_template is loaded.emt_models[0]
     loaded.delete_emt_model(replacement)
@@ -781,7 +781,7 @@ def test_source_project_roundtrip_and_instance_lifecycle(tmp_path: Path, mode: T
 
 @pytest.mark.parametrize("version, has_modal_fields", (
     (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
-    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True), (12, True), (13, True),
+    (7, False), (7, True), (8, True), (9, True), (10, True), (11, True), (12, True), (13, True), (14, True), (15, True),
 ))
 def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
@@ -792,6 +792,10 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     """
     data: dict[str, object] = DynamicModelContract().to_data()
     data["version"] = version
+    if 7 <= version < 15 and not (version == 7 and has_modal_fields):
+        data["emt_finite_reciprocal_source_mode_var_uid"] = None
+    else:
+        pass
     # Reproduce the declared historical key sets, including discarded metadata.
     if version < 12:
         data["explicit_init_override_init_exprs"] = dict(x=dict(retired_expression=True))
@@ -802,7 +806,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     else:
         pass
     if version < 7 or (version == 7 and has_modal_fields):
-        del data["emt_finite_reciprocal_source_mode_var_uid"]
+        data.pop("emt_finite_reciprocal_source_mode_var_uid", None)
     else:
         pass
     if has_modal_fields:
@@ -828,8 +832,8 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     else:
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
-    assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 14
+    assert "emt_finite_reciprocal_source_mode_var_uid" not in restored.to_data()
+    assert restored.to_data()["version"] == 15
     if has_modal_fields:
         assert restored.modal_template_kind == "configurable_integrator"
         assert restored.modal_template_config == data["modal_template_config"]
@@ -856,6 +860,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
     if version == 7 or version == 8:
         combined_seven: dict[str, object] = DynamicModelContract().to_data()
         combined_seven["version"] = 7
+        combined_seven["emt_finite_reciprocal_source_mode_var_uid"] = None
         with pytest.raises(KeyError):
             dynamic_model_contract_from_data(combined_seven)
     else:
@@ -876,7 +881,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         pass
     # Neither an implicit missing declaration nor unexpected fields are accepted.
     if "emt_finite_reciprocal_source_mode_var_uid" in data:
-        del data["emt_finite_reciprocal_source_mode_var_uid"]
+        data.pop("emt_finite_reciprocal_source_mode_var_uid", None)
         with pytest.raises(KeyError):
             dynamic_model_contract_from_data(data)
         invalid_uid: object
@@ -887,7 +892,7 @@ def test_source_capability_legacy_contract_versions(version: int, has_modal_fiel
         else:
             pass
         data["emt_finite_reciprocal_source_mode_var_uid"] = 123
-        assert dynamic_model_contract_from_data(data).emt_finite_reciprocal_source_mode_var_uid == 123
+        assert "emt_finite_reciprocal_source_mode_var_uid" not in dynamic_model_contract_from_data(data).to_data()
         data["unexpected_capability"] = None
     else:
         data["emt_finite_reciprocal_source_mode_var_uid"] = 123
@@ -915,8 +920,8 @@ def test_source_capability_copy_identity(mode: TheveninSourceVoltageMode) -> Non
     for candidate in (instance, editor, deep, committed):
         candidate_marker: Var = _find_source_var(candidate, "source_voltage_mode")
         assert candidate_marker is not original_marker
-        assert candidate.children[0].dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid == candidate_marker.uid
-        assert candidate.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
+        assert candidate.children[0].external_mapping[VarPowerFlowReferenceType.MODE_MARKER] is candidate_marker
+        assert "emt_finite_reciprocal_source_mode_var_uid" not in candidate.dynamic_model_contract.to_data()
         if candidate is instance:
             assert candidate_marker.uid != original_marker.uid
         else:
@@ -1006,3 +1011,83 @@ def test_delete_emt_template_uses_canonical_references(generic_delete: bool) -> 
     assert matching_generator.emt_model is absent_model
     assert unrelated_generator.emt_template is retained_source
     assert unrelated_line.emt_template is retained_line
+
+
+@pytest.mark.parametrize("version", (7, 8, 9, 10, 11, 12, 13, 14))
+@pytest.mark.parametrize("mode", (TheveninSourceVoltageMode.Balanced, TheveninSourceVoltageMode.Phase))
+def test_legacy_source_uid_migrates_to_owned_reference(
+        version: int, mode: TheveninSourceVoltageMode,
+) -> None:
+    """Recover old source identities without requiring a wrapper reference.
+
+    :param version: Historical contract schema containing the source UID.
+    :param mode: Authored source capability to preserve.
+    :return: None.
+    """
+    original: Block = get_generator_thevenin_rl_emt_template_with_ref(
+        VarFactory(), source_voltage_mode=mode,
+    ).block
+    marker: Var = _find_source_var(original, "source_voltage_mode")
+    records: dict[int, dict[str, object]]
+    saver: BlockSaver
+    records, saver = save_block_fixture(original)
+    record: dict[str, object]
+    # Reproduce pre-reference archives: only the inner owner persisted a mode UID.
+    for record in records.values():
+        mapping: object = record["external_mapping"]
+        assert isinstance(mapping, dict)
+        mapping.pop(VarPowerFlowReferenceType.MODE_MARKER.value, None)
+        contract: object = record["dynamic_model_contract"]
+        assert isinstance(contract, dict)
+        contract["version"] = version
+        contract["emt_finite_reciprocal_source_mode_var_uid"] = (
+            marker.uid if record["uid"] == original.children[0].uid else None
+        )
+        if version == 7:
+            contract.pop("modal_template_kind")
+            contract.pop("modal_template_config")
+        else:
+            pass
+    restored: Block = parse_saved_block(records, saver)
+    owner: Block = restored.children[0]
+    restored_marker: Var | None = owner.external_mapping.get(VarPowerFlowReferenceType.MODE_MARKER, None)
+    assert restored_marker is not None
+    assert restored_marker in owner.parameters
+    assert owner.parameters[restored_marker].value == (0.0 if mode == TheveninSourceVoltageMode.Balanced else 1.0)
+    assert VarPowerFlowReferenceType.MODE_MARKER not in restored.external_mapping
+    # Migration must persist through another save and remap correctly for a new instance.
+    resaved: Block = roundtrip_block(restored)
+    instance: Block = duplicate_block(restored, VarFactory())
+    candidate: Block
+    for candidate in (resaved, instance):
+        candidate_marker: Var | None = candidate.children[0].external_mapping.get(VarPowerFlowReferenceType.MODE_MARKER, None)
+        assert candidate_marker is not None
+        assert candidate_marker in candidate.children[0].parameters
+        assert "emt_finite_reciprocal_source_mode_var_uid" not in candidate.children[0].dynamic_model_contract.to_data()
+
+
+@pytest.mark.parametrize("conflict", (False, True))
+def test_legacy_source_uid_rejects_invalid_target(conflict: bool) -> None:
+    """Reject nonexistent legacy parameters and conflicting modern references.
+
+    :param conflict: Use an existing incompatible reference instead of an unknown UID.
+    :return: None.
+    """
+    original: Block = get_generator_thevenin_rl_emt_template_with_ref(VarFactory()).block
+    owner: Block = original.children[0]
+    marker: Var = _find_source_var(original, "source_voltage_mode")
+    records: dict[int, dict[str, object]]
+    saver: BlockSaver
+    records, saver = save_block_fixture(original)
+    contract: object = records[owner.uid]["dynamic_model_contract"]
+    assert isinstance(contract, dict)
+    contract["version"] = 14
+    if conflict:
+        contract["emt_finite_reciprocal_source_mode_var_uid"] = marker.uid
+        mapping: object = records[owner.uid]["external_mapping"]
+        assert isinstance(mapping, dict)
+        mapping[VarPowerFlowReferenceType.MODE_MARKER.value] = owner.in_vars[0].non_mutable_uid
+    else:
+        contract["emt_finite_reciprocal_source_mode_var_uid"] = -1
+    with pytest.raises(ValueError, match="Legacy Thevenin mode"):
+        parse_saved_block(records, saver)

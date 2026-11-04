@@ -256,7 +256,6 @@ class DynamicModelContract:
     """
 
     __slots__ = (
-        'emt_finite_reciprocal_source_mode_var_uid',
         'modal_template_config',
         'modal_template_kind',
     )
@@ -267,7 +266,6 @@ class DynamicModelContract:
 
         :return: None.
         """
-        self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
         self.modal_template_kind: str | None = None
         self.modal_template_config: Dict[str, str | int | float | bool | None] | None = None
 
@@ -277,8 +275,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 14,
-            "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
+            "version": 15,
             "modal_template_kind": self.modal_template_kind,
             "modal_template_config": (
                 None
@@ -535,7 +532,7 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -606,8 +603,8 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     else:
         pass
     # Older declarations carry no source capability; do not infer or migrate it.
-    if version_number < 7:
-        expected_keys.remove("emt_finite_reciprocal_source_mode_var_uid")
+    if 7 <= version_number < 15:
+        expected_keys.add("emt_finite_reciprocal_source_mode_var_uid")
     else:
         pass
     if version_number in (2, 3, 4, 5):
@@ -647,10 +644,10 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         _read_rms_terminal_power_contributions(data)
     else:
         pass
-    # Missing branch metadata keeps its constructor default, never an inferred
-    # source capability. Exact key validation above has already identified it.
+    # Validate historical identities here; the block parser migrates them into
+    # external references after reconstructing their canonical parameter owners.
     if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:
-        result.emt_finite_reciprocal_source_mode_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
+        _read_nullable_dynamic_contract_symbolic_uid(
             data, "emt_finite_reciprocal_source_mode_var_uid"
         )
     else:
