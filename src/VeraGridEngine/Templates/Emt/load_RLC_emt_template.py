@@ -747,6 +747,9 @@ def wrap_ground_referenced_load_emt_template(
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
 
+        # Initialize the external neutral from the same phase currents as its KCL.
+        wrapped_template.block.init_eqs[neutral_current_var] = -sum(total_current_vars.values(), vf.add_const(0.0))
+
         neutral_kcl: Expr = neutral_current_var
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
@@ -1950,6 +1953,9 @@ def get_shunt_rlc_combo_emt_template(
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
+
+        # Initialize the external neutral from the same phase currents as its KCL.
+        templ.block.init_eqs[neutral_current_var] = -sum(total_current_vars.values(), vf.add_const(0.0))
 
         neutral_kcl = neutral_current_var
         for phase_label in active_phases:
