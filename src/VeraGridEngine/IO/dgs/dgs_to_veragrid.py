@@ -8511,6 +8511,7 @@ def dgs_to_circuit(path: str,
             dgs_dyn_parser.dynamic_model_import.convert_and_add_templates()
             dgs_dyn_parser.dynamic_model_import.apply_templates_to_devices()
 
+            # Rebuild templates for injections
             if use_complete_models_for_injections:
                 imported_template_ids: Set[int] = set(
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()

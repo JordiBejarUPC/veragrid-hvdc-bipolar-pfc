@@ -604,14 +604,14 @@ def apply_explicit_initialization_contracts(
     init_vars: Dict[Var, Union[Expr, Const]],
     init_event: Dict[Var, Union[Expr, Const]],
 ) -> None:
-    """Apply physical boundary exclusions and initializer overrides."""
-    contract = mdl.dynamic_model_contract
-    excluded_names = set(contract.explicit_init_excluded_var_names)
-    for equation_dict in (init_vars, init_event):
-        for equation_var in list(equation_dict):
-            if equation_var.name in excluded_names:
-                equation_dict.pop(equation_var, None)
+    """Apply declared initializer overrides throughout the block hierarchy.
 
+    :param mdl: Root block owning the initialization declarations.
+    :param init_vars: Collected initialization expressions updated in place.
+    :param init_event: Event initializers superseded by declared overrides.
+    :return: None.
+    """
+    contract = mdl.dynamic_model_contract
     for override_name, override_expression in (
         contract.explicit_init_override_init_exprs.items()
     ):

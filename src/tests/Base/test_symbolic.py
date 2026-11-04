@@ -956,7 +956,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
                                     output=out)],
         name="legacy_runtime_block",
     )
-    block.dynamic_model_contract.explicit_init_excluded_var_names = list(("x",))
     block.dynamic_model_contract.explicit_init_override_init_exprs["x"] = (
         x + sym.Const(3.0)
     )
@@ -986,8 +985,8 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     truncated_data: dict[str, object] = copy.deepcopy(source_data)
     truncated_contract: object = truncated_data["dynamic_model_contract"]
     assert isinstance(truncated_contract, dict)
-    truncated_contract.pop("explicit_init_excluded_var_names")
-    with pytest.raises(KeyError, match="explicit_init_excluded_var_names"):
+    truncated_contract.pop("explicit_init_override_init_exprs")
+    with pytest.raises(KeyError, match="explicit_init_override_init_exprs"):
         _parse_test_block(saver=saver,
             data=truncated_data,
             procedural_logic_codec=ProceduralLogicCodec(),
@@ -1092,7 +1091,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = copy.deepcopy(source_data)
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 10
+    assert contract_data["version"] == 11
     assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = _parse_test_block(saver=saver, data=persisted_data)
@@ -1129,7 +1128,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             version_seven_contract.pop("modal_template_config")
         version_seven_restored: Block = _parse_test_block(saver=saver, data=version_seven_data)
         assert version_seven_restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
-        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 10
+        assert version_seven_restored.to_dict()["dynamic_model_contract"]["version"] == 11
         if has_modal_fields:
             assert version_seven_restored.modal_template_kind == block.modal_template_kind
             assert version_seven_restored.modal_template_config == block.modal_template_config
@@ -1836,12 +1835,12 @@ def test_modal_template_survives_block_copies() -> None:
 
 
 def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
-    """Keep the persistent contract limited to the seven supported declarations.
+    """Keep the persistent contract limited to the six supported declarations.
 
     :return: None.
     """
     fields: set[str] = set((
-        "explicit_init_excluded_var_names", "explicit_init_override_init_exprs",
+        "explicit_init_override_init_exprs",
         "emt_terminal_current_contributions",
         "emt_internal_grounding_link", "emt_finite_reciprocal_source_mode_var_uid",
         "modal_template_kind", "modal_template_config",
@@ -1850,7 +1849,7 @@ def test_dynamic_model_contract_contains_only_retained_runtime_fields() -> None:
     payload: dict[str, object] = contract.to_data()
     assert set(DynamicModelContract.__slots__) == fields
     assert set(payload) == fields | set(("version",))
-    assert payload["version"] == 10
+    assert payload["version"] == 11
     with pytest.raises(AttributeError):
         contract.dgs_elmsym_runtime_adapter = True
     restored: DynamicModelContract = dynamic_model_contract_from_data(payload)
@@ -1873,8 +1872,8 @@ def test_legacy_dynamic_model_contract_discards_import_metadata_on_resave() -> N
     legacy["modal_template_config"] = dict(gain=2.0)
     restored: DynamicModelContract = dynamic_model_contract_from_data(legacy)
     current: dict[str, object] = restored.to_data()
-    assert current["version"] == 10
-    assert restored.explicit_init_excluded_var_names == list(("boundary",))
+    assert current["version"] == 11
+    assert "explicit_init_excluded_var_names" not in current
     assert restored.emt_internal_grounding_link is True
     assert restored.modal_template_config == dict(gain=2.0)
     assert "dgs_elmsym_runtime_adapter" not in current

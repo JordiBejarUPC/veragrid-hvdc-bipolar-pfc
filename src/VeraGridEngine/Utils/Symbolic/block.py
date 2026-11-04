@@ -407,7 +407,6 @@ class DynamicModelContract:
         'emt_finite_reciprocal_source_mode_var_uid',
         'emt_internal_grounding_link',
         'emt_terminal_current_contributions',
-        'explicit_init_excluded_var_names',
         'explicit_init_override_init_exprs',
         'modal_template_config',
         'modal_template_kind',
@@ -419,7 +418,6 @@ class DynamicModelContract:
 
         :return: None.
         """
-        self.explicit_init_excluded_var_names: list[str] = list()
         self.explicit_init_override_init_exprs: dict[str, Expr] = dict()
         self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
         self.emt_internal_grounding_link: bool = False
@@ -433,16 +431,13 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 10,
+            "version": 11,
             "emt_terminal_current_contributions": list(
                 contribution.to_data()
                 for contribution in self.emt_terminal_current_contributions
             ),
             "emt_internal_grounding_link": self.emt_internal_grounding_link,
             "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
-            "explicit_init_excluded_var_names": list(
-                self.explicit_init_excluded_var_names
-            ),
             "explicit_init_override_init_exprs": dict(
                 (name, _expr_to_dict(expression))
                 for name, expression in self.explicit_init_override_init_exprs.items()
@@ -600,39 +595,6 @@ def _read_nullable_dgs_logical_actuator_root_id(
             )
 
 
-def _read_dynamic_model_variable_name_sequence(
-        data: PersistedRecord,
-        field_name: str,
-) -> List[str]:
-    """Reconstruct an ordered sequence of declared variable or signal names.
-
-    Ordering is preserved because initialization replay and shell synchronization
-    consume these declarations sequentially. Every item must be a string so an
-    invalid persisted name cannot reach runtime lookup as partially trusted data.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Required field whose value declares an ordered sequence
-        of symbolic variable or equipment-signal names.
-    :return: Independent validated list that preserves the persisted order.
-    """
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, list):
-        result: List[str] = list()
-        item: PersistedValue
-        for item in value:
-            if isinstance(item, str):
-                result.append(item)
-            else:
-                raise TypeError(
-                    f"Dynamic-model contract field '{field_name}' must contain strings"
-                )
-        else:
-            pass
-        return result
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be a list"
-        )
 
 
 def _read_nullable_modal_template_kind(
@@ -793,14 +755,14 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     """Reconstruct one fail-closed versioned dynamic-model contract.
 
     :param data: Declarative contract data.
-    :return: Reconstructed contract; obsolete import fields in versions 1–8 are discarded.
+    :return: Reconstructed contract with obsolete historical fields discarded.
     """
     version: PersistedValue = _read_required_dynamic_contract_field(data, "version")
     if isinstance(version, int) and not isinstance(version, bool):
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -808,6 +770,11 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
     actual_keys: set[str] = set(data.keys())
+    # Retired exclusions are ignored when loading historical initialization data.
+    if version_number < 11:
+        actual_keys.discard("explicit_init_excluded_var_names")
+    else:
+        pass
     # Old snapshots may carry the retired meter descriptor; it has no runtime role.
     if version_number < 10:
         actual_keys.discard("rms_physical_measurement_point")
@@ -912,9 +879,6 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
         result.emt_internal_grounding_link = _read_required_dynamic_contract_boolean(
             data, "emt_internal_grounding_link"
         )
-    result.explicit_init_excluded_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "explicit_init_excluded_var_names"
-    )
     expression_data: PersistedValue = _read_required_dynamic_contract_field(
         data,
         "explicit_init_override_init_exprs",
