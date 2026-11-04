@@ -80,6 +80,11 @@ def test_raw_partials_reconstruct_existing_backward_euler_jacobian(problem_class
     problem.set_events_group(built.grid.rms_events_groups[0])
     x, dx = problem.get_x0(), problem.get_dx0()
     j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(x, dx)
+    np.testing.assert_allclose(
+        problem.evaluate_equation_jacobian(x, dx).toarray(),
+        sparse.bmat([[j11, j12], [j21, j22]], format="csc").toarray(),
+        rtol=1e-10, atol=1e-10,
+    )
     bases = [problem.uid2idx_vars[var.base_var.uid] for var in problem._diff_vars]
     derivative_map = sparse.csc_matrix(
         (np.ones(len(bases)), (np.arange(len(bases)), bases)),

@@ -120,6 +120,21 @@ class RmsProblemTemplate(ABC):
         return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
                 self.get_j21(x, dx, h), self.get_j22(x, dx, h))
 
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+        """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
+        j11, j12, _, j21, j22, _ = self.evaluate_jacobian_partials(x, dx)
+        if not self.get_states_number():
+            return j22.tocsc()
+        return sp.bmat(((j11, j12), (j21, j22)), format="csc")
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """Whether each returned CSC object's structure is immutable.
+
+        Implementations opting in must return a new matrix object when the
+        pattern changes. Numerical data may be updated in place.
+        """
+        return False
+
     def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
                                    derivative_base_indices: np.ndarray | None = None):
         """Return J11/J12/J13/J21/J22/J23 for first-order derivative inputs.

@@ -12,8 +12,6 @@ from collections.abc import Callable
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
-    CompiledScalarRmsProblem,
-    CompiledFullVectorizedRmsProblem,
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
@@ -76,6 +74,8 @@ class BackEulerImplicitIntegration:
         "_jacobian_assembler",
         "_derivative_base_indices",
         "_derivative_orders",
+        "_residual",
+        "_fixed_jacobian_pattern",
     )
 
     def __init__(self,
@@ -127,6 +127,8 @@ class BackEulerImplicitIntegration:
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         self._jacobian_assembler: JacobianAssembler = JacobianAssembler()
+        self._residual = np.empty(0, dtype=float)
+        self._fixed_jacobian_pattern = problem.has_fixed_equation_jacobian_pattern()
         self._derivative_base_indices = None
         self._derivative_orders = None
         if (self.problem.get_diff_var_number()
@@ -139,13 +141,14 @@ class BackEulerImplicitIntegration:
                       dx: Vec,
                       xn: Vec,
                       h: float) -> Vec:
-        """Form the Backward Euler residual from problem equation values."""
+        """Return a solver-owned residual buffer, overwritten on the next call."""
         _t0 = time.time()
-        if self.problem.get_diff_var_number() == 0:
-            residual = np.array(self.problem.evaluate_equations(x, dx), copy=True)
-            discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
-        else:
-            residual = self.problem.evaluate_backward_euler_residual(x, dx, xn, h)
+        equations = self.problem.evaluate_equations(x, dx)
+        if self._residual.shape != equations.shape:
+            self._residual = np.empty_like(equations)
+        residual = self._residual
+        residual[:] = equations
+        discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
         return residual
 
@@ -153,37 +156,30 @@ class BackEulerImplicitIntegration:
                            x: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """Form ``[[I-h J11, -h J12], [J21, J22]]`` from problem blocks."""
+        """Form the Backward Euler Newton matrix from raw problem derivatives."""
         t0 = time.time()
-        derivative_bases = getattr(self, "_derivative_base_indices", None)
-        assembler = getattr(self, "_jacobian_assembler", None)
-        if assembler is None:
-            assembler = JacobianAssembler()
-            self._jacobian_assembler = assembler
-        if (self.problem.get_diff_var_number() == 0
-                or (derivative_bases is not None
-                    and not isinstance(self.problem, (CompiledScalarRmsProblem,
-                                                       CompiledFullVectorizedRmsProblem)))):
-            if derivative_bases is not None:
-                j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
-                positions = np.arange(derivative_bases.size)
-                chain = sp.csc_matrix(
-                    (h ** (-self._derivative_orders.astype(float)),
-                     (positions, derivative_bases)),
-                    shape=(positions.size, self.problem.get_all_vars_number()))
-                matrix = assembler.assemble_jacobian_implicit_partials(
-                    self.problem.get_states_number(), h,
-                    j11, j12, j13, j21, j22, j23, chain)
-            else:
-                j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
-                n_states = self.problem.get_states_number()
-                if n_states == 0:
-                    matrix = j22
-                else:
-                    matrix = assembler.assemble_jacobian_implicit(
-                        n_states, h, j11, j12, j21, j22)
+        derivative_bases = self._derivative_base_indices
+        assembler = self._jacobian_assembler
+        if self.problem.get_diff_var_number() == 0:
+            raw = self.problem.evaluate_equation_jacobian(x, dx)
+            matrix = assembler.assemble_jacobian_implicit_raw(
+                self.problem.get_states_number(), h, raw,
+                fixed_pattern=self._fixed_jacobian_pattern)
+        elif derivative_bases is not None:
+            j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
+            positions = np.arange(derivative_bases.size)
+            chain = sp.csc_matrix(
+                (h ** (-self._derivative_orders.astype(float)),
+                 (positions, derivative_bases)),
+                shape=(positions.size, self.problem.get_all_vars_number()))
+            matrix = assembler.assemble_jacobian_implicit_partials(
+                self.problem.get_states_number(), h,
+                j11, j12, j13, j21, j22, j23, chain)
         else:
-            matrix = self.problem.get_jacobian(x, dx, h)
+            j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
+            n_states = self.problem.get_states_number()
+            matrix = (j22 if n_states == 0 else
+                      assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22))
         self._timings["jacobian_blocks_time"] += time.time() - t0
         return matrix
 

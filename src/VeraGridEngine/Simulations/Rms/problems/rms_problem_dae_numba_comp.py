@@ -3134,6 +3134,18 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         return self.get_equation_ad_evaluator().evaluate_raw_residual(
             x, dx, self._variable_parameters_values, self._constant_params)
 
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+        """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
+        raw = self.get_equation_ad_evaluator().evaluate_independent_partials(
+            x, dx, self._variable_parameters_values, self._constant_params)
+        if self.get_diff_var_number():
+            return raw[:, :self.get_all_vars_number()].tocsc()
+        return raw
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """AD owns immutable CSC structure for the lifetime of its matrix."""
+        return True
+
     def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
         """Extract equation blocks from one compiled AD evaluation."""
         matrix = self.get_equation_ad_evaluator().evaluate_raw_jacobian(

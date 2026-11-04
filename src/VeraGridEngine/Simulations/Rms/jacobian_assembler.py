@@ -39,6 +39,32 @@ from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
 
 
 @njit(cache=True, fastmath=False)
+def _fill_implicit_raw_direct(raw: np.ndarray, rows: np.ndarray,
+                              diagonal: np.ndarray, h: float, n_states: int,
+                              output: np.ndarray) -> None:
+    """Fill identical CSC layouts without clearing or scattering entries."""
+    for entry in range(raw.size):
+        output[entry] = -h * raw[entry] if rows[entry] < n_states else raw[entry]
+    for entry in range(diagonal.size):
+        output[diagonal[entry]] += 1.0
+
+
+@njit(cache=True, fastmath=False)
+def _fill_implicit_raw(raw: np.ndarray, rows: np.ndarray, destinations: np.ndarray,
+                       diagonal: np.ndarray, h: float, n_states: int,
+                       output: np.ndarray) -> None:
+    """Apply the Backward Euler chain to a cached full CSC pattern."""
+    output[:] = 0.0
+    for entry in range(raw.size):
+        if rows[entry] < n_states:
+            output[destinations[entry]] = -h * raw[entry]
+        else:
+            output[destinations[entry]] = raw[entry]
+    for entry in range(diagonal.size):
+        output[diagonal[entry]] += 1.0
+
+
+@njit(cache=True, fastmath=False)
 def _half_step_newton_data(data: np.ndarray, indices: np.ndarray, indptr: np.ndarray,
                            n_states: int, scale_algebraic: bool, output: np.ndarray) -> bool:
     """Transform a Backward Euler CSC matrix without changing its sparse pattern."""
@@ -223,6 +249,8 @@ class JacobianAssembler:
     packed CSC pattern. Compatibility transforms accept a complete matrix.
     Block indices are checked on every call, so in-place pattern changes rebuild
     the scatter maps.
+    Full raw matrices may opt into immutable structure per matrix object to
+    avoid repeated pattern checks; a new object triggers validation again.
     """
 
     __slots__ = (
@@ -248,6 +276,15 @@ class JacobianAssembler:
         "_projection_matrices",
         "_projection_builds",
         "_projection_fills",
+        "_raw_implicit_pattern",
+        "_raw_implicit_indices",
+        "_raw_implicit_indptr",
+        "_raw_implicit_matrix",
+        "_raw_implicit_destinations",
+        "_raw_implicit_diagonal",
+        "_raw_implicit_states",
+        "_raw_implicit_direct",
+        "_raw_implicit_fixed",
     )
 
     def __init__(self) -> None:
@@ -255,6 +292,15 @@ class JacobianAssembler:
         Create an assembler without a pattern; the first eligible call builds it.
         """
         self._has_pattern: bool = False
+        self._raw_implicit_pattern = None
+        self._raw_implicit_indices = None
+        self._raw_implicit_indptr = None
+        self._raw_implicit_matrix = None
+        self._raw_implicit_destinations = None
+        self._raw_implicit_diagonal = None
+        self._raw_implicit_states = None
+        self._raw_implicit_direct = False
+        self._raw_implicit_fixed = False
         self._block_shapes: list[tuple[int, int]] = list()
         self._block_indices: list[np.ndarray] = list()
         self._block_indptr: list[np.ndarray] = list()
@@ -276,6 +322,78 @@ class JacobianAssembler:
         self._projection_matrices = None
         self._projection_builds = 0
         self._projection_fills = 0
+
+    def assemble_jacobian_implicit_raw(self, n_states: int, h: float,
+                                       raw: csc_matrix, *, fixed_pattern: bool = False) -> csc_matrix:
+        """Discretize raw derivatives on cached CSC storage.
+
+        With fixed_pattern, callers guarantee immutable structure for each
+        matrix object and supply a new object for any structural change.
+        """
+        if (fixed_pattern and self._raw_implicit_fixed and
+                raw is self._raw_implicit_pattern and
+                n_states == self._raw_implicit_states):
+            if self._raw_implicit_direct:
+                _fill_implicit_raw_direct(raw.data, raw.indices, self._raw_implicit_diagonal,
+                                          h, n_states, self._raw_implicit_matrix.data)
+            else:
+                _fill_implicit_raw(raw.data, raw.indices, self._raw_implicit_destinations,
+                                   self._raw_implicit_diagonal, h, n_states,
+                                   self._raw_implicit_matrix.data)
+            self._fast_assemblies += 1
+            return self._raw_implicit_matrix
+        if not sp.isspmatrix_csc(raw):
+            raw = raw.tocsc()
+        if not 0 <= n_states <= min(raw.shape):
+            raise ValueError("Invalid state count for the raw equation Jacobian")
+        if not raw.has_canonical_format:
+            raw = raw.copy()
+            raw.sum_duplicates()
+            raw.sort_indices()
+        cached = self._raw_implicit_pattern
+        if (cached is None or cached.shape != raw.shape or
+                self._raw_implicit_states != n_states or
+                self._raw_implicit_matrix is None or
+                not np.array_equal(raw.indices, self._raw_implicit_indices) or
+                not np.array_equal(raw.indptr, self._raw_implicit_indptr)):
+            pattern = raw.copy()
+            pattern.data[:] = 1.0
+            if n_states:
+                positions = np.arange(n_states)
+                identity = csc_matrix((np.ones(n_states), (positions, positions)),
+                                      shape=raw.shape)
+                pattern = (pattern + identity).tocsc()
+            pattern.data[:] = 0.0
+            destinations = np.empty(raw.nnz, dtype=np.int64)
+            for column in range(raw.shape[1]):
+                start, stop = pattern.indptr[column:column + 2]
+                rows = pattern.indices[start:stop]
+                for entry in range(raw.indptr[column], raw.indptr[column + 1]):
+                    destinations[entry] = start + np.searchsorted(rows, raw.indices[entry])
+            diagonal = np.empty(n_states, dtype=np.int64)
+            for column in range(n_states):
+                start, stop = pattern.indptr[column:column + 2]
+                diagonal[column] = start + np.searchsorted(pattern.indices[start:stop], column)
+            self._raw_implicit_pattern = raw
+            self._raw_implicit_indices = raw.indices.copy()
+            self._raw_implicit_indptr = raw.indptr.copy()
+            self._raw_implicit_matrix = pattern
+            self._raw_implicit_destinations = destinations
+            self._raw_implicit_diagonal = diagonal
+            self._raw_implicit_states = n_states
+            self._raw_implicit_direct = pattern.nnz == raw.nnz
+            self._pattern_builds += 1
+        self._raw_implicit_pattern = raw
+        self._raw_implicit_fixed = fixed_pattern
+        if self._raw_implicit_direct:
+            _fill_implicit_raw_direct(raw.data, raw.indices, self._raw_implicit_diagonal,
+                                      h, n_states, self._raw_implicit_matrix.data)
+        else:
+            _fill_implicit_raw(raw.data, raw.indices, self._raw_implicit_destinations,
+                               self._raw_implicit_diagonal, h, n_states,
+                               self._raw_implicit_matrix.data)
+        self._fast_assemblies += 1
+        return self._raw_implicit_matrix
 
     def get_projection_build_count(self) -> int:
         """Return the number of derivative-column map builds."""
