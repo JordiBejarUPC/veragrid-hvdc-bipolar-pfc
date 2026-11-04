@@ -6,7 +6,7 @@ import pstats
 import numpy as np
 from scipy.sparse import csc_matrix
 
-from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsBackwardEulerAdEvaluator
+from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsEquationAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
     CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
 )
@@ -46,7 +46,7 @@ def test_scalar_global_coordinator_matches_finite_differences_and_refreshes_buff
     algebraic: list[Expr] = list(variables[row] * variables[row] + variables[row - 1] + constant
                                 for row in range(2, 9))
     algebraic[-1] = algebraic[-1] + derivative
-    backend: RmsBackwardEulerAdEvaluator = RmsBackwardEulerAdEvaluator(
+    backend: RmsEquationAdEvaluator = RmsEquationAdEvaluator(
         variables[:2], variables[2:],
         list((gain * variables[0] + variables[1] * variables[1], -variables[1] + variables[2])),
         algebraic, list((derivative,)), list((gain,)), list((constant,)), batch_size=1,
