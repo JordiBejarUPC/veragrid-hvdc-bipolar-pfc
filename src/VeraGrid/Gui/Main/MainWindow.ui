@@ -2444,7 +2444,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>274</width>
+                 <width>276</width>
                  <height>520</height>
                 </rect>
                </property>
@@ -11412,6 +11412,7 @@ QProgressBar::chunk{
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
    <addaction name="actionai_chat"/>
+   <addaction name="actionOperator_View"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">
@@ -13281,6 +13282,24 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Community chat</string>
+   </property>
+  </action>
+  <action name="actionOperator_View">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/operator_view.png</normaloff>:/Icons/icons/operator_view.png</iconset>
+   </property>
+   <property name="text">
+    <string>Operator View</string>
+   </property>
+   <property name="toolTip">
+    <string>Window to see information in a way familiar for Grid Operators</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>
