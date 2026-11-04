@@ -16,6 +16,7 @@ import andes
 import numpy as np
 import pandas as pd
 
+from benchmarks.dynamics_andes.small_signal.small_signal_timing import andes_small_signal_timing_phase_names
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import elapsed_seconds
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import finalize_normal_workflow_timings
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import save_benchmark_timings
@@ -32,6 +33,8 @@ def main() -> None:
 
     :return: None.
     """
+    repetitions: int = 10
+
     # Check the value here so a typo can never select a different case silently.
     valid_systems: tuple[str, ...] = (
         "Kundur",
@@ -63,11 +66,47 @@ def main() -> None:
         )
         case_label: str = _case_label(system_name=selected_system)
         power_flow_tolerance: float = _power_flow_tolerance(system_name=selected_system)
-        run_andes_stability(
-            case_path=case_path,
+        phase_names: tuple[str, ...] = andes_small_signal_timing_phase_names()
+        timing_samples: np.ndarray = np.empty(
+            (repetitions, len(phase_names)),
+            dtype=float,
+        )
+        state_count: int = 0
+        mode_count: int = 0
+        repetition_index: int
+        for repetition_index in range(repetitions):
+            print(
+                f"\nANDES {selected_system} small signal: "
+                f"repetition {repetition_index + 1}/{repetitions}"
+            )
+            repetition_result: tuple[
+                np.ndarray,
+                np.ndarray,
+                np.ndarray,
+                np.ndarray,
+                np.ndarray,
+                np.ndarray,
+            ] = run_andes_stability(
+                case_path=case_path,
+                case_label=case_label,
+                output_dir=None,
+                power_flow_tolerance=power_flow_tolerance,
+            )
+            timing_samples[repetition_index, :] = repetition_result[5]
+            state_count = int(repetition_result[0].shape[0])
+            mode_count = int(repetition_result[1].size)
+
+        results_directory: Path = (
+            script_directory / selected_system / "results" / "ANDES"
+        )
+        save_benchmark_timings(
+            output_directory=results_directory,
+            engine_label="Andes",
             case_label=case_label,
-            output_dir=None,
-            power_flow_tolerance=power_flow_tolerance,
+            phase_names=phase_names,
+            timing_samples=timing_samples,
+            state_count=state_count,
+            mode_count=mode_count,
         )
 
 
@@ -308,14 +347,15 @@ def run_andes_stability(
     case_label: str,
     output_dir: Path | None = None,
     power_flow_tolerance: float = 1.0e-13,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Solve and export one ANDES small-signal case.
 
     :param case_path: ANDES-readable case file.
     :param case_label: Filename-safe label used for exported artifacts.
     :param output_dir: Optional explicit destination directory.
     :param power_flow_tolerance: Newton power-flow convergence tolerance.
-    :return: State matrix, eigenvalues, right vectors, left vectors and factors.
+    :return: State matrix, eigenvalues, right vectors, left vectors,
+        participation factors and one timing vector.
     """
     total_start: float = time.perf_counter()
     timings: dict[str, float] = dict()
@@ -490,19 +530,34 @@ def run_andes_stability(
         normal_component_names=normal_component_names,
         diagnostic_names=diagnostic_names,
     )
-    save_benchmark_timings(
-        output_directory=results_dir,
-        engine_label="Andes",
-        case_label=case_label,
-        timings=timings,
-        state_count=len(state_names),
-        mode_count=int(eigenvalues.size),
+    timings["dynamic_problem_preparation"] = (
+        timings["andes_system_setup"]
+        + timings["dynamic_initialization"]
+        + timings["benchmark_preprocessing"]
+    )
+    timings["dynamic_simulation_total"] = (
+        timings["dynamic_problem_preparation"] + timings["small_signal_total"]
+    )
+    timings["dynamic_results_total"] = (
+        timings["dynamic_simulation_total"] + timings["result_export"]
+    )
+    phase_names: tuple[str, ...] = andes_small_signal_timing_phase_names()
+    timing_values: np.ndarray = np.asarray(
+        tuple(timings[phase_name] for phase_name in phase_names),
+        dtype=float,
     )
 
     print("\nEigenvalues:")
     print(eigenvalues)
     print(f"\nANDES {case_label} results written to: {results_dir}")
-    return state_matrix, eigenvalues, right_eigenvectors, left_eigenvectors, participation_factors
+    return (
+        state_matrix,
+        eigenvalues,
+        right_eigenvectors,
+        left_eigenvectors,
+        participation_factors,
+        timing_values,
+    )
 
 
 if __name__ == "__main__":

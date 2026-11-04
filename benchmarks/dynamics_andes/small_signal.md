@@ -102,6 +102,19 @@ generation are also excluded. Consequently, the principal total measures the
 dynamic-analysis work rather than a mixed network-loading, power-flow and
 small-signal workflow. All values are wall-clock times, not CPU times.
 
+Each engine executes ten complete repetitions. The reported duration is the
+arithmetic mean and its uncertainty is the sample standard deviation. Raw
+observations are stored in each engine's `timing_samples.csv`; sample count,
+mean, sample standard deviation, median, minimum and maximum are stored in
+`timing_statistics.csv`. The values characterize the measured environment and
+are not general performance guarantees. The installed ANDES version is saved
+with the generated results.
+
+The numerical timing tables in this Markdown report are curated report
+artifacts and are not edited by the runners. After regenerating the benchmark,
+refresh them from the new comparison CSV files; only those generated artifacts
+contain the current ten-repetition statistics.
+
 ### Dynamic simulation totals
 
 | Case | ANDES (s) | VeraGrid (s) | ANDES/VG |
@@ -121,10 +134,6 @@ small-signal workflow. All values are wall-clock times, not CPU times.
 | IEEE39 | 0.360664 | 1.190990 | 0.303 |
 | NPCC140 | 1.553588 | 4.815270 | 0.323 |
 | WECC179 | 1.966348 | 6.441060 | 0.305 |
-
-These are single wall-clock observations. They explain where the measured time
-was spent; they are not general performance guarantees. The reported timing
-sample uses ANDES 2.0.0.
 
 The exact phase boundaries are:
 

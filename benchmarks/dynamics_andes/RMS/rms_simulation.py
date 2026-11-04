@@ -12,6 +12,7 @@ comparison against ANDES are kept in ``rms_results_comparison.py``.
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 import time
 from typing import Any
@@ -29,6 +30,32 @@ from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImpl
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 import VeraGridEngine.api as gce
+
+
+def rms_timing_phase_names() -> tuple[str, ...]:
+    """Return the fixed column order used by repeated RMS timings.
+
+    :return: Timing phase names aligned with every RMS sample vector.
+    """
+    return (
+        "case_and_model_build_s",
+        "andes_system_setup_s",
+        "power_flow_cold_excluded_s",
+        "power_flow_warm_analyzed_s",
+        "dynamic_initialization_and_symbolic_numeric_s",
+        "solver_setup_s",
+        "dynamic_problem_preparation_s",
+        "rms_integration_s",
+        "result_export_excluded_s",
+        "dynamic_simulation_total_s",
+        "dynamic_results_total_s",
+        "process_wall_total_s",
+        "workflow_overhead_s",
+        "integration_rhs_s",
+        "integration_jacobian_s",
+        "integration_linear_solver_s",
+    )
+
 
 def case_label(system_name: str) -> str:
     """Return the stable report label for one benchmark case.
@@ -157,6 +184,122 @@ def write_key_value_csv(output_path: Path, values: list[tuple[str, str]]) -> Non
     """
     frame: pd.DataFrame = pd.DataFrame(values, columns=list(("metric", "value")))
     frame.to_csv(output_path, index=False)
+
+
+def save_rms_timing_repetitions(
+    output_directory: Path,
+    timing_samples: np.ndarray,
+) -> None:
+    """Save all RMS repetitions and expose their means to the comparator.
+
+    ``timing_samples.csv`` and ``timing_statistics.csv`` preserve the complete
+    measurement set. ``timings.csv`` retains the existing key-value interface,
+    but its values are now the arithmetic means of all repetitions.
+
+    :param output_directory: Engine and scenario result directory.
+    :param timing_samples: Repetitions by timing phase.
+    :return: None.
+    """
+    phase_names: tuple[str, ...] = rms_timing_phase_names()
+    if timing_samples.ndim == 2 and timing_samples.shape[1] == len(phase_names):
+        pass
+    else:
+        raise ValueError("RMS timing phases do not match the sample columns.")
+    if timing_samples.shape[0] > 0:
+        pass
+    else:
+        raise ValueError("At least one RMS timing repetition is required.")
+
+    output_directory.mkdir(parents=True, exist_ok=True)
+    sample_path: Path = output_directory / "timing_samples.csv"
+    statistics_path: Path = output_directory / "timing_statistics.csv"
+
+    # Save every measurement before calculating the statistics used by the
+    # comparator. The long format is directly readable and filterable.
+    with sample_path.open("w", encoding="utf-8", newline="") as sample_file:
+        sample_writer: csv.writer = csv.writer(sample_file)
+        sample_writer.writerow(list(("repetition", "phase", "seconds")))
+        repetition_index: int
+        for repetition_index in range(timing_samples.shape[0]):
+            phase_index: int
+            for phase_index in range(timing_samples.shape[1]):
+                sample_writer.writerow(
+                    list((
+                        repetition_index + 1,
+                        phase_names[phase_index],
+                        float(timing_samples[repetition_index, phase_index]),
+                    ))
+                )
+
+    phase_count: int = len(phase_names)
+    means: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    standard_deviations: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    medians: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    minimums: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    maximums: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    sample_counts: np.ndarray = np.zeros(phase_count, dtype=int)
+
+    # NaN identifies a phase unavailable in one engine. Calculate each phase
+    # independently so those unavailable values are never interpreted as zero.
+    phase_index = 0
+    while phase_index < phase_count:
+        phase_values: np.ndarray = timing_samples[:, phase_index]
+        finite_values: np.ndarray = phase_values[np.isfinite(phase_values)]
+        sample_counts[phase_index] = int(finite_values.size)
+        if finite_values.size > 0:
+            means[phase_index] = float(np.mean(finite_values))
+            medians[phase_index] = float(np.median(finite_values))
+            minimums[phase_index] = float(np.min(finite_values))
+            maximums[phase_index] = float(np.max(finite_values))
+            if finite_values.size > 1:
+                standard_deviations[phase_index] = float(
+                    np.std(finite_values, ddof=1)
+                )
+            else:
+                standard_deviations[phase_index] = 0.0
+        else:
+            pass
+        phase_index += 1
+
+    with statistics_path.open("w", encoding="utf-8", newline="") as statistics_file:
+        statistics_writer: csv.writer = csv.writer(statistics_file)
+        statistics_writer.writerow(
+            list((
+                "phase",
+                "sample_count",
+                "mean_seconds",
+                "standard_deviation_seconds",
+                "median_seconds",
+                "minimum_seconds",
+                "maximum_seconds",
+            ))
+        )
+        for phase_index in range(phase_count):
+            statistics_writer.writerow(
+                list((
+                    phase_names[phase_index],
+                    int(sample_counts[phase_index]),
+                    means[phase_index],
+                    standard_deviations[phase_index],
+                    medians[phase_index],
+                    minimums[phase_index],
+                    maximums[phase_index],
+                ))
+            )
+
+    # Keep the established file consumed by rms_results_comparison.py. Engine-
+    # specific unavailable phases remain explicit rather than becoming zeros.
+    timing_rows: list[tuple[str, str]] = list()
+    phase_index: int
+    for phase_index in range(len(phase_names)):
+        mean_seconds: float = float(means[phase_index])
+        if np.isfinite(mean_seconds):
+            timing_rows.append((phase_names[phase_index], f"{mean_seconds:.12e}"))
+        else:
+            timing_rows.append((phase_names[phase_index], "N/A: phase unavailable"))
+    write_key_value_csv(output_directory / "timings.csv", timing_rows)
+    print(f"RMS timing samples written to: {sample_path}")
+    print(f"RMS timing statistics written to: {statistics_path}")
 
 
 def run_power_flow_twice(
@@ -288,7 +431,7 @@ def run_veragrid_rms_benchmark(
     speed_perturbation_pu: float = 1.0e-4,
     event_time: float = 0.2,
     event_state_step_pu: float = 1.0e-4,
-) -> None:
+) -> np.ndarray:
     """Run, time and persist one VeraGrid RMS time-domain benchmark.
 
     :param grid: Fully configured VeraGrid RMS network.
@@ -305,7 +448,7 @@ def run_veragrid_rms_benchmark(
     :param speed_perturbation_pu: Initial speed perturbation for the base scenario.
     :param event_time: Event application time in seconds.
     :param event_state_step_pu: Event speed-state step in p.u.
-    :return: None.
+    :return: One timing sample aligned with :func:`rms_timing_phase_names`.
     """
     pf_results: PowerFlowResults
     cold_pf_seconds: float
@@ -461,29 +604,22 @@ def run_veragrid_rms_benchmark(
     )
     export_seconds: float = time.perf_counter() - export_start
 
+    dynamic_problem_preparation_seconds: float = (
+        initialization_seconds + solver_setup_seconds
+    )
     dynamic_simulation_total_seconds: float = (
-        initialization_seconds
-        + solver_setup_seconds
-        + integration_seconds
+        dynamic_problem_preparation_seconds + integration_seconds
     )
     dynamic_results_total_seconds: float = dynamic_simulation_total_seconds + export_seconds
     process_total_seconds: float = time.perf_counter() - workflow_start
-    timing_rows: list[tuple[str, str]] = list()
-    timing_rows.append(("case_and_model_build_s", f"{case_build_seconds:.12e}"))
-    timing_rows.append(("power_flow_cold_excluded_s", f"{cold_pf_seconds:.12e}"))
-    timing_rows.append(("power_flow_warm_analyzed_s", f"{warm_pf_seconds:.12e}"))
-    timing_rows.append(("dynamic_initialization_and_symbolic_numeric_s", f"{initialization_seconds:.12e}"))
-    timing_rows.append(("solver_setup_s", f"{solver_setup_seconds:.12e}"))
-    timing_rows.append(("rms_integration_s", f"{integration_seconds:.12e}"))
-    timing_rows.append(("result_export_excluded_s", f"{export_seconds:.12e}"))
-    timing_rows.append(("dynamic_simulation_total_s", f"{dynamic_simulation_total_seconds:.12e}"))
-    timing_rows.append(("dynamic_results_total_s", f"{dynamic_results_total_seconds:.12e}"))
-    timing_rows.append(("process_wall_total_s", f"{process_total_seconds:.12e}"))
-    timing_rows.append(("integration_rhs_s", f"{solver_timings['rhs_time']:.12e}"))
-    timing_rows.append(("integration_jacobian_s", f"{solver_timings['jacobian_time']:.12e}"))
-    timing_rows.append(("integration_linear_solver_s", f"{solver_timings['linear_solver_time']:.12e}"))
-    write_key_value_csv(output_directory / "timings.csv", timing_rows)
-
+    workflow_overhead_seconds: float = max(
+        0.0,
+        process_total_seconds
+        - case_build_seconds
+        - cold_pf_seconds
+        - warm_pf_seconds
+        - dynamic_results_total_seconds,
+    )
     metadata_rows: list[tuple[str, str]] = list()
     metadata_rows.append(("engine", "VeraGrid"))
     metadata_rows.append(("case", case_label(system_name)))
@@ -509,3 +645,24 @@ def run_veragrid_rms_benchmark(
     metadata_rows.append(("converged", str(converged)))
     write_key_value_csv(output_directory / "metadata.csv", metadata_rows)
     print(f"VeraGrid RMS results written to: {output_directory}")
+    return np.asarray(
+        (
+            case_build_seconds,
+            np.nan,
+            cold_pf_seconds,
+            warm_pf_seconds,
+            initialization_seconds,
+            solver_setup_seconds,
+            dynamic_problem_preparation_seconds,
+            integration_seconds,
+            export_seconds,
+            dynamic_simulation_total_seconds,
+            dynamic_results_total_seconds,
+            process_total_seconds,
+            workflow_overhead_seconds,
+            float(solver_timings["rhs_time"]),
+            float(solver_timings["jacobian_time"]),
+            float(solver_timings["linear_solver_time"]),
+        ),
+        dtype=float,
+    )

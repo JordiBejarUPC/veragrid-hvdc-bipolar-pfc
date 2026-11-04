@@ -6,9 +6,11 @@
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 import time
 
+import numpy as np
 import pandas as pd
 
 
@@ -19,6 +21,50 @@ def elapsed_seconds(start_time: float) -> float:
     :return: Elapsed seconds.
     """
     return float(time.perf_counter() - start_time)
+
+
+def veragrid_small_signal_timing_phase_names() -> tuple[str, ...]:
+    """Return the fixed column order for VeraGrid small-signal repetitions.
+
+    :return: Timing phase names aligned with every VeraGrid sample vector.
+    """
+    return (
+        "case_and_model_build",
+        "diagnostic_power_flow_warmup",
+        "power_flow",
+        "rms_problem_build_initialization_symbolic_to_numeric",
+        "diagnostic_small_signal_warmup",
+        "small_signal_total",
+        "result_export",
+        "normal_workflow_unattributed_overhead",
+        "normal_workflow_total",
+        "dynamic_problem_preparation",
+        "dynamic_simulation_total",
+        "dynamic_results_total",
+    )
+
+
+def andes_small_signal_timing_phase_names() -> tuple[str, ...]:
+    """Return the fixed column order for ANDES small-signal repetitions.
+
+    :return: Timing phase names aligned with every ANDES sample vector.
+    """
+    return (
+        "case_and_model_build",
+        "andes_system_setup",
+        "diagnostic_power_flow_warmup",
+        "power_flow",
+        "dynamic_initialization",
+        "benchmark_preprocessing",
+        "diagnostic_small_signal_warmup",
+        "small_signal_total",
+        "result_export",
+        "normal_workflow_unattributed_overhead",
+        "normal_workflow_total",
+        "dynamic_problem_preparation",
+        "dynamic_simulation_total",
+        "dynamic_results_total",
+    )
 
 
 def finalize_normal_workflow_timings(
@@ -97,6 +143,18 @@ def benchmark_timing_metadata(
         "excluded warm-up call, including state matrix, eigensolution, left/right eigenvectors, "
         "participation factors, modal post-processing and result assembly.",
     )
+    metadata["dynamic_problem_preparation"] = (
+        "dynamic_simulation_component",
+        "Complete engine-specific dynamic problem construction and initialization stage.",
+    )
+    metadata["dynamic_simulation_total"] = (
+        "dynamic_simulation_total",
+        "Dynamic problem preparation plus the measured warm small-signal calculation.",
+    )
+    metadata["dynamic_results_total"] = (
+        "dynamic_results_total",
+        "Dynamic simulation total plus result-file export.",
+    )
     metadata["result_export"] = (
         "dynamic_results_component",
         "Write the engine numerical result artifacts used by the comparator.",
@@ -134,42 +192,145 @@ def save_benchmark_timings(
     output_directory: Path,
     engine_label: str,
     case_label: str,
-    timings: dict[str, float],
+    phase_names: tuple[str, ...],
+    timing_samples: np.ndarray,
     state_count: int,
     mode_count: int,
 ) -> Path:
-    """Write timing samples as machine-readable CSV and JSON artifacts.
+    """Write repeated timing samples, statistics and comparator means.
 
     :param output_directory: Existing or new benchmark result directory.
     :param engine_label: Simulator name used in filenames and table rows.
     :param case_label: Benchmark case label.
-    :param timings: Phase-to-seconds mapping.
+    :param phase_names: Timing phase names aligned with the sample columns.
+    :param timing_samples: Repetitions by timing phase.
     :param state_count: Number of retained physical states.
     :param mode_count: Number of exported eigenvalues.
     :return: Written CSV path.
     """
+    if timing_samples.ndim == 2 and timing_samples.shape[1] == len(phase_names):
+        pass
+    else:
+        raise ValueError("Small-signal timing phases do not match the sample columns.")
+    if timing_samples.shape[0] > 0:
+        pass
+    else:
+        raise ValueError("At least one small-signal timing repetition is required.")
+
     output_directory.mkdir(parents=True, exist_ok=True)
-    rows: list[dict[str, object]] = list()
-    phase_name: str
-    seconds: float
-    for phase_name, seconds in timings.items():
+    sample_path: Path = output_directory / "timing_samples.csv"
+    statistics_path: Path = output_directory / "timing_statistics.csv"
+
+    # Save every measurement before calculating the statistics used by the
+    # comparator. The long format is directly readable and filterable.
+    with sample_path.open("w", encoding="utf-8", newline="") as sample_file:
+        sample_writer: csv.writer = csv.writer(sample_file)
+        sample_writer.writerow(list(("repetition", "phase", "seconds")))
+        repetition_index: int
+        for repetition_index in range(timing_samples.shape[0]):
+            phase_index: int
+            for phase_index in range(timing_samples.shape[1]):
+                sample_writer.writerow(
+                    list((
+                        repetition_index + 1,
+                        phase_names[phase_index],
+                        float(timing_samples[repetition_index, phase_index]),
+                    ))
+                )
+
+    phase_count: int = len(phase_names)
+    means: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    standard_deviations: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    medians: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    minimums: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    maximums: np.ndarray = np.full(phase_count, np.nan, dtype=float)
+    sample_counts: np.ndarray = np.zeros(phase_count, dtype=int)
+
+    # NaN identifies a phase unavailable in one engine. Calculate each phase
+    # independently so those unavailable values are never interpreted as zero.
+    phase_index = 0
+    while phase_index < phase_count:
+        phase_values: np.ndarray = timing_samples[:, phase_index]
+        finite_values: np.ndarray = phase_values[np.isfinite(phase_values)]
+        sample_counts[phase_index] = int(finite_values.size)
+        if finite_values.size > 0:
+            means[phase_index] = float(np.mean(finite_values))
+            medians[phase_index] = float(np.median(finite_values))
+            minimums[phase_index] = float(np.min(finite_values))
+            maximums[phase_index] = float(np.max(finite_values))
+            if finite_values.size > 1:
+                standard_deviations[phase_index] = float(
+                    np.std(finite_values, ddof=1)
+                )
+            else:
+                standard_deviations[phase_index] = 0.0
+        else:
+            pass
+        phase_index += 1
+
+    with statistics_path.open("w", encoding="utf-8", newline="") as statistics_file:
+        statistics_writer: csv.writer = csv.writer(statistics_file)
+        statistics_writer.writerow(
+            list((
+                "phase",
+                "sample_count",
+                "mean_seconds",
+                "standard_deviation_seconds",
+                "median_seconds",
+                "minimum_seconds",
+                "maximum_seconds",
+            ))
+        )
+        for phase_index in range(phase_count):
+            statistics_writer.writerow(
+                list((
+                    phase_names[phase_index],
+                    int(sample_counts[phase_index]),
+                    means[phase_index],
+                    standard_deviations[phase_index],
+                    medians[phase_index],
+                    minimums[phase_index],
+                    maximums[phase_index],
+                ))
+            )
+
+    rows: list[tuple[str, str, str, float, float, str, str, int, int]] = list()
+    phase_index: int
+    for phase_index in range(len(phase_names)):
+        phase_name: str = phase_names[phase_index]
         relation: str
         description: str
         relation, description = benchmark_timing_metadata(
             phase_name=phase_name,
             engine_label=engine_label,
         )
-        row: dict[str, object] = dict()
-        row["engine"] = engine_label
-        row["case"] = case_label
-        row["phase"] = phase_name
-        row["seconds"] = float(seconds)
-        row["timing_role"] = relation
-        row["scope"] = description
-        row["state_count"] = int(state_count)
-        row["mode_count"] = int(mode_count)
-        rows.append(row)
-    timing_table: pd.DataFrame = pd.DataFrame(rows)
+        rows.append(
+            (
+                engine_label,
+                case_label,
+                phase_name,
+                float(means[phase_index]),
+                float(standard_deviations[phase_index]),
+                relation,
+                description,
+                int(state_count),
+                int(mode_count),
+            )
+        )
+    timing_table: pd.DataFrame = pd.DataFrame(
+        rows,
+        columns=list((
+            "engine",
+            "case",
+            "phase",
+            "seconds",
+            "standard_deviation_seconds",
+            "timing_role",
+            "scope",
+            "state_count",
+            "mode_count",
+        )),
+    )
     csv_path: Path = output_directory / f"timings_results_{engine_label}_{case_label}.csv"
     json_path: Path = output_directory / f"timings_results_{engine_label}_{case_label}.json"
     timing_table.to_csv(csv_path, index=False, float_format="%.12g")
@@ -180,5 +341,7 @@ def save_benchmark_timings(
             :, list(("timing_role", "phase", "seconds"))
         ].to_string(index=False)
     )
+    print(f"Raw timing repetitions written to: {sample_path}")
+    print(f"Timing statistics written to: {statistics_path}")
     print(f"Timing results written to: {csv_path}")
     return csv_path

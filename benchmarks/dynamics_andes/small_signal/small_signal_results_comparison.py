@@ -1229,6 +1229,23 @@ def _load_timing_samples(timing_csv: Path) -> dict[str, float]:
     return samples
 
 
+def _load_timing_standard_deviations(timing_csv: Path) -> dict[str, float]:
+    """Load one engine's per-phase sample standard deviations.
+
+    :param timing_csv: Mean timing artifact containing deviation columns.
+    :return: Phase-to-standard-deviation mapping.
+    """
+    standard_deviations: dict[str, float] = dict()
+    with timing_csv.open("r", encoding="utf-8", newline="") as csv_file:
+        reader: csv.DictReader = csv.DictReader(csv_file)
+        row: dict[str, str]
+        for row in reader:
+            standard_deviations[str(row["phase"])] = float(
+                row["standard_deviation_seconds"]
+            )
+    return standard_deviations
+
+
 def _timing_factor_summary(
     andes_seconds: float,
     veragrid_seconds: float,
@@ -1295,6 +1312,12 @@ def _create_timing_comparison(
 
     veragrid_samples: dict[str, float] = _load_timing_samples(veragrid_candidates[0])
     andes_samples: dict[str, float] = _load_timing_samples(andes_candidates[0])
+    veragrid_standard_deviations: dict[str, float] = (
+        _load_timing_standard_deviations(veragrid_candidates[0])
+    )
+    andes_standard_deviations: dict[str, float] = (
+        _load_timing_standard_deviations(andes_candidates[0])
+    )
 
     # Group raw engine timers behind the same workflow boundaries. ANDES pays
     # for DAE addresses and sparse patterns in system.setup, whereas VeraGrid
@@ -1319,8 +1342,6 @@ def _create_timing_comparison(
         grouped_veragrid_samples["dynamic_problem_preparation"],
         veragrid_samples.get("small_signal_total", float("nan")),
     )))
-    andes_end_to_end: float = andes_samples.get("normal_workflow_total", float("nan"))
-    veragrid_end_to_end: float = veragrid_samples.get("normal_workflow_total", float("nan"))
     andes_export: float = andes_samples.get("result_export", float("nan"))
     veragrid_export: float = veragrid_samples.get("result_export", float("nan"))
     grouped_andes_samples["dynamic_results_total"] = (
@@ -1329,19 +1350,13 @@ def _create_timing_comparison(
     grouped_veragrid_samples["dynamic_results_total"] = (
         grouped_veragrid_samples["dynamic_simulation_total"] + veragrid_export
     )
-    grouped_andes_samples["workflow_overhead"] = max(
-        0.0,
-        andes_end_to_end
-        - andes_samples.get("case_and_model_build", float("nan"))
-        - andes_samples.get("power_flow", float("nan"))
-        - grouped_andes_samples["dynamic_results_total"],
+    grouped_andes_samples["workflow_overhead"] = andes_samples.get(
+        "normal_workflow_unattributed_overhead",
+        float("nan"),
     )
-    grouped_veragrid_samples["workflow_overhead"] = max(
-        0.0,
-        veragrid_end_to_end
-        - veragrid_samples.get("case_and_model_build", float("nan"))
-        - veragrid_samples.get("power_flow", float("nan"))
-        - grouped_veragrid_samples["dynamic_results_total"],
+    grouped_veragrid_samples["workflow_overhead"] = veragrid_samples.get(
+        "normal_workflow_unattributed_overhead",
+        float("nan"),
     )
 
     phase_specs: tuple[
@@ -1435,7 +1450,7 @@ def _create_timing_comparison(
 
     comparison_csv: Path = comparison_directory / "timing_comparison.csv"
     table_rows: list[
-        tuple[str, str, float, float, float, str, float, str]
+        tuple[str, str, float, float, float, float, float, str, float, str]
     ] = list()
     with comparison_csv.open("w", encoding="utf-8", newline="") as csv_file:
         writer: csv.writer = csv.writer(csv_file)
@@ -1445,7 +1460,9 @@ def _create_timing_comparison(
                 "phase",
                 "phase_label",
                 "andes_seconds",
+                "andes_standard_deviation_seconds",
                 "veragrid_seconds",
+                "veragrid_standard_deviation_seconds",
                 "andes_over_veragrid",
                 "faster_engine",
                 "speedup_factor",
@@ -1463,10 +1480,20 @@ def _create_timing_comparison(
                 source_phase_name = "case_and_model_build"
             elif phase_name == "small_signal_calculation":
                 source_phase_name = "small_signal_total"
+            elif phase_name == "workflow_overhead":
+                source_phase_name = "normal_workflow_unattributed_overhead"
             else:
                 source_phase_name = phase_name
             andes_seconds: float = grouped_andes_samples.get(source_phase_name, float("nan"))
             veragrid_seconds: float = grouped_veragrid_samples.get(source_phase_name, float("nan"))
+            andes_standard_deviation: float = andes_standard_deviations.get(
+                source_phase_name,
+                float("nan"),
+            )
+            veragrid_standard_deviation: float = veragrid_standard_deviations.get(
+                source_phase_name,
+                float("nan"),
+            )
             andes_over_veragrid: float
             faster_engine: str
             speedup_factor: float
@@ -1480,7 +1507,9 @@ def _create_timing_comparison(
                     phase_name,
                     phase_label,
                     andes_seconds,
+                    andes_standard_deviation,
                     veragrid_seconds,
+                    veragrid_standard_deviation,
                     andes_over_veragrid,
                     faster_engine,
                     speedup_factor,
@@ -1492,7 +1521,9 @@ def _create_timing_comparison(
                     relation,
                     phase_label,
                     andes_seconds,
+                    andes_standard_deviation,
                     veragrid_seconds,
+                    veragrid_standard_deviation,
                     andes_over_veragrid,
                     faster_engine,
                     speedup_factor,
@@ -1503,13 +1534,15 @@ def _create_timing_comparison(
     print("\nSmall-signal timing comparison:")
     print(
         "  Relation      Phase                                                    "
-        "ANDES [s]   VeraGrid [s]   ANDES/VG       Faster by"
+        "ANDES mean±std [s]      VeraGrid mean±std [s]   ANDES/VG       Faster by"
     )
-    print("  " + "-" * 139)
+    print("  " + "-" * 174)
     table_relation: str
     table_phase_name: str
     table_andes_seconds: float
+    table_andes_standard_deviation: float
     table_veragrid_seconds: float
+    table_veragrid_standard_deviation: float
     table_andes_over_veragrid: float
     table_faster_engine: str
     table_speedup_factor: float
@@ -1518,7 +1551,9 @@ def _create_timing_comparison(
         table_relation,
         table_phase_name,
         table_andes_seconds,
+        table_andes_standard_deviation,
         table_veragrid_seconds,
+        table_veragrid_standard_deviation,
         table_andes_over_veragrid,
         table_faster_engine,
         table_speedup_factor,
@@ -1536,9 +1571,15 @@ def _create_timing_comparison(
             relation_text = "SUBCOMP"
         else:
             relation_text = "EXCLUDED"
-        andes_text: str = "--" if not np.isfinite(table_andes_seconds) else f"{table_andes_seconds:.6f}"
+        andes_text: str = (
+            "--"
+            if not np.isfinite(table_andes_seconds)
+            else f"{table_andes_seconds:.6f}±{table_andes_standard_deviation:.6f}"
+        )
         veragrid_text: str = (
-            "--" if not np.isfinite(table_veragrid_seconds) else f"{table_veragrid_seconds:.6f}"
+            "--"
+            if not np.isfinite(table_veragrid_seconds)
+            else f"{table_veragrid_seconds:.6f}±{table_veragrid_standard_deviation:.6f}"
         )
         ratio_text: str = (
             "--"
@@ -1552,7 +1593,8 @@ def _create_timing_comparison(
         )
         print(
             f"  {relation_text:12s} {table_phase_name:56s} "
-            f"{andes_text:>11s} {veragrid_text:>14s} {ratio_text:>11s} {faster_text:>16s}"
+            f"{andes_text:>23s} {veragrid_text:>26s} "
+            f"{ratio_text:>11s} {faster_text:>16s}"
         )
     print("\n  SIMULATION rows sum exactly to DYNAMIC SIMULATION TOTAL.")
     print("  RESULT TOTAL adds only result export to the dynamic simulation total.")
@@ -1564,7 +1606,9 @@ def _create_timing_comparison(
         table_relation,
         table_phase_name,
         table_andes_seconds,
+        table_andes_standard_deviation,
         table_veragrid_seconds,
+        table_veragrid_standard_deviation,
         table_andes_over_veragrid,
         table_faster_engine,
         table_speedup_factor,
@@ -1584,7 +1628,9 @@ def _create_timing_comparison(
         table_relation,
         table_phase_name,
         table_andes_seconds,
+        table_andes_standard_deviation,
         table_veragrid_seconds,
+        table_veragrid_standard_deviation,
         table_andes_over_veragrid,
         table_faster_engine,
         table_speedup_factor,
@@ -1596,13 +1642,15 @@ def _create_timing_comparison(
     timing_summary_lines.append("")
     timing_summary_lines.append(
         "Relation     Phase                                           "
-        "ANDES [s]   VeraGrid [s]   ANDES/VG"
+        "ANDES mean±std [s]      VeraGrid mean±std [s]   ANDES/VG"
     )
     for (
         table_relation,
         table_phase_name,
         table_andes_seconds,
+        table_andes_standard_deviation,
         table_veragrid_seconds,
+        table_veragrid_standard_deviation,
         table_andes_over_veragrid,
         table_faster_engine,
         table_speedup_factor,
@@ -1621,12 +1669,14 @@ def _create_timing_comparison(
         else:
             summary_relation = "EXCLUDED"
         summary_andes: str = (
-            "--" if not np.isfinite(table_andes_seconds) else f"{table_andes_seconds:.6f}"
+            "--"
+            if not np.isfinite(table_andes_seconds)
+            else f"{table_andes_seconds:.6f}±{table_andes_standard_deviation:.6f}"
         )
         summary_veragrid: str = (
             "--"
             if not np.isfinite(table_veragrid_seconds)
-            else f"{table_veragrid_seconds:.6f}"
+            else f"{table_veragrid_seconds:.6f}±{table_veragrid_standard_deviation:.6f}"
         )
         summary_ratio: str = (
             "--"
@@ -1635,15 +1685,17 @@ def _create_timing_comparison(
         )
         timing_summary_lines.append(
             f"{summary_relation:12s} {table_phase_name:47s} "
-            f"{summary_andes:>11s} {summary_veragrid:>14s} {summary_ratio:>11s}"
+            f"{summary_andes:>23s} {summary_veragrid:>26s} {summary_ratio:>11s}"
         )
     (comparison_directory.parent / "timing_summary.txt").write_text(
         "\n".join(timing_summary_lines) + "\n",
         encoding="utf-8",
     )
 
-    visual_table_rows: list[tuple[str, str, float, float, float, str, float, str]] = list()
-    table_row: tuple[str, str, float, float, float, str, float, str]
+    visual_table_rows: list[
+        tuple[str, str, float, float, float, float, float, str, float, str]
+    ] = list()
+    table_row: tuple[str, str, float, float, float, float, float, str, float, str]
     for table_row in table_rows:
         if table_row[0] in (
             "DYNAMIC SIMULATION COMPONENT",
@@ -1664,7 +1716,9 @@ def _create_timing_comparison(
         table_relation,
         table_phase_name,
         table_andes_seconds,
+        table_andes_standard_deviation,
         table_veragrid_seconds,
+        table_veragrid_standard_deviation,
         table_andes_over_veragrid,
         table_faster_engine,
         table_speedup_factor,
@@ -1683,8 +1737,16 @@ def _create_timing_comparison(
         visual_rows.append(list((
             relation_text,
             table_phase_name,
-            "--" if not np.isfinite(table_andes_seconds) else f"{table_andes_seconds:.6f}",
-            "--" if not np.isfinite(table_veragrid_seconds) else f"{table_veragrid_seconds:.6f}",
+            (
+                "--"
+                if not np.isfinite(table_andes_seconds)
+                else f"{table_andes_seconds:.6f} ± {table_andes_standard_deviation:.6f}"
+            ),
+            (
+                "--"
+                if not np.isfinite(table_veragrid_seconds)
+                else f"{table_veragrid_seconds:.6f} ± {table_veragrid_standard_deviation:.6f}"
+            ),
             (
                 "--"
                 if not np.isfinite(table_andes_over_veragrid)
@@ -1698,7 +1760,7 @@ def _create_timing_comparison(
         )))
     timing_table: Table = axis.table(
         cellText=visual_rows,
-        colLabels=list(("Relation", "Phase", "ANDES [s]", "VeraGrid [s]", "ANDES/VG", "Faster by")),
+        colLabels=list(("Relation", "Phase", "ANDES mean ± std [s]", "VeraGrid mean ± std [s]", "ANDES/VG", "Faster by")),
         cellLoc="right",
         colLoc="center",
         loc="center",
@@ -1718,7 +1780,7 @@ def _create_timing_comparison(
         for column_index in range(6):
             timing_table[(row_index + 1, column_index)].set_facecolor(row_color)
     axis.set_title(
-        f"{case_label}: small-signal wall-clock timing comparison\n"
+        f"{case_label}: small-signal wall-clock timing comparison (10 repetitions)\n"
         "Green = totals; white = dynamic simulation and export components.\n"
         "Case construction, power flow, warm-ups and script overhead are excluded.",
         pad=16.0,
