@@ -22,7 +22,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
 )
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, get_expression_vars
 from VeraGridEngine.basic_structures import LogEntry, LogSeverity
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
@@ -67,7 +67,7 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
             warning_messages.append(log_entry.msg)
         else:
             pass
-    assert warning_messages == ["DGS native RMS meter has no matching control signal"]
+    assert warning_messages == list()
     assert len(grid.buses) == 10
     assert len(grid.get_vsc()) == 2
     vsc: VSC
@@ -75,6 +75,30 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
         assert vsc.dc_link_capacitance_uf == 76.80000305175781
     else:
         pass
+
+    # Early import must connect the master's PLL outputs to both exact consumers;
+    # an empty warning log alone would also accept a silently omitted meter.
+    master_models: list[Block] = list(
+        converter.rms_model for converter in grid.get_vsc()
+        if any(block.name == "Phase meter 266" for block in converter.rms_model.get_all_blocks())
+    )
+    assert len(master_models) == 1
+    master_blocks: list[Block] = master_models[0].get_all_blocks()
+    phase_meters: list[Block] = list(block for block in master_blocks if block.name == "Phase meter 266")
+    assert len(phase_meters) == 1
+    assert set(variable.name for variable in phase_meters[0].out_vars) == set(("cosphi", "sinphi"))
+    phase_output_uids: set[int] = set(variable.uid for variable in phase_meters[0].out_vars)
+    consumer_name: str
+    for consumer_name in ("Vxy_To_dqFrame", "VSC Converter"):
+        consumers: list[Block] = list(block for block in master_blocks if block.name == consumer_name)
+        assert len(consumers) == 1
+        consumed_uids: set[int] = set()
+        equations: list[Expr]
+        equation: Expr
+        for equations in (consumers[0].algebraic_eqs, consumers[0].state_eqs):
+            for equation in equations:
+                consumed_uids.update(variable.uid for variable in get_expression_vars(equation))
+        assert phase_output_uids.issubset(consumed_uids)
 
     # Reconstruct the exact imported operating point before RMS initialization.
     power_flow_options: PowerFlowOptions = PowerFlowOptions(

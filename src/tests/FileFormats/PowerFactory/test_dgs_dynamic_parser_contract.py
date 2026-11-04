@@ -12,6 +12,7 @@ from typing import Sequence, get_type_hints
 import numpy as np
 import pytest
 
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -1769,6 +1770,13 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
     for meter_name, meter_block in meter_block_by_name.items():
         owner_model: Block = owner_model_by_meter_name[meter_name]
         owner_device: DynamicDevice = owner_device_by_meter_name[meter_name]
+        # Direct algebraic assignments now supply meter initialization through
+        # the complete controller graph, without duplicating local init_eqs.
+        initialization_graph: tuple[dict[Var, Expr], dict[Var, list[Var]], list[Var], dict[Var, Expr]] = (
+            build_explicit_init_graph(mdl=owner_model)
+        )
+        initialization_equations: dict[Var, Expr] = initialization_graph[0]
+        initialization_order_uids: set[int] = set(variable.uid for variable in initialization_graph[2])
         assert "powerfactory" not in meter_name.lower()
         assert all("powerfactory" not in output_var.name.lower() for output_var in meter_block.out_vars)
         output_var_uid: int
@@ -1783,9 +1791,10 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             assert algebraic_owners[0][0] is meter_block
             initialization_owner_uids: set[int] = set(
                 initialization_var.uid
-                for initialization_var in meter_block.init_eqs.keys()
+                for initialization_var in initialization_equations
             )
             assert output_var_uid in initialization_owner_uids, meter_name
+            assert output_var_uid in initialization_order_uids, meter_name
             assert len(meter_block.algebraic_vars) == len(
                 meter_block.algebraic_eqs
             )
@@ -1819,30 +1828,27 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             assert owner_reactive_power is not None
             initialization_dependency_uids: set[int] = set(
                 dependency_var.uid
-                for init_expression in meter_block.init_eqs.values()
-                for dependency_var in init_expression.get_vars()
+                for output_var in meter_block.out_vars
+                for dependency_var in initialization_equations[output_var].get_vars()
             )
             assert owner_active_power.uid in initialization_dependency_uids
             assert owner_reactive_power.uid in initialization_dependency_uids
         else:
             pass
-        meter_output_reference_uids: set[int] = set(
-            output_var.shared_ref.uid
+        # Early materialization reuses the consumer variables themselves,
+        # so connectivity is represented by canonical UIDs rather than shared_ref.
+        meter_output_uids: set[int] = set(
+            output_var.uid
             for output_var in meter_block.out_vars
-            if output_var.shared_ref is not None
         )
-        connected_controller_reference_uids: set[int] = set(
-            input_var.shared_ref.uid
+        connected_controller_uids: set[int] = set(
+            input_var.uid
             for owner_child in owner_model.get_all_blocks()
             if owner_child is not meter_block
             for input_var in owner_child.in_vars
-            if input_var.shared_ref is not None
         )
-        assert len(
-            meter_output_reference_uids.intersection(
-                connected_controller_reference_uids,
-            )
-        ) > 0, meter_name
+        assert len(meter_output_uids) > 0, meter_name
+        assert meter_output_uids.issubset(connected_controller_uids), meter_name
 
     assert logger.error_count() == 0
 
