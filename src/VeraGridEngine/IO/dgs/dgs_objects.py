@@ -397,6 +397,8 @@ class ElmDsl(DGSElement):
         "pelm",
         "signal",
         "parameter_names",
+        "matrix",
+        "oarrmat",
     )
     element_type = 'ElmDsl'
     properties_list = [
@@ -417,6 +419,11 @@ class ElmDsl(DGSElement):
         self.pelm: List[str | None] = list()
         self.signal: List[str] = list()
         self.parameter_names: List[str] = list()
+        # Internal ``array_`` characteristics ("Advanced 1" page): every array
+        # owns two adjacent columns and states its point count in row 0.
+        self.matrix: List[List[float | None]] = list()
+        # External ``oarray_`` characteristics: references to child IntMat objects.
+        self.oarrmat: List[str] = list()
 
     def get_parameter_map(self) -> Dict[str, float | str | None]:
         """
@@ -461,6 +468,45 @@ class ElmDsl(DGSElement):
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.parameter_names = [item.strip() for item in raw_params.split(',') if item.strip()]
 
+        obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='matrix')
+
+        n_oarrmat = _parse_dgs_size(_dgs_get(parts, header_map, 'oarrmat:SIZEROW'))
+        for i in range(n_oarrmat):
+            raw_ptr = _dgs_get(parts, header_map, f'oarrmat:{i}')
+            raw_ptr = raw_ptr.strip() if raw_ptr is not None else ''
+            if raw_ptr != '' and raw_ptr != '*':
+                obj.oarrmat.append(raw_ptr)
+
+        return obj
+
+
+class IntMat(DGSElement):
+    """PowerFactory matrix object holding an external ``oarray_``/``omatrix_`` characteristic."""
+
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "matrix",
+    )
+    element_type = 'IntMat'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'Owning object, e.g. the ElmDsl using the characteristic', py_name='fold_id'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.matrix: List[List[float | None]] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]):
+        parts = _split_dgs_line(line)
+        obj = super().parse_line(";".join(parts), header_map)
+        obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='M')
         return obj
 
 
@@ -5294,6 +5340,50 @@ class TypTr4(DGSElement):
 # ----------------------------------------------------------------------------------------------------------------------
 # Overhead line modelling (PowerFactory: conductor / tower / line coupling)
 # ----------------------------------------------------------------------------------------------------------------------
+
+
+def _parse_dgs_size(raw: str | None) -> int:
+    """Read one exported container size, treating a malformed value as empty.
+
+    :param raw: Raw DGS text.
+    :return: Non-negative size, or 0 when the cell is empty or not a finite integer.
+    """
+    value: float | str | None = _parse_elm_dsl_param_value(raw)
+    if isinstance(value, float) and math.isfinite(value) and value >= 0.0 and value == int(value):
+        return int(value)
+    else:
+        return 0
+
+
+def _parse_dgs_real_matrix(
+        parts: List[str],
+        header_map: Dict[str, int],
+        field_name: str,
+) -> List[List[float | None]]:
+    """Read one exported ``name:SIZEROW``/``name:SIZECOL`` real matrix.
+
+    :param parts: Split DGS row.
+    :param header_map: Column index by exported header key.
+    :param field_name: Matrix attribute name, e.g. ``matrix`` or ``M``.
+    :return: Rows of values; an empty or malformed cell is ``None``.
+    """
+    n_rows: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZEROW'))
+    n_cols: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZECOL'))
+    rows: List[List[float | None]] = list()
+    for i in range(n_rows):
+        row: List[float | None] = list()
+        for j in range(n_cols):
+            # A malformed cell is unknown: the characteristic using it is then
+            # left out and only its root fails closed.
+            value: float | str | None = _parse_elm_dsl_param_value(
+                _dgs_get(parts, header_map, f'{field_name}:{i}:{j}')
+            )
+            if isinstance(value, float):
+                row.append(value)
+            else:
+                row.append(None)
+        rows.append(row)
+    return rows
 
 
 def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | None:

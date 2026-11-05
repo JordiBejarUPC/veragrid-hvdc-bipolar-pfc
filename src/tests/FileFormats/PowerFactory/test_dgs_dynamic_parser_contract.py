@@ -4,6 +4,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+import copy
 import hashlib
 import math
 from pathlib import Path
@@ -26,7 +27,7 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
@@ -54,9 +55,18 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsGraphicalConnectorKind,
     DgsSlotSignalDirection,
     DgsRootBlockResult,
+    DgsLookupTable,
     ElmCompInstanceEntry,
     ParsedDgsBlockDefinition,
     UnsupportedDgsExpression,
+    _bind_graphical_reference_internals,
+    _bind_graphical_reference_states,
+    _bind_graphical_reference_lookup_tables,
+    _build_block_from_parsed,
+    _resolve_graphical_child_lookup_tables,
+    _resolve_direct_slot_runtime_output_indices,
+    _slot_contract_accepts_element_kind,
+    _slot_contract_requires_dynamic_instance,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
     build_graphical_arithmetic_block,
@@ -67,6 +77,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     extract_elmcomp_direct_instances,
     extract_root_slot_block_graphical_tree,
     extract_root_slot_graphical_tree_from_circuit,
+    get_elmdsl_lookup_tables,
     get_unambiguous_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit,
 )
@@ -84,19 +95,34 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmSind,
     ElmTerm,
     ElmVscmono,
+    IntMat,
     PowerFactoryVscType,
     StaCubic,
     TypLne,
 )
+import VeraGridEngine.Devices.Parents.dynamic_parent as dynamic_parent_module
+import VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import as dgs_dynamic_model_import
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
     DynamicModelImport,
+    _DgsRuntimeAdapterKind,
+    _activate_dgs_direct_template,
+    _add_required_dgs_rms_measurements,
+    _assign_dgs_dynamic_template_to_host,
     _assign_dgs_external_input_references,
+    _DgsElementRuntimeContract,
+    _get_dgs_element_runtime_contracts,
+    _get_dgs_direct_runtime_adapter_kind,
+    activate_unambiguous_dgs_dynamic_models_in_circuit,
+    add_all_dynamic_import_bundle_to_circuit_with_report,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
+    build_dgs_dynamic_association_records,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
-    convert_and_add_dgs_dynamic_templates_to_circuit
+    convert_and_add_dgs_dynamic_templates_to_circuit,
+    export_user_dynamic_template_json_from_block,
+    get_dgs_dynamic_host_device_tpe,
 )
 
 
@@ -105,10 +131,13 @@ from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     assemble_rms_mapped_power_references,
 )
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_dynamic_association import DgsDynamicAssociationRecord
 from VeraGridEngine.IO.dynamic_model_import_types import (
+    DgsDynamicModelActivationReport,
     DynamicModelImportBundle,
     DynamicModelImportEntry,
     DynamicModelImportEntryAvailability,
+    DynamicModelImportReport,
     DynamicModelImportSelectionRequest,
     DynamicModelImportSource,
 )
@@ -133,12 +162,16 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     Expr,
     Var,
     get_expression_vars,
+    rand,
 )
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedSwitchEventLogic,
     ProceduralLogicCodec,
     SampledValueLogic,
+)
+from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+    build_lookup_array_linear_runtime_template,
 )
 from VeraGridEngine.Templates.Rms.line_rms_template import (
     get_dc_line_rms_template,
@@ -992,6 +1025,131 @@ def test_v2_direct_root_connects_ffs_by_slot_fid_and_connector_ordinal() -> None
         root_variable.name == "dP_FFS"
         for root_variable in direct_result.root_block.algebraic_vars
     )
+
+
+def test_v3_direct_root_connects_outputs_by_declared_slot_signal() -> None:
+    """Bind each cable to the output its slot declares, whatever the block order.
+
+    The V3 protection block orders its outputs differently from its slot, so
+    the slot ordinal must select the declared signal by name, not by position.
+
+    :return: None.
+    """
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(
+        path=str(_get_complete_hvdc_vsc_dgs_path(
+            file_name="hvdc_vsc_v3_complete_static_dynamic.dgs",
+        ))
+    )
+    parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
+        parse_dgs_block_definitions_from_circuit(circuit=dgs_circuit)
+    )
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=dgs_circuit,
+        parsed_blocks=parsed_blocks,
+        root_name="HVDC Control A",
+    )
+    direct_result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(
+        circuit=dgs_circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=dgs_circuit),
+    )
+    block_by_slot_name: dict[str, Block] = dict()
+    entry_by_slot_name: dict[str, ElmCompInstanceEntry] = dict()
+    direct_entry: ElmCompInstanceEntry
+    for direct_entry in direct_result.direct_entries:
+        if direct_entry.slot_id is not None and direct_entry.slot_id in direct_result.child_block_by_slot_id:
+            block_by_slot_name[str(direct_entry.slot_name)] = (
+                direct_result.child_block_by_slot_id[direct_entry.slot_id]
+            )
+            entry_by_slot_name[str(direct_entry.slot_name)] = direct_entry
+        else:
+            pass
+
+    protection_block: Block = block_by_slot_name["Protection"]
+    limiter_block: Block = block_by_slot_name["Current Limiter"]
+    assert [var.name for var in protection_block.out_vars] != [
+        "trip", "DC_switch_open", "trip_dc", "STATCOM_on", "block", "soft",
+    ]
+    signal_name: str
+    for signal_name in ("block", "soft"):
+        protection_outputs: list[Var] = list(
+            var for var in protection_block.out_vars if var.name == signal_name
+        )
+        assert len(protection_outputs) == 1
+        assert any(
+            limiter_input.uid == protection_outputs[0].uid
+            for limiter_input in limiter_block.in_vars
+        )
+
+    # The vector connector keeps its declared components in slot order.
+    vector_indices: list[int] = _resolve_direct_slot_runtime_output_indices(
+        entry=entry_by_slot_name["Protection"],
+        child_block=protection_block,
+        graphical_output_index=1,
+    )
+    assert [protection_block.out_vars[index].name for index in vector_indices] == [
+        "DC_switch_open", "trip_dc", "STATCOM_on",
+    ]
+
+
+def _resolve_controller_output_names(
+        slot_outputs: str,
+        block_outputs: list[str],
+) -> list[list[str]]:
+    """Resolve every output ordinal of one synthetic controller slot.
+
+    :param slot_outputs: Comma-separated declared slot outputs.
+    :param block_outputs: Runtime output names of the block, in block order.
+    :return: Resolved runtime output names per ordinal.
+    """
+    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id="slot",
+        slot_name="Controller",
+        element_id="controller_fid",
+        element_name="Controller",
+        element_kind="ElmDsl",
+        element_outserv=0,
+        type_id=None,
+        type_name=None,
+        slot_outputs=list([slot_outputs]),
+        slot_reference_is_resolved=True,
+        element_reference_is_resolved=True,
+    )
+    block: Block = Block(name="Controller", out_vars=list(Var(name=name) for name in block_outputs))
+    resolved: list[list[str]] = list()
+    ordinal: int
+    for ordinal in range(len(slot_outputs.split(","))):
+        resolved.append(list(
+            block.out_vars[index].name
+            for index in _resolve_direct_slot_runtime_output_indices(
+                entry=entry, child_block=block, graphical_output_index=ordinal,
+            )
+        ))
+    return resolved
+
+
+def test_direct_output_ordinals_leave_unmatched_signals_unwired() -> None:
+    """Resolve by declared name and never guess an unmatched ordinal by position.
+
+    A slot that lists a graphical-only output must still wire the REGC commands
+    by name, and an output without a named match must not reuse another one.
+    Blocks whose names all differ from the slot keep the positional order.
+
+    :return: None.
+    """
+    assert _resolve_controller_output_names(
+        slot_outputs="ur_ref,ui_ref,idref,iqref,ghost",
+        block_outputs=["iqref", "ur_ref", "ui_ref", "idref"],
+    ) == [["ur_ref"], ["ui_ref"], ["idref"], ["iqref"], []]
+    assert _resolve_controller_output_names(
+        slot_outputs="a,b",
+        block_outputs=["b", "x"],
+    ) == [[], ["b"]]
+    assert _resolve_controller_output_names(
+        slot_outputs="dP_FFS",
+        block_outputs=["y"],
+    ) == [["y"]]
 
 
 def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
@@ -3615,9 +3773,12 @@ def test_dgs_direct_builder_accepts_a_specialized_dynamic_role() -> None:
     assert direct_result.root_block.children[0].name == dynamic_definition.loc_name
 
 
-# Dynamic contract: a specialized dynamic role requires a resolvable pelm.
-def test_dgs_direct_builder_rejects_a_missing_specialized_dynamic_role() -> None:
-    """Reject an unregistered wildcard role whose dynamic wrapper is absent.
+# Dynamic contract: an empty specialized dynamic role stays unconnected (User Manual 30.2).
+def test_dgs_direct_builder_leaves_an_empty_specialized_dynamic_role_unconnected() -> None:
+    """Build a root whose specialized dynamic role is left empty, as PowerFactory allows.
+
+    An empty Composite Model slot is legal whatever its filter (User Manual
+    30.2); its inputs and outputs are simply not connected.
 
     :return: None.
     """
@@ -3635,15 +3796,13 @@ def test_dgs_direct_builder_rejects_a_missing_specialized_dynamic_role() -> None
         root_typ_id=root_element.typ_id,
         root_dgs_id=root_element.ID,
     )
-    with pytest.raises(
-        ValueError,
-        match="has no resolved ElmDsl or ElmComp instance",
-    ):
-        build_direct_root_elmcomp_block(
-            circuit=circuit,
-            result=root_result,
-            graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
-        )
+    direct_result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(
+        circuit=circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert dynamic_slot.ID not in direct_result.child_block_by_slot_id
 
 
 def test_direct_dynamic_import_rejects_partial_graphical_topology() -> None:
@@ -4544,6 +4703,38 @@ def test_dgs_equation_continuation_discards_interleaved_comments() -> None:
     assert "result" in parsed.algebraic_rhs
 
 
+def test_dgs_inline_comment_keeps_its_semicolons_as_comment_text() -> None:
+    """Treat a semicolon inside an inline ``!`` comment as comment text.
+
+    The GB REGC_C definition exports ``limfix`` rows whose comments contain a
+    semicolon; DSL comments run to the end of the line, so nothing after the
+    marker may become a statement.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "SEMICOLON_COMMENT_DEFINITION"
+    definition.loc_name = "Semicolon comment"
+    definition.inputs = ["u"]
+    definition.outputs = ["y"]
+    definition.params = ["rrpwr", "Te"]
+    definition.equations_raw = [
+        "y = rrpwr*u",
+        "limfix(rrpwr)    = (0,)          ! rrpwr > 0; typical: 1-20",
+        "limfix(Te)       = (0.0,0.02]    ! 0.0 < Te <= 0.02; note: Te has to be larger than zero",
+        "vardef(y) = 'p.u.';'Output; scaled'",
+    ]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+
+    parsed: ParsedDgsBlockDefinition = (
+        parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+    )
+
+    assert parsed.unsupported_lines == []
+    assert "y" in parsed.algebraic_rhs
+
+
 def test_dgs_blkslot_preserves_filter_after_quoted_semicolons() -> None:
     """Keep typed slot columns aligned after quoted signal declarations.
 
@@ -4973,3 +5164,1899 @@ def test_file_open_rejects_dynamic_dgs_import_without_an_explicit_mode() -> None
         entry.msg == "DGS dynamic model import requires an explicit RMS or EMT simulation mode"
         for entry in file_open.logger.entries
     )
+
+
+@pytest.mark.parametrize(
+    "source_class,expected_device_tpe",
+    (("ElmVsc", DeviceType.VscDevice),
+     ("ElmVscmono", DeviceType.VscDevice),
+     ("ElmSvs", DeviceType.ControllableShuntDevice),
+     ("ElmSym", DeviceType.GeneratorDevice),
+     ("ElmGenstat", DeviceType.GeneratorDevice),
+     ("ElmLod", DeviceType.LoadDevice),
+     ("ElmLodlv", DeviceType.LoadDevice),
+     ("ElmLodmv", DeviceType.LoadDevice),
+     ("ElmBat", DeviceType.BatteryDevice),
+     ("ElmLne", DeviceType.LineDevice),
+     ("ElmTr2", DeviceType.Transformer2WDevice),
+     ("ElmXnet", DeviceType.GeneratorDevice),
+     ("StaSwitch", None),
+     ("ElmSind", None),
+     (None, None)),
+)
+def test_dgs_element_host_device_types_follow_powerfactory_classes(
+        source_class: str | None,
+        expected_device_tpe: DeviceType | None,
+) -> None:
+    """Map each PowerFactory host class to the VeraGrid device that owns its dynamics.
+
+    Auxiliary classes such as ``StaSwitch`` and ``ElmSind`` provide inputs or
+    switching actions and never identify the physical host.
+
+    :param source_class: Referenced DGS ``pElm`` class.
+    :param expected_device_tpe: Expected VeraGrid host type, or ``None``.
+    :return: None.
+    """
+    assert get_dgs_dynamic_host_device_tpe(source_element_class=source_class) == expected_device_tpe
+
+
+@pytest.mark.parametrize(
+    "source_class,host_device_tpe,slot_inputs,slot_outputs,connected_inputs,connected_outputs,expected_kind",
+    (("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref;iq_ref"], [], [], [],
+      _DgsRuntimeAdapterKind.STATIC_GENERATOR),
+     ("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref"], [], [], [], None),
+     ("ElmGenstat", DeviceType.GeneratorDevice, ["idref;iqref"], [], ["id_ref", "iq_ref"], [], None),
+     ("ElmGenstat", DeviceType.StaticGeneratorDevice, ["id_ref;iq_ref"], [], [], [], None),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [],
+      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt"], ["ut;pgt"], ["ve"],
+      ["ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT", "VTD", "VTQ", "cosn", "speed"],
+      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
+     ("ElmSym", DeviceType.GeneratorDevice, ["ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [], None),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn"], [], [], None),
+     ("ElmSvs", DeviceType.StaticGeneratorDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap;nfixcap"], [], [],
+      _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM),
+     ("ElmSvs", DeviceType.ControllableShuntDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap"], [], [], None),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;yUcell"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["idc;Ucap"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;idc;yUcell"], [], [], None),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi"], ["iDC;yUcell"], [], [], None),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref;sinref"], ["id;iq;uDC"], [], [],
+      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosphi;sinphi"], ["id;iq;uDC"], [], [],
+      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref"], ["id;iq;uDC"], [], [], None),
+     ("ElmLod", DeviceType.LoadDevice, ["P;Q"], ["u"], [], [], None)),
+)
+def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
+        source_class: str,
+        host_device_tpe: DeviceType,
+        slot_inputs: list[str],
+        slot_outputs: list[str],
+        connected_inputs: list[str],
+        connected_outputs: list[str],
+        expected_kind: _DgsRuntimeAdapterKind | None,
+) -> None:
+    """Classify the runtime adapter from the signals declared by the equipment slot.
+
+    Synchronous machines and static var systems also accept the labels of the
+    cables connected to their slot; converters and static generators use the
+    declared slot names only.
+
+    :param source_class: PowerFactory class of the equipment.
+    :param host_device_tpe: VeraGrid device type hosting the equipment.
+    :param slot_inputs: Declared slot input signals.
+    :param slot_outputs: Declared slot output signals.
+    :param connected_inputs: Labels of the cables entering the slot.
+    :param connected_outputs: Labels of the cables leaving the slot.
+    :param expected_kind: Expected adapter, or ``None``.
+    :return: None.
+    """
+    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id="equipment_slot",
+        slot_name="Equipment",
+        element_id="equipment_fid",
+        element_name="Equipment",
+        element_kind=source_class,
+        element_outserv=0,
+        type_id=None,
+        type_name=None,
+        slot_filter=source_class,
+        slot_inputs=slot_inputs,
+        slot_outputs=slot_outputs,
+        connected_inputs=connected_inputs,
+        connected_outputs=connected_outputs,
+        slot_reference_is_resolved=True,
+        element_reference_is_resolved=True,
+    )
+    direct_result: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
+        root_block=Block(),
+        child_block_by_slot_id=dict(),
+        graphical_tree_by_slot_id=dict(),
+        direct_entries=list([entry]),
+    )
+
+    adapter_kind: _DgsRuntimeAdapterKind | None = _get_dgs_direct_runtime_adapter_kind(
+        direct_result=direct_result,
+        host_identity=("equipment_fid", host_device_tpe, source_class, "Equipment"),
+    )
+
+    assert adapter_kind == expected_kind
+
+
+def test_dgs_element_runtime_contracts_are_unique_per_class_and_adapter() -> None:
+    """Keep one contract per PowerFactory class and one owner per runtime adapter.
+
+    :return: None.
+    """
+    source_classes: list[str] = list()
+    adapter_kinds: list[_DgsRuntimeAdapterKind] = list()
+    for contract in _get_dgs_element_runtime_contracts():
+        source_classes.extend(contract.source_classes)
+        if contract.adapter_kind is None:
+            assert contract.build_runtime_template is None
+            assert len(contract.signal_requirements) == 0
+        else:
+            adapter_kinds.append(contract.adapter_kind)
+            assert contract.build_runtime_template is not None
+            assert len(contract.signal_requirements) > 0
+
+    assert len(source_classes) == len(set(source_classes))
+    assert len(adapter_kinds) == len(set(adapter_kinds))
+    assert set(adapter_kinds) == set(_DgsRuntimeAdapterKind) - set([_DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE])
+
+
+@pytest.mark.parametrize(
+    ("already_configured", "pending", "expected"),
+    (
+        (True, False, True),
+        (False, True, False),
+        (False, False, False),
+    ),
+)
+def test_dgs_elmsym_contract_configuration_accepts_only_parameterised_machines(
+        already_configured: bool,
+        pending: bool,
+        expected: bool,
+) -> None:
+    """Re-check an ElmSym template on its Generator host during activation.
+
+    The exact TypSym parameters are applied at build time, so the activation
+    configuration accepts an already parameterised machine and rejects a
+    pending one. A host that is not a Generator is not configured.
+
+    :param already_configured: Whether the template already carries the machine.
+    :param pending: Whether the template still waits for its machine parameters.
+    :param expected: Configuration result on a Generator host.
+    :return: None.
+    """
+    contract: _DgsElementRuntimeContract | None = None
+    candidate: _DgsElementRuntimeContract
+    for candidate in _get_dgs_element_runtime_contracts():
+        if "ElmSym" in candidate.source_classes:
+            contract = candidate
+        else:
+            pass
+    assert contract is not None
+    template: RmsModelTemplate = RmsModelTemplate(name="ElmSym controller")
+    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter = already_configured
+    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = pending
+
+    assert contract.configure_for_device(template=template, device=Generator(), system_base_mva=100.0) is expected
+    assert contract.configure_for_device(template=template, device=None, system_base_mva=100.0) is True
+
+
+@pytest.mark.parametrize(
+    ("file_name", "reactance_var_name", "uses_system_base"),
+    (
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
+    ),
+)
+def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
+        file_name: str,
+        reactance_var_name: str,
+        uses_system_base: bool,
+) -> None:
+    """Configure each activated converter template with the physical data of its own VSC.
+
+    The adapter template carries a placeholder reactance until the importer
+    configures it for the exact host converter during activation.
+
+    :param file_name: Exact tracked fixture name.
+    :param reactance_var_name: Adapter parameter holding the converter reactance.
+    :param uses_system_base: Whether the parameter is expressed on the system base.
+    :return: None.
+    """
+    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
+    logger: Logger = Logger()
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(path=str(dgs_path))
+    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
+    conversion_result: DgsDynamicTemplateConversionResult = convert_and_add_dgs_dynamic_templates_to_circuit(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        target_domain=DynamicSimulationMode.RMS,
+        logger=logger,
+    )
+    apply_dgs_dynamic_templates_to_devices(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        templates_by_root_dgs_id=conversion_result.templates_by_root_dgs_id,
+        logger=logger,
+    )
+
+    assert len(circuit.vsc_devices) == 2
+    converter: VSC
+    for converter in circuit.vsc_devices:
+        template: RmsModelTemplate | None = converter.rms_template
+        assert template is not None
+        configured_values: list[float] = [
+            float(value.value)
+            for var, value in template.block.event_dict.items()
+            if var.name == reactance_var_name and isinstance(value, Const)
+        ]
+        if uses_system_base:
+            expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
+        else:
+            expected = float(converter.x_series)
+        assert configured_values == [pytest.approx(expected)]
+
+
+@pytest.mark.parametrize(
+    ("file_name", "reactance_var_name", "uses_system_base"),
+    (
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
+    ),
+)
+def test_hvdc_vsc_unambiguous_activation_configures_templates_from_their_host_converter(
+        tmp_path: Path,
+        file_name: str,
+        reactance_var_name: str,
+        uses_system_base: bool,
+) -> None:
+    """Activate exact single-host roots through the bundle association records.
+
+    The bundle import provides the root-slot-pElm association records and the
+    direct conversion provides one host-typed template per root, so the
+    unambiguous activation must assign and configure each converter template.
+
+    :param tmp_path: Isolated VeraGrid user root for the bundle import.
+    :param file_name: Exact tracked fixture name.
+    :param reactance_var_name: Adapter parameter holding the converter reactance.
+    :param uses_system_base: Whether the parameter is expressed on the system base.
+    :return: None.
+    """
+    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
+    bundle: DynamicModelImportBundle
+    bundle, _ = build_dgs_dynamic_model_import_bundle(dgs_path=str(dgs_path))
+    bundle_report: DynamicModelImportReport = add_all_dynamic_import_bundle_to_circuit_with_report(
+        circuit=dgs_to_circuit(path=str(dgs_path)),
+        bundle=bundle,
+        logger=Logger(),
+        target_domain=DynamicSimulationMode.RMS,
+        user_root_folder=str(tmp_path),
+    )
+    records: Sequence[DgsDynamicAssociationRecord] = build_dgs_dynamic_association_records(report=bundle_report)
+
+    logger: Logger = Logger()
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(path=str(dgs_path))
+    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
+    conversion_result: DgsDynamicTemplateConversionResult = convert_and_add_dgs_dynamic_templates_to_circuit(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        target_domain=DynamicSimulationMode.RMS,
+        logger=logger,
+    )
+    activation_report: DgsDynamicModelActivationReport = activate_unambiguous_dgs_dynamic_models_in_circuit(
+        circuit=circuit,
+        records=records,
+        template_by_root_dgs_id=dict(conversion_result.templates_by_root_dgs_id),
+        logger=logger,
+    )
+
+    assert activation_report.get_activated_count() == 2
+    assert len(circuit.vsc_devices) == 2
+    converter: VSC
+    for converter in circuit.vsc_devices:
+        template: RmsModelTemplate | None = converter.rms_template
+        assert template is not None
+        configured_values: list[float] = [
+            float(value.value)
+            for var, value in template.block.event_dict.items()
+            if var.name == reactance_var_name and isinstance(value, Const)
+        ]
+        if uses_system_base:
+            expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
+        else:
+            expected = float(converter.x_series)
+        assert configured_values == [pytest.approx(expected)]
+
+
+def _build_lookup_test_definition() -> BlkDef:
+    """Build one DSL definition with internal and external characteristics.
+
+    :return: Definition declaring ``array_a``, ``array_b`` and ``oarray_c``.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "LOOKUP_DEFINITION"
+    definition.loc_name = "Lookup definition"
+    definition.inputs = ["yi"]
+    definition.outputs = ["yo"]
+    definition.params = ["K", "array_a", "array_b", "oarray_c"]
+    definition.equations_raw = ["yo = K*lapprox(yi, array_b)"]
+    return definition
+
+
+def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
+    """Read ``array_`` columns from the model matrix and ``oarray_`` from its IntMat.
+
+    Each internal array owns two adjacent columns in declaration order and
+    states its point count in row 0; an external array is the child IntMat
+    named after the characteristic (PowerFactory User Manual, chapter 30).
+    Different internal arrays are left out until their order is verified.
+
+    :return: None.
+    """
+    element: ElmDsl = ElmDsl()
+    element.ID = "DSL_FID"
+    element.matrix = [
+        [2.0, 0.0, 2.0, 0.0],
+        [1.1, 1.1, 1.1, 1.1],
+        [1.15, 1.0, 1.15, 1.0],
+    ]
+    own_table: IntMat = IntMat()
+    own_table.loc_name = "c"
+    own_table.fold_id = "DSL_FID"
+    own_table.matrix = [[0.0, 0.0], [1.0, 10.0]]
+    foreign_table: IntMat = IntMat()
+    foreign_table.loc_name = "c"
+    foreign_table.fold_id = "OTHER_FID"
+    foreign_table.matrix = [[0.0, 5.0], [1.0, 6.0]]
+
+    tables: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+
+    assert sorted(tables.keys()) == ["array_a", "array_b", "oarray_c"]
+    assert (tables["array_a"].x_points, tables["array_a"].y_points) == ((1.1, 1.15), (1.1, 1.0))
+    assert (tables["array_b"].x_points, tables["array_b"].y_points) == ((1.1, 1.15), (1.1, 1.0))
+    assert (tables["oarray_c"].x_points, tables["oarray_c"].y_points) == ((0.0, 1.0), (0.0, 10.0))
+
+    element.matrix = [
+        [2.0, 0.0, 3.0, 0.0],
+        [1.1, 1.1, 0.0, 0.0],
+        [1.15, 1.0, 1.0, 2.0],
+        [None, None, 2.0, 4.0],
+    ]
+    different: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+    assert sorted(different.keys()) == ["oarray_c"]
+
+    # One readable array next to an unreadable one would still rely on the
+    # unverified column order, so both are left out.
+    element.matrix = [
+        [2.0, 0.0, 0.0, 0.0],
+        [1.1, 1.1, None, None],
+        [1.15, 1.0, None, None],
+    ]
+    partly_readable: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+    assert sorted(partly_readable.keys()) == ["oarray_c"]
+
+
+def _evaluate_lookup_output(block: Block, input_var: Var, input_value: float) -> float:
+    """Evaluate the single algebraic output of a lookup block for one input.
+
+    :param block: Block whose only equation is ``yo - f(yi)``.
+    :param input_var: Its input variable.
+    :param input_value: Input value.
+    :return: Output value.
+    """
+    bindings: dict[int, float] = dict([(input_var.uid, input_value)])
+    parameter_var: Var
+    parameter_value: Expr
+    for parameter_var, parameter_value in list(block.event_dict.items()) + list(block.mode_dict.items()):
+        bindings[parameter_var.uid] = float(parameter_value.value)
+    bindings[block.algebraic_vars[0].uid] = 0.0
+    return -float(block.algebraic_eqs[0].eval_uid(bindings))
+
+
+def test_dgs_lapprox_uses_the_catalog_lookup_array_expression() -> None:
+    """Evaluate ``lapprox`` exactly as the catalog "Lookup array" block.
+
+    PowerFactory's ``lapprox`` interpolates linearly and holds the end values
+    outside the table (DSL macro reference, Lookup array).
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(_build_lookup_test_definition())
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["LOOKUP_DEFINITION"]
+    assert parsed.unsupported_lines == []
+    table: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0, 2.0], y_points=[0.0, 2.0, 3.0])
+
+    imported: Block = _build_block_from_parsed(
+        parsed,
+        dict(),
+        parameter_values=dict([("K", 1.0)]),
+        lookup_tables=dict([("array_b", table)]),
+    )
+    catalog: EmtModelTemplate = build_lookup_array_linear_runtime_template(
+        vf=VarFactory(),
+        x_points=list(table.x_points),
+        y_points=list(table.y_points),
+        clip=True,
+    )
+
+    imported_input: Var = next(var for var in imported.in_vars if var.name.endswith("yi"))
+    value: float
+    for value in (-1.0, 0.0, 0.5, 1.0, 1.7, 2.0, 3.0):
+        assert _evaluate_lookup_output(imported, imported_input, value) == pytest.approx(
+            _evaluate_lookup_output(catalog.block, catalog.block.in_vars[0], value)
+        )
+    assert _evaluate_lookup_output(imported, imported_input, 3.0) == pytest.approx(3.0)
+
+
+def test_dgs_lapprox_without_its_characteristic_fails_closed() -> None:
+    """Reject an instance whose characteristic is missing.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(_build_lookup_test_definition())
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["LOOKUP_DEFINITION"]
+
+    with pytest.raises(UnsupportedDgsExpression):
+        _build_block_from_parsed(parsed, dict(), parameter_values=dict([("K", 1.0)]))
+
+
+def test_dgs_graphical_reference_passes_characteristics_to_its_child() -> None:
+    """Bind a macro child's characteristic to the enclosing one named in ``sParams``.
+
+    :return: None.
+    """
+    child: BlkDef = BlkDef()
+    child.ID = "VDL_DEFINITION"
+    child.loc_name = "VDL"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.params = ["array_vdl"]
+    child.equations_raw = ["yo = lapprox (yi, array_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(child)
+    parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["VDL_DEFINITION"]
+    reference: BlkRef = BlkRef()
+    reference.params = ["array_vdl2"]
+    first: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
+    second: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
+
+    bound: dict[str, DgsLookupTable] = _bind_graphical_reference_lookup_tables(
+        reference=reference,
+        parsed_child=parsed_child,
+        root_lookup_tables=dict([("array_vdl1", first), ("array_vdl2", second)]),
+    )
+
+    assert bound == dict([("array_vdl", second)])
+
+
+def test_dgs_malformed_characteristic_cells_keep_the_file_parseable() -> None:
+    """Read a malformed IntMat cell or size as unknown instead of aborting the parse.
+
+    :return: None.
+    """
+    header_map: dict[str, int] = parse_header(
+        "$$IntMat;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);M:SIZEROW(i);M:SIZECOL(i);"
+        "M:0:0(r);M:0:1(r);M:1:0(r);M:1:1(r)"
+    )[1]
+
+    with_bad_cell: IntMat = IntMat.parse_line(line="  7;C;c;DSL_FID;2;2;0;*;1;bad", header_map=header_map)
+    with_bad_size: IntMat = IntMat.parse_line(line="  8;C;c;DSL_FID;*;2;0;0;1;1", header_map=header_map)
+    with_infinite_size: IntMat = IntMat.parse_line(line="  9;C;c;DSL_FID;inf;2;0;0;1;1", header_map=header_map)
+    with_nan_x: IntMat = IntMat.parse_line(line=" 10;C;c;DSL_FID;2;2;0;0;nan;1", header_map=header_map)
+    with_nan_y: IntMat = IntMat.parse_line(line=" 11;C;c;DSL_FID;2;2;0;0;1;nan", header_map=header_map)
+    element: ElmDsl = ElmDsl()
+    element.ID = "DSL_FID"
+    element.matrix = [[float("inf"), 0.0], [0.0, 0.0], [1.0, 1.0]]
+
+    assert with_bad_cell.matrix == [[0.0, None], [1.0, None]]
+    assert with_bad_size.matrix == []
+    assert with_infinite_size.matrix == []
+    nan_table: IntMat
+    for nan_table in (with_nan_x, with_nan_y):
+        assert get_elmdsl_lookup_tables(element=element, blkdef=_build_lookup_test_definition(),
+                                        intmats=[nan_table]) == dict()
+
+
+def test_dgs_lapprox_reads_an_external_intmat_characteristic() -> None:
+    """Build and evaluate one ``oarray_`` lookup from the IntMat owned by the model.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "VDL_OBJECT_DEFINITION"
+    definition.loc_name = "VDL object"
+    definition.inputs = ["yi"]
+    definition.outputs = ["yo"]
+    definition.params = ["oarray_vdl"]
+    definition.equations_raw = ["yo = lapprox (yi, oarray_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
+        "VDL_OBJECT_DEFINITION"
+    ]
+    element: ElmDsl = ElmDsl()
+    element.ID = "VDL_FID"
+    table: IntMat = IntMat()
+    table.loc_name = "vdl"
+    table.fold_id = "VDL_FID"
+    table.matrix = [[1.1, 1.1], [1.15, 1.0], [1.3, 0.0]]
+
+    block: Block = _build_block_from_parsed(
+        parsed,
+        dict(),
+        lookup_tables=get_elmdsl_lookup_tables(element=element, blkdef=definition, intmats=[table]),
+    )
+
+    block_input: Var = next(var for var in block.in_vars if var.name.endswith("yi"))
+    assert _evaluate_lookup_output(block, block_input, 1.2) == pytest.approx(1.0 - (1.2 - 1.15) / 0.15)
+    assert _evaluate_lookup_output(block, block_input, 2.0) == pytest.approx(0.0)
+
+
+def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> None:
+    """Prefer the enclosing characteristic named in ``sParams`` over a nested instance.
+
+    :return: None.
+    """
+    child: BlkDef = BlkDef()
+    child.ID = "VDL_PRECEDENCE_DEFINITION"
+    child.loc_name = "VDL"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.params = ["array_vdl", "array_own"]
+    child.equations_raw = ["yo = lapprox (yi, array_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(child)
+    parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
+        "VDL_PRECEDENCE_DEFINITION"
+    ]
+    reference: BlkRef = BlkRef()
+    reference.params = ["array_vdl1"]
+    enclosing: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
+    nested_vdl: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
+    nested_own: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[5.0, 6.0])
+    nested: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id=None,
+        slot_name="VDL",
+        element_id="NESTED_FID",
+        element_name="VDL",
+        element_kind="ElmDsl",
+        element_outserv=0,
+        type_id="VDL_PRECEDENCE_DEFINITION",
+        type_name="VDL",
+        lookup_tables=dict([("array_vdl", nested_vdl), ("array_own", nested_own)]),
+    )
+
+    tables: dict[str, DgsLookupTable] = _resolve_graphical_child_lookup_tables(
+        reference=reference,
+        parsed_child=parsed_child,
+        instance_entry=nested,
+        root_lookup_tables=dict([("array_vdl1", enclosing)]),
+    )
+
+    assert tables == dict([("array_vdl", enclosing), ("array_own", nested_own)])
+
+
+def _build_v2_slave_root(empty_ffs: bool, ffs_element_id: str | None = None) -> DgsDirectRootBuildResult:
+    """Build the V2 SlavePWM_Model root, optionally replacing the element of its FFS slot.
+
+    :param empty_ffs: Replace the FFS ``pelm`` by ``ffs_element_id``.
+    :param ffs_element_id: Replacement ``pelm`` (``None`` empties the slot).
+    :return: Direct root build result.
+    """
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(
+        path=str(_get_complete_hvdc_vsc_dgs_path(
+            file_name="hvdc_vsc_v2_complete_static_dynamic.dgs",
+        ))
+    )
+    if empty_ffs:
+        root: ElmComp = next(comp for comp in dgs_circuit.elmcomps if comp.loc_name == "SlavePWM_Model")
+        slot_name_by_id: dict[str, str] = dict((slot.ID, slot.loc_name) for slot in dgs_circuit.blkslots)
+        ffs_index: int = next(
+            index for index, slot_id in enumerate(root.pblk) if slot_name_by_id.get(slot_id, "") == "FFS"
+        )
+        root.pelm[ffs_index] = ffs_element_id
+    else:
+        pass
+    parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
+        parse_dgs_block_definitions_from_circuit(circuit=dgs_circuit)
+    )
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=dgs_circuit,
+        parsed_blocks=parsed_blocks,
+        root_name="SlavePWM_Model",
+    )
+    return build_direct_root_elmcomp_block(
+        circuit=dgs_circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=dgs_circuit),
+    )
+
+
+def test_empty_dynamic_slot_leaves_its_cables_unconnected() -> None:
+    """Build a root whose DSL slot is empty, as PowerFactory allows.
+
+    The empty slot gets no child; every other slot is built as before.
+
+    :return: None.
+    """
+    complete: DgsDirectRootBuildResult = _build_v2_slave_root(empty_ffs=False)
+    without_ffs: DgsDirectRootBuildResult = _build_v2_slave_root(empty_ffs=True, ffs_element_id=None)
+    ffs_entry: ElmCompInstanceEntry = next(
+        entry for entry in without_ffs.direct_entries if entry.slot_name == "FFS"
+    )
+
+    assert ffs_entry.element_id is None
+    assert ffs_entry.slot_id not in without_ffs.child_block_by_slot_id
+    assert ffs_entry.slot_id in complete.child_block_by_slot_id
+    assert set(without_ffs.child_block_by_slot_id) == set(complete.child_block_by_slot_id) - {ffs_entry.slot_id}
+
+
+def test_unresolved_dynamic_slot_element_is_still_rejected() -> None:
+    """Keep rejecting a slot whose element pointer names a missing object.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="no resolved ElmDsl or ElmComp instance"):
+        _build_v2_slave_root(empty_ffs=True, ffs_element_id="MISSING_FID")
+
+
+def test_rejected_dgs_template_is_not_left_assigned_to_its_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore the empty host when the template setter rejects the runtime model.
+
+    The setter stores the template before it validates the model, so the import
+    must undo the assignment when validation fails. The pre-assignment contract
+    check is bypassed so the template reaches the setter, as the GB REGC roots do.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :return: None.
+    """
+    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
+                        lambda block, device_tpe, adapter_kind: True)
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
+    template.block = Block(name="Incomplete REGC")
+    template.tpe = DeviceType.GeneratorDevice
+    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
+
+    activated: bool = _activate_dgs_direct_template(
+        circuit=circuit,
+        template_obj=template,
+        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
+        adapter_kind=None,
+        logger=Logger(),
+    )
+
+    assert not activated
+    assert generator.rms_template is None
+
+
+def test_rejected_dgs_emt_template_restores_the_previous_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore both the empty template and the previous EMT model when attaching fails.
+
+    The EMT setter publishes the new model before it attaches it to the buses,
+    so a failure there must also bring the previous model back.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :return: None.
+    """
+    def _reject_attachment(*args, **kwargs) -> None:
+        raise ValueError("EMT bus attachment rejected")
+
+    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
+                        lambda block, device_tpe, adapter_kind: True)
+    monkeypatch.setattr(dynamic_parent_module, "connect_bus_variables_emt", _reject_attachment)
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    previous_model: Block = generator.emt_model
+    template: EmtModelTemplate = EmtModelTemplate(name="Unattachable EMT")
+    template.block = Block(name="Unattachable EMT")
+    template.tpe = DeviceType.GeneratorDevice
+
+    activated: bool = _activate_dgs_direct_template(
+        circuit=circuit,
+        template_obj=template,
+        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
+        adapter_kind=None,
+        logger=Logger(),
+    )
+
+    assert not activated
+    assert generator.emt_template is None
+    assert generator.emt_model is previous_model
+
+
+def test_bundle_assignment_does_not_leave_a_rejected_template_on_its_host() -> None:
+    """Restore the empty host in the bundle activation path when the setter rejects the model.
+
+    :return: None.
+    """
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
+    template.block = Block(name="Incomplete REGC")
+    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
+    report: DgsDynamicModelActivationReport = DgsDynamicModelActivationReport()
+
+    _assign_dgs_dynamic_template_to_host(host_device=generator, template_obj=template, activation_report=report)
+
+    assert report.get_failed_count() == 1
+    assert generator.rms_template is None
+
+
+def _build_internal_binding_fixture(
+        parent_equations: list[str],
+        child_equations: list[str],
+        bound_names: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro and one child sharing an internal through ``sIntern``.
+
+    :param parent_equations: Enclosing definition equations.
+    :param child_equations: Child definition equations.
+    :param bound_names: Enclosing names written on the ``BlkRef``.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    parent: BlkDef = BlkDef()
+    parent.ID = "INTERN_PARENT"
+    parent.loc_name = "REEC"
+    parent.inputs = ["Vt"]
+    parent.outputs = ["Verr"]
+    parent.internals = ["Vref"]
+    parent.equations_raw = parent_equations
+    child: BlkDef = BlkDef()
+    child.ID = "INTERN_CHILD"
+    child.loc_name = "Vref0_select"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.internals = ["Vsel"]
+    child.equations_raw = child_equations
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.extend([parent, child])
+    parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
+    reference: BlkRef = BlkRef()
+    reference.ID = "284"
+    reference.internals = list(bound_names)
+    return (reference, parsed["INTERN_CHILD"], _build_block_from_parsed(parsed["INTERN_CHILD"], dict()),
+            parsed["INTERN_PARENT"], _build_block_from_parsed(parsed["INTERN_PARENT"], dict()))
+
+
+def _uids_read_by(block: Block) -> set[int]:
+    """Collect the UIDs read by the runtime equations of one block.
+
+    :param block: Materialized block.
+    :return: Variable UIDs.
+    """
+    return set(var.uid for equation in block.algebraic_eqs for var in equation.get_vars())
+
+
+def test_dgs_reference_internal_reads_the_enclosing_initialized_variable() -> None:
+    """Let a child read the enclosing ``inc()`` variable named in ``sIntern``.
+
+    GB REEC_C sets ``inc(Vref) = Vt`` and its ``Vref0_select`` child reads the
+    same ``Vref`` under its own internal name.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vref"],
+    )
+    parent_vref: Var = next(var for var in parent_block.event_dict if var.name == "REEC__Vref")
+
+    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                        parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert parent_vref.uid in _uids_read_by(child_block)
+    assert not any(var.name == "Vref0_select__Vsel" for var in child_block.algebraic_eqs[0].get_vars())
+
+
+def test_dgs_reference_internal_computed_by_the_child_takes_the_enclosing_inc_as_initial_value() -> None:
+    """Treat an enclosing ``inc()`` of a child-computed internal as its initial value.
+
+    GB SVS frames set ``inc(uv1) = 0`` while the Undervoltage Trip child
+    computes ``uv1``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = 0.25"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel"],
+        bound_names=["Vref"],
+    )
+    child_vsel: Var = next(var for var in child_block.algebraic_vars if var.name == "Vref0_select__Vsel")
+
+    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                        parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_vsel.uid in _uids_read_by(parent_block)
+    # The shared variable is computed, so it cannot also stay a runtime parameter.
+    assert all(var.name != "REEC__Vref" and var.uid != child_vsel.uid for var in parent_block.event_dict)
+    assert parent_block.init_eqs[child_vsel].value == pytest.approx(0.25)
+
+
+def test_dgs_reference_internal_computed_on_both_sides_fails_closed() -> None:
+    """Reject one ``sIntern`` variable computed by the child and the enclosing block.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Vref = Vt", "Verr = Vref - Vt"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="computed by both"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_count_must_match_the_child_definition() -> None:
+    """Reject an ``sIntern`` list that does not name every child internal.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vref", "Vt"],
+    )
+
+    with pytest.raises(ValueError, match="do not match"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_initialized_on_both_sides_fails_closed() -> None:
+    """Reject one ``sIntern`` variable given an ``inc()`` by both sides.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = 0.25"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel", "inc(Vsel) = 0.5"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_initialized_by_the_child_but_computed_by_the_enclosing_block_fails_closed() -> None:
+    """Reject a child ``inc()`` of a variable the enclosing block computes.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Vref = Vt", "Verr = Vref - Vt"],
+        child_equations=["yo = Vsel + yi", "inc(Vsel) = 1.0"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by the child but computed"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_naming_an_enclosing_port_fails_closed() -> None:
+    """Reject an ``sIntern`` token naming an enclosing input or output.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vt"],
+    )
+
+    with pytest.raises(ValueError, match="enclosing port"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -> None:
+    """Bind ``sIntern`` while building a complete graphical macro.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.internals.append("held")
+    macro.equations_raw.append("inc(held) = external_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "SELECTOR_DEFINITION"
+    child_definition.loc_name = "Selector"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.internals = ["Vsel"]
+    child_definition.equations_raw = ["yo = Vsel + yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "SELECTOR_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Selector instance"
+    child_reference.internals = ["held"]
+    circuit.blkrefs.append(child_reference)
+    child_signal: BlkSig = BlkSig()
+    child_signal.ID = "ROOT_TO_SELECTOR"
+    child_signal.loc_name = "external_x"
+    child_signal.inodfrom = 0
+    child_signal.iconfrom = 1
+    child_signal.inodto = 0
+    child_signal.iconto = 1
+    child_signal.pnodfrom = "MACRO"
+    child_signal.pnodto = child_reference.ID
+    circuit.blksigs.append(child_signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    held: Var = next(var for var in graphical_tree.view_block.event_dict if var.name.endswith("__held"))
+    selector: Block = next(child for child in graphical_tree.view_block.children
+                           if child.name == child_reference.cdisName)
+    assert held.uid in _uids_read_by(selector)
+
+
+def test_dgs_slot_named_by_an_unparsed_equipment_class_accepts_its_registered_equivalent() -> None:
+    """Accept a static generator in a PV system slot, which the DGS registry does not parse.
+
+    GB WECC Large-scale PV Plant frames filter their Generator slot with
+    ``ElmPvsys*`` and hold an ``ElmGenstat`` of category Solar.
+
+    :return: None.
+    """
+    assert _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmGenstat")
+    assert not _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmPvsys*"])
+    assert not _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmSym")
+    assert _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmRee*"])
+
+
+def _build_labelled_root_input_tree(port: int, label: str) -> tuple[DgsGraphicTreeResult | None, str]:
+    """Build the graphical parent with a second root input cabled to a child from one drawing port.
+
+    :param port: Root drawing port the cable leaves from.
+    :param label: Cable label.
+    :return: Graphical tree and the child instance name.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.inputs.append("second_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "COPY_DEFINITION"
+    child_definition.loc_name = "Copy"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "COPY_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Copy instance"
+    circuit.blkrefs.append(child_reference)
+    signal: BlkSig = BlkSig()
+    signal.ID = "ROOT_TO_COPY"
+    signal.loc_name = label
+    signal.inodfrom = port
+    signal.iconfrom = 1
+    signal.inodto = 0
+    signal.iconto = 1
+    signal.pnodfrom = "MACRO"
+    signal.pnodto = child_reference.ID
+    circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    ), child_reference.cdisName
+
+
+@pytest.mark.parametrize("port,label", [(2, "second_x"), (0, "second_x(1)")])
+def test_graphical_root_input_cable_binds_to_the_input_its_label_names(port: int, label: str) -> None:
+    """Bind a root-input cable to the input its label names, not to the drawing port position.
+
+    GB REGC_A draws its inputs on ports 0, 1, 3, 4, 5: port 5 carries Ipcmd
+    and port 3 carries Vt, the third declared input.
+
+    :param port: Root drawing port the cable leaves from.
+    :param label: Cable label.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_labelled_root_input_tree(port=port, label=label)
+
+    assert graphical_tree is not None
+    copy: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    assert {var.name.rsplit("__", 1)[-1] for var in copy.in_vars} == {"second_x"}
+
+
+@pytest.mark.parametrize("port,root_input", [(0, "external_x"), (1, "second_x")])
+def test_graphical_root_input_cable_without_an_input_label_binds_by_port(port: int, root_input: str) -> None:
+    """Bind a root-input cable whose label names no root input to the input at its drawing port.
+
+    :param port: Root drawing port the cable leaves from.
+    :param root_input: Root input declared at that port.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_labelled_root_input_tree(port=port, label="foo")
+
+    assert graphical_tree is not None
+    copy: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    assert {var.name.rsplit("__", 1)[-1] for var in copy.in_vars} == {root_input}
+
+
+def _build_state_binding_fixture(
+        parent_equations: list[str],
+        child_equations: list[str],
+        bound_names: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro and one child sharing a state through ``sStates``.
+
+    :param parent_equations: Enclosing definition equations.
+    :param child_equations: Child definition equations.
+    :param bound_names: Enclosing names written on the ``BlkRef``.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    parent: BlkDef = BlkDef()
+    parent.ID = "STATE_PARENT"
+    parent.loc_name = "REGC"
+    parent.inputs = ["Ipcmd"]
+    parent.outputs = ["idref"]
+    parent.states = ["xp"]
+    parent.equations_raw = parent_equations
+    child: BlkDef = BlkDef()
+    child.ID = "STATE_CHILD"
+    child.loc_name = "Lag"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.states = ["x"]
+    child.equations_raw = child_equations
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.extend([parent, child])
+    parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
+    reference: BlkRef = BlkRef()
+    reference.ID = "290"
+    reference.states = list(bound_names)
+    return (reference, parsed["STATE_CHILD"], _build_block_from_parsed(parsed["STATE_CHILD"], dict()),
+            parsed["STATE_PARENT"], _build_block_from_parsed(parsed["STATE_PARENT"], dict()))
+
+
+def test_dgs_reference_state_takes_the_enclosing_inc_as_initial_value() -> None:
+    """Initialize a child state from the enclosing ``inc()`` named in ``sStates``.
+
+    GB REGC_C sets ``inc(xp)`` while its ``[{1/(1+sT)}]`` child integrates
+    the same state as ``x``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = 2 * Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_ipcmd: Var = parent_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x in parent_block.init_eqs
+    assert parent_ipcmd.uid in set(var.uid for var in parent_block.init_eqs[child_x].get_vars())
+    assert all(var.name != "REGC__xp" for var in parent_block.init_eqs)
+
+
+def test_dgs_reference_state_read_by_the_enclosing_block_reads_the_child_state() -> None:
+    """Replace the enclosing state by the child state in the enclosing equations.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x.uid in _uids_read_by(parent_block)
+    assert all(var.name != "REGC__xp" for equation in parent_block.algebraic_eqs for var in equation.get_vars())
+
+
+def test_dgs_reference_state_self_referencing_inc_reads_the_child_state() -> None:
+    """Rewrite an enclosing ``inc()`` that reads its own state onto the child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd + 0 * xp"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert all(var.name != "REGC__xp" for var in parent_block.init_eqs[child_x].get_vars())
+
+
+def test_dgs_reference_state_naming_an_enclosing_parameter_fails_closed() -> None:
+    """Reject an ``sStates`` token naming an enclosing runtime parameter.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    parent_block.event_dict[parent_xp] = parent_block.init_eqs.pop(parent_xp)
+
+    with pytest.raises(ValueError, match="enclosing parameter"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_with_a_child_derivative_initialization_fails_closed() -> None:
+    """Reject an enclosing ``inc()`` of a state the child initializes through ``diff_init_eqs``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_block.diff_init_eqs[child_block.state_vars[0]] = Const(0.0)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_enclosing_derivative_initialization_moves_to_the_child_state() -> None:
+    """Move an enclosing ``diff_init_eqs`` entry of a bound state onto the child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    # Keyed by another object with the same UID, which update_model cannot re-key by identity.
+    parent_block.diff_init_eqs[copy.copy(parent_xp)] = Const(0.0)
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x in parent_block.diff_init_eqs
+    assert all(var.name != "REGC__xp" for var in parent_block.diff_init_eqs)
+
+
+def test_dgs_reference_state_with_an_enclosing_derivative_initialization_and_a_child_inc_fails_closed() -> None:
+    """Reject a child ``inc()`` of a state the enclosing block initializes through ``diff_init_eqs``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x", "inc(x) = yi"],
+        bound_names=["xp"],
+    )
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    parent_block.diff_init_eqs[parent_xp] = parent_block.init_eqs.pop(parent_xp)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_with_a_child_parameter_initialization_fails_closed() -> None:
+    """Reject an enclosing ``inc()`` of a state the child holds as a runtime parameter value.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_block.event_dict[child_block.state_vars[0]] = Const(0.0)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_absent_from_the_enclosing_runtime_is_skipped() -> None:
+    """Leave a child state alone when the enclosing state is never used.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x not in parent_block.init_eqs
+    assert child_block.state_vars[0] is child_x
+
+
+def test_dgs_reference_state_count_must_match_the_child_definition() -> None:
+    """Reject an ``sStates`` list that does not name every child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp", "Ipcmd"],
+    )
+
+    with pytest.raises(ValueError, match="do not match"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_initialized_on_both_sides_fails_closed() -> None:
+    """Reject one ``sStates`` state given an ``inc()`` by both sides.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x", "inc(x) = yi"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_computed_by_the_enclosing_block_fails_closed() -> None:
+    """Reject an ``sStates`` state the enclosing block computes algebraically.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["xp = Ipcmd", "idref = xp"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="computed by the enclosing block"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_naming_an_enclosing_port_fails_closed() -> None:
+    """Reject an ``sStates`` token naming an enclosing input or output.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["Ipcmd"],
+    )
+
+    with pytest.raises(ValueError, match="enclosing port"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_naming_a_child_algebraic_variable_fails_closed() -> None:
+    """Reject an ``sStates`` binding whose child variable has no state equation.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x = yi", "yo = x"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="not a state"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() -> None:
+    """Bind ``sStates`` while building a complete graphical macro.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.states.append("held_state")
+    macro.equations_raw.append("inc(held_state) = 3 * external_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "LAG_DEFINITION"
+    child_definition.loc_name = "Lag"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.states = ["x"]
+    child_definition.equations_raw = ["x. = (yi - x) / 0.1", "yo = x"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "LAG_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Lag instance"
+    child_reference.states = ["held_state"]
+    circuit.blkrefs.append(child_reference)
+    child_signal: BlkSig = BlkSig()
+    child_signal.ID = "ROOT_TO_LAG"
+    child_signal.loc_name = "external_x"
+    child_signal.inodfrom = 0
+    child_signal.iconfrom = 1
+    child_signal.inodto = 0
+    child_signal.iconto = 1
+    child_signal.pnodfrom = "MACRO"
+    child_signal.pnodto = child_reference.ID
+    circuit.blksigs.append(child_signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    lag: Block = next(child for child in graphical_tree.view_block.children if child.name == child_reference.cdisName)
+    assert lag.state_vars[0] in graphical_tree.view_block.init_eqs
+    assert all(not var.name.endswith("__held_state") for var in graphical_tree.view_block.init_eqs)
+
+
+def _build_circular_state_fixture(
+        child_equations: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro whose ``inc()`` names the output its child computes from the bound state.
+
+    GB ``vol_stator_voltage_REGC_C`` declares ``inc(x_lpf_d)=ur_ref`` while the
+    graphical cable makes ``ur_ref`` the output of its lag child.
+
+    :param child_equations: Child definition equations.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["inc(xp) = idref"],
+        child_equations=child_equations,
+        bound_names=["xp"],
+    )
+    parent_block.update_model(parent_block.out_vars[0], child_block.out_vars[0])
+    return reference, parsed_child, child_block, parsed_parent, parent_block
+
+
+def test_dgs_reference_state_with_a_circular_inc_starts_a_lag_at_its_equilibrium() -> None:
+    """Start a lag whose enclosing ``inc()`` names its own output where its equation is at rest.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yi: Var = child_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    initial_value = parent_block.init_eqs[child_x]
+    assert set(var.uid for var in initial_value.get_vars()) == {child_yi.uid}
+    assert initial_value.eval_uid({child_yi.uid: 0.7}) == pytest.approx(0.7)
+
+
+def test_dgs_reference_state_with_a_circular_inc_keeps_an_integrator_initialization() -> None:
+    """Keep the declared ``inc()`` of an integrator, which has no rest point of its own.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_keeps_a_nonlinear_initialization() -> None:
+    """Keep the declared ``inc()`` when the state equation is not affine in the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi - x * x", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_and_a_vanishing_slope_stays_finite() -> None:
+    """Keep the equilibrium seed finite where the slope of the lag vanishes at runtime.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = yi * (1 - x)", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yi: Var = child_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    initial_value = parent_block.init_eqs[child_x]
+    assert initial_value.eval_uid({child_yi.uid: 0.5}) == pytest.approx(1.0)
+    assert math.isfinite(initial_value.eval_uid({child_yi.uid: 0.0}))
+
+
+def test_dgs_reference_state_with_a_circular_inc_and_no_symbolic_derivative_keeps_its_initialization() -> None:
+    """Keep the declared ``inc()`` when the state equation has no symbolic derivative.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+    child_block.state_eqs[0] = child_block.state_eqs[0] * rand(child_x)
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def test_dgs_reference_state_with_a_non_circular_inc_keeps_its_initialization() -> None:
+    """Keep an enclosing ``inc()`` that names a variable the child does not compute from the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["inc(xp) = idref"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_idref: Var = parent_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {parent_idref.uid}
+
+
+def test_dgs_reference_state_with_a_circular_inc_through_another_feedback_keeps_its_initialization() -> None:
+    """Keep the declared ``inc()`` when the root of the state equation still reads a variable fed by the state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_circular_state_fixture(
+        child_equations=["x. = (yi - x) / 0.1 - 0.5 * yo", "yo = x"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    child_yo: Var = child_block.out_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
+
+
+def _build_nested_macro_tree(leaf_type_id: str | None,
+                             middle_draws_inner: bool = False) -> DgsGraphicTreeResult | None:
+    """Build the graphical parent with a nested macro child drawn from its own cables.
+
+    GB REGC_C references ``PLL`` and ``vol_stator_voltage_REGC_C``: macro
+    definitions without equations whose content is their own drawing. The
+    nested input reuses the enclosing signal name ``external_x``, so a rescue
+    by name would pull the enclosing nodes into the nested macro.
+
+    :param leaf_type_id: Definition referenced by the node drawn inside the
+        nested macro, or ``None`` for a nested macro without a drawing.
+    :param middle_draws_inner: Add a ``MIDDLE_DEFINITION`` macro whose drawing
+        references the nested macro again.
+    :return: Graphical tree of the root slot.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+
+    inner_definition: BlkDef = BlkDef()
+    inner_definition.ID = "INNER_DEFINITION"
+    inner_definition.loc_name = "Inner"
+    inner_definition.isMacro = 1
+    inner_definition.inputs = ["external_x"]
+    inner_definition.outputs = ["yo"]
+    leaf_definition: BlkDef = BlkDef()
+    leaf_definition.ID = "LEAF_DEFINITION"
+    leaf_definition.loc_name = "Leaf"
+    leaf_definition.inputs = ["yi"]
+    leaf_definition.outputs = ["yo"]
+    leaf_definition.equations_raw = ["yo = 2 * yi"]
+    circuit.blkdefs.extend([inner_definition, leaf_definition])
+
+    inner_reference: BlkRef = BlkRef()
+    inner_reference.ID = "INNER_REFERENCE"
+    inner_reference.typ_id = inner_definition.ID
+    inner_reference.cdisName = "Inner instance"
+    circuit.blkrefs.append(inner_reference)
+    cables: list[tuple[str, str, str]] = [("ROOT_TO_INNER", "MACRO", inner_reference.ID)]
+    if leaf_type_id is not None:
+        leaf_reference: BlkRef = BlkRef()
+        leaf_reference.ID = "LEAF_REFERENCE"
+        leaf_reference.typ_id = leaf_type_id
+        leaf_reference.cdisName = "Leaf instance"
+        circuit.blkrefs.append(leaf_reference)
+        cables.append(("INNER_TO_LEAF", inner_definition.ID, leaf_reference.ID))
+    else:
+        pass
+    if middle_draws_inner:
+        middle_definition: BlkDef = BlkDef()
+        middle_definition.ID = "MIDDLE_DEFINITION"
+        middle_definition.loc_name = "Middle"
+        middle_definition.isMacro = 1
+        middle_definition.inputs = ["external_x"]
+        middle_definition.outputs = ["yo"]
+        circuit.blkdefs.append(middle_definition)
+        back_reference: BlkRef = BlkRef()
+        back_reference.ID = "BACK_REFERENCE"
+        back_reference.typ_id = inner_definition.ID
+        back_reference.cdisName = "Back instance"
+        circuit.blkrefs.append(back_reference)
+        cables.append(("MIDDLE_TO_BACK", middle_definition.ID, back_reference.ID))
+    else:
+        pass
+
+    for signal_id, source, target in cables:
+        signal: BlkSig = BlkSig()
+        signal.ID = signal_id
+        signal.loc_name = "external_x"
+        signal.inodfrom = 0
+        signal.iconfrom = 1
+        signal.inodto = 0
+        signal.iconto = 1
+        signal.pnodfrom = source
+        signal.pnodto = target
+        circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+
+def test_graphical_nested_macro_is_built_from_its_own_drawing() -> None:
+    """Build a nested macro definition without equations from its own cables.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id="LEAF_DEFINITION")
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    leaf: Block = next(child for child in inner.children if child.name == "Leaf instance")
+    assert len(leaf.algebraic_eqs) == 1
+
+
+def test_graphical_nested_macro_keeps_only_its_own_drawing() -> None:
+    """Keep enclosing nodes that share a signal name out of a nested macro.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id="LEAF_DEFINITION")
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    assert [child.name for child in inner.children] == ["Leaf instance"]
+
+
+def test_graphical_nested_macro_without_a_drawing_keeps_its_equation_build() -> None:
+    """Build a nested macro definition without a drawing from its equations, as before.
+
+    Protected exports omit both the drawing and the equations; the REGC
+    ElmGenstat adapter restores such blocks by structural contract.
+
+    :return: None.
+    """
+    graphical_tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(leaf_type_id=None)
+
+    assert graphical_tree is not None
+    inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
+    assert inner.children == []
+
+
+def test_graphical_nested_macro_referencing_an_enclosing_definition_fails_closed() -> None:
+    """Reject a nested macro that draws a reference to a definition enclosing it.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="enclosing macro definition"):
+        _build_nested_macro_tree(leaf_type_id="INNER_DEFINITION")
+
+
+def test_graphical_nested_macro_cycle_through_another_macro_fails_closed() -> None:
+    """Reject a nested macro whose own nested macro draws a reference back to it.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="enclosing macro definition"):
+        _build_nested_macro_tree(leaf_type_id="MIDDLE_DEFINITION", middle_draws_inner=True)
+
+
+def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None, str]:
+    """Build the graphical parent with a root input cabled to limit port 0 of a child that also has limit parameters.
+
+    :param connector: Target connector code, 4 for the upper limit and 3 for the lower limit.
+    :return: Graphical tree and the child instance name.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.inputs.append("second_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "LIMITED_DEFINITION"
+    child_definition.loc_name = "Limited lag"
+    child_definition.inputs = ["yi"]
+    child_definition.upper_limit_params = ["r_max"]
+    child_definition.upper_limit_inputs = ["up_lim"]
+    child_definition.lower_limit_params = ["r_min"]
+    child_definition.lower_limit_inputs = ["low_lim"]
+    # The DGS reader also lists limit parameters among the parameters.
+    child_definition.params = ["r_max", "r_min"]
+    child_definition.outputs = ["yo"]
+    child_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "LIMITED_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Limited instance"
+    circuit.blkrefs.append(child_reference)
+    signal: BlkSig = BlkSig()
+    signal.ID = "ROOT_TO_LIMIT_PORT"
+    signal.loc_name = "second_x"
+    signal.inodfrom = macro.inputs.index("second_x")
+    signal.iconfrom = 1
+    signal.inodto = 0
+    signal.iconto = connector
+    signal.pnodfrom = "MACRO"
+    signal.pnodto = child_reference.ID
+    circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    return extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    ), child_reference.cdisName
+
+
+@pytest.mark.parametrize("connector,bound_input", [(4, "up_lim"), (3, "low_lim")])
+def test_graphical_limit_port_binds_the_limit_input_not_the_limit_parameter(connector: int, bound_input: str) -> None:
+    """Bind a cable on limit port 0 to the first limit input, never to a limit parameter.
+
+    PowerFactory draws only limit inputs as ports. GB REGC_A cables Lvpl_lim to
+    upper limit port 0 of a lag declaring r_max (parameter) and lvpl_lim (input);
+    REEC_C and REEC_D cable freeze_up_s and freeze_low_s the same way.
+
+    :param connector: Target connector code, 4 for the upper limit and 3 for the lower limit.
+    :param bound_input: Limit input the cable must reach.
+    :return: None.
+    """
+    graphical_tree, child_name = _build_limit_port_tree(connector=connector)
+
+    assert graphical_tree is not None
+    limited: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
+    expected: list[str] = ["yi", "r_max", "up_lim", "r_min", "low_lim"]
+    expected[expected.index(bound_input)] = "second_x"
+    assert [var.name.rsplit("__", 1)[-1] for var in limited.in_vars] == expected
+
+
+def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_the_parameter() -> None:
+    """Bind a limit cable from a routing node by name, never a limit parameter.
+
+    REEC_C and REEC_D cable freeze_up_s from a BlkFrom into upper limit port 0
+    of a freeze PI declaring y_max (parameter) and freeze_up (input); REEC_C
+    also has a sibling whose output is named y_max, which must not overwrite
+    the parameter the BlkRef sets.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+
+    producer_definition: BlkDef = BlkDef()
+    producer_definition.ID = "ROUTED_PRODUCER_DEFINITION"
+    producer_definition.loc_name = "Routed producer"
+    producer_definition.inputs = ["u"]
+    producer_definition.outputs = ["up_lim", "r_max"]
+    producer_definition.equations_raw = ["up_lim = 2*u", "r_max = 3*u"]
+    circuit.blkdefs.append(producer_definition)
+    limited_definition: BlkDef = BlkDef()
+    limited_definition.ID = "ROUTED_LIMITED_DEFINITION"
+    limited_definition.loc_name = "Routed limited lag"
+    limited_definition.inputs = ["yi"]
+    limited_definition.upper_limit_params = ["r_max"]
+    limited_definition.upper_limit_inputs = ["up_lim"]
+    # The DGS reader also lists limit parameters among the parameters.
+    limited_definition.params = ["r_max"]
+    limited_definition.outputs = ["yo"]
+    limited_definition.equations_raw = ["yo = yi"]
+    circuit.blkdefs.append(limited_definition)
+
+    references: list[BlkRef] = list()
+    definition: BlkDef
+    for definition in (producer_definition, limited_definition):
+        reference: BlkRef = BlkRef()
+        reference.ID = definition.ID.replace("DEFINITION", "REFERENCE")
+        reference.typ_id = definition.ID
+        reference.cdisName = definition.loc_name
+        circuit.blkrefs.append(reference)
+        references.append(reference)
+    producer_reference, limited_reference = references
+    # A second limiter of the same definition with no limit cable, like the
+    # REEC_C limiters whose y_max the BlkRef sets.
+    unwired_reference: BlkRef = BlkRef()
+    unwired_reference.ID = "ROUTED_UNWIRED_REFERENCE"
+    unwired_reference.typ_id = limited_definition.ID
+    unwired_reference.cdisName = "Unwired limited lag"
+    circuit.blkrefs.append(unwired_reference)
+
+    signal_specs: list[tuple[str, int, int, str, int, int, str]] = [
+        ("ROOT_TO_PRODUCER", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, producer_reference.ID),
+        ("ROOT_TO_LIMITED", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, limited_reference.ID),
+        ("ROUTE_TO_LIMIT_PORT", 2, 0, circuit.blkfroms[0].ID, 4, 0, limited_reference.ID),
+        ("ROOT_TO_UNWIRED", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, unwired_reference.ID),
+    ]
+    spec: tuple[str, int, int, str, int, int, str]
+    for spec in signal_specs:
+        signal: BlkSig = BlkSig()
+        signal.ID, signal.iconfrom, signal.inodfrom, signal.pnodfrom = spec[0], spec[1], spec[2], spec[3]
+        signal.iconto, signal.inodto, signal.pnodto = spec[4], spec[5], spec[6]
+        signal.loc_name = "up_lim_s" if spec[0] == "ROUTE_TO_LIMIT_PORT" else "external_x"
+        circuit.blksigs.append(signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    children: dict[str, Block] = {child.name: child for child in graphical_tree.view_block.children}
+    producer: Block = children[producer_reference.cdisName]
+    limited: Block = children[limited_reference.cdisName]
+    assert limited.in_vars[2] is producer.out_vars[0]
+    assert limited.in_vars[1] is not producer.out_vars[1]
+    assert limited.in_vars[1] in limited.event_dict
+    unwired: Block = children[unwired_reference.cdisName]
+    assert unwired.in_vars[1] is not producer.out_vars[1]
+    assert unwired.in_vars[1] in unwired.event_dict
