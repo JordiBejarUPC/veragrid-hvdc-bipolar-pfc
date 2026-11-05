@@ -1,4 +1,5 @@
 import math
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var, Const
 from VeraGridEngine.Utils.Symbolic.symbolic import sin, cos
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, BlockParser
@@ -57,18 +58,18 @@ block = Block(
 )
 
 
-saver = BlockSaver()
+saver = BlockSaver(VarFactory())
 saver.save_block(block)
-d = saver.get_blocks()[block.uid]
-const_save = saver.get_const_to_save()
-vars_save = saver.get_vars_to_save()
-diff_vars_save = saver.get_diff_vars_to_save()
 
-parser = BlockParser()
-parser.parse_consts(data=const_save)
-parser.parse_vars(data=vars_save)
-parser.parse_diff_vars(data=diff_vars_save)
-block2 = parser.parse_block(data=d)
+parser = BlockParser(VarFactory())
+block2 = parser.parse(data=dict(
+    shared_references=saver.get_shared_references_to_save(),
+    consts=saver.get_const_to_save(),
+    vars=saver.get_vars_to_save(),
+    diff_vars=saver.get_diff_vars_to_save(),
+    connections=saver.get_connections_to_save(),
+    blocks=saver.get_blocks(),
+))[0]
 
 
 print()

@@ -2347,67 +2347,28 @@ class BlockParser:
         """
         references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
         if references_data is not None:
-            self.parse_references(data=references_data)
+            self.var_factory.parse_references_dict(datalist=references_data)
         else:
             pass
 
-        self.parse_consts(data=data["consts"])
-        self.parse_vars(data=data["vars"])
-        self.parse_diff_vars(data=data["diff_vars"])
+        self.var_factory.parse_const_dict(data_list=data["consts"])
+        self.var_factory.parse_var_dict(data_list=data["vars"])
+        self.var_factory.parse_diff_var_dict(data_list=data["diff_vars"])
 
         connections_data: Dict[int, List[Any]] | None = data.get("connections", None)
         if connections_data is not None:
-            self.parse_connections(data=connections_data)
+            self.var_factory.parse_connections_dict(datalist=connections_data)
         else:
             pass
 
+        # Block expressions consume stable-identity lookups only after all
+        # variables and connection aliases have reached their final state.
+        self._rebuild_persisted_identity_lookups()
+
         blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
-        return self.parse_blocks(blocks_data=blocks_data)
+        return self._parse_blocks(blocks_data=blocks_data)
 
-    def parse_consts(self, data: List[Dict[str, Any]]) -> None:
-        """Restore constants into this parser's variable factory.
-
-        :param data: Serialized constant records.
-        :return: None.
-        """
-        self.var_factory.parse_const_dict(data_list=data)
-
-    def parse_vars(self, data: List[Dict[str, Any]]) -> None:
-        """Restore algebraic variables and refresh stable-identity lookups.
-
-        :param data: Serialized algebraic-variable records.
-        :return: None.
-        """
-        self.var_factory.parse_var_dict(data_list=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_diff_vars(self, data: List[Dict[str, Any]]) -> None:
-        """Restore differential variables and refresh identity lookups.
-
-        :param data: Serialized differential-variable records.
-        :return: None.
-        """
-        self.var_factory.parse_diff_var_dict(data_list=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_references(self, data: List[Dict[str, Any]]) -> None:
-        """Restore shared symbolic references into the variable factory.
-
-        :param data: Serialized shared-reference records.
-        :return: None.
-        """
-        self.var_factory.parse_references_dict(datalist=data)
-
-    def parse_connections(self, data: Dict[int, List[Any]]) -> None:
-        """Restore symbolic connection aliases and refresh identity lookups.
-
-        :param data: Serialized connection records grouped by source identity.
-        :return: None.
-        """
-        self.var_factory.parse_connections_dict(datalist=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
+    def _parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
