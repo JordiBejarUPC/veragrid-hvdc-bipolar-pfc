@@ -351,12 +351,10 @@ def build_dgs_elmsvs_rms_runtime_template(
         init_eqs=dict([
             (active_power, Const(0.0)),
             (bsvs, susceptance_seed_expression),
-            (reactive_power, reactive_power_expression),
         ]),
         post_init_seed_eqs=dict([
             (active_power, Const(0.0)),
             (bsvs, susceptance_seed_expression),
-            (reactive_power, reactive_power_expression),
         ]),
         parameters=dict([
             (system_power_base, Const(100.0)),
@@ -374,15 +372,10 @@ def build_dgs_elmsvs_rms_runtime_template(
         ]),
         api_obj_mapping=api_mapping,
     )
-    # The solved terminal Q is a physical initialization boundary, not another
-    # controller assignment. Keep it outside the local explicit-init graph and
-    # make the derived susceptance equation outrank the graphical limiter's
-    # duplicate ``inc(bsvs)`` target. The remaining OEM chain then initializes
-    # SV03 from that physical value exactly as declared in the source DGS.
-    # The physical susceptance is reconstructed from the solved terminal Q at
-    # t=0. Mark that equipment assignment as authoritative so graphical helper
-    # closure cannot replace it with a provisional controller iterate before
-    # the SVC states reach the same operating point.
+    # The solved terminal Q is a physical initialization boundary, so it stays
+    # out of ``init_eqs``: bsvs is seeded from Q and declaring Q from bsvs would
+    # close a cycle. The remaining OEM chain then initializes SV03 from bsvs
+    # exactly as declared in the source DGS.
 
     runtime_template: RmsModelTemplate = RmsModelTemplate(
         name=control_template.name,

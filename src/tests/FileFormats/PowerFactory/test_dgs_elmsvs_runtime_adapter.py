@@ -18,6 +18,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.enumerations import (
@@ -228,6 +229,55 @@ def test_elmsvs_susceptance_seed_uses_visible_safe_division() -> None:
         duplicated_susceptance
     ]
     assert str(duplicated_seed) == str(seed_expression)
+
+
+def test_elmsvs_explicit_initialization_starts_from_the_solved_reactive_power() -> None:
+    """Seed the susceptance from the power-flow Q without declaring Q from it.
+
+    :return: None.
+    """
+
+    control_template: RmsModelTemplate = build_elmsvs_control_template_for_test()
+    direct_result: DgsDirectRootBuildResult = _build_elmsvs_direct_result(
+        template=control_template,
+        slot_outputs=list(["ysvs;qreact;qcap;qfixcap;nxcap;nfixcap"]),
+    )
+    adapted_template: RmsModelTemplate | None = (
+        build_dgs_elmsvs_rms_runtime_template(
+            control_template=control_template,
+            clone_control_block=False,
+            direct_result=direct_result,
+            source_svs=_build_source_svs(
+                qreact_mvar=100.0,
+                qcap_mvar=0.0,
+                qfixcap_mvar=0.0,
+                nxcap=1,
+                nfixcap=0,
+            ),
+        )
+    )
+    assert adapted_template is not None
+
+    reactive_power: Var = adapted_template.block.external_mapping[
+        VarPowerFlowReferenceType.Q
+    ]
+    terminal_voltage: Var = adapted_template.block.external_mapping[
+        VarPowerFlowReferenceType.Vm
+    ]
+    system_power_base: Var = adapted_template.block.api_obj_mapping[
+        ParamPowerFlowReferenceType.Sbase
+    ]
+    susceptance: Var = adapted_template.block.out_vars[-1]
+
+    # The power flow seeds Q, so a declared Q would close a cycle through bsvs.
+    assert reactive_power not in adapted_template.block.post_init_seed_eqs
+    init_vars, _, _, _ = build_explicit_init_graph(mdl=adapted_template.block)
+    assert reactive_power not in init_vars
+    assert init_vars[susceptance].eval_uid({
+        reactive_power.uid: -0.5,
+        terminal_voltage.uid: 2.0,
+        system_power_base.uid: 100.0,
+    }) == -12.5
 
 
 def test_elmsvs_adapter_preserves_equipment_values_from_real_dgs() -> None:
