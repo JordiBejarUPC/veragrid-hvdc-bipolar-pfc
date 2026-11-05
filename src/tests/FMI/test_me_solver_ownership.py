@@ -188,6 +188,14 @@ class _CurrentPointCouplingProblem:
 
         return 1
 
+    def get_diff_var_base_indices(self) -> np.ndarray:
+        """Map the sole derivative to the sole network state."""
+        return np.array((0,), dtype=np.intp)
+
+    def get_diff_var_orders(self) -> np.ndarray:
+        """Identify the sole derivative as first order."""
+        return np.array((1,), dtype=np.intp)
+
     def get_algebraic_var_number(self) -> int:
         """Return the algebraic-variable count.
 
@@ -277,6 +285,10 @@ class _CurrentPointCouplingProblem:
             self.active_derivative_rate = self.rate_change[1]
         else:
             self.active_derivative_rate = self.derivative_rate
+
+    def update_with_current_parameters(self, t: float, x_snapshot: np.ndarray) -> None:
+        """Apply the current parameter vector through the shared solver interface."""
+        self.update(t, x_snapshot, self._variable_parameters_values)
 
     def update_input_matrices_by_model(
         self,
@@ -442,6 +454,23 @@ class _CurrentPointCouplingProblem:
     def evaluate_rhs(self, x_snapshot: np.ndarray, dx_snapshot: np.ndarray):
         """Implement the shared solver-facing equation interface."""
         return self.rhs_state(x_snapshot, dx_snapshot), self.rhs_algebraic(x_snapshot, dx_snapshot)
+
+    def evaluate_equations(self, x_snapshot: np.ndarray, dx_snapshot: np.ndarray) -> np.ndarray:
+        """Return state and algebraic equations in solver row order."""
+        state, algebraic = self.evaluate_rhs(x_snapshot, dx_snapshot)
+        return np.r_[state, algebraic]
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """Keep this test double on the general Jacobian path."""
+        return False
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        """Use the existing four-block Jacobian implementation."""
+        return False
+
+    def get_sparse_solver_backend_provider(self):
+        """Use the integrator's default SuperLU provider."""
+        return None
 
     def evaluate_jacobian_blocks(self, x_snapshot: np.ndarray,
                                  dx_snapshot: np.ndarray, step_size: float):
