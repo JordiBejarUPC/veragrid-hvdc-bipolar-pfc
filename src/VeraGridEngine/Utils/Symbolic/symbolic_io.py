@@ -676,12 +676,15 @@ class BlockSaver:
         else:
             pass
 
-    def save_block(self, blk: Block) -> Dict[str, Any]:
-        """
-        Get a dictionary representing the block
-        All global constant, variable, and differential-variable references are retained for later serialization.
-        :param blk: Block
-        :return: Dictionary representing the block
+    def save_block(self, blk: Block) -> None:
+        """Serialize a block tree into this saver's symbolic registries.
+
+        Global constants, variables and differential variables are retained in
+        their corresponding registries, while serialized blocks are available
+        through :meth:`get_blocks` after this operation.
+
+        :param blk: Root block whose complete child tree must be serialized.
+        :return: None.
         """
         # Deleted internal blocks cannot be restored by replaying an intent, so
         # remove those historical records at the canonical persistence boundary.
@@ -984,8 +987,6 @@ class BlockSaver:
         }
 
         self.blocks[blk.uid] = d
-
-        return d
 
 
 def migrate_legacy_thevenin_mode_reference(block: Block, mode_uid: int) -> None:

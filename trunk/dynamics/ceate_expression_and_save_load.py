@@ -58,7 +58,8 @@ block = Block(
 
 
 saver = BlockSaver()
-d = saver.save_block(block)
+saver.save_block(block)
+d = saver.get_blocks()[block.uid]
 const_save = saver.get_const_to_save()
 vars_save = saver.get_vars_to_save()
 diff_vars_save = saver.get_diff_vars_to_save()
