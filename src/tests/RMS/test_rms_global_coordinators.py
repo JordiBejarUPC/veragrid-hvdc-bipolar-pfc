@@ -1,7 +1,6 @@
 """Validate global native dispatch across independently compiled RMS batches."""
 
-import cProfile
-import pstats
+from unittest.mock import patch
 
 import numpy as np
 from scipy.sparse import csc_matrix
@@ -103,14 +102,16 @@ def test_scalar_global_coordinator_matches_finite_differences_and_refreshes_buff
     assert raw_matrix[8, 1] == 1.0 / h
     # Verify the optimization's actual boundary: nine batches and two compiler
     # groups still produce one native entry for each complete evaluation.
-    profiler: cProfile.Profile = cProfile.Profile()
-    profiler.enable()
-    backend.evaluate_residual(values, derivatives, previous, runtime, constants, h)
-    backend.evaluate_jacobian(values, derivatives, previous, runtime, constants, h)
-    profiler.disable()
-    statistics: pstats.Stats = pstats.Stats(profiler)
-    assert sum(value[0] for key, value in statistics.stats.items() if key[2] == "coordinate_residual") == 1
-    assert sum(value[0] for key, value in statistics.stats.items() if key[2] == "coordinate_jacobian") == 1
+    coordinator = backend._backend._coordinator
+    assert coordinator is not None
+    assert len(coordinator._residual.nopython_signatures) == 1
+    assert len(coordinator._jacobian.nopython_signatures) == 1
+    with (patch.object(coordinator, "_residual", wraps=coordinator._residual) as residual_call,
+          patch.object(coordinator, "_jacobian", wraps=coordinator._jacobian) as jacobian_call):
+        backend.evaluate_residual(values, derivatives, previous, runtime, constants, h)
+        backend.evaluate_jacobian(values, derivatives, previous, runtime, constants, h)
+    assert residual_call.call_count == 1
+    assert jacobian_call.call_count == 1
 
 
 def test_vectorized_global_jacobian_accumulates_categories_and_assembles_newton() -> None:
@@ -160,12 +161,10 @@ def test_vectorized_global_jacobian_accumulates_categories_and_assembles_newton(
     np.testing.assert_allclose(repeated.toarray(), ((1.0, -h), (1.0 / h, 3.0)))
     assert backend.get_evaluation_count() == 2
     assert len(backend._jacobian_coordinator.nopython_signatures) == 1
-    profiler: cProfile.Profile = cProfile.Profile()
-    profiler.enable()
-    backend.evaluate_newton(inputs, h)
-    profiler.disable()
-    statistics: pstats.Stats = pstats.Stats(profiler)
-    assert sum(value[0] for key, value in statistics.stats.items() if key[2] == "coordinate_category_jacobian") == 1
+    with patch.object(FullVecCategoryAdJacobian, "_evaluate_native_jacobian",
+                      autospec=True, side_effect=FullVecCategoryAdJacobian._evaluate_native_jacobian) as native_call:
+        backend.evaluate_newton(inputs, h)
+    assert native_call.call_count == 1
 
 
 def test_vectorized_global_jacobian_accepts_only_fixed_entries() -> None:
