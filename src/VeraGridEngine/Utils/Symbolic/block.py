@@ -1635,16 +1635,17 @@ class Block:
         self.parameters: Dict[Var, Const] = dict() if parameters is None else parameters
 
         self.discrete_eqs: Dict[Var, Expr] = dict() if discrete_eqs is None else discrete_eqs
-        self.post_init_seed_eqs: Dict[Var, Expr | Const] = (
-            dict() if post_init_seed_eqs is None else post_init_seed_eqs
-        )
+        self.post_init_seed_eqs: Dict[Var, Expr | Const] = (dict()
+                                                            if post_init_seed_eqs is None
+                                                            else post_init_seed_eqs)
+
         self.external_mapping: Dict[VarPowerFlowReferenceType, Var | None] = (dict()
                                                                               if external_mapping is None
                                                                               else external_mapping)
 
-        self.api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = (
-            dict() if api_obj_mapping is None else api_obj_mapping
-        )
+        self.api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = (dict()
+                                                                               if api_obj_mapping is None
+                                                                               else api_obj_mapping)
         # initialization
         self.init_values: Dict[Var, Const] = dict() if init_values is None else init_values
 
@@ -1655,8 +1656,9 @@ class Block:
         self.event_dict: Dict[Var, Expr] = dict() if event_dict is None else event_dict
         self.mode_dict: Dict[Var, Expr | Const] = dict() if mode_dict is None else mode_dict
         self.boolean_guards: Dict[Var, Expr | Comparison] = dict() if boolean_guards is None else boolean_guards
-        self.procedural_logic: List["ProceduralLogicBase"] = (
-            list() if procedural_logic is None else list(procedural_logic)
+        self.procedural_logic: List["ProceduralLogicBase"] = (list()
+                                                              if procedural_logic is None
+                                                              else list(procedural_logic)
         )
         # Root-interface intents are current semantic connection states. They
         # are independent of the graphical wires that happen to be visible
