@@ -17,7 +17,6 @@ from VeraGridEngine.Utils.Symbolic import SharedVarReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const, BinOp, UnOp, Func, Func2, CmpOp, Comparison
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
     dynamic_model_contract_from_data,
