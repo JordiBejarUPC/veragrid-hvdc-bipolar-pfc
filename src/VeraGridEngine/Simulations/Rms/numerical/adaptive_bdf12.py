@@ -12,10 +12,8 @@ import scipy.sparse as sp
 from numba import njit
 from scipy.sparse.linalg import MatrixRankWarning
 
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
-from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
@@ -53,7 +51,6 @@ class AdaptiveBdf12Integration:
         if h <= 0 or t_end < t0 or max_iter < 1:
             raise ValueError("Adaptive BDF requires positive step and iteration limits")
         self.problem = problem
-        self._problem_adapter = BdfProblemAdapter(problem)
         self.t0 = t0
         self.t_end = t_end
         self.h = h
@@ -66,17 +63,28 @@ class AdaptiveBdf12Integration:
         self.t = np.empty(self.steps + 1)
         self.y = np.empty((self.steps + 1, problem.get_all_vars_number()))
         self.state_count = problem.get_states_number()
-        if problem.get_diff_var_number():
-            raise ValueError("Adaptive BDF requires a semi-explicit RMS DAE without derivative symbols")
+        self._uses_derivative_partials = bool(problem.get_diff_var_number())
+        if self._uses_derivative_partials:
+            if (not problem.supports_derivative_jacobian_partials()
+                    or np.any(problem.get_diff_var_orders() != 1)):
+                raise ValueError("Adaptive BDF requires first-order independent derivative-variable partials")
+            bases = problem.get_diff_var_base_indices()
+            self._derivative_to_variable = sp.csc_matrix(
+                (np.ones(bases.size), (np.arange(bases.size), bases)),
+                shape=(bases.size, problem.get_all_vars_number()))
+            self._derivative_base_indices = bases
+        else:
+            self._derivative_to_variable = None
+            self._derivative_base_indices = np.empty(0, dtype=np.intp)
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
-        self._dx_empty = np.empty(0, dtype=float)
+        self._dx_empty = np.empty(problem.get_diff_var_number(), dtype=float)
         self._history_work = np.empty(problem.get_all_vars_number(), dtype=float)
-        self._jacobian_assembler = ImplicitJacobianAssembler()
+        self._jacobian_assembler = JacobianAssembler()
         self._reuse_jacobian = problem.get_all_vars_number() >= 512
         self._cached_alpha = None
         self._cached_factorization = None
         # A direct constructor inherits the problem's resolved LU selection; SuperLU otherwise.
-        if sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+        if sparse_solver_backend_provider is None:
             sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
         else:
             pass
@@ -99,20 +107,27 @@ class AdaptiveBdf12Integration:
         evaluate_bdf_derivatives(y, alpha, beta, self._yp_work)
         yp = self._yp_work
         dx = self._dx_empty
+        if self._uses_derivative_partials:
+            dx[:] = yp[self._derivative_base_indices]
         residual = np.empty_like(y)
-        state_rhs, algebraic_rhs = self._problem_adapter.residual_parts(y, dx, self.state_count)
+        equations = self.problem.evaluate_equations(y, dx)
         if self.state_count:
-            residual[:self.state_count] = yp[:self.state_count] - state_rhs
-        residual[self.state_count:] = algebraic_rhs
+            residual[:self.state_count] = yp[:self.state_count] - equations[:self.state_count]
+        residual[self.state_count:] = equations[self.state_count:]
         return residual
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
         problem = self.problem
         dx = self._dx_empty
-        j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count)
+        if self._uses_derivative_partials:
+            j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(y, dx)
+            return self._jacobian_assembler.assemble_jacobian_bdf_partials(
+                self.state_count, alpha, j11, j12, j13, j21, j22, j23,
+                self._derivative_to_variable)
+        j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(y, dx, 1.0)
         if self.state_count == 0:
             return j22.tocsc()
-        return self._jacobian_assembler.assemble_bdf(
+        return self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
         )
 

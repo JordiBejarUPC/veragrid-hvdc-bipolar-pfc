@@ -5,8 +5,8 @@
 """
 Tests for EMT system topology validation in EmtProblemDae.
 
-These tests verify that the validation methods (_validate_emt_models_exist and
-_validate_connections) correctly detect topology issues in 5 different scenarios.
+These tests exercise current interface checks, canonical electrical connections
+and mapped-current assembly without relying on the retired connection counter.
 """
 
 
@@ -25,6 +25,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
     _build_emt_device_type_disposition_table,
     validate_line_phase_layout,
 )
+from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import assemble_emt_mapped_current_references
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -47,7 +48,7 @@ from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_emt_te
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.basic_structures import Logger
 import VeraGridEngine.api as gce
 
@@ -489,38 +490,6 @@ def test_line_phase_layout_rejects_missing_terminal_without_logger() -> None:
     )
 
 
-def test_connection_validation_stops_invalid_line_layout_without_logger() -> None:
-    """Stop invalid topology construction even when no logger is available.
-
-    :return: None.
-    """
-    grid: gce.MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
-    line: gce.Line = _build_line_for_phase_layout((False, True, False, False))
-    grid.add_bus(line.bus_from)
-    grid.add_bus(line.bus_to)
-    grid.add_line(line)
-    line.bus_from.emt_model = _make_external_mapping_block(
-        refs=list((VarPowerFlowReferenceType.v_A,)),
-        name_suffix="invalid_from_bus",
-    )
-    line.bus_to.emt_model = _make_external_mapping_block(
-        refs=list((VarPowerFlowReferenceType.v_A,)),
-        name_suffix="invalid_to_bus",
-    )
-    from_target: Var = Var(name="invalid_only_from_a", reference=VarPowerFlowReferenceType.vf_A)
-    line_block: Block = Block(
-        in_vars=list((from_target,)),
-        external_mapping=dict(((VarPowerFlowReferenceType.vf_A, from_target),)),
-    )
-    line.emt_model = line_block
-    problem: EmtProblemDae = _build_interface_validation_problem(grid=grid)
-    problem.logger = None
-    problem._local_external_mapping_by_block_uid[line_block.uid] = dict(line_block.external_mapping)
-
-    with pytest.raises(EmtTopologyError, match="Invalid EMT line terminal layouts detected"):
-        problem._validate_connections()
-
-
 def test_line_phase_layout_reports_unexpected_terminal_to_driver_logger() -> None:
     """Report source, resolved, missing and unexpected terminal sets.
 
@@ -724,9 +693,8 @@ def _restore_version_three_grounding_block(
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
     legacy_contract["rms_terminal_power_contributions"] = []
-    legacy_contract.pop("emt_internal_grounding_link")
-    legacy_contract.pop("rms_physical_measurement_point")
-    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+    legacy_contract.pop("emt_internal_grounding_link", None)
+    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
     legacy_children_data: object = legacy_data["children"]
@@ -739,9 +707,8 @@ def _restore_version_three_grounding_block(
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
         legacy_child_contract["rms_terminal_power_contributions"] = []
-        legacy_child_contract.pop("emt_internal_grounding_link")
-        legacy_child_contract.pop("rms_physical_measurement_point")
-        legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+        legacy_child_contract.pop("emt_internal_grounding_link", None)
+        legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
         legacy_child_contract.pop("modal_template_kind")
         legacy_child_contract.pop("modal_template_config")
     else:
@@ -749,81 +716,76 @@ def _restore_version_three_grounding_block(
     return parse_saved_block(legacy_records, legacy_saver)
 
 
-def test_connection_validation_counts_typed_internal_ground_without_diagram() -> None:
-    """Consume canonical grounding even when its editor projection is empty.
+@pytest.mark.parametrize("disconnect_internal_voltage", (False, True))
+def test_legacy_grounding_assembly_preserves_electrical_connections_without_diagram(
+        disconnect_internal_voltage: bool,
+) -> None:
+    """Assemble a public grounding terminal without inventing internal voltage links.
 
+    :param disconnect_internal_voltage: Whether the ideal-ground child is disconnected.
     :return: None.
     """
     grid: gce.MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
     bus: gce.Bus = gce.Bus(name="NeutralBus", Vnom=20.0)
-    load: gce.Load = gce.Load(name="GroundedLoad", P=1.0, Q=0.0)
+    load: gce.Load = gce.Load(name="Grounding", P=0.0, Q=0.0)
     grid.add_bus(bus)
     grid.add_load(bus=bus, api_obj=load)
     bus.emt_model = _make_external_mapping_block(
-        refs=list((VarPowerFlowReferenceType.v_N,)),
-        name_suffix="neutral_bus",
+        refs=list((VarPowerFlowReferenceType.v_N,)), name_suffix="neutral_bus",
     )
-    grounding_block: Block = get_grounding_link_emt_template(
-        vf=grid.var_factory,
-        include_r=True,
-        include_l=False,
-        include_c=False,
-        nested=True,
-        direct_r_value=1.0,
-        name="grounding_without_magic_name",
+    # A standalone grounding device must expose its public neutral terminal.
+    original: Block = get_grounding_link_emt_template(
+        vf=grid.var_factory, include_r=True, include_l=False, include_c=False,
+        nested=False, direct_r_value=1.0, name="grounding_without_magic_name",
     ).block
-    grounding_block.diagram.node_data.clear()
-    grounding_block.diagram.con_data.clear()
     load.emt_model = _restore_version_three_grounding_block(
-        block=grounding_block,
-        disconnect_internal_voltage=False,
+        block=original, disconnect_internal_voltage=disconnect_internal_voltage,
     )
     problem: EmtProblemDae = _build_interface_validation_problem(grid=grid)
+    model: Block = load.emt_model
+    public_voltage: Var | None = model.external_mapping.get(VarPowerFlowReferenceType.v_N, None)
+    public_current: Var | None = model.external_mapping.get(VarPowerFlowReferenceType.i_N, None)
+    bus_voltage: Var | None = bus.emt_model.external_mapping.get(VarPowerFlowReferenceType.v_N, None)
+    assert public_voltage is not None
+    assert public_current is not None
+    assert bus_voltage is not None
+    internal_voltage: Var = model.algebraic_vars[1]
+    ground_child: Block = model.children[0]
+    ground_voltage: Var = ground_child.in_vars[0]
+    if disconnect_internal_voltage:
+        assert ground_voltage.uid != internal_voltage.uid
+    else:
+        assert ground_voltage.uid == internal_voltage.uid
+    # Diagram removal must leave both the bus substitution and neutral KCL unchanged.
+    expected_ground_voltage_uid: int = ground_voltage.uid
+    clear_diagram: bool
+    for clear_diagram in (False, True):
+        if clear_diagram:
+            model.diagram.node_data.clear()
+            model.diagram.con_data.clear()
+        else:
+            pass
+        substitutions: dict[Var, Var] = dict()
+        problem._connect_injection_bus_voltages(
+            injection=load, mdl=model, bus_working_models=dict(((bus, bus.emt_model),)),
+            voltage_connection_substitution=substitutions,
+            ph_v_keys=list((VarPowerFlowReferenceType.v_N, VarPowerFlowReferenceType.v_A,
+                           VarPowerFlowReferenceType.v_B, VarPowerFlowReferenceType.v_C)),
+        )
+        assert substitutions[public_voltage].uid == bus_voltage.uid
+        assert internal_voltage not in substitutions
+        assert ground_voltage not in substitutions
+        assert set(variable.uid for variable in get_expression_vars(ground_child.algebraic_eqs[0])) == set((expected_ground_voltage_uid,))
+        balances: dict[int, list[Expr]] = dict(((0, list(Const(0.0) for phase in range(4))),))
+        assert assemble_emt_mapped_current_references(
+            model=model, current_balance=balances, bus_index=0, bus_is_dc=False,
+        )
+        assert balances[0][0].eval_uid(dict(((public_current.uid, 2.0),))) == 2.0
+        assert all(balance.eval_uid(dict()) == 0.0 for balance in balances[0][1:])
 
-    problem._validate_connections()
 
-
-def test_connection_validation_rejects_disconnected_legacy_ground_decoy() -> None:
-    """Reject a legacy ground-shaped child disconnected from its parent node.
-
-    :return: None.
-    """
-    grid: gce.MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
-    bus: gce.Bus = gce.Bus(name="FloatingNeutralBus", Vnom=20.0)
-    load: gce.Load = gce.Load(name="DecoyGroundLoad", P=1.0, Q=0.0)
-    grid.add_bus(bus)
-    grid.add_load(bus=bus, api_obj=load)
-    bus.emt_model = _make_external_mapping_block(
-        refs=list((VarPowerFlowReferenceType.v_N,)),
-        name_suffix="floating_neutral_bus",
-    )
-    decoy_block: Block = get_grounding_link_emt_template(
-        vf=grid.var_factory,
-        include_r=True,
-        include_l=False,
-        include_c=False,
-        nested=True,
-        direct_r_value=1.0,
-        name="legacy_decoy_without_magic_name",
-    ).block
-    decoy_block.diagram.node_data.clear()
-    decoy_block.diagram.con_data.clear()
-    load.emt_model = _restore_version_three_grounding_block(
-        block=decoy_block,
-        disconnect_internal_voltage=True,
-    )
-    problem: EmtProblemDae = _build_interface_validation_problem(grid=grid)
-
-    with pytest.raises(EmtTopologyError, match="Floating bus phases detected"):
-        problem._validate_connections()
-
-
-def test_connection_validation_does_not_ground_an_unmapped_bus_neutral_through_a_grounded_star() -> None:
-    """Keep the bus neutral floating when only internal star-point grounds touch it.
-
-    Two grounded-star loads on phase A own internal grounds but no neutral
-    terminal, so phase A has two elements while the bus neutral has none.
-    Counting their internal grounds would wrongly connect the bus neutral.
+def test_grounded_star_assembly_leaves_unmapped_bus_neutral_unconnected() -> None:
+    """Keep internal star-point grounds out of the external bus-neutral KCL.
 
     :return: None.
     """
@@ -831,33 +793,43 @@ def test_connection_validation_does_not_ground_an_unmapped_bus_neutral_through_a
     bus: gce.Bus = gce.Bus(name="StarBus", Vnom=20.0)
     grid.add_bus(bus)
     bus.emt_model = _make_external_mapping_block(
-        refs=list((VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.v_N)),
-        name_suffix="star_bus",
+        refs=list((VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.v_N)), name_suffix="star_bus",
     )
+    problem: EmtProblemDae = _build_interface_validation_problem(grid=grid)
+    balances: dict[int, list[Expr]] = dict(((0, list(Const(0.0) for phase in range(4))),))
+    bindings: dict[int, float] = dict()
     load_name: str
     for load_name in ("GroundedStarLoad1", "GroundedStarLoad2"):
         load: gce.Load = gce.Load(name=load_name, P=1.0, Q=0.0)
         grid.add_load(bus=bus, api_obj=load)
-        load.emt_model = get_shunt_rlc_combo_emt_template(
-            vf=grid.var_factory,
-            include_r=True,
-            include_l=False,
-            include_c=False,
-            phA=True,
-            phB=False,
-            phC=False,
-            connection_type=ShuntConnectionType.GroundedStar,
+        model: Block = get_shunt_rlc_combo_emt_template(
+            vf=grid.var_factory, include_r=True, include_l=False, include_c=False,
+            phA=True, phB=False, phC=False, connection_type=ShuntConnectionType.GroundedStar,
             name=load_name,
         ).block
-    problem: EmtProblemDae = _build_interface_validation_problem(grid=grid)
-
-    raised: pytest.ExceptionInfo
-    with pytest.raises(EmtTopologyError) as raised:
-        problem._validate_connections()
-    message: str = str(raised.value)
-    assert "phase 'v_N' is floating (connected to 0 element(s)" in message
-    assert "phase 'v_A'" not in message
-    assert "internal_ground:" not in message
+        load.emt_model = model
+        assert model.external_mapping.get(VarPowerFlowReferenceType.v_N, None) is None
+        assert model.external_mapping.get(VarPowerFlowReferenceType.i_N, None) is None
+        phase_voltage: Var | None = model.external_mapping.get(VarPowerFlowReferenceType.v_A, None)
+        phase_current: Var | None = model.external_mapping.get(VarPowerFlowReferenceType.i_A, None)
+        assert phase_voltage is not None
+        assert phase_current is not None
+        substitutions: dict[Var, Var] = dict()
+        problem._connect_injection_bus_voltages(
+            injection=load, mdl=model, bus_working_models=dict(((bus, bus.emt_model),)),
+            voltage_connection_substitution=substitutions,
+            ph_v_keys=list((VarPowerFlowReferenceType.v_N, VarPowerFlowReferenceType.v_A,
+                           VarPowerFlowReferenceType.v_B, VarPowerFlowReferenceType.v_C)),
+        )
+        assert set(substitutions) == set((phase_voltage,))
+        assert substitutions[phase_voltage] is bus.emt_model.external_mapping[VarPowerFlowReferenceType.v_A]
+        assert assemble_emt_mapped_current_references(
+            model=model, current_balance=balances, bus_index=0, bus_is_dc=False,
+        )
+        bindings[phase_current.uid] = 1.0
+    assert balances[0][0].eval_uid(bindings) == 0.0
+    assert balances[0][1].eval_uid(bindings) == 2.0
+    assert all(balance.eval_uid(bindings) == 0.0 for balance in balances[0][2:])
 
 
 def test_emt_template_assignment_materializes_missing_bus_shell() -> None:
@@ -1399,10 +1371,14 @@ def test_dc_line_emt_passes_validation_and_initializes_branch_currents():
 
 # =============================================================================
 # TEST 4: scripting_example_validate_connections_phases
-# Negative case - should raise EmtTopologyError due to floating phases
+# A single-phase load does not disconnect the other source-fed line phases
 # =============================================================================
 
-def test_floating_phases_raises_emt_topology_error():
+def test_single_phase_load_on_three_phase_line_preserves_unloaded_phase_kcl() -> None:
+    """Accept source-fed unloaded phases and retain their line-terminal KCL.
+
+    :return: None.
+    """
     grid = gce.MultiCircuit(Sbase=2.0, fbase=50.0)
     vnom = 10
 
@@ -1441,7 +1417,7 @@ def test_floating_phases_raises_emt_topology_error():
 
     gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory).block
     line_mdl = get_pi_line_emt_template(vf = grid.var_factory, phN = False, phA = True, phB = True, phC = True).block
-    # Using 1-phase template on 3-phase bus causes floating phases
+    # The other two phases remain connected to the source through the line.
     load_mdl = get_shunt_r_emt_template(vf=grid.var_factory, phA=True, phB=False, phC=False).block
 
 
@@ -1449,9 +1425,21 @@ def test_floating_phases_raises_emt_topology_error():
     set_emt_model(device=line0, model=line_mdl, var_factory=grid.var_factory)
     set_emt_model(device=load, model=load_mdl, var_factory=grid.var_factory)
 
-    # Should raise EmtTopologyError about floating phases
-    with pytest.raises(EmtTopologyError, match="Floating bus phases detected"):
-        EmtProblemDae(grid=grid, options=get_default_emt_options(), pf_results=pf_results, pf_results_3ph=pf_res_3ph)
+    # Exercise normal production construction, then inspect its nodal equations.
+    problem: EmtProblemDae = EmtProblemDae(
+        grid=grid, options=get_default_emt_options(), pf_results=pf_results, pf_results_3ph=pf_res_3ph,
+    )
+    assert np.all(np.isfinite(problem.get_x0()))
+    phase_reference: VarPowerFlowReferenceType
+    for phase_reference in (VarPowerFlowReferenceType.it_B, VarPowerFlowReferenceType.it_C):
+        line_current: Var | None = line0.emt_model.external_mapping.get(phase_reference, None)
+        assert line_current is not None
+        terminal_kcl: list[Expr] = list(
+            equation for equation in problem.get_algebraic_eqs()
+            if set(variable.uid for variable in get_expression_vars(equation)) == set((line_current.uid,))
+        )
+        assert len(terminal_kcl) == 1
+        assert terminal_kcl[0].eval_uid(dict(((line_current.uid, 1.0),))) == -1.0
 
 
 def test_interface_validation_accepts_compatible_ac_abc_injection() -> None:

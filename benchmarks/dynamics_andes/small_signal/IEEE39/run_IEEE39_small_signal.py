@@ -9,6 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 import time
 
+import numpy as np
+
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.enumerations import RmsInitializationMethod
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
@@ -22,13 +24,13 @@ from benchmarks.dynamics_andes.small_signal.IEEE39.ieee39_benchmark_case import 
 from benchmarks.dynamics_andes.small_signal.small_signal_result_files import save_small_signal_result_files
 from benchmarks.dynamics_andes.small_signal.small_signal_results_comparison import compare_result_folders
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import save_benchmark_timings
+from benchmarks.dynamics_andes.small_signal.small_signal_timing import veragrid_small_signal_timing_phase_names
 
 
-def run_ieee39_small_signal(show_figures: bool = False) -> None:
-    """Calculate, save and compare the IEEE39 small-signal result.
+def run_ieee39_small_signal_repetition() -> tuple[np.ndarray, int, int]:
+    """Calculate and export one IEEE39 small-signal timing repetition.
 
-    :param show_figures: Display figures after the PNG files have been saved.
-    :return: None.
+    :return: Timing vector, state count and mode count.
     """
     workflow_start: float = time.perf_counter()
     timings: dict[str, float] = dict()
@@ -137,16 +139,72 @@ def run_ieee39_small_signal(show_figures: bool = False) -> None:
         - timings["diagnostic_power_flow_warmup"]
         - timings["diagnostic_small_signal_warmup"]
     )
+    timings["normal_workflow_unattributed_overhead"] = max(
+        0.0,
+        timings["normal_workflow_total"]
+        - timings["case_and_model_build"]
+        - timings["power_flow"]
+        - timings["rms_problem_build_initialization_symbolic_to_numeric"]
+        - timings["small_signal_total"]
+        - timings["result_export"],
+    )
+    timings["dynamic_problem_preparation"] = timings[
+        "rms_problem_build_initialization_symbolic_to_numeric"
+    ]
+    timings["dynamic_simulation_total"] = (
+        timings["dynamic_problem_preparation"] + timings["small_signal_total"]
+    )
+    timings["dynamic_results_total"] = (
+        timings["dynamic_simulation_total"] + timings["result_export"]
+    )
+    phase_names: tuple[str, ...] = veragrid_small_signal_timing_phase_names()
+    timing_values: np.ndarray = np.asarray(
+        tuple(timings[phase_name] for phase_name in phase_names),
+        dtype=float,
+    )
+    return (
+        timing_values,
+        int(driver.results.state_matrix.shape[0]),
+        int(driver.results.eigenvalues.size),
+    )
+
+
+def run_ieee39_small_signal(show_figures: bool = False) -> None:
+    """Run ten IEEE39 repetitions, save their means and compare the result.
+
+    :param show_figures: Display figures after the PNG files have been saved.
+    :return: None.
+    """
+    repetitions: int = 10
+    phase_names: tuple[str, ...] = veragrid_small_signal_timing_phase_names()
+    timing_samples: np.ndarray = np.empty(
+        (repetitions, len(phase_names)),
+        dtype=float,
+    )
+    state_count: int = 0
+    mode_count: int = 0
+    repetition_index: int
+    for repetition_index in range(repetitions):
+        print(f"\nIEEE39 small signal: repetition {repetition_index + 1}/{repetitions}")
+        repetition_result: tuple[np.ndarray, int, int] = (
+            run_ieee39_small_signal_repetition()
+        )
+        timing_samples[repetition_index, :] = repetition_result[0]
+        state_count = repetition_result[1]
+        mode_count = repetition_result[2]
+
+    results_directory: Path = Path(__file__).resolve().parent / "results" / "VeraGrid"
     save_benchmark_timings(
         output_directory=results_directory,
         engine_label="VeraGrid",
         case_label="IEEE39",
-        timings=timings,
-        state_count=int(driver.results.state_matrix.shape[0]),
-        mode_count=int(driver.results.eigenvalues.size),
+        phase_names=phase_names,
+        timing_samples=timing_samples,
+        state_count=state_count,
+        mode_count=mode_count,
     )
 
-    # 5. Compare the fresh result with the saved ANDES reference and create PNGs.
+    # Compare once, after the last numerical result and all timing samples exist.
     compare_result_folders(
         veragrid_results_dir=results_directory,
         andes_results_dir=results_directory.parent / "ANDES",

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Coordinate bounded scalar groups without linking their generated kernel bodies."""
+"""Coordinate all scalar batches without linking their generated kernel bodies."""
 
 from typing import Any
 
@@ -13,22 +13,10 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import (
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
-def retain_native_kernels(kernels: tuple[Any, ...]) -> Any:
-    """Unbox function references once into a persistent native typed list.
-
-    :param kernels: Cache-loaded functions sharing one explicit ABI.
-    :return: Native list whose runtime unboxing does not revisit every function.
-    """
-    # Tuple arguments require expensive per-dispatcher wrapper lookup at every
-    # Python entry. A native list retains those addresses once for the group.
-    return NumbaList(kernels)
-
-
-@njit(cache=True, fastmath=False, error_model="numpy")
 def coordinate_residual(kernels: Any, values: np.ndarray, parameters: np.ndarray,
                         previous: np.ndarray, derivatives: np.ndarray, h: float,
-                        output: np.ndarray) -> None:
-    """Evaluate every batch in one native group into its disjoint global rows.
+                        output: np.ndarray, state_count: int) -> None:
+    """Evaluate every scalar batch and optionally discretize its global rows.
 
     :param kernels: Explicitly typed native functions, passed at runtime.
     :param values: Current global candidate.
@@ -37,6 +25,7 @@ def coordinate_residual(kernels: Any, values: np.ndarray, parameters: np.ndarray
     :param derivatives: Existing derivative inputs.
     :param h: Effective local step.
     :param output: Borrowed global residual storage.
+    :param state_count: Differential rows to discretize, or -1 for raw equations.
     :return: None.
     """
     # FunctionType arguments deliberately hide kernel bodies from the compiler.
@@ -44,15 +33,21 @@ def coordinate_residual(kernels: Any, values: np.ndarray, parameters: np.ndarray
     index: int
     for index in range(len(kernels)):
         kernels[index](values, parameters, previous, derivatives, h, output, previous)
+    if state_count >= 0:
+        for index in range(state_count):
+            output[index] = values[index] - previous[index] - h * output[index]
+    else:
+        pass
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
-def coordinate_jacobian(kernels: Any, colors: tuple[np.ndarray, ...],
-                        pointers: tuple[np.ndarray, ...], rows: tuple[np.ndarray, ...],
-                        positions: tuple[np.ndarray, ...], sizes: np.ndarray,
+def coordinate_jacobian(kernels: Any, colors: Any,
+                        pointers: Any, rows: Any,
+                        positions: Any, sizes: np.ndarray,
                         seeds: np.ndarray, values: np.ndarray, parameters: np.ndarray,
                         previous: np.ndarray, derivatives: np.ndarray, h: float,
-                        work: np.ndarray, output: np.ndarray) -> None:
+                        work: np.ndarray, output: np.ndarray, csc_rows: np.ndarray,
+                        diagonal: np.ndarray, state_count: int, newton: np.ndarray) -> None:
     """Run colors and scatter inside Numba while sharing one bounded JVP buffer.
 
     :param kernels: Native JVP functions with explicit signatures.
@@ -69,9 +64,13 @@ def coordinate_jacobian(kernels: Any, colors: tuple[np.ndarray, ...],
     :param h: Effective local step.
     :param work: Shared batch-sized directional derivative buffer.
     :param output: Borrowed global CSC numeric storage.
+    :param csc_rows: Global row of each CSC entry.
+    :param diagonal: Differential identity positions.
+    :param state_count: Differential row count, or -1 to retain raw derivatives.
+    :param newton: Persistent implicit matrix numeric storage.
     :return: None.
     """
-    # Sequential groups preserve bounded storage and overwrite structural zeros.
+    # Sequential batches preserve bounded storage and overwrite structural zeros.
     batch: int
     color_index: int
     entry: int
@@ -81,10 +80,22 @@ def coordinate_jacobian(kernels: Any, colors: tuple[np.ndarray, ...],
                            previous, derivatives, h, work[:sizes[batch]], previous)
             for entry in range(pointers[batch][color_index], pointers[batch][color_index + 1]):
                 output[positions[batch][entry]] = work[rows[batch][entry]]
+    # Discretize only after every raw row has been overwritten. This keeps raw
+    # diagnostics available without a second Python-to-Numba evaluation call.
+    if state_count >= 0:
+        for entry in range(output.size):
+            if csc_rows[entry] < state_count:
+                newton[entry] = -h * output[entry]
+            else:
+                newton[entry] = output[entry]
+        for entry in range(diagonal.size):
+            newton[diagonal[entry]] += 1.0
+    else:
+        pass
 
 
 class RmsBatchCoordinator:
-    """Bind native group dispatch to fixed kernels, scatter metadata and cache jobs."""
+    """Bind global native dispatch to fixed kernels, scatter metadata and cache jobs."""
 
     __slots__ = ("_residual", "_jacobian", "_residual_kernels", "_ad_kernels", "_colors",
                  "_pointers", "_rows", "_positions", "_sizes", "compile_seconds")
@@ -106,47 +117,55 @@ class RmsBatchCoordinator:
         :param sizes: Equation count per batch.
         :return: None.
         """
-        count: int = len(residual_kernels)
         vector: Any = types.float64[::1]
-        integer_arrays: Any = types.UniTuple(types.int64[::1], count)
+        integer_arrays: Any = types.ListType(types.int64[::1])
         residual_functions: Any = types.ListType(types.FunctionType(residual_signature))
         ad_functions: Any = types.ListType(types.FunctionType(ad_signature))
         # Passing typed functions at runtime prevents Numba/LLVM from expanding
         # generated code into this reusable coordinator or embedding addresses
-        # in its persistent cache. Only the group length changes its signature.
+        # in its persistent cache. Typed lists keep the ABI independent of the
+        # number of batches, including the metadata used by the scatter loop.
         jobs: tuple[KernelCompileJob, ...] = (
             kernel_compile_job(coordinate_residual, types.void(
                 residual_functions,
-                vector, vector, vector, vector, types.float64, vector,
+                vector, vector, vector, vector, types.float64, vector, types.int64,
             )),
             kernel_compile_job(coordinate_jacobian, types.void(
                 ad_functions,
-                types.UniTuple(types.int32[::1], count), integer_arrays,
+                types.ListType(types.int32[::1]), integer_arrays,
                 integer_arrays, integer_arrays, types.int64[::1], types.float64[:, ::1],
                 vector, vector, vector, vector, types.float64, vector, vector,
-            )),
-            kernel_compile_job(retain_native_kernels, residual_functions(
-                types.UniTuple(types.FunctionType(residual_signature), count),
-            )),
-            kernel_compile_job(retain_native_kernels, ad_functions(
-                types.UniTuple(types.FunctionType(ad_signature), count),
+                types.int32[::1], types.int64[::1], types.int64, vector,
             )),
         )
         loaded: tuple[LoadedKernel, ...] = prepare_kernel_group(jobs)
         self._residual: Any = loaded[0].dispatcher
         self._jacobian: Any = loaded[1].dispatcher
-        self._residual_kernels: Any = loaded[2].dispatcher(residual_kernels)
-        self._ad_kernels: Any = loaded[3].dispatcher(ad_kernels)
-        self._colors: tuple[np.ndarray, ...] = colors
-        self._pointers: tuple[np.ndarray, ...] = pointers
-        self._rows: tuple[np.ndarray, ...] = rows
-        self._positions: tuple[np.ndarray, ...] = positions
+        # Bind function addresses once; constructing a giant tuple-specialized
+        # adapter would make compilation grow with the total network size.
+        self._residual_kernels: Any = NumbaList.empty_list(types.FunctionType(residual_signature))
+        self._ad_kernels: Any = NumbaList.empty_list(types.FunctionType(ad_signature))
+        kernel: Any
+        for kernel in residual_kernels:
+            self._residual_kernels.append(kernel)
+        for kernel in ad_kernels:
+            self._ad_kernels.append(kernel)
+        self._colors: Any = NumbaList.empty_list(types.int32[::1])
+        self._pointers: Any = NumbaList.empty_list(types.int64[::1])
+        self._rows: Any = NumbaList.empty_list(types.int64[::1])
+        self._positions: Any = NumbaList.empty_list(types.int64[::1])
+        index: int
+        for index in range(len(colors)):
+            self._colors.append(colors[index])
+            self._pointers.append(pointers[index])
+            self._rows.append(rows[index])
+            self._positions.append(positions[index])
         self._sizes: np.ndarray = sizes
         self.compile_seconds: float = sum(kernel.compile_seconds for kernel in loaded)
 
     def evaluate_residual(self, values: np.ndarray, parameters: np.ndarray,
                           previous: np.ndarray, derivatives: np.ndarray,
-                          h: float, output: np.ndarray) -> None:
+                          h: float, output: np.ndarray, state_count: int = -1) -> None:
         """Dispatch one group using bound kernels and caller-owned residual storage.
 
         :param values: Current candidate.
@@ -155,13 +174,15 @@ class RmsBatchCoordinator:
         :param derivatives: Derivative inputs.
         :param h: Effective step.
         :param output: Global residual storage.
+        :param state_count: Differential rows, or -1 for raw evaluation.
         :return: None.
         """
-        self._residual(self._residual_kernels, values, parameters, previous, derivatives, h, output)
+        self._residual(self._residual_kernels, values, parameters, previous, derivatives, h, output, state_count)
 
     def evaluate_jacobian(self, seeds: np.ndarray, values: np.ndarray, parameters: np.ndarray,
                           previous: np.ndarray, derivatives: np.ndarray, h: float,
-                          work: np.ndarray, output: np.ndarray) -> None:
+                          work: np.ndarray, output: np.ndarray, csc_rows: np.ndarray,
+                          diagonal: np.ndarray, state_count: int, newton: np.ndarray) -> None:
         """Dispatch all group colors and scatter through one native call.
 
         :param seeds: Global coloring seeds.
@@ -172,8 +193,12 @@ class RmsBatchCoordinator:
         :param h: Effective step.
         :param work: Shared JVP scratch.
         :param output: Global CSC numeric storage.
+        :param csc_rows: Global row indices.
+        :param diagonal: Differential identity slots.
+        :param state_count: Differential rows, or -1 for raw derivatives.
+        :param newton: Implicit CSC numeric storage.
         :return: None.
         """
         self._jacobian(self._ad_kernels, self._colors, self._pointers, self._rows,
                        self._positions, self._sizes, seeds, values, parameters,
-                       previous, derivatives, h, work, output)
+                       previous, derivatives, h, work, output, csc_rows, diagonal, state_count, newton)

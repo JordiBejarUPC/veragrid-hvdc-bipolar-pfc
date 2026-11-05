@@ -2965,6 +2965,16 @@ class PrpCat(Enum):
 #         return list(enum_item.value for enum_item in cls)
 
 
+class DgsImportField(Enum):
+    """Name the string keys of import metadata without accepting arbitrary fields."""
+
+    DGS_ELMSYM_RUNTIME_ADAPTER = "dgs_elmsym_runtime_adapter"
+    DGS_ELMSYM_ROTOR_ANGLE_VAR_UID = "dgs_elmsym_rotor_angle_var_uid"
+    DGS_ELMSYM_SPEED_VAR_UID = "dgs_elmsym_speed_var_uid"
+    DGS_LOGICAL_ACTUATOR_ROOT_ID = "dgs_logical_actuator_root_id"
+    DGS_OPEN_RESISTANCE_OHM = "dgs_open_resistance_ohm"
+
+
 class DgsDynamicAssociationRole(Enum):
     """Define the physical or logical role of one DGS composite relation."""
 
@@ -5448,6 +5458,8 @@ class VarPowerFlowReferenceType(Enum):
     ID = "ID"
     IQ = "IQ"
 
+    MODE_MARKER = "Mode_Marker"
+
     def __str__(self) -> str:
         """Return the enum value as text."""
         return str(self.value)
@@ -6207,7 +6219,6 @@ class DynamicTemplateCategory(Enum):
 
     DEVICE = "device"
     COMPONENT = "component"
-    MEASUREMENT = "measurement"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -6371,56 +6382,6 @@ class RmsPhysicalMeterKind(Enum):
         """Parse an enum member by name, returning unknown input unchanged."""
         try:
             return RmsPhysicalMeterKind[s]
-        except KeyError:
-            return s
-
-
-class EmtTerminalSide(Enum):
-    """Identify one physical EMT network terminal of a device."""
-
-    BUS = "bus"
-    FROM = "from"
-    TO = "to"
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    @staticmethod
-    def argparse(s: str) -> Enum | str:
-        """Parse an enum member by name, returning unknown input unchanged."""
-        try:
-            return EmtTerminalSide[s]
-        except KeyError:
-            return s
-
-
-class EmtTerminalConductor(Enum):
-    """Identify one instantaneous EMT terminal conductor."""
-
-    DC = "dc"
-    NEUTRAL = "neutral"
-    PHASE_A = "phase_a"
-    PHASE_B = "phase_b"
-    PHASE_C = "phase_c"
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    @staticmethod
-    def argparse(s: str) -> Enum | str:
-        """Parse an enum member by name, returning unknown input unchanged."""
-        try:
-            return EmtTerminalConductor[s]
         except KeyError:
             return s
 

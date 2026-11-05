@@ -14,8 +14,6 @@ from typing import Iterable, Mapping, Sequence
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, _expr_to_dict, _dict_to_expr, Comparison
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.enumerations import (
-    EmtTerminalConductor,
-    EmtTerminalSide,
     ParamPowerFlowReferenceType,
     RmsPhysicalMeterKind,
     RmsTerminalSide,
@@ -93,232 +91,6 @@ def normalize_event_parameter_initialization(block: "Block") -> None:
         child_block: Block
         for child_block in current_block.children:
             pending_blocks.append(child_block)
-
-
-class RmsPhysicalMeasurementPoint:
-    """Declare one physical RMS measurement selected by exact source FIDs.
-
-    The declaration contains identity and selection metadata only. Its solved
-    expressions and variables remain owned by the canonical meter ``Block``.
-    A global consumer can therefore index measurement blocks without retaining
-    DGS parser objects or constructing a second electrical graph.
-    """
-
-    __slots__ = (
-        "_source_fid",
-        "_target_fid",
-        "_terminal_side",
-        "_meter_kind",
-        "_output_signal_names",
-        "_output_var_uids",
-    )
-
-    def __init__(
-            self,
-            source_fid: str,
-            target_fid: str,
-            terminal_side: RmsTerminalSide,
-            meter_kind: RmsPhysicalMeterKind,
-            output_signal_names: Tuple[str, ...],
-            output_var_uids: Tuple[int, ...],
-    ) -> None:
-        """Create one immutable physical measurement declaration.
-
-        :param source_fid: Exact FID of the native meter or built-in slot.
-        :param target_fid: Exact FID of the measured bus or physical device.
-        :param terminal_side: Measured physical terminal of the target.
-        :param meter_kind: Physical quantity family produced by the meter.
-        :param output_signal_names: Exact selected output signal names.
-        :param output_var_uids: Canonical output-variable UIDs paired with names.
-        :return: None.
-        """
-        if source_fid.strip() == "":
-            raise ValueError("RMS physical meter source FID must not be empty")
-        else:
-            pass
-        if target_fid.strip() == "":
-            raise ValueError("RMS physical meter target FID must not be empty")
-        else:
-            pass
-        if isinstance(terminal_side, RmsTerminalSide):
-            pass
-        else:
-            raise TypeError("RMS physical meter terminal side is invalid")
-        if isinstance(meter_kind, RmsPhysicalMeterKind):
-            pass
-        else:
-            raise TypeError("RMS physical meter kind is invalid")
-        if (
-                meter_kind in (
-                RmsPhysicalMeterKind.VOLTAGE,
-                RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
-        )
-                and terminal_side is not RmsTerminalSide.BUS
-        ):
-            raise ValueError("Voltage and PLL meters must target a bus")
-        else:
-            pass
-        if (
-                len(output_signal_names) > 0
-                and all(name.strip() != "" for name in output_signal_names)
-                and len(set(output_signal_names)) == len(output_signal_names)
-        ):
-            pass
-        else:
-            raise ValueError(
-                "RMS physical meter outputs must be non-empty and unique"
-            )
-        if (
-                len(output_var_uids) == len(output_signal_names)
-                and len(set(output_var_uids)) == len(output_var_uids)
-                and all(
-            isinstance(uid, int) and not isinstance(uid, bool)
-            for uid in output_var_uids
-        )
-        ):
-            pass
-        else:
-            raise ValueError(
-                "RMS physical meter output names and UIDs must pair uniquely"
-            )
-
-        self._source_fid: str = source_fid
-        self._target_fid: str = target_fid
-        self._terminal_side: RmsTerminalSide = terminal_side
-        self._meter_kind: RmsPhysicalMeterKind = meter_kind
-        self._output_signal_names: Tuple[str, ...] = tuple(output_signal_names)
-        self._output_var_uids: Tuple[int, ...] = tuple(output_var_uids)
-
-    def get_source_fid(self) -> str:
-        """Return the exact native meter or built-in slot FID.
-
-        :return: Source FID.
-        """
-        return self._source_fid
-
-    def get_target_fid(self) -> str:
-        """Return the exact measured bus or device FID.
-
-        :return: Physical target FID.
-        """
-        return self._target_fid
-
-    def get_terminal_side(self) -> RmsTerminalSide:
-        """Return the measured physical terminal.
-
-        :return: Typed terminal side.
-        """
-        return self._terminal_side
-
-    def get_meter_kind(self) -> RmsPhysicalMeterKind:
-        """Return the physical quantity family.
-
-        :return: Typed meter kind.
-        """
-        return self._meter_kind
-
-    def get_output_signal_names(self) -> Tuple[str, ...]:
-        """Return the exact selected output signal names.
-
-        :return: Immutable ordered signal-name tuple.
-        """
-        return self._output_signal_names
-
-    def get_output_var_uids(self) -> Tuple[int, ...]:
-        """Return canonical output-variable UIDs paired with signal names.
-
-        :return: Immutable ordered output-UID tuple.
-        """
-        return self._output_var_uids
-
-    def to_data(self) -> PersistedRecord:
-        """Serialize this measurement point as declarative data.
-
-        :return: Version-independent physical measurement record.
-        """
-        return {
-            "source_fid": self._source_fid,
-            "target_fid": self._target_fid,
-            "terminal_side": self._terminal_side.value,
-            "meter_kind": self._meter_kind.value,
-            "output_signal_names": list(self._output_signal_names),
-            "output_var_uids": list(self._output_var_uids),
-        }
-
-
-def rms_physical_measurement_point_from_data(
-        data: PersistedRecord,
-) -> RmsPhysicalMeasurementPoint:
-    """Reconstruct one physical RMS measurement declaration fail-closed.
-
-    :param data: Declarative physical measurement record.
-    :return: Validated typed measurement point.
-    """
-    expected_keys: set[str] = {"source_fid",
-                               "target_fid",
-                               "terminal_side",
-                               "meter_kind",
-                               "output_signal_names",
-                               "output_var_uids"}
-    if set(data.keys()) == expected_keys:
-        pass
-    else:
-        raise ValueError("RMS physical measurement fields do not match")
-
-    source_fid_data: PersistedValue = data["source_fid"]
-    target_fid_data: PersistedValue = data["target_fid"]
-    terminal_side_data: PersistedValue = data["terminal_side"]
-    meter_kind_data: PersistedValue = data["meter_kind"]
-    output_names_data: PersistedValue = data["output_signal_names"]
-    output_uids_data: PersistedValue = data["output_var_uids"]
-    if isinstance(source_fid_data, str) and isinstance(target_fid_data, str):
-        pass
-    else:
-        raise TypeError("RMS physical measurement FIDs must be strings")
-    if isinstance(terminal_side_data, str):
-        terminal_side: RmsTerminalSide = RmsTerminalSide(terminal_side_data)
-    else:
-        raise TypeError("RMS physical measurement terminal side must be a string")
-    if isinstance(meter_kind_data, str):
-        meter_kind: RmsPhysicalMeterKind = RmsPhysicalMeterKind(meter_kind_data)
-    else:
-        raise TypeError("RMS physical measurement kind must be a string")
-    if isinstance(output_names_data, list):
-        output_signal_names: List[str] = list()
-        output_name_data: PersistedValue
-        for output_name_data in output_names_data:
-            if isinstance(output_name_data, str):
-                output_signal_names.append(output_name_data)
-            else:
-                raise TypeError(
-                    "RMS physical measurement output names must be strings"
-                )
-        else:
-            pass
-    else:
-        raise TypeError("RMS physical measurement outputs must be a list")
-    if isinstance(output_uids_data, list):
-        output_var_uids: List[int] = list()
-        output_uid_data: PersistedValue
-        for output_uid_data in output_uids_data:
-            if isinstance(output_uid_data, int) and not isinstance(output_uid_data, bool):
-                output_var_uids.append(output_uid_data)
-            else:
-                raise TypeError(
-                    "RMS physical measurement output UIDs must be integers"
-                )
-        else:
-            pass
-    else:
-        raise TypeError("RMS physical measurement output UIDs must be a list")
-    return RmsPhysicalMeasurementPoint(
-        source_fid=source_fid_data,
-        target_fid=target_fid_data,
-        terminal_side=terminal_side,
-        meter_kind=meter_kind,
-        output_signal_names=tuple(output_signal_names),
-        output_var_uids=tuple(output_var_uids),
-    )
 
 
 class RmsTerminalPowerContribution:
@@ -472,152 +244,6 @@ def rms_terminal_power_contribution_from_data(
     )
 
 
-class EmtTerminalCurrentContribution:
-    """Declare one device current consumed by the EMT nodal assembler.
-
-    The declaration stores only a typed side, conductor, and semantic current
-    reference. The current variable remains in the canonical block, while the
-    physical bus is resolved later from ``MultiCircuit`` topology.
-    """
-
-    __slots__ = (
-        "_terminal_side",
-        "_conductor",
-        "_current_reference",
-    )
-
-    def __init__(
-            self,
-            terminal_side: EmtTerminalSide,
-            conductor: EmtTerminalConductor,
-            current_reference: VarPowerFlowReferenceType,
-    ) -> None:
-        """Create one typed instantaneous-current declaration.
-
-        :param terminal_side: Physical device terminal resolved by topology.
-        :param conductor: DC or AC conductor carrying the current.
-        :param current_reference: Current variable in the owning block.
-        :return: None.
-        """
-        if isinstance(terminal_side, EmtTerminalSide):
-            pass
-        else:
-            raise TypeError("EMT terminal side must be an EmtTerminalSide")
-        if isinstance(conductor, EmtTerminalConductor):
-            pass
-        else:
-            raise TypeError("EMT conductor must be an EmtTerminalConductor")
-
-        allowed_references: set[VarPowerFlowReferenceType]
-        if conductor is EmtTerminalConductor.DC:
-            allowed_references = {VarPowerFlowReferenceType.Idc,
-                                  VarPowerFlowReferenceType.If_dc,
-                                  VarPowerFlowReferenceType.It_dc}
-        elif conductor is EmtTerminalConductor.NEUTRAL:
-            allowed_references = {VarPowerFlowReferenceType.i_N,
-                                  VarPowerFlowReferenceType.if_N,
-                                  VarPowerFlowReferenceType.it_N}
-        elif conductor is EmtTerminalConductor.PHASE_A:
-            allowed_references = {VarPowerFlowReferenceType.i_A,
-                                  VarPowerFlowReferenceType.if_A,
-                                  VarPowerFlowReferenceType.it_A}
-        elif conductor is EmtTerminalConductor.PHASE_B:
-            allowed_references = {VarPowerFlowReferenceType.i_B,
-                                  VarPowerFlowReferenceType.if_B,
-                                  VarPowerFlowReferenceType.it_B}
-        elif conductor is EmtTerminalConductor.PHASE_C:
-            allowed_references = {VarPowerFlowReferenceType.i_C,
-                                  VarPowerFlowReferenceType.if_C,
-                                  VarPowerFlowReferenceType.it_C}
-        else:
-            raise ValueError("Unsupported EMT terminal conductor")
-        if current_reference in allowed_references:
-            pass
-        else:
-            raise ValueError(
-                "EMT terminal current reference does not match its conductor"
-            )
-
-        self._terminal_side: EmtTerminalSide = terminal_side
-        self._conductor: EmtTerminalConductor = conductor
-        self._current_reference: VarPowerFlowReferenceType = current_reference
-
-    def get_terminal_side(self) -> EmtTerminalSide:
-        """Return the physical terminal selected by network topology.
-
-        :return: Declared terminal side.
-        """
-        return self._terminal_side
-
-    def get_conductor(self) -> EmtTerminalConductor:
-        """Return the instantaneous conductor represented by this current.
-
-        :return: Declared EMT conductor.
-        """
-        return self._conductor
-
-    def get_current_reference(self) -> VarPowerFlowReferenceType:
-        """Return the current reference owned by the symbolic block.
-
-        :return: Declared current reference.
-        """
-        return self._current_reference
-
-    def to_data(self) -> PersistedRecord:
-        """Return a declarative representation without symbolic objects.
-
-        :return: Version-owned terminal current data.
-        """
-        return {
-            "terminal_side": self._terminal_side.value,
-            "conductor": self._conductor.value,
-            "current_reference": self._current_reference.value,
-        }
-
-
-def emt_terminal_current_contribution_from_data(
-        data: PersistedRecord,
-) -> EmtTerminalCurrentContribution:
-    """Reconstruct one fail-closed EMT terminal current declaration.
-
-    :param data: Declarative terminal current data.
-    :return: Reconstructed typed declaration.
-    """
-    expected_keys: set[str] = {"terminal_side", "conductor", "current_reference"}
-    actual_keys: set[str] = set(data.keys())
-    if actual_keys == expected_keys:
-        pass
-    else:
-        raise KeyError(
-            "EMT terminal current keys do not match the contract: "
-            f"missing={sorted(expected_keys - actual_keys)}, "
-            f"extra={sorted(actual_keys - expected_keys)}"
-        )
-
-    raw_terminal_side: PersistedValue = data["terminal_side"]
-    raw_conductor: PersistedValue = data["conductor"]
-    raw_current_reference: PersistedValue = data["current_reference"]
-    if isinstance(raw_terminal_side, str):
-        terminal_side: EmtTerminalSide = EmtTerminalSide(raw_terminal_side)
-    else:
-        raise TypeError("EMT terminal side must be a string")
-    if isinstance(raw_conductor, str):
-        conductor: EmtTerminalConductor = EmtTerminalConductor(raw_conductor)
-    else:
-        raise TypeError("EMT terminal conductor must be a string")
-    if isinstance(raw_current_reference, str):
-        current_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType(
-            raw_current_reference
-        )
-    else:
-        raise TypeError("EMT terminal current reference must be a string")
-    return EmtTerminalCurrentContribution(
-        terminal_side=terminal_side,
-        conductor=conductor,
-        current_reference=current_reference,
-    )
-
-
 class DynamicModelContract:
     """Store typed dynamic-behavior declarations owned by one symbolic block.
 
@@ -630,45 +256,8 @@ class DynamicModelContract:
     """
 
     __slots__ = (
-        "dgs_elmsym_runtime_adapter",
-        "dgs_elmsym_runtime_adapter_pending",
-        "dgs_elmsym_round_rotor",
-        "dgs_elmsym_rotor_angle_var_uid",
-        "dgs_elmsym_speed_var_uid",
-        "dgs_elmsym_angular_frequency_var_uid",
-        "dgs_elmsym_rated_field_voltage_var_uid",
-        "dgs_elmsym_excitation_gain_var_uid",
-        "dgs_elmsym_active_base_factor_var_uid",
-        "dgs_elmsym_network_angle_anchor",
-        "dgs_elmsym_reference_speed_var_uid",
-        "dgs_explicit_initialization_uids",
-        "dgs_logical_actuator_root_id",
-        "dgs_open_resistance_ohm",
-        "rms_conduction_status_var_uid",
-        "rms_topology_constraint_status_var_uid",
-        "rms_physical_measurement_point",
-        "emt_terminal_current_contributions",
-        "emt_internal_grounding_link",
-        "emt_finite_reciprocal_source_mode_var_uid",
-        "rms_ideal_ac_connector",
-        "rms_ideal_transformer",
-        "skip_device_local_explicit_init",
-        "startup_initial_reduced_polish_var_names",
-        "runtime_measurement_shell_sync_names",
-        "startup_ordered_shell_sync_names",
-        "dgs_equipment_owned_signal_names",
-        "dgs_elmgenstat_runtime_adapter",
-        "dgs_open_standard_regc_current_pll",
-        "dgs_open_standard_regc_voltage_source",
-        "explicit_init_excluded_var_names",
-        "explicit_init_override_init_exprs",
-        "runtime_equipment_shell_sync_names",
-        "runtime_equipment_shell_sync_var_uids",
-        "startup_final_init_replay_var_names",
-        "dgs_elmsvs_runtime_adapter",
-        "dgs_elmsvs_remote_voltage_var_uid",
-        "modal_template_kind",
-        "modal_template_config",
+        'modal_template_config',
+        'modal_template_kind',
     )
 
     def __init__(self) -> None:
@@ -677,61 +266,6 @@ class DynamicModelContract:
 
         :return: None.
         """
-        # Adapter flags default to false so incomplete imports cannot become
-        # runtime-assignable merely because metadata is absent.
-        self.dgs_elmsym_runtime_adapter: bool = False
-        self.dgs_elmsym_runtime_adapter_pending: bool = False
-        self.dgs_elmsym_round_rotor: bool | None = None
-
-        # Symbolic references use stable UIDs and never retain duplicate Var
-        # objects outside the canonical block graph.
-        self.dgs_elmsym_rotor_angle_var_uid: int | None = None
-        self.dgs_elmsym_speed_var_uid: int | None = None
-        self.dgs_elmsym_angular_frequency_var_uid: int | None = None
-        self.dgs_elmsym_rated_field_voltage_var_uid: int | None = None
-        self.dgs_elmsym_excitation_gain_var_uid: int | None = None
-        self.dgs_elmsym_active_base_factor_var_uid: int | None = None
-        self.dgs_elmsym_network_angle_anchor: bool = False
-        self.dgs_elmsym_reference_speed_var_uid: int | None = None
-        self.dgs_explicit_initialization_uids: set[int] = set()
-
-        # Logical actuators retain only exact source identity and fixed-size
-        # runtime projection specifications on their canonical RMS block.
-        self.dgs_logical_actuator_root_id: str | None = None
-        self.dgs_open_resistance_ohm: float | None = None
-        self.rms_conduction_status_var_uid: int | None = None
-        self.rms_topology_constraint_status_var_uid: int | None = None
-        self.rms_physical_measurement_point: RmsPhysicalMeasurementPoint | None = None
-        self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
-        self.emt_internal_grounding_link: bool = False
-        # The source owns its mode parameter; the contract stores only its UID.
-        self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
-        self.rms_ideal_ac_connector: bool = False
-        self.rms_ideal_transformer: bool = False
-        self.skip_device_local_explicit_init: bool = False
-        self.startup_initial_reduced_polish_var_names: list[str] = list()
-
-        # Shell synchronization declarations contain names only and cannot
-        # retain source parser objects or duplicate symbolic variables.
-        self.runtime_measurement_shell_sync_names: list[str] = list()
-        self.startup_ordered_shell_sync_names: list[str] = list()
-        self.dgs_equipment_owned_signal_names: list[str] = list()
-
-        # Equipment adapters declare their runtime and initialization contract
-        # using names, UIDs, expressions, and fail-closed marker flags only.
-        self.dgs_elmgenstat_runtime_adapter: bool = False
-        self.dgs_open_standard_regc_current_pll: bool = False
-        self.dgs_open_standard_regc_voltage_source: bool = False
-        self.explicit_init_excluded_var_names: list[str] = list()
-        self.explicit_init_override_init_exprs: dict[str, Expr] = dict()
-        self.runtime_equipment_shell_sync_names: list[str] = list()
-        self.runtime_equipment_shell_sync_var_uids: list[int] = list()
-        self.startup_final_init_replay_var_names: list[str] = list()
-        self.dgs_elmsvs_runtime_adapter: bool = False
-        self.dgs_elmsvs_remote_voltage_var_uid: int | None = None
-
-        # Modal template selections are declarative editor inputs. Persisting
-        # them avoids reconstructing user choices from mutable variable names.
         self.modal_template_kind: str | None = None
         self.modal_template_config: Dict[str, str | int | float | bool | None] | None = None
 
@@ -741,70 +275,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 8,
-            "dgs_elmsym_runtime_adapter": self.dgs_elmsym_runtime_adapter,
-            "dgs_elmsym_runtime_adapter_pending": self.dgs_elmsym_runtime_adapter_pending,
-            "dgs_elmsym_round_rotor": self.dgs_elmsym_round_rotor,
-            "dgs_elmsym_rotor_angle_var_uid": self.dgs_elmsym_rotor_angle_var_uid,
-            "dgs_elmsym_speed_var_uid": self.dgs_elmsym_speed_var_uid,
-            "dgs_elmsym_angular_frequency_var_uid": self.dgs_elmsym_angular_frequency_var_uid,
-            "dgs_elmsym_rated_field_voltage_var_uid": self.dgs_elmsym_rated_field_voltage_var_uid,
-            "dgs_elmsym_excitation_gain_var_uid": self.dgs_elmsym_excitation_gain_var_uid,
-            "dgs_elmsym_active_base_factor_var_uid": self.dgs_elmsym_active_base_factor_var_uid,
-            "dgs_elmsym_network_angle_anchor": self.dgs_elmsym_network_angle_anchor,
-            "dgs_elmsym_reference_speed_var_uid": self.dgs_elmsym_reference_speed_var_uid,
-            "dgs_explicit_initialization_uids": sorted(self.dgs_explicit_initialization_uids),
-            "dgs_logical_actuator_root_id": self.dgs_logical_actuator_root_id,
-            "dgs_open_resistance_ohm": self.dgs_open_resistance_ohm,
-            "rms_conduction_status_var_uid": self.rms_conduction_status_var_uid,
-            "rms_topology_constraint_status_var_uid": self.rms_topology_constraint_status_var_uid,
-            "rms_physical_measurement_point": (
-                None
-                if self.rms_physical_measurement_point is None
-                else self.rms_physical_measurement_point.to_data()
-            ),
-            "emt_terminal_current_contributions": list(
-                contribution.to_data()
-                for contribution in self.emt_terminal_current_contributions
-            ),
-            "emt_internal_grounding_link": self.emt_internal_grounding_link,
-            "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
-            "rms_ideal_ac_connector": self.rms_ideal_ac_connector,
-            "rms_ideal_transformer": self.rms_ideal_transformer,
-            "skip_device_local_explicit_init": self.skip_device_local_explicit_init,
-            "startup_initial_reduced_polish_var_names": list(
-                self.startup_initial_reduced_polish_var_names
-            ),
-            "runtime_measurement_shell_sync_names": list(
-                self.runtime_measurement_shell_sync_names
-            ),
-            "startup_ordered_shell_sync_names": list(
-                self.startup_ordered_shell_sync_names
-            ),
-            "dgs_equipment_owned_signal_names": list(
-                self.dgs_equipment_owned_signal_names
-            ),
-            "dgs_elmgenstat_runtime_adapter": self.dgs_elmgenstat_runtime_adapter,
-            "dgs_open_standard_regc_current_pll": self.dgs_open_standard_regc_current_pll,
-            "dgs_open_standard_regc_voltage_source": self.dgs_open_standard_regc_voltage_source,
-            "explicit_init_excluded_var_names": list(
-                self.explicit_init_excluded_var_names
-            ),
-            "explicit_init_override_init_exprs": dict(
-                (name, _expr_to_dict(expression))
-                for name, expression in self.explicit_init_override_init_exprs.items()
-            ),
-            "runtime_equipment_shell_sync_names": list(
-                self.runtime_equipment_shell_sync_names
-            ),
-            "runtime_equipment_shell_sync_var_uids": list(
-                self.runtime_equipment_shell_sync_var_uids
-            ),
-            "startup_final_init_replay_var_names": list(
-                self.startup_final_init_replay_var_names
-            ),
-            "dgs_elmsvs_runtime_adapter": self.dgs_elmsvs_runtime_adapter,
-            "dgs_elmsvs_remote_voltage_var_uid": self.dgs_elmsvs_remote_voltage_var_uid,
+            "version": 15,
             "modal_template_kind": self.modal_template_kind,
             "modal_template_config": (
                 None
@@ -829,25 +300,6 @@ def _read_required_dynamic_contract_field(
     else:
         raise KeyError(
             f"Dynamic-model contract field '{field_name}' is missing"
-        )
-
-
-def _read_required_dynamic_contract_boolean(
-        data: PersistedRecord,
-        field_name: str,
-) -> bool:
-    """Read one required boolean contract field.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Exact field whose declaration must be boolean.
-    :return: Validated boolean value.
-    """
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, bool):
-        return value
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be boolean"
         )
 
 
@@ -956,71 +408,6 @@ def _read_nullable_dgs_logical_actuator_root_id(
             raise TypeError(
                 f"Dynamic-model contract field '{field_name}' must be a string or null"
             )
-
-
-def _read_dynamic_model_variable_name_sequence(
-        data: PersistedRecord,
-        field_name: str,
-) -> List[str]:
-    """Reconstruct an ordered sequence of declared variable or signal names.
-
-    Ordering is preserved because initialization replay and shell synchronization
-    consume these declarations sequentially. Every item must be a string so an
-    invalid persisted name cannot reach runtime lookup as partially trusted data.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Required field whose value declares an ordered sequence
-        of symbolic variable or equipment-signal names.
-    :return: Independent validated list that preserves the persisted order.
-    """
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, list):
-        result: List[str] = list()
-        item: PersistedValue
-        for item in value:
-            if isinstance(item, str):
-                result.append(item)
-            else:
-                raise TypeError(
-                    f"Dynamic-model contract field '{field_name}' must contain strings"
-                )
-        else:
-            pass
-        return result
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be a list"
-        )
-
-
-def _read_dynamic_contract_symbolic_uid_sequence(
-        data: PersistedRecord,
-        field_name: str,
-) -> List[int]:
-    """Read an ordered sequence of declared symbolic variable identifiers.
-
-    :param data: Versioned dynamic-model contract data.
-    :param field_name: Exact required field containing symbolic UIDs.
-    :return: Independent integer list preserving the persisted order.
-    """
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, list):
-        result: List[int] = list()
-        item: PersistedValue
-        for item in value:
-            if isinstance(item, int) and not isinstance(item, bool):
-                result.append(item)
-            else:
-                raise TypeError(
-                    f"Dynamic-model contract field '{field_name}' must contain integers"
-                )
-        else:
-            pass
-        return result
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be a list"
-        )
 
 
 def _read_nullable_modal_template_kind(
@@ -1134,61 +521,18 @@ def _read_rms_terminal_power_contributions(
         )
 
 
-def _read_emt_terminal_current_contributions(
-        data: PersistedRecord,
-) -> List[EmtTerminalCurrentContribution]:
-    """Read the ordered terminal currents declared by one EMT model.
-
-    :param data: Versioned dynamic-model contract data.
-    :return: Validated terminal current declarations.
-    """
-    field_name: str = "emt_terminal_current_contributions"
-    value: PersistedValue = _read_required_dynamic_contract_field(data, field_name)
-    if isinstance(value, list):
-        result: List[EmtTerminalCurrentContribution] = list()
-        item: PersistedValue
-        for item in value:
-            if isinstance(item, dict):
-                normalized_item: PersistedRecord = dict()
-                raw_key: str
-                raw_value: PersistedValue
-                for raw_key, raw_value in item.items():
-                    if isinstance(raw_key, str):
-                        normalized_item[raw_key] = raw_value
-                    else:
-                        raise TypeError(
-                            "EMT terminal current field names must be strings"
-                        )
-                else:
-                    pass
-                result.append(
-                    emt_terminal_current_contribution_from_data(normalized_item)
-                )
-            else:
-                raise TypeError(
-                    "EMT terminal current contributions must be declarative mappings"
-                )
-        else:
-            pass
-        return result
-    else:
-        raise TypeError(
-            f"Dynamic-model contract field '{field_name}' must be a list"
-        )
-
-
 def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContract:
     """Reconstruct one fail-closed versioned dynamic-model contract.
 
     :param data: Declarative contract data.
-    :return: Reconstructed typed contract.
+    :return: Reconstructed contract with obsolete historical fields discarded.
     """
     version: PersistedValue = _read_required_dynamic_contract_field(data, "version")
     if isinstance(version, int) and not isinstance(version, bool):
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7, 8):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
@@ -1196,25 +540,75 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
     actual_keys: set[str] = set(data.keys())
+    # Grounding initialization is owned by symbolic equations in current models.
+    if version_number < 14:
+        actual_keys.discard("emt_internal_grounding_link")
+    else:
+        pass
+    # Legacy terminal declarations are superseded by canonical current mappings.
+    if version_number < 13:
+        actual_keys.discard("emt_terminal_current_contributions")
+    else:
+        pass
+    # Historical override expressions no longer participate in initialization.
+    if version_number < 12:
+        actual_keys.discard("explicit_init_override_init_exprs")
+    else:
+        pass
+    # Retired exclusions are ignored when loading historical initialization data.
+    if version_number < 11:
+        actual_keys.discard("explicit_init_excluded_var_names")
+    else:
+        pass
+    # Old snapshots may carry the retired meter descriptor; it has no runtime role.
+    if version_number < 10:
+        actual_keys.discard("rms_physical_measurement_point")
+    else:
+        pass
+    if version_number < 9:
+        obsolete_keys: set[str] = set((
+            'dgs_elmgenstat_runtime_adapter',
+            'dgs_elmsvs_remote_voltage_var_uid',
+            'dgs_elmsvs_runtime_adapter',
+            'dgs_elmsym_active_base_factor_var_uid',
+            'dgs_elmsym_angular_frequency_var_uid',
+            'dgs_elmsym_excitation_gain_var_uid',
+            'dgs_elmsym_network_angle_anchor',
+            'dgs_elmsym_rated_field_voltage_var_uid',
+            'dgs_elmsym_reference_speed_var_uid',
+            'dgs_elmsym_rotor_angle_var_uid',
+            'dgs_elmsym_round_rotor',
+            'dgs_elmsym_runtime_adapter',
+            'dgs_elmsym_runtime_adapter_pending',
+            'dgs_elmsym_speed_var_uid',
+            'dgs_equipment_owned_signal_names',
+            'dgs_explicit_initialization_uids',
+            'dgs_logical_actuator_root_id',
+            'dgs_open_resistance_ohm',
+            'dgs_open_standard_regc_current_pll',
+            'dgs_open_standard_regc_voltage_source',
+            'rms_conduction_status_var_uid',
+            'rms_ideal_ac_connector',
+            'rms_ideal_transformer',
+            'rms_topology_constraint_status_var_uid',
+            'runtime_equipment_shell_sync_names',
+            'runtime_equipment_shell_sync_var_uids',
+            'runtime_measurement_shell_sync_names',
+            'skip_device_local_explicit_init',
+            'startup_final_init_replay_var_names',
+            'startup_initial_reduced_polish_var_names',
+            'startup_ordered_shell_sync_names',
+        ))
+        actual_keys.difference_update(obsolete_keys)
+    else:
+        pass
     # Older declarations carry no source capability; do not infer or migrate it.
-    if version_number < 7:
-        expected_keys.remove("emt_finite_reciprocal_source_mode_var_uid")
+    if 7 <= version_number < 15:
+        expected_keys.add("emt_finite_reciprocal_source_mode_var_uid")
     else:
         pass
     if version_number in (2, 3, 4, 5):
         expected_keys.add("rms_terminal_power_contributions")
-    else:
-        pass
-    if version_number in (1, 2):
-        expected_keys.remove("emt_terminal_current_contributions")
-    else:
-        pass
-    if version_number in (1, 2, 3):
-        expected_keys.remove("emt_internal_grounding_link")
-    else:
-        pass
-    if version_number in (1, 2, 3, 4):
-        expected_keys.remove("rms_physical_measurement_point")
     else:
         pass
     if version_number in (1, 2, 3, 4, 5, 6):
@@ -1244,178 +638,16 @@ def dynamic_model_contract_from_data(data: PersistedRecord) -> DynamicModelContr
             f"Dynamic-model contract keys do not match version {version_number}: "
             f"missing={missing_keys}, extra={extra_keys}"
         )
-    result.dgs_elmsym_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_runtime_adapter"
-    )
-    result.dgs_elmsym_runtime_adapter_pending = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_runtime_adapter_pending"
-    )
-    result.dgs_elmsym_round_rotor = _read_nullable_dynamic_contract_boolean(
-        data, "dgs_elmsym_round_rotor"
-    )
-    result.dgs_elmsym_rotor_angle_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_rotor_angle_var_uid"
-    )
-    result.dgs_elmsym_speed_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_speed_var_uid"
-    )
-    result.dgs_elmsym_angular_frequency_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_angular_frequency_var_uid"
-    )
-    result.dgs_elmsym_rated_field_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_rated_field_voltage_var_uid"
-    )
-    result.dgs_elmsym_excitation_gain_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_excitation_gain_var_uid"
-    )
-    result.dgs_elmsym_active_base_factor_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_active_base_factor_var_uid"
-    )
-    result.dgs_elmsym_network_angle_anchor = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsym_network_angle_anchor"
-    )
-    result.dgs_elmsym_reference_speed_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsym_reference_speed_var_uid"
-    )
-    result.dgs_explicit_initialization_uids = set(
-        _read_dynamic_contract_symbolic_uid_sequence(
-            data, "dgs_explicit_initialization_uids"
-        )
-    )
-    result.dgs_logical_actuator_root_id = _read_nullable_dgs_logical_actuator_root_id(
-        data
-    )
-    result.dgs_open_resistance_ohm = _read_nullable_dgs_open_resistance_ohm(
-        data
-    )
-    result.rms_conduction_status_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "rms_conduction_status_var_uid"
-    )
-    result.rms_topology_constraint_status_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "rms_topology_constraint_status_var_uid"
-    )
     if version_number in (2, 3, 4, 5):
         # Validate and discard obsolete terminal-power metadata. Runtime
         # assembly derives terminal ownership from canonical mapped references.
         _read_rms_terminal_power_contributions(data)
     else:
         pass
-    if version_number in (1, 2, 3, 4):
-        result.rms_physical_measurement_point = None
-    else:
-        physical_measurement_data: PersistedValue = _read_required_dynamic_contract_field(
-            data,
-            "rms_physical_measurement_point",
-        )
-        if physical_measurement_data is None:
-            result.rms_physical_measurement_point = None
-        else:
-            if isinstance(physical_measurement_data, dict):
-                normalized_measurement_data: PersistedRecord = dict()
-                measurement_key: str
-                measurement_value: PersistedValue
-                for measurement_key, measurement_value in physical_measurement_data.items():
-                    if isinstance(measurement_key, str):
-                        normalized_measurement_data[measurement_key] = measurement_value
-                    else:
-                        raise TypeError(
-                            "RMS physical measurement field names must be strings"
-                        )
-                else:
-                    pass
-                result.rms_physical_measurement_point = (
-                    rms_physical_measurement_point_from_data(
-                        data=normalized_measurement_data,
-                    )
-                )
-            else:
-                raise TypeError(
-                    "RMS physical measurement point must be a mapping or null"
-                )
-    if version_number in (1, 2):
-        result.emt_terminal_current_contributions = list()
-    else:
-        result.emt_terminal_current_contributions = (
-            _read_emt_terminal_current_contributions(data)
-        )
-    if version_number in (1, 2, 3):
-        result.emt_internal_grounding_link = False
-    else:
-        result.emt_internal_grounding_link = _read_required_dynamic_contract_boolean(
-            data, "emt_internal_grounding_link"
-        )
-    result.rms_ideal_ac_connector = _read_required_dynamic_contract_boolean(
-        data, "rms_ideal_ac_connector"
-    )
-    result.rms_ideal_transformer = _read_required_dynamic_contract_boolean(
-        data, "rms_ideal_transformer"
-    )
-    result.skip_device_local_explicit_init = _read_required_dynamic_contract_boolean(
-        data, "skip_device_local_explicit_init"
-    )
-    result.startup_initial_reduced_polish_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_initial_reduced_polish_var_names"
-    )
-    result.runtime_measurement_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "runtime_measurement_shell_sync_names"
-    )
-    result.startup_ordered_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_ordered_shell_sync_names"
-    )
-    result.dgs_equipment_owned_signal_names = _read_dynamic_model_variable_name_sequence(
-        data, "dgs_equipment_owned_signal_names"
-    )
-    result.dgs_elmgenstat_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmgenstat_runtime_adapter"
-    )
-    result.dgs_open_standard_regc_current_pll = _read_required_dynamic_contract_boolean(
-        data, "dgs_open_standard_regc_current_pll"
-    )
-    result.dgs_open_standard_regc_voltage_source = _read_required_dynamic_contract_boolean(
-        data, "dgs_open_standard_regc_voltage_source"
-    )
-    result.explicit_init_excluded_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "explicit_init_excluded_var_names"
-    )
-    expression_data: PersistedValue = _read_required_dynamic_contract_field(
-        data,
-        "explicit_init_override_init_exprs",
-    )
-    result.explicit_init_override_init_exprs = dict()
-    if isinstance(expression_data, dict):
-        expression_name: str
-        raw_expression: PersistedRecord
-        for expression_name, raw_expression in expression_data.items():
-            if isinstance(expression_name, str) and isinstance(raw_expression, dict):
-                result.explicit_init_override_init_exprs[expression_name] = _parse_persisted_expr(
-                    record=raw_expression,
-                    context=f"Dynamic-model override expression '{expression_name}'",
-                )
-            else:
-                raise TypeError(
-                    "Dynamic-model override expressions must be string-keyed expression data"
-                )
-    else:
-        raise TypeError("Dynamic-model override expressions must be a mapping")
-    result.runtime_equipment_shell_sync_names = _read_dynamic_model_variable_name_sequence(
-        data, "runtime_equipment_shell_sync_names"
-    )
-    result.runtime_equipment_shell_sync_var_uids = _read_dynamic_contract_symbolic_uid_sequence(
-        data, "runtime_equipment_shell_sync_var_uids"
-    )
-    result.startup_final_init_replay_var_names = _read_dynamic_model_variable_name_sequence(
-        data, "startup_final_init_replay_var_names"
-    )
-    result.dgs_elmsvs_runtime_adapter = _read_required_dynamic_contract_boolean(
-        data, "dgs_elmsvs_runtime_adapter"
-    )
-    result.dgs_elmsvs_remote_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
-        data, "dgs_elmsvs_remote_voltage_var_uid"
-    )
-    # Missing branch metadata keeps its constructor default, never an inferred
-    # source capability. Exact key validation above has already identified it.
+    # Validate historical identities here; the block parser migrates them into
+    # external references after reconstructing their canonical parameter owners.
     if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:
-        result.emt_finite_reciprocal_source_mode_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
+        _read_nullable_dynamic_contract_symbolic_uid(
             data, "emt_finite_reciprocal_source_mode_var_uid"
         )
     else:
@@ -1536,404 +768,6 @@ def _collect_contract_reachable_uids(
     for child in block.children:
         _collect_contract_reachable_uids(child, result)
 
-    return result
-
-
-def validate_emt_terminal_current_contributions(block: "Block") -> None:
-    """Reject duplicate or unresolved EMT terminal current declarations.
-
-    :param block: Canonical symbolic block owning the declarations.
-    :return: None.
-    """
-    contract: DynamicModelContract = block.dynamic_model_contract
-    terminal_conductors: set[Tuple[EmtTerminalSide, EmtTerminalConductor]] = set()
-    contribution: EmtTerminalCurrentContribution
-    for contribution in contract.emt_terminal_current_contributions:
-        terminal_conductor: Tuple[EmtTerminalSide, EmtTerminalConductor] = (
-            contribution.get_terminal_side(),
-            contribution.get_conductor(),
-        )
-        if terminal_conductor in terminal_conductors:
-            raise ValueError(
-                "EMT terminal current contract duplicates one terminal conductor"
-            )
-        else:
-            terminal_conductors.add(terminal_conductor)
-
-        current_reference: VarPowerFlowReferenceType = (
-            contribution.get_current_reference()
-        )
-        current_variable: Var | None = block.external_mapping.get(
-            current_reference,
-            None,
-        )
-        if current_variable is None:
-            raise ValueError(
-                "EMT terminal current contract references an absent current variable"
-            )
-        else:
-            pass
-
-
-def validate_dynamic_model_contract(block: "Block") -> None:
-    """Reject incomplete or unreachable dynamic-model declarations.
-
-    :param block: Block owning the reconstructed dynamic-model contract.
-    :return: None.
-    """
-    reachable_uids: set[int] = _collect_contract_reachable_uids(block)
-    contract: DynamicModelContract = block.dynamic_model_contract
-    validate_emt_terminal_current_contributions(block=block)
-    # Constant source capability must survive runtime alias registration. Check
-    # the entire canonical validation tree because a parent or sibling can hold
-    # a different Var object with the same UID as the source-owned parameter.
-    contract_tree: List[Block] = block.get_all_blocks()
-    source_mode_uids: set[int] = set()
-    contract_block: Block
-    for contract_block in contract_tree:
-        candidate_mode_uid: int | None = contract_block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
-        if candidate_mode_uid is None:
-            pass
-        else:
-            if isinstance(candidate_mode_uid, int) and not isinstance(candidate_mode_uid, bool):
-                source_mode_uids.add(candidate_mode_uid)
-            else:
-                raise TypeError("EMT source mode UID must be an integer or null")
-    else:
-        pass
-    if len(source_mode_uids) > 0:
-        runtime_block: Block
-        runtime_variables: Iterable[Var]
-        runtime_variable: Var
-        for runtime_block in contract_tree:
-            for runtime_variables in (runtime_block.event_dict, runtime_block.mode_dict, runtime_block.diff_vars):
-                for runtime_variable in runtime_variables:
-                    if runtime_variable.uid in source_mode_uids:
-                        raise ValueError("EMT source mode UID must not be registered as an event, mode or derivative")
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-    else:
-        pass
-    # This declaration belongs to the electrical source itself. A descendant's
-    # mode or a runtime expression cannot establish the local source capability.
-    source_mode_uid: int | None = contract.emt_finite_reciprocal_source_mode_var_uid
-    if source_mode_uid is None:
-        pass
-    else:
-        source_mode_var: Var | None = None
-        local_parameter: Var
-        for local_parameter in block.parameters:
-            if local_parameter.uid == source_mode_uid:
-                source_mode_var = local_parameter
-            else:
-                pass
-        else:
-            pass
-        if source_mode_var is None:
-            raise KeyError("EMT source mode must reference a parameter owned by the declaring Block")
-        else:
-            source_mode_expression: Expr = block.parameters[source_mode_var]
-            if isinstance(source_mode_expression, Const):
-                if (
-                        isinstance(source_mode_expression.value, (int, float))
-                        and not isinstance(source_mode_expression.value, bool)
-                        and source_mode_expression.value in (0, 1)
-                ):
-                    pass
-                else:
-                    raise ValueError("EMT source mode must be the static code 0 or 1")
-            else:
-                raise TypeError("EMT source mode must be a constant parameter")
-        # Required aliases identify the existing reciprocal sequence-impedance
-        # boundary; their values remain owned by the normal static mapper.
-        source_alias: ParamPowerFlowReferenceType
-        for source_alias in (
-                ParamPowerFlowReferenceType.R1,
-                ParamPowerFlowReferenceType.X1,
-                ParamPowerFlowReferenceType.thevenin_source_r0_pu,
-                ParamPowerFlowReferenceType.thevenin_source_x0_pu,
-        ):
-            source_impedance_var: Var | None = block.api_obj_mapping.get(source_alias, None)
-            if source_impedance_var is not None and source_impedance_var in block.parameters:
-                pass
-            else:
-                raise KeyError("EMT source impedance aliases must reference locally owned parameters")
-        else:
-            pass
-    if contract.rms_physical_measurement_point is None:
-        pass
-    else:
-        measurement_point: RmsPhysicalMeasurementPoint = contract.rms_physical_measurement_point
-        local_output_uids: set[int] = set()
-        local_output_var: Var
-        for local_output_var in block.out_vars:
-            local_output_uids.add(local_output_var.uid)
-        else:
-            pass
-        selected_output_uid: int
-        for selected_output_uid in measurement_point.get_output_var_uids():
-            if selected_output_uid in local_output_uids:
-                pass
-            else:
-                raise KeyError(
-                    "RMS physical measurement UIDs must reference outputs "
-                    "owned by the declaring Block"
-                )
-        else:
-            pass
-
-    # One block represents one physical equipment adapter. Accepting two
-    # adapter families would make runtime dispatch depend on incidental order.
-    adapter_flags: List[bool] = list((
-        contract.dgs_elmsym_runtime_adapter,
-        contract.dgs_elmsym_runtime_adapter_pending,
-        contract.dgs_elmgenstat_runtime_adapter,
-        contract.dgs_elmsvs_runtime_adapter,
-    ))
-    if sum(1 for adapter_flag in adapter_flags if adapter_flag) <= 1:
-        pass
-    else:
-        raise ValueError("Dynamic-model contract declares conflicting equipment adapters")
-
-    # A completed synchronous-machine adapter is executable only when every
-    # variable required by its boundary update has an explicit identity.
-    elmsym_required_uids: List[int | None] = list((
-        contract.dgs_elmsym_rotor_angle_var_uid,
-        contract.dgs_elmsym_speed_var_uid,
-        contract.dgs_elmsym_angular_frequency_var_uid,
-        contract.dgs_elmsym_rated_field_voltage_var_uid,
-        contract.dgs_elmsym_excitation_gain_var_uid,
-        contract.dgs_elmsym_active_base_factor_var_uid,
-    ))
-    if contract.dgs_elmsym_runtime_adapter:
-        if (
-                contract.dgs_elmsym_round_rotor is not None
-                and all(required_uid is not None for required_uid in elmsym_required_uids)
-        ):
-            pass
-        else:
-            raise ValueError("Completed ElmSym adapter contract is incomplete")
-    else:
-        if contract.dgs_elmsym_network_angle_anchor:
-            raise ValueError("ElmSym angle anchor requires a completed adapter")
-        else:
-            pass
-        if contract.dgs_elmsym_reference_speed_var_uid is not None:
-            raise ValueError("ElmSym reference speed requires a completed adapter")
-        else:
-            pass
-
-    # An SVS remote-voltage identity and its adapter flag are one indivisible
-    # declaration. Neither half is meaningful on its own.
-    if contract.dgs_elmsvs_runtime_adapter:
-        if (
-                contract.dgs_elmsvs_remote_voltage_var_uid is not None
-                and len(contract.dgs_explicit_initialization_uids) > 0
-                and len(contract.dgs_equipment_owned_signal_names) > 0
-                and len(contract.explicit_init_excluded_var_names) > 0
-                and len(contract.explicit_init_override_init_exprs) > 0
-        ):
-            pass
-        else:
-            raise ValueError("ElmSvs adapter contract is incomplete")
-    else:
-        if contract.dgs_elmsvs_remote_voltage_var_uid is None:
-            pass
-        else:
-            raise ValueError("ElmSvs remote-voltage UID requires its adapter")
-
-    if (
-            contract.dgs_open_standard_regc_current_pll
-            and contract.dgs_open_standard_regc_voltage_source
-    ):
-        raise ValueError("ElmGenstat REGC boundary modes are mutually exclusive")
-    else:
-        pass
-    if (
-            contract.dgs_open_standard_regc_current_pll
-            or contract.dgs_open_standard_regc_voltage_source
-    ):
-        if (
-                contract.dgs_elmgenstat_runtime_adapter
-                and len(contract.startup_final_init_replay_var_names) > 0
-        ):
-            pass
-        else:
-            raise ValueError("REGC boundary mode requires a complete ElmGenstat adapter")
-    else:
-        pass
-
-    if contract.dgs_elmgenstat_runtime_adapter:
-        if (
-                len(contract.dgs_equipment_owned_signal_names) > 0
-                and len(contract.explicit_init_excluded_var_names) > 0
-        ):
-            pass
-        else:
-            raise ValueError("ElmGenstat adapter contract is incomplete")
-    else:
-        pass
-
-    if (
-            len(contract.runtime_equipment_shell_sync_names)
-            == len(contract.runtime_equipment_shell_sync_var_uids)
-    ):
-        pass
-    else:
-        raise ValueError("Runtime equipment shell names and UIDs must have equal lengths")
-
-    if contract.rms_ideal_ac_connector and contract.rms_ideal_transformer:
-        raise ValueError("RMS ideal connector and transformer flags are mutually exclusive")
-    else:
-        pass
-    if contract.rms_ideal_ac_connector:
-        if (
-                contract.rms_conduction_status_var_uid is not None
-                and contract.rms_topology_constraint_status_var_uid is not None
-                and contract.skip_device_local_explicit_init
-        ):
-            pass
-        else:
-            raise ValueError("RMS ideal AC connector contract is incomplete")
-    else:
-        pass
-    if contract.rms_ideal_transformer:
-        if (
-                contract.rms_conduction_status_var_uid is not None
-                and contract.skip_device_local_explicit_init
-        ):
-            pass
-        else:
-            raise ValueError("RMS ideal transformer contract is incomplete")
-    else:
-        pass
-
-    if contract.dgs_logical_actuator_root_id is None:
-        if contract.dgs_open_resistance_ohm is None:
-            pass
-        else:
-            raise ValueError("Logical-actuator resistance requires a root FID")
-    else:
-        if contract.dgs_logical_actuator_root_id.strip() == "":
-            raise ValueError("Logical-actuator root FID must not be empty")
-        else:
-            pass
-        if (
-                contract.dgs_open_resistance_ohm is None
-                or (
-                math.isfinite(contract.dgs_open_resistance_ohm)
-                and contract.dgs_open_resistance_ohm > 0.0
-        )
-        ):
-            pass
-        else:
-            raise ValueError("Logical-actuator resistance must be positive")
-
-    # All persisted names are exact runtime lookup keys. Empty or duplicate
-    # entries would make the consumer silently select an arbitrary boundary.
-    name_collections: List[List[str]] = list((
-        contract.startup_initial_reduced_polish_var_names,
-        contract.runtime_measurement_shell_sync_names,
-        contract.startup_ordered_shell_sync_names,
-        contract.dgs_equipment_owned_signal_names,
-        contract.explicit_init_excluded_var_names,
-        contract.runtime_equipment_shell_sync_names,
-        contract.startup_final_init_replay_var_names,
-    ))
-    name_collection: List[str]
-    for name_collection in name_collections:
-        if (
-                all(name.strip() != "" for name in name_collection)
-                and len(set(name_collection)) == len(name_collection)
-        ):
-            pass
-        else:
-            raise ValueError("Dynamic-model contract names must be non-empty and unique")
-
-    override_name: str
-    override_expression: Expr
-    for override_name, override_expression in contract.explicit_init_override_init_exprs.items():
-        if override_name.strip() == "":
-            raise ValueError("Dynamic-model override name must not be empty")
-        else:
-            pass
-        override_var: Var
-        for override_var in override_expression.get_vars():
-            if override_var.uid in reachable_uids:
-                pass
-            else:
-                raise KeyError(
-                    f"Dynamic-model override UID '{override_var.uid}' is not reachable"
-                )
-
-    declared_uids: List[int] = list(contract.dgs_explicit_initialization_uids)
-    declared_uids.extend(contract.runtime_equipment_shell_sync_var_uids)
-    optional_uid: int | None
-    for optional_uid in (
-            contract.dgs_elmsym_rotor_angle_var_uid,
-            contract.dgs_elmsym_speed_var_uid,
-            contract.dgs_elmsym_angular_frequency_var_uid,
-            contract.dgs_elmsym_rated_field_voltage_var_uid,
-            contract.dgs_elmsym_excitation_gain_var_uid,
-            contract.dgs_elmsym_active_base_factor_var_uid,
-            contract.dgs_elmsym_reference_speed_var_uid,
-            contract.rms_conduction_status_var_uid,
-            contract.rms_topology_constraint_status_var_uid,
-            contract.dgs_elmsvs_remote_voltage_var_uid,
-            contract.emt_finite_reciprocal_source_mode_var_uid,
-    ):
-        if optional_uid is None:
-            pass
-        else:
-            declared_uids.append(optional_uid)
-
-    declared_uid: int
-    for declared_uid in declared_uids:
-        if declared_uid in reachable_uids:
-            pass
-        else:
-            raise KeyError(
-                f"Dynamic-model contract UID '{declared_uid}' is not reachable"
-            )
-
-
-def collect_rms_physical_measurement_points(
-        block: "Block",
-) -> Dict[str, RmsPhysicalMeasurementPoint]:
-    """Index canonical RMS meter blocks by exact source FID.
-
-    The returned dictionary is a transient lookup over the existing block tree;
-    it neither owns measurement expressions nor persists a parallel topology.
-    Duplicate FIDs fail closed because a global consumer cannot select between
-    two physical points with the same authoritative identity.
-
-    :param block: Canonical local or global RMS block root to inspect.
-    :return: Exact source-FID lookup of typed physical measurement points.
-    """
-    result: Dict[str, RmsPhysicalMeasurementPoint] = dict()
-    candidate_block: Block
-    for candidate_block in block.get_all_blocks():
-        measurement_point: RmsPhysicalMeasurementPoint | None = (
-            candidate_block.dynamic_model_contract.rms_physical_measurement_point
-        )
-        if measurement_point is None:
-            pass
-        else:
-            source_fid: str = measurement_point.get_source_fid()
-            if source_fid in result:
-                raise ValueError(
-                    f"RMS physical measurement FID '{source_fid}' is duplicated"
-                )
-            else:
-                result[source_fid] = measurement_point
-    else:
-        pass
     return result
 
 
@@ -2801,16 +1635,17 @@ class Block:
         self.parameters: Dict[Var, Const] = dict() if parameters is None else parameters
 
         self.discrete_eqs: Dict[Var, Expr] = dict() if discrete_eqs is None else discrete_eqs
-        self.post_init_seed_eqs: Dict[Var, Expr | Const] = (
-            dict() if post_init_seed_eqs is None else post_init_seed_eqs
-        )
+        self.post_init_seed_eqs: Dict[Var, Expr | Const] = (dict()
+                                                            if post_init_seed_eqs is None
+                                                            else post_init_seed_eqs)
+
         self.external_mapping: Dict[VarPowerFlowReferenceType, Var | None] = (dict()
                                                                               if external_mapping is None
                                                                               else external_mapping)
 
-        self.api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = (
-            dict() if api_obj_mapping is None else api_obj_mapping
-        )
+        self.api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = (dict()
+                                                                               if api_obj_mapping is None
+                                                                               else api_obj_mapping)
         # initialization
         self.init_values: Dict[Var, Const] = dict() if init_values is None else init_values
 
@@ -2821,8 +1656,9 @@ class Block:
         self.event_dict: Dict[Var, Expr] = dict() if event_dict is None else event_dict
         self.mode_dict: Dict[Var, Expr | Const] = dict() if mode_dict is None else mode_dict
         self.boolean_guards: Dict[Var, Expr | Comparison] = dict() if boolean_guards is None else boolean_guards
-        self.procedural_logic: List["ProceduralLogicBase"] = (
-            list() if procedural_logic is None else list(procedural_logic)
+        self.procedural_logic: List["ProceduralLogicBase"] = (list()
+                                                              if procedural_logic is None
+                                                              else list(procedural_logic)
         )
         # Root-interface intents are current semantic connection states. They
         # are independent of the graphical wires that happen to be visible
@@ -2981,7 +1817,6 @@ class Block:
 
         # Persistence is the stable boundary where a fully built in-memory
         # model must become one coherent declarative contract.
-        validate_dynamic_model_contract(self)
         return {
             "name": self.name,
             "model_family_name": self.model_family_name,
@@ -4375,178 +3210,6 @@ def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False
 #         result[new_uid] = eq_class
 #
 #     return result
-
-def _is_legacy_emt_ground_block(block: Block) -> bool:
-    """Recognize the canonical ideal-ground structure used before contract v4.
-
-    The historical ideal ground owns one input voltage, one output current and
-    one algebraic equation that clamps that exact input voltage to zero. This
-    structural signature is independent of display names and diagram records.
-
-    :param block: Parsed legacy child block to inspect.
-    :return: ``True`` when the child is the historical ideal EMT ground.
-    """
-    has_exact_container_shape: bool = (
-            len(block.in_vars) == 1
-            and len(block.out_vars) == 1
-            and len(block.algebraic_vars) == 1
-            and len(block.algebraic_eqs) == 1
-            and len(block.init_eqs) == 1
-            and len(block.state_vars) == 0
-            and len(block.state_eqs) == 0
-            and len(block.diff_vars) == 0
-            and len(block.reformulated_vars) == 0
-            and len(block.differential_eqs) == 0
-            and len(block.inequalities) == 0
-            and len(block.children) == 0
-            and len(block.parameters) == 0
-            and len(block.init_values) == 0
-            and len(block.diff_init_eqs) == 0
-            and len(block.event_dict) == 0
-            and len(block.mode_dict) == 0
-            and len(block.boolean_guards) == 0
-            and len(block.discrete_eqs) == 0
-            and len(block.post_init_seed_eqs) == 0
-            and len(block.procedural_logic) == 0
-            and len(block.connection_intents) == 0
-            and len(block.external_mapping) == 0
-            and len(block.api_obj_mapping) == 0
-    )
-    if has_exact_container_shape:
-        grounding_voltage: Var = block.in_vars[0]
-        grounding_current: Var = block.out_vars[0]
-        grounding_equation: Expr = block.algebraic_eqs[0]
-        initial_current: Expr | None = block.init_eqs.get(grounding_current, None)
-        if (
-                block.algebraic_vars[0].uid == grounding_current.uid
-                and grounding_voltage.ref is None
-                and grounding_current.ref is None
-                and isinstance(grounding_equation, Var)
-                and grounding_equation.uid == grounding_voltage.uid
-                and isinstance(initial_current, Const)
-                and initial_current.value == 0.0
-        ):
-            return True
-        else:
-            return False
-    else:
-        return False
-
-
-def _is_legacy_emt_ground_current_kcl(
-        equation: Expr,
-        grounding_current_uid: int,
-        terminal_current_uid: int,
-) -> bool:
-    """Recognize the exact historical two-current grounding KCL.
-
-    :param equation: Candidate parent algebraic equation.
-    :param grounding_current_uid: Current output UID of the ideal-ground child.
-    :param terminal_current_uid: External neutral-current output UID of the parent.
-    :return: ``True`` when the equation is exactly their sum.
-    """
-    if (
-            isinstance(equation, BinOp)
-            and equation.op == "+"
-            and isinstance(equation.left, Var)
-            and isinstance(equation.right, Var)
-    ):
-        left_uid: int = equation.left.uid
-        right_uid: int = equation.right.uid
-        if (
-                left_uid == grounding_current_uid
-                and right_uid == terminal_current_uid
-        ):
-            return True
-        elif (
-                left_uid == terminal_current_uid
-                and right_uid == grounding_current_uid
-        ):
-            return True
-        else:
-            return False
-    else:
-        return False
-
-
-def is_legacy_emt_internal_grounding_link(block: Block) -> bool:
-    """Recognize one pre-v4 grounding link from canonical symbolic structure.
-
-    :param block: Parsed legacy block whose contract lacks the typed flag.
-    :return: ``True`` when neutral voltage/current ports own an ideal-ground child.
-    """
-    if len(block.in_vars) == 1 and len(block.out_vars) == 1:
-        # Historical expression records did not persist physical references.
-        # Accept only missing or already-neutral ports; an explicit conflicting
-        # conductor remains a fail-closed rejection.
-        has_compatible_neutral_ports: bool = (
-                block.in_vars[0].ref in (None, VarPowerFlowReferenceType.v_N)
-                and block.out_vars[0].ref in (None, VarPowerFlowReferenceType.i_N)
-        )
-    else:
-        has_compatible_neutral_ports = False
-
-    if has_compatible_neutral_ports:
-        terminal_current_uid: int = block.out_vars[0].uid
-        parent_algebraic_uids: set[int] = set()
-        algebraic_var: Var
-        for algebraic_var in block.algebraic_vars:
-            parent_algebraic_uids.add(algebraic_var.uid)
-        else:
-            pass
-        child_block: Block
-        for child_block in block.children:
-            if _is_legacy_emt_ground_block(block=child_block):
-                grounding_voltage_uid: int = child_block.in_vars[0].uid
-                grounding_current_uid: int = child_block.out_vars[0].uid
-                has_internal_voltage_connection: bool = (
-                        grounding_voltage_uid in parent_algebraic_uids
-                        and grounding_voltage_uid != block.in_vars[0].uid
-                        and terminal_current_uid in parent_algebraic_uids
-                )
-                if has_internal_voltage_connection:
-                    parent_equation: Expr
-                    for parent_equation in block.algebraic_eqs:
-                        if _is_legacy_emt_ground_current_kcl(
-                                equation=parent_equation,
-                                grounding_current_uid=grounding_current_uid,
-                                terminal_current_uid=terminal_current_uid,
-                        ):
-                            return True
-                        else:
-                            pass
-                else:
-                    pass
-            else:
-                pass
-        return False
-    else:
-        return False
-
-
-def has_emt_internal_grounding_link(block: Block) -> bool:
-    """Return whether a canonical block hierarchy declares internal grounding.
-
-    Diagram nodes are deliberately excluded because they persist editor layout,
-    not executable electrical topology. The declaration lives on the canonical
-    symbolic block and therefore survives diagram removal and block renaming.
-
-    :param block: Root symbolic block to inspect.
-    :return: ``True`` when the root or one descendant owns a grounding link.
-    """
-    if block.dynamic_model_contract.emt_internal_grounding_link:
-        return True
-    else:
-        pass
-
-    child_block: Block
-    for child_block in block.children:
-        if has_emt_internal_grounding_link(block=child_block):
-            return True
-        else:
-            pass
-    return False
-
 
 def compare_blocks_structurally(block1: Block, block2: Block) -> bool:
     block1_compare = block1.copy().unify_blocks()

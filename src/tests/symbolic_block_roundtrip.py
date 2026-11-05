@@ -31,7 +31,7 @@ def save_block_fixture(block: Block) -> tuple[dict[int, dict[str, Any]], BlockSa
         for variable in owner.diff_vars:
             factory.get_diff_var_dict()[variable.non_mutable_uid] = variable
     saver: BlockSaver = BlockSaver(factory)
-    saver.save_block(block, main=True)
+    saver.save_block(block)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     return records, saver
 
@@ -43,18 +43,18 @@ def parse_saved_block(data: dict[int, dict[str, Any]], saver: BlockSaver,
     :param data: Flat block table, optionally edited to represent a historical format.
     :param saver: Variable, constant and connection tables for the root.
     :param procedural_logic_codec: Explicit decoder when the model declares logic.
-    :return: The single root returned by BlockParser.parse_blocks().
+    :return: The single root returned by BlockParser.parse().
     """
     parser: BlockParser = BlockParser(VarFactory(), procedural_logic_codec=procedural_logic_codec)
-    parser.parse_references(saver.get_shared_references_to_save())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    parser.parse_connections(saver.get_connections_to_save())
-    roots: list[Block] = parser.parse_blocks(
-        blocks_data=data,
-        main_block_uids=saver.main_block_uids,
+    symbolic_data: dict[str, Any] = dict(
+        shared_references=saver.get_shared_references_to_save(),
+        consts=saver.get_const_to_save(),
+        vars=saver.get_vars_to_save(),
+        diff_vars=saver.get_diff_vars_to_save(),
+        connections=saver.get_connections_to_save(),
+        blocks=data,
     )
+    roots: list[Block] = parser.parse(data=symbolic_data)
     assert len(roots) == 1
     return roots[0]
 

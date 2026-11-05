@@ -25,10 +25,6 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
 )
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    EmtTerminalConductor,
-    EmtTerminalCurrentContribution,
-    EmtTerminalSide,
-    has_emt_internal_grounding_link,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
@@ -54,9 +50,8 @@ def _serialize_grounding_contract_as_version_three(
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
     legacy_contract["rms_terminal_power_contributions"] = []
-    legacy_contract.pop("emt_internal_grounding_link")
-    legacy_contract.pop("rms_physical_measurement_point")
-    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+    legacy_contract.pop("emt_internal_grounding_link", None)
+    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
 
@@ -72,9 +67,8 @@ def _serialize_grounding_contract_as_version_three(
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
         legacy_child_contract["rms_terminal_power_contributions"] = []
-        legacy_child_contract.pop("emt_internal_grounding_link")
-        legacy_child_contract.pop("rms_physical_measurement_point")
-        legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+        legacy_child_contract.pop("emt_internal_grounding_link", None)
+        legacy_child_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
         legacy_child_contract.pop("modal_template_kind")
         legacy_child_contract.pop("modal_template_config")
     else:
@@ -82,19 +76,11 @@ def _serialize_grounding_contract_as_version_three(
     return legacy_records, saver
 
 
-def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
-    """Keep editor layout from becoming an electrical grounding authority.
+def test_emt_grounding_initializer_survives_legacy_roundtrip() -> None:
+    """Preserve symbolic grounding initialization without retired metadata.
 
     :return: None.
     """
-    projected_model: Block = Block(name="projected_model")
-    projected_model.diagram.add_node(
-        name="drawn_ground",
-        x=0.0,
-        y=0.0,
-        tpe=BlockType.GROUNDING_LINK_EMT.name,
-        device_uid=1,
-    )
     grounding_block: Block = get_grounding_link_emt_template(
         vf=VarFactory(),
         include_r=True,
@@ -102,43 +88,17 @@ def test_emt_grounding_uses_canonical_blocks_not_diagram_projection() -> None:
         include_c=False,
         nested=True,
         direct_r_value=1.0,
-        name="renamed_without_magic_suffix",
+        name="grounding",
     ).block
-    grounding_block.diagram.node_data.clear()
-    grounding_block.diagram.con_data.clear()
-    canonical_model: Block = Block(
-        name="canonical_model",
-        children=list((grounding_block,)),
-    )
-    restored_model: Block = roundtrip_block(canonical_model)
-    decoy_grounding_block: Block = roundtrip_block(grounding_block)
-    decoy_grounding_block.dynamic_model_contract.emt_internal_grounding_link = False
-    isolated_voltage: Var = Var(name="isolated_voltage")
-    decoy_ground_block: Block = decoy_grounding_block.children[0]
-    decoy_ground_block.in_vars[0] = isolated_voltage
-    decoy_ground_block.algebraic_eqs[0] = isolated_voltage
-    legacy_grounding_data: dict[int, dict[str, Any]]
-    legacy_grounding_saver: BlockSaver
-    legacy_grounding_data, legacy_grounding_saver = (
-        _serialize_grounding_contract_as_version_three(block=grounding_block)
-    )
-    legacy_restored_grounding: Block = parse_saved_block(legacy_grounding_data, legacy_grounding_saver)
-    legacy_decoy_data: dict[int, dict[str, Any]]
-    legacy_decoy_saver: BlockSaver
-    legacy_decoy_data, legacy_decoy_saver = (
-        _serialize_grounding_contract_as_version_three(block=decoy_grounding_block)
-    )
-    legacy_restored_decoy: Block = parse_saved_block(legacy_decoy_data, legacy_decoy_saver)
-
-    assert not has_emt_internal_grounding_link(block=projected_model)
-    assert not has_emt_internal_grounding_link(block=legacy_restored_decoy)
-    assert canonical_model.diagram.empty()
-    assert has_emt_internal_grounding_link(block=canonical_model)
-    assert has_emt_internal_grounding_link(block=restored_model)
-    assert legacy_restored_grounding.dynamic_model_contract.emt_internal_grounding_link
-    assert legacy_restored_grounding.in_vars[0].ref is VarPowerFlowReferenceType.v_N
-    assert legacy_restored_grounding.out_vars[0].ref is VarPowerFlowReferenceType.i_N
-    assert has_emt_internal_grounding_link(block=legacy_restored_grounding)
+    # Loading an old archive must retain the authored zero current initializer.
+    legacy_records: dict[int, dict[str, Any]]
+    saver: BlockSaver
+    legacy_records, saver = _serialize_grounding_contract_as_version_three(block=grounding_block)
+    restored: Block = parse_saved_block(legacy_records, saver)
+    initializer: Expr = restored.init_eqs[restored.out_vars[0]]
+    assert isinstance(initializer, Const)
+    assert initializer.value == 0.0
+    assert "emt_internal_grounding_link" not in restored.dynamic_model_contract.to_data()
 
 
 def test_standard_dc_load_uses_mapped_emt_terminal_current() -> None:
@@ -147,11 +107,6 @@ def test_standard_dc_load_uses_mapped_emt_terminal_current() -> None:
     :return: None.
     """
     model: Block = get_dc_load_emt_template(vf=VarFactory()).block
-    contributions: List[EmtTerminalCurrentContribution] = (
-        model.dynamic_model_contract.emt_terminal_current_contributions
-    )
-
-    assert contributions == list()
     assert VarPowerFlowReferenceType.Idc in model.external_mapping
 
 
@@ -173,7 +128,6 @@ def test_converter_templates_use_side_specific_mapped_currents(
         1: [Const(0.0), Const(0.0), Const(0.0), Const(0.0)],
     }
 
-    assert model.dynamic_model_contract.emt_terminal_current_contributions == list()
     assert VarPowerFlowReferenceType.If_dc in model.external_mapping
     assert VarPowerFlowReferenceType.it_A in model.external_mapping
     assert VarPowerFlowReferenceType.it_B in model.external_mapping
@@ -192,7 +146,7 @@ def test_converter_templates_use_side_specific_mapped_currents(
     assert model.E(VarPowerFlowReferenceType.it_C) in get_expression_vars(current_balance[1][3])
 
 
-def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> None:
+def test_single_bus_emt_mapping_assembles_selected_current_without_ports() -> None:
     """Assemble one selected EMT current independently of visible ports.
 
     :return: None.
@@ -204,13 +158,6 @@ def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> N
         out_vars=list(),
         external_mapping=dict(((VarPowerFlowReferenceType.i_A, selected_current),)),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.BUS,
-            conductor=EmtTerminalConductor.PHASE_A,
-            current_reference=VarPowerFlowReferenceType.i_A,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
     })
@@ -222,17 +169,22 @@ def test_single_bus_emt_contract_assembles_selected_current_without_ports() -> N
         bus_is_dc=False,
     )
     restored_model: Block = roundtrip_block(model)
-    restored_contribution: EmtTerminalCurrentContribution = (
-        restored_model.dynamic_model_contract.emt_terminal_current_contributions[0]
-    )
-
     assert len(model.out_vars) == 0
     assert current_balance[0][1].eval(selected_current=0.3) == pytest.approx(0.3)
-    assert restored_contribution.get_terminal_side() is EmtTerminalSide.BUS
-    assert restored_contribution.get_conductor() is EmtTerminalConductor.PHASE_A
+    assert restored_model.external_mapping[VarPowerFlowReferenceType.i_A].uid == selected_current.uid
+    restored_balance: Dict[int, List[Expr | Var | Const]] = dict({
+        0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
+    })
+    assert assemble_emt_mapped_current_references(
+        model=restored_model,
+        current_balance=restored_balance,
+        bus_index=0,
+        bus_is_dc=False,
+    )
+    assert restored_balance[0][1].eval(selected_current=0.3) == pytest.approx(0.3)
 
 
-def test_two_terminal_emt_contract_uses_physical_dc_topology() -> None:
+def test_two_terminal_emt_mapping_uses_physical_dc_topology() -> None:
     """Assemble both DC branch terminals with the branch-current convention.
 
     :return: None.
@@ -247,18 +199,6 @@ def test_two_terminal_emt_contract_uses_physical_dc_topology() -> None:
             (VarPowerFlowReferenceType.It_dc, to_current),
         )),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.FROM,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.If_dc,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.It_dc,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0),)),
         1: list((Const(0.0),)),
@@ -309,7 +249,7 @@ def test_mixed_current_mappings_use_only_the_physical_device_contract() -> None:
     assert bus_balance[0][0].eval(shared_current=0.3) == pytest.approx(0.3)
 
 
-def test_emt_contract_rejects_bus_domain_mismatch_atomically() -> None:
+def test_emt_mapping_rejects_bus_domain_mismatch_atomically() -> None:
     """Reject a DC current on an AC bus before changing any KCL entry.
 
     :return: None.
@@ -320,13 +260,6 @@ def test_emt_contract_rejects_bus_domain_mismatch_atomically() -> None:
         algebraic_eqs=list((dc_current,)),
         external_mapping=dict(((VarPowerFlowReferenceType.Idc, dc_current),)),
     )
-    model.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.BUS,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.Idc,
-        ),
-    ))
     current_balance: Dict[int, List[Expr | Var | Const]] = dict({
         0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
     })

@@ -6,6 +6,7 @@ import numpy as np
 import time
 import cProfile as profile
 import scipy.sparse as sp
+from numba import njit
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
@@ -17,16 +18,49 @@ from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
-    CompiledScalarRmsProblem,
-    CompiledFullVectorizedRmsProblem,
 )
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_residual(values: np.ndarray, previous: np.ndarray, h: float,
+                        state_count: int, output: np.ndarray) -> None:
+    """Replace raw differential equation rows with Backward Euler residuals."""
+    for row in range(state_count):
+        output[row] = values[row] - previous[row] - h * output[row]
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_jacobian(raw: np.ndarray, rows: np.ndarray, diagonal: np.ndarray,
+                        h: float, state_count: int, output: np.ndarray) -> None:
+    """Fill a fixed CSC Newton matrix from raw equation derivatives."""
+    for entry in range(raw.size):
+        if rows[entry] < state_count:
+            output[entry] = -h * raw[entry]
+        else:
+            output[entry] = raw[entry]
+    for entry in range(diagonal.size):
+        output[diagonal[entry]] += 1.0
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
+def project_derivative_columns(raw: np.ndarray, destinations: np.ndarray,
+                               orders: np.ndarray, h: float,
+                               projected: np.ndarray) -> None:
+    """Apply the Backward Euler derivative chain to independent AD columns."""
+    projected[:] = 0.0
+    for entry in range(raw.size):
+        order = orders[entry]
+        if order == 0:
+            projected[destinations[entry]] += raw[entry]
+        elif h != 0.0:
+            projected[destinations[entry]] += raw[entry] / (h ** order)
 
 
 class BackEulerImplicitIntegration:
@@ -51,11 +85,12 @@ class BackEulerImplicitIntegration:
         "_last_forced_factorization_invalidations",
         "_last_inherited_factor_retries",
         "_last_confirming_corrections",
-        "_jacobian_assembler",
         "_timings",
-        "_compiled_gather_x",
-        "_compiled_gather_dx",
-        "_compiled_previous_values",
+        "_jacobian_assembler",
+        "_derivative_base_indices",
+        "_derivative_orders",
+        "_residual",
+        "_fixed_jacobian_pattern",
     )
 
     def __init__(self,
@@ -87,7 +122,7 @@ class BackEulerImplicitIntegration:
         :type tolerance: float
         :param cancel_checker: Optional cancellation callback checked at each macro time step.
         :type cancel_checker: Callable[[], bool] | None
-        :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
+        :param sparse_solver_backend_provider: Sparse LU provider; None inherits the problem selection or uses SuperLU.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
         :return: None
         :rtype: None
@@ -106,8 +141,17 @@ class BackEulerImplicitIntegration:
         self.tol: float = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        self._jacobian_assembler: JacobianAssembler = JacobianAssembler()
+        self._residual = np.empty(0, dtype=float)
+        self._fixed_jacobian_pattern = problem.has_fixed_equation_jacobian_pattern()
+        self._derivative_base_indices = None
+        self._derivative_orders = None
+        if (self.problem.get_diff_var_number()
+                and self.problem.supports_derivative_jacobian_partials()):
+            self._derivative_base_indices = self.problem.get_diff_var_base_indices()
+            self._derivative_orders = self.problem.get_diff_var_orders()
         # A direct constructor inherits the problem's already-resolved selection.
-        if self._sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+        if self._sparse_solver_backend_provider is None:
             self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
         else:
             pass
@@ -123,71 +167,53 @@ class BackEulerImplicitIntegration:
         self._last_forced_factorization_invalidations: int = 0
         self._last_inherited_factor_retries: int = 0
         self._last_confirming_corrections: int = 0
-        # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
-        self._jacobian_assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
-        self._compiled_gather_x: Vec | None = None
-        self._compiled_gather_dx: Vec | None = None
-        self._compiled_previous_values: Vec | None = None
 
     def _rhs_implicit(self,
                       x: Vec,
                       dx: Vec,
                       xn: Vec,
                       h: float) -> Vec:
-        """Form the Backward Euler residual from problem equation values."""
+        """Return a solver-owned residual buffer, overwritten on the next call."""
         _t0 = time.time()
-        if isinstance(self.problem, CompiledFullVectorizedRmsProblem):
-            residual = self.problem.evaluate_implicit_residual_numba(x, dx, xn, h)
-            self._compiled_gather_x = x
-            self._compiled_gather_dx = dx
-            self._timings["rhs_evaluation_time"] += time.time() - _t0
-            return residual
-        if isinstance(self.problem, CompiledScalarRmsProblem):
-            self._compiled_previous_values = xn
-            residual = self.problem.get_backward_euler_ad_evaluator().evaluate_residual(
-                x, dx, xn, self.problem._variable_parameters_values,
-                self.problem._constant_params, h,
-            )
-            self._timings["rhs_evaluation_time"] += time.time() - _t0
-            return residual
-        f_state, f_algeb = self.problem.evaluate_rhs(x, dx)
+        equations = self.problem.evaluate_equations(x, dx)
+        if self._residual.shape != equations.shape:
+            self._residual = np.empty_like(equations)
+        residual = self._residual
+        residual[:] = equations
+        discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
-
-        n_states = self.problem.get_states_number()
-        if n_states == 0:
-            return f_algeb
-        state_residual = x[:n_states] - xn[:n_states] - h * f_state
-        return np.r_[state_residual, f_algeb]
+        return residual
 
     def _jacobian_implicit(self,
                            x: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """Form ``[[I-h J11, -h J12], [J21, J22]]`` from problem blocks."""
+        """Form the Backward Euler Newton matrix from raw problem derivatives."""
         t0 = time.time()
-        if isinstance(self.problem, CompiledFullVectorizedRmsProblem):
-            reuse_gather = x is self._compiled_gather_x and dx is self._compiled_gather_dx
-            self._compiled_gather_x = None
-            self._compiled_gather_dx = None
-            matrix = self.problem.evaluate_newton_matrix_numba(x, dx, h, reuse_gather=reuse_gather)
-            self._timings["jacobian_blocks_time"] += time.time() - t0
-            return matrix
-        if isinstance(self.problem, CompiledScalarRmsProblem):
-            if self._compiled_previous_values is None:
-                raise ValueError("The compiled scalar Jacobian requires the previous accepted values")
-            matrix = self.problem.get_backward_euler_ad_evaluator().evaluate_jacobian(
-                x, dx, self._compiled_previous_values, self.problem._variable_parameters_values,
-                self.problem._constant_params, h,
-            )
-            self._timings["jacobian_blocks_time"] += time.time() - t0
-            return matrix
-        j11_val, j12_val, j21_val, j22_val = self.problem.evaluate_jacobian_blocks(x, dx, h)
+        derivative_bases = self._derivative_base_indices
+        assembler = self._jacobian_assembler
+        if self.problem.get_diff_var_number() == 0:
+            raw = self.problem.evaluate_equation_jacobian(x, dx)
+            matrix = assembler.assemble_jacobian_implicit_raw(
+                self.problem.get_states_number(), h, raw,
+                fixed_pattern=self._fixed_jacobian_pattern)
+        elif derivative_bases is not None:
+            j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
+            positions = np.arange(derivative_bases.size)
+            chain = sp.csc_matrix(
+                (h ** (-self._derivative_orders.astype(float)),
+                 (positions, derivative_bases)),
+                shape=(positions.size, self.problem.get_all_vars_number()))
+            matrix = assembler.assemble_jacobian_implicit_partials(
+                self.problem.get_states_number(), h,
+                j11, j12, j13, j21, j22, j23, chain)
+        else:
+            j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
+            n_states = self.problem.get_states_number()
+            matrix = (j22 if n_states == 0 else
+                      assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22))
         self._timings["jacobian_blocks_time"] += time.time() - t0
-        n_states = self.problem.get_states_number()
-        if n_states == 0:
-            return j22_val
-
-        return self._jacobian_assembler.assemble(n_states, h, j11_val, j12_val, j21_val, j22_val)
+        return matrix
 
     def _solve_linear_correction(self, jacobian: sp.csc_matrix, residual: Vec,
                                  reference_column: int | None, direct_failed: bool = False) -> Vec:
@@ -252,11 +278,7 @@ class BackEulerImplicitIntegration:
             x_snapshot=x0,
             scheduled_t=self.t0,
         )
-        self.problem.update(
-            self.t0,
-            x0,
-            self.problem._variable_parameters_values,
-        )
+        self.problem.update_with_current_parameters(self.t0, x0)
         initial_residual: float
         x0, well_initialized, initial_residual = project_initial_algebraic_state(
             problem=self.problem,
@@ -396,7 +418,7 @@ class BackEulerImplicitIntegration:
                                                         x_snapshot=x_new,
                                                         scheduled_t=t_local_prev)
 
-                    self.problem.update(t_curr, x_new, self.problem._variable_parameters_values)
+                    self.problem.update_with_current_parameters(t_curr, x_new)
 
                     if has_fmu_me:
                         self.problem.advance_fmu_me_devices(t=t_local_prev, x_snapshot=x_prev, h=h_eff)

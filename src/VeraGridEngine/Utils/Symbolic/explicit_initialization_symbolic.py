@@ -599,46 +599,6 @@ def build_init_dict(mdl, init_vars, init_event):
         build_init_dict(blk, init_vars, init_event)
 
 
-def apply_explicit_initialization_contracts(
-    mdl: Block,
-    init_vars: Dict[Var, Union[Expr, Const]],
-    init_event: Dict[Var, Union[Expr, Const]],
-) -> None:
-    """Apply physical boundary exclusions and initializer overrides."""
-    contract = mdl.dynamic_model_contract
-    excluded_names = set(contract.explicit_init_excluded_var_names)
-    for equation_dict in (init_vars, init_event):
-        for equation_var in list(equation_dict):
-            if equation_var.name in excluded_names:
-                equation_dict.pop(equation_var, None)
-
-    for override_name, override_expression in (
-        contract.explicit_init_override_init_exprs.items()
-    ):
-        matching_vars = list(
-            equation_var
-            for equation_dict in (init_vars, init_event)
-            for equation_var in equation_dict
-            if equation_var.name == override_name
-        )
-        matching_uids = {equation_var.uid for equation_var in matching_vars}
-        if len(matching_uids) != 1:
-            raise ValueError(
-                "Explicit initialization override target must resolve once: "
-                f"{override_name}"
-            )
-        target_var = matching_vars[0]
-        init_vars[target_var] = override_expression
-        for event_var in list(init_event):
-            if event_var.uid == target_var.uid:
-                init_event.pop(event_var, None)
-
-    for child_block in mdl.children:
-        apply_explicit_initialization_contracts(
-            mdl=child_block,
-            init_vars=init_vars,
-            init_event=init_event,
-        )
 
 
 def _coerce_procedural_initial_expression(
@@ -1119,11 +1079,6 @@ def build_explicit_init_graph(
     else:
         preserved_uids = set(preserved_var_uids)
     build_init_dict(mdl, init_vars, init_event)
-    apply_explicit_initialization_contracts(
-        mdl=mdl,
-        init_vars=init_vars,
-        init_event=init_event,
-    )
     apply_procedural_initializers(
         mdl=mdl,
         init_event=init_event,

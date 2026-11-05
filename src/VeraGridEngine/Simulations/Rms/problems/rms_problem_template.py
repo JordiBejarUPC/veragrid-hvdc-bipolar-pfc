@@ -3,12 +3,18 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from __future__ import annotations
 from abc import ABC
 from typing import Dict, List, Tuple
 import numpy as np
+import scipy.sparse as sp
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Simulations.Rms.initialization_rms import (
+    project_initial_algebraic_state, solve_rms_newton_correction,
+)
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -75,6 +81,9 @@ class RmsProblemTemplate(ABC):
         "progress_text",
         "grid",
         "power_flow_results",
+        "_jacobian_assembler",
+        "_back_euler_gather_x",
+        "_back_euler_gather_dx",
     )
 
     def __init__(self,
@@ -99,6 +108,9 @@ class RmsProblemTemplate(ABC):
         self._is_initialized = False
         self.progress_signal =  DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
+        self._jacobian_assembler = None
+        self._back_euler_gather_x = None
+        self._back_euler_gather_dx = None
 
     def get_forced_event_times(self) -> list[float]:
         """Scheduled hard boundaries exposed to adaptive integration."""
@@ -110,12 +122,75 @@ class RmsProblemTemplate(ABC):
         state = self.rhs_state(x, dx) if self.get_states_number() else None
         return state, algebraic
 
+    def evaluate_equations(self, x: Vec, dx: Vec) -> Vec:
+        """Return raw differential and algebraic equations in solver row order."""
+        state, algebraic = self.evaluate_rhs(x, dx)
+        if state is None:
+            return algebraic
+        return np.r_[state, algebraic]
+
     def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
         """Return the equation Jacobian blocks at ``(x, dx)``."""
         if not self.get_states_number():
             return None, None, None, self.get_j22(x, dx, h)
         return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
                 self.get_j21(x, dx, h), self.get_j22(x, dx, h))
+
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+        """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
+        j11, j12, _, j21, j22, _ = self.evaluate_jacobian_partials(x, dx)
+        if not self.get_states_number():
+            return j22.tocsc()
+        return sp.bmat(((j11, j12), (j21, j22)), format="csc")
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """Whether each returned CSC object's structure is immutable.
+
+        Implementations opting in must return a new matrix object when the
+        pattern changes. Numerical data may be updated in place.
+        """
+        return False
+
+    def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
+                                   derivative_base_indices: np.ndarray | None = None):
+        """Return J11/J12/J13/J21/J22/J23 for first-order derivative inputs.
+
+        Problems without derivative inputs need only one four-block evaluation.
+        Vectorized problems with derivative inputs override this method.
+        """
+        if self.get_diff_var_number():
+            raise NotImplementedError("Derivative-variable Jacobian partials are not available")
+        j11, j12, j21, j22 = self.evaluate_jacobian_blocks(x, dx, 1.0)
+        n_states = self.get_states_number()
+        n_algebraic = j22.shape[0]
+        return (j11, j12, sp.csc_matrix((n_states, 0)),
+                j21, j22, sp.csc_matrix((n_algebraic, 0)))
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        """Whether this problem can separate first-order derivative inputs."""
+        return False
+
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Return the implicit Newton matrix for the current candidate."""
+        j11, j12, j21, j22 = self.evaluate_jacobian_blocks(x, dx, h)
+        n_states = self.get_states_number()
+        if n_states == 0:
+            return j22
+        if self._jacobian_assembler is None:
+            self._jacobian_assembler = JacobianAssembler()
+        return self._jacobian_assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22)
+
+    def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        """Return the implicit residual for a Backward Euler candidate."""
+        f_state, f_algeb = self.evaluate_rhs(x, dx)
+        n_states = self.get_states_number()
+        if n_states == 0:
+            return f_algeb
+        return np.r_[x[:n_states] - xn[:n_states] - h * f_state, f_algeb]
+
+    def update_with_current_parameters(self, t: float, x: Vec) -> None:
+        """Update the model using the problem's current parameter values."""
+        self.update(t, x, self._variable_parameters_values)
 
     def get_sparse_solver_backend_provider(self, sparse_solver: SparseSolver | None = None) -> SparseLinearSolverBackendProvider | None:
         """Read the problem's resolved selection without sharing numeric factors.
@@ -161,6 +236,26 @@ class RmsProblemTemplate(ABC):
 
     def get_diff_var_number(self) -> int:
         return 0
+
+    def get_diff_var_orders(self) -> np.ndarray:
+        """Return the time derivative order of each derivative input."""
+        orders = []
+        for derivative in self.get_diff_vars():
+            order = 0
+            while derivative.base_var is not None:
+                derivative = derivative.base_var
+                order += 1
+            orders.append(order)
+        return np.asarray(orders, dtype=np.intp)
+
+    def get_diff_var_base_indices(self) -> np.ndarray:
+        """Return the trial-variable column underlying each derivative input."""
+        indices = []
+        for derivative in self.get_diff_vars():
+            while derivative.base_var is not None:
+                derivative = derivative.base_var
+            indices.append(self.uid2idx_vars[derivative.uid])
+        return np.asarray(indices, dtype=np.intp)
 
     def get_algebraic_var_number(self) -> int:
         return 0

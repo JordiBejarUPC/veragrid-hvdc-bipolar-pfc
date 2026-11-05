@@ -22,8 +22,13 @@ def build_complete_injection_template(
     mapping.  The DC source's power command is sampled at the initialized
     operating point; subsequent converter-power changes charge or discharge
     the internal capacitor.  No synthetic network DC bus is required.
+
+    :param vfactory: Circuit factory owning newly allocated symbols.
+    :param base_template: Reusable controller declaration enclosed by the wrapper.
+    :param name: Display name of the complete injection template.
+    :return: Complete injection wrapper containing the selected controller graph.
     """
-    base = base_template.block
+    base: Block = base_template.block
     mapping = base.external_mapping
     try:
         p_ac = mapping[VarPowerFlowReferenceType.P]

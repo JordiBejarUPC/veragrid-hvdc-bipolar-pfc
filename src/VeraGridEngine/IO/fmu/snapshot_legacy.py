@@ -125,7 +125,7 @@ def convert_legacy_snapshot(block_payload: dict[str, Any]) -> dict[str, Any]:
     :return: Canonical symbolic tables; no runtime blocks have been created.
     """
     tables: LegacySnapshotTables = LegacySnapshotTables()
-    root_uid: int = tables.convert_block(block_payload)
+    tables.convert_block(block_payload)
     return dict(references=list(tables.references.values()), constants=list(tables.constants.values()),
                 variables=list(tables.variables.values()), differential_variables=list(tables.derivatives.values()),
-                connections=dict(), blocks=tables.blocks, main_block_uids=list((root_uid,)))
+                connections=dict(), blocks=tables.blocks)

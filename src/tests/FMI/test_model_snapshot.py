@@ -104,15 +104,19 @@ def test_snapshot_preserves_aliases_without_mutating_source(version: int) -> Non
     assert restored.out_vars[0].non_mutable_uid == target.non_mutable_uid
 
 
-@pytest.mark.parametrize("roots", (list(), list((1, 2)), list((None,)), list((999999999999999999,))))
-def test_snapshot_requires_one_root(roots: list[Any]) -> None:
-    """Reject ambiguous, empty, invalid and absent roots explicitly.
+def test_snapshot_requires_one_structural_root() -> None:
+    """Reject snapshot block tables containing zero or multiple structural roots.
 
-    :param roots: Invalid explicit root declaration.
     :return: None.
     """
-    snapshot: FmuModelSnapshot = build_model_snapshot(_snapshot_model())
-    snapshot["block"]["main_block_uids"] = roots
+    model: Block = _snapshot_model()
+    snapshot: FmuModelSnapshot = build_model_snapshot(model)
+    snapshot["block"]["blocks"] = dict()
+    with pytest.raises(ValueError, match="exactly one root"):
+        reconstruct_block(snapshot)
+
+    snapshot = build_model_snapshot(model)
+    snapshot["block"]["blocks"][model.uid]["children"] = list()
     with pytest.raises(ValueError, match="exactly one root"):
         reconstruct_block(snapshot)
 
@@ -122,12 +126,13 @@ def test_snapshot_rejects_missing_child_and_future_version() -> None:
 
     :return: None.
     """
-    snapshot: FmuModelSnapshot = build_model_snapshot(_snapshot_model())
+    model: Block = _snapshot_model()
+    snapshot: FmuModelSnapshot = build_model_snapshot(model)
     snapshot["schema_version"] = 100
     with pytest.raises(ValueError, match="Unsupported"):
         reconstruct_block(snapshot)
     snapshot["schema_version"] = 2
-    root_uid: int = snapshot["block"]["main_block_uids"][0]
+    root_uid: int = model.uid
     child_uid: int = snapshot["block"]["blocks"][root_uid]["children"][0]
     del snapshot["block"]["blocks"][child_uid]
     with pytest.raises(ValueError, match="Incomplete"):

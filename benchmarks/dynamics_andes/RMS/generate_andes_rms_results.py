@@ -16,6 +16,8 @@ import numpy as np
 from benchmarks.dynamics_andes.RMS.rms_simulation import case_label
 from benchmarks.dynamics_andes.RMS.rms_simulation import engine_results_directory
 from benchmarks.dynamics_andes.RMS.rms_simulation import perturbation_state_label
+from benchmarks.dynamics_andes.RMS.rms_simulation import rms_timing_phase_names
+from benchmarks.dynamics_andes.RMS.rms_simulation import save_rms_timing_repetitions
 from benchmarks.dynamics_andes.RMS.rms_simulation import write_key_value_csv
 from benchmarks.dynamics_andes.RMS.rms_simulation import write_trajectory_csv
 
@@ -31,6 +33,8 @@ def main() -> None:
 
     :return: None.
     """
+    repetitions: int = 10
+
     # Check both visible values so a typo cannot select another case silently.
     valid_systems: tuple[str, ...] = (
         "Kundur",
@@ -64,25 +68,47 @@ def main() -> None:
     else:
         selected_scenarios = (SCENARIO,)
 
-    # Run one explicit ANDES calculation per selected system and scenario.
+    # Run ten complete, independent calculations for every selected scenario.
+    # Each repetition reloads the ANDES case and creates a new dynamic problem.
     selected_system: str
     for selected_system in selected_systems:
         selected_scenario: str
         for selected_scenario in selected_scenarios:
-            if selected_scenario == "base":
-                run_andes_rms(
-                    system_name=selected_system,
-                    scenario_name="base",
+            phase_count: int = len(rms_timing_phase_names())
+            timing_samples: np.ndarray = np.empty(
+                (repetitions, phase_count),
+                dtype=float,
+            )
+            repetition_index: int
+            for repetition_index in range(repetitions):
+                print(
+                    f"\nANDES {selected_system} {selected_scenario}: "
+                    f"repetition {repetition_index + 1}/{repetitions}"
                 )
-            else:
-                run_andes_rms(
-                    system_name=selected_system,
-                    scenario_name="event",
-                    simulation_time=2.0,
-                    speed_perturbation_pu=0.0,
-                    event_time=0.2,
-                    event_state_step_pu=1.0e-4,
-                )
+                if selected_scenario == "base":
+                    timing_samples[repetition_index, :] = run_andes_rms(
+                        system_name=selected_system,
+                        scenario_name="base",
+                    )
+                else:
+                    timing_samples[repetition_index, :] = run_andes_rms(
+                        system_name=selected_system,
+                        scenario_name="event",
+                        simulation_time=2.0,
+                        speed_perturbation_pu=0.0,
+                        event_time=0.2,
+                        event_state_step_pu=1.0e-4,
+                    )
+
+            output_directory: Path = engine_results_directory(
+                selected_system,
+                "ANDES",
+                selected_scenario,
+            )
+            save_rms_timing_repetitions(
+                output_directory=output_directory,
+                timing_samples=timing_samples,
+            )
 
 
 def resolve_andes_case_path(system_name: str) -> Path:
@@ -294,7 +320,7 @@ def run_andes_rms(
     speed_perturbation_pu: float = 1.0e-4,
     event_time: float = 0.2,
     event_state_step_pu: float = 1.0e-4,
-) -> None:
+) -> np.ndarray:
     """Run, time and persist one ANDES RMS time-domain benchmark.
 
     :param system_name: Benchmark system name.
@@ -306,7 +332,8 @@ def run_andes_rms(
     :param speed_perturbation_pu: Initial speed perturbation for the base scenario.
     :param event_time: Event application time in seconds.
     :param event_state_step_pu: Event speed-state step in p.u.
-    :return: None.
+    :return: One timing sample aligned with
+        :func:`benchmarks.dynamics_andes.RMS.rms_simulation.rms_timing_phase_names`.
     """
     workflow_start: float = time.perf_counter()
     case_path: Path = resolve_andes_case_path(system_name)
@@ -467,30 +494,23 @@ def run_andes_rms(
     )
     export_seconds: float = time.perf_counter() - export_start
 
+    dynamic_problem_preparation_seconds: float = setup_seconds + initialization_seconds
     dynamic_simulation_total_seconds: float = (
-        setup_seconds
-        + initialization_seconds
-        + integration_seconds
+        dynamic_problem_preparation_seconds + integration_seconds
     )
     dynamic_results_total_seconds: float = dynamic_simulation_total_seconds + export_seconds
     process_total_seconds: float = time.perf_counter() - workflow_start
-    timing_rows: list[tuple[str, str]] = list()
-    timing_rows.append(("case_and_model_build_s", f"{load_seconds:.12e}"))
-    timing_rows.append(("andes_system_setup_s", f"{setup_seconds:.12e}"))
-    timing_rows.append(("power_flow_cold_excluded_s", f"{cold_pf_seconds:.12e}"))
-    timing_rows.append(("power_flow_warm_analyzed_s", f"{warm_pf_seconds:.12e}"))
-    timing_rows.append(("dynamic_initialization_and_symbolic_numeric_s", f"{initialization_seconds:.12e}"))
-    timing_rows.append(("solver_setup_s", "N/A: included in ANDES dynamic initialization"))
-    timing_rows.append(("rms_integration_s", f"{integration_seconds:.12e}"))
-    timing_rows.append(("result_export_excluded_s", f"{export_seconds:.12e}"))
-    timing_rows.append(("dynamic_simulation_total_s", f"{dynamic_simulation_total_seconds:.12e}"))
-    timing_rows.append(("dynamic_results_total_s", f"{dynamic_results_total_seconds:.12e}"))
-    timing_rows.append(("process_wall_total_s", f"{process_total_seconds:.12e}"))
-    timing_rows.append(("integration_rhs_s", "N/A: ANDES does not expose this phase"))
-    timing_rows.append(("integration_jacobian_s", "N/A: ANDES does not expose this phase"))
-    timing_rows.append(("integration_linear_solver_s", "N/A: ANDES does not expose this phase"))
-    write_key_value_csv(output_directory / "timings.csv", timing_rows)
-
+    workflow_overhead_seconds: float = max(
+        0.0,
+        process_total_seconds
+        - load_seconds
+        - setup_seconds
+        - cold_pf_seconds
+        - warm_pf_seconds
+        - initialization_seconds
+        - integration_seconds
+        - export_seconds,
+    )
     metadata_rows: list[tuple[str, str]] = list()
     metadata_rows.append(("engine", "ANDES"))
     metadata_rows.append(("andes_version", str(andes.__version__)))
@@ -524,6 +544,27 @@ def run_andes_rms(
     metadata_rows.append(("requested_grid_complete", str(integration_grid_complete)))
     write_key_value_csv(output_directory / "metadata.csv", metadata_rows)
     print(f"ANDES RMS results written to: {output_directory}")
+    return np.asarray(
+        (
+            load_seconds,
+            setup_seconds,
+            cold_pf_seconds,
+            warm_pf_seconds,
+            initialization_seconds,
+            np.nan,
+            dynamic_problem_preparation_seconds,
+            integration_seconds,
+            export_seconds,
+            dynamic_simulation_total_seconds,
+            dynamic_results_total_seconds,
+            process_total_seconds,
+            workflow_overhead_seconds,
+            np.nan,
+            np.nan,
+            np.nan,
+        ),
+        dtype=float,
+    )
 
 
 if __name__ == "__main__":

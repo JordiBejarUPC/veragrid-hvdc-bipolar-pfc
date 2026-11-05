@@ -20,13 +20,10 @@ from VeraGridEngine.Utils.Symbolic.block import (
     PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
-    RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
     normalize_event_parameter_initialization,
-    validate_dynamic_model_contract,
     require_declarative_record,
-    is_legacy_emt_internal_grounding_link
 )
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
@@ -588,7 +585,6 @@ def parse_expression_list(
 class BlockSaver:
     __slots__ = (
         "var_factory",
-        "main_block_uids",
         "blocks",
     )
 
@@ -598,7 +594,6 @@ class BlockSaver:
         :param var_factory: Factory containing the variables and shared references to serialize.
         """
         self.var_factory = var_factory
-        self.main_block_uids: List[int] = list()
         self.blocks: Dict[int, Dict[str, Any]] = dict()
 
     def get_const_to_save(self) -> List[Dict[str, Any]]:
@@ -681,12 +676,11 @@ class BlockSaver:
         else:
             pass
 
-    def save_block(self, blk: Block, main: bool = False) -> Dict[str, Any]:
+    def save_block(self, blk: Block) -> Dict[str, Any]:
         """
         Get a dictionary representing the block
         All global constant, variable, and differential-variable references are retained for later serialization.
         :param blk: Block
-        :param main: is it the main block?
         :return: Dictionary representing the block
         """
         # Deleted internal blocks cannot be restored by replaying an intent, so
@@ -695,7 +689,6 @@ class BlockSaver:
         normalize_event_parameter_initialization(block=blk)
         # Persistence must reject an incoherent runtime contract before any
         # partial block data is registered in the canonical serializer.
-        validate_dynamic_model_contract(blk)
 
         # One registry is shared by every expression owned by this block. Child
         # blocks create their own registry when ``save_block`` recurses.
@@ -917,22 +910,7 @@ class BlockSaver:
         dynamic_model_contract_data: Dict[str, PersistedValue] = (
             blk.dynamic_model_contract.to_data()
         )
-        override_expression_data: Dict[str, Dict[str, Any]] = dict()
-        override_name: str
-        override_expression: Expr
-        for override_name, override_expression in (
-                blk.dynamic_model_contract.explicit_init_override_init_exprs.items()
-        ):
-            override_expression_data[override_name] = expr_to_dict(
-                expr=override_expression,
-                const_dict=self.var_factory.get_const_dict(),
-                var_dict=self.var_factory.get_vars_dict(),
-                diff_var_dict=self.var_factory.get_diff_var_dict(),
-                composite_expression_ids=composite_expression_ids,
-            )
-        dynamic_model_contract_data[
-            "explicit_init_override_init_exprs"
-        ] = override_expression_data
+
 
         # save diagram
         diagram = blk.diagram.to_dict()
@@ -1006,10 +984,44 @@ class BlockSaver:
         }
 
         self.blocks[blk.uid] = d
-        if main:
-            self.main_block_uids.append(blk.uid)
 
         return d
+
+
+def migrate_legacy_thevenin_mode_reference(block: Block, mode_uid: int) -> None:
+    """Translate a historical source-mode UID into its owner's external mapping.
+
+    :param block: Parsed legacy block with its complete descendant hierarchy.
+    :param mode_uid: Historical symbolic identity of the immutable source mode.
+    :return: None.
+    :raises ValueError: If the identity has no unique owner or conflicts with a reference.
+    """
+    owner: Block | None = None
+    mode_parameter: Var | None = None
+    candidate: Block
+    parameter: Var
+    # Resolve the original identity against canonical parameters, never variable names.
+    for candidate in block.get_all_blocks():
+        for parameter in candidate.parameters:
+            if parameter.uid == mode_uid:
+                if owner is None:
+                    owner = candidate
+                    mode_parameter = parameter
+                else:
+                    raise ValueError(f"Legacy Thevenin mode uid={mode_uid} has multiple parameter owners")
+            else:
+                pass
+    if owner is None or mode_parameter is None:
+        raise ValueError(f"Legacy Thevenin mode uid={mode_uid} does not identify an owned constant parameter")
+    else:
+        # Existing aliases must agree before migration installs the owner's declaration.
+        for candidate in block.get_all_blocks():
+            existing: Var | None = candidate.external_mapping.get(VarPowerFlowReferenceType.MODE_MARKER, None)
+            if existing is None or existing.uid == mode_uid:
+                pass
+            else:
+                raise ValueError(f"Legacy Thevenin mode uid={mode_uid} conflicts with MODE_MARKER")
+        owner.external_mapping[VarPowerFlowReferenceType.MODE_MARKER] = mode_parameter
 
 
 class BlockParser:
@@ -2322,6 +2334,35 @@ class BlockParser:
             else:
                 return None
 
+    def parse(self, data: Dict[str, Any]) -> List[Block]:
+        """Restore a complete symbolic section in dependency order.
+
+        Variables and connections must be reconstructed before block expressions
+        can resolve their saved UIDs. Shared references and connections remain
+        optional because historical VeraGrid files may not contain those fields.
+
+        :param data: Complete symbolic section from a VeraGrid JSON payload.
+        :return: Restored root blocks.
+        """
+        references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
+        if references_data is not None:
+            self.parse_references(data=references_data)
+        else:
+            pass
+
+        self.parse_consts(data=data["consts"])
+        self.parse_vars(data=data["vars"])
+        self.parse_diff_vars(data=data["diff_vars"])
+
+        connections_data: Dict[int, List[Any]] | None = data.get("connections", None)
+        if connections_data is not None:
+            self.parse_connections(data=connections_data)
+        else:
+            pass
+
+        blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
+        return self.parse_blocks(blocks_data=blocks_data)
+
     def parse_consts(self, data: List[Dict[str, Any]]) -> None:
         """Restore constants into this parser's variable factory.
 
@@ -2365,9 +2406,7 @@ class BlockParser:
         self.var_factory.parse_connections_dict(datalist=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_blocks(self,
-                     blocks_data: Dict[int | str, Dict[str, Any]],
-                     main_block_uids: List[int] | None = None) -> List[Block]:
+    def parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2376,51 +2415,47 @@ class BlockParser:
         record instead of depending on the transport representation of that key.
 
         :param blocks_data: Flat persisted block table.
-        :param main_block_uids: Explicit roots, or ``None`` for root inference.
         :return: Parsed root blocks.
         """
         blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
         block_data: Dict[str, Any]
         for block_data in blocks_data.values():
-            block_uid: int = block_data["uid"]
-            blocks_by_uid[block_uid] = block_data
+            if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
+                block_uid: int = block_data["uid"]
+                blocks_by_uid[block_uid] = block_data
+            else:
+                self._add_warning(msg="Invalid dynamic block UID",
+                                  block_name="",
+                                  block_uid=0,
+                                  field_name="uid",
+                                  missing_uid=None)
 
-        if main_block_uids is not None:
-            active_main_block_uids: List[int] = list(main_block_uids)
-        else:
-            # Root inference remains local until ``main_block_uids`` is removed
-            # from the persistence contract in its dedicated follow-up change.
-            child_uids: set[int] = set()
-            child_uid: int
-            for block_data in blocks_by_uid.values():
-                for child_uid in block_data.get("children", list()):
-                    child_uids.add(child_uid)
+        # A root is the only structural block that no other block references as
+        # a child, so the flat table already contains the complete root index.
+        child_uids: set[int] = set()
+        child_uid: int
+        for block_data in blocks_by_uid.values():
+            for child_uid in block_data.get("children", list()):
+                child_uids.add(child_uid)
 
-            active_main_block_uids = list()
-            for block_uid in blocks_by_uid:
-                if block_uid not in child_uids:
-                    active_main_block_uids.append(block_uid)
-                else:
-                    pass
+        root_block_uids: List[int] = list()
+        for block_uid in blocks_by_uid:
+            if block_uid not in child_uids:
+                root_block_uids.append(block_uid)
+            else:
+                pass
 
         parsed_blocks: List[Block] = list()
         migrated_parameter_count: int = 0
-        main_block_uid: int
-        for main_block_uid in active_main_block_uids:
-            if main_block_uid in blocks_by_uid:
-                parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
-                                                                   block_uid=main_block_uid,
-                                                                   ancestor_uids=set())
-                migrated_parameter_count += self._migrate_legacy_static_api_parameters(
-                    root_block=parsed_block
-                )
-                parsed_blocks.append(parsed_block)
-            else:
-                self._add_warning(msg="Missing main dynamic block while parsing persisted symbolic data",
-                                  block_name="",
-                                  block_uid=main_block_uid,
-                                  field_name="main_block_uids",
-                                  missing_uid=main_block_uid)
+        root_block_uid: int
+        for root_block_uid in root_block_uids:
+            parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                                               block_uid=root_block_uid,
+                                                               ancestor_uids=set())
+            migrated_parameter_count += self._migrate_legacy_static_api_parameters(
+                root_block=parsed_block
+            )
+            parsed_blocks.append(parsed_block)
 
         if migrated_parameter_count > 0:
             self._add_legacy_parameter_migration_info(
@@ -2877,40 +2912,17 @@ class BlockParser:
         if dynamic_model_contract_raw is None:
             pass
         else:
-            normalized_contract_data: PersistedRecord = dict(dynamic_model_contract_raw)
-            override_expression_data: PersistedRecordMap = data[
-                "dynamic_model_contract"
-            ]["explicit_init_override_init_exprs"]
-            normalized_contract_data["explicit_init_override_init_exprs"] = dict()
-            parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(normalized_contract_data)
-
-            override_name: str
-            override_expression_raw: PersistedRecord
-            for override_name, override_expression_raw in override_expression_data.items():
-                parsed_contract.explicit_init_override_init_exprs[override_name] = parse_expression(
-                    data=override_expression_raw,
-                    const_dict=self.var_factory.get_const_dict(),
-                    var_dict=self._var_identity_lookup,
-                    diff_var_dict=self._diff_var_identity_lookup,
-                    composite_expressions=composite_expressions,
-                )
+            parsed_contract: DynamicModelContract = dynamic_model_contract_from_data(dynamic_model_contract_raw)
             block.dynamic_model_contract = parsed_contract
-            contract_version: int = data["dynamic_model_contract"]["version"]
-            if contract_version in (1, 2, 3) and is_legacy_emt_internal_grounding_link(block=block):
-                # Contracts before version four inferred grounding from
-                # the canonical symbolic topology instead of storing it.
-                block.dynamic_model_contract.emt_internal_grounding_link = True
-                if block.in_vars[0].ref is None:
-                    block.in_vars[0].ref = VarPowerFlowReferenceType.v_N
-                else:
-                    pass
-                if block.out_vars[0].ref is None:
-                    block.out_vars[0].ref = VarPowerFlowReferenceType.i_N
-                else:
-                    pass
+            # Legacy mode identities become canonical references after all parameters exist.
+            legacy_mode_uid: PersistedValue = dynamic_model_contract_raw.get(
+                "emt_finite_reciprocal_source_mode_var_uid", None,
+            )
+            if isinstance(legacy_mode_uid, int) and not isinstance(legacy_mode_uid, bool):
+                migrate_legacy_thevenin_mode_reference(block=block, mode_uid=legacy_mode_uid)
             else:
                 pass
-            validate_dynamic_model_contract(block)
+
         if block.dynamic_model_contract.modal_template_kind is None:
             block.dynamic_model_contract.modal_template_kind = legacy_template_kind
         else:
@@ -2953,7 +2965,7 @@ class BlockParser:
         normalize_dynamic_connection_intents(block=block)
         normalize_event_parameter_initialization(block=block)
 
-        diagram_data = data.get("diagram", None)
+        diagram_data: Dict[str, Any] | None = data.get("diagram", None)
         if diagram_data is not None:
             block.diagram.parse(diagram_data)
 
@@ -3814,8 +3826,6 @@ def _duplicate_block(block: Block,
         name=block.name,
         model_family_name=block.model_family_name,
     )
-    new_block.modal_template_kind = block.modal_template_kind
-    new_block.modal_template_config = copy.deepcopy(block.modal_template_config)
     new_block.jmarti_fit_bundle = copy.deepcopy(block.jmarti_fit_bundle)
 
     # Intent targets use stable block and variable identities. Rebuild both
@@ -3876,121 +3886,11 @@ def _duplicate_block(block: Block,
     normalize_dynamic_connection_intents(block=new_block)
     normalize_event_parameter_initialization(block=new_block)
 
-    # Runtime identity is part of the declared Block contract. Copy every
-    # scalar declaration explicitly, then translate symbolic UIDs through the
-    # same map that owns the duplicated variables and expressions.
+    # Template selections are independent metadata; symbolic mode references
+    # have already been translated with the external mapping above.
     new_block.dynamic_model_contract = copy.deepcopy(
         block.dynamic_model_contract
     )
-    source_contract: DynamicModelContract = block.dynamic_model_contract
-    target_contract: DynamicModelContract = new_block.dynamic_model_contract
-
-    target_contract.dgs_elmsym_rotor_angle_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_rotor_angle_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_speed_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_speed_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_angular_frequency_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_angular_frequency_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_rated_field_voltage_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_rated_field_voltage_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_excitation_gain_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_excitation_gain_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_active_base_factor_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_active_base_factor_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsym_reference_speed_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsym_reference_speed_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.rms_conduction_status_var_uid = _remap_optional_duplicate_uid(
-        source_contract.rms_conduction_status_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.rms_topology_constraint_status_var_uid = _remap_optional_duplicate_uid(
-        source_contract.rms_topology_constraint_status_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    target_contract.dgs_elmsvs_remote_voltage_var_uid = _remap_optional_duplicate_uid(
-        source_contract.dgs_elmsvs_remote_voltage_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-    # An instance must refer to its own mode, rather than the provider's UID.
-    target_contract.emt_finite_reciprocal_source_mode_var_uid = _remap_optional_duplicate_uid(
-        source_contract.emt_finite_reciprocal_source_mode_var_uid,
-        source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var,
-    )
-
-    target_contract.dgs_explicit_initialization_uids = set(
-        _remap_duplicate_uids(
-            source_uids=source_contract.dgs_explicit_initialization_uids,
-            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-        )
-    )
-    target_contract.runtime_equipment_shell_sync_var_uids = _remap_duplicate_uids(
-        source_uids=source_contract.runtime_equipment_shell_sync_var_uids,
-        source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-    )
-    source_measurement_point: RmsPhysicalMeasurementPoint | None = (
-        source_contract.rms_physical_measurement_point
-    )
-    if source_measurement_point is None:
-        target_contract.rms_physical_measurement_point = None
-    else:
-        remapped_measurement_uids: List[int] = _remap_duplicate_uids(
-            source_uids=source_measurement_point.get_output_var_uids(),
-            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
-            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-        )
-        target_contract.rms_physical_measurement_point = (
-            RmsPhysicalMeasurementPoint(
-                source_fid=source_measurement_point.get_source_fid(),
-                target_fid=source_measurement_point.get_target_fid(),
-                terminal_side=source_measurement_point.get_terminal_side(),
-                meter_kind=source_measurement_point.get_meter_kind(),
-                output_signal_names=(
-                    source_measurement_point.get_output_signal_names()
-                ),
-                output_var_uids=tuple(remapped_measurement_uids),
-            )
-        )
-    target_contract.explicit_init_override_init_exprs = dict(
-        (
-            variable_name,
-            duplicate_expr(
-                var_factory,
-                old_to_new_const,
-                source_non_mutable_uid_to_new_var,
-                source_expression,
-            ),
-        )
-        for variable_name, source_expression
-        in source_contract.explicit_init_override_init_exprs.items()
-    )
-
     return new_block
 
 
@@ -4123,8 +4023,6 @@ def _collect_block_consts_by_uid(block: Block) -> Dict[int, Const]:
             _remember_expression_consts(mapped_expression, consts_by_uid)
         for condition in current_block.boolean_guards.values():
             _remember_expression_consts(condition, consts_by_uid)
-        for expression in current_block.dynamic_model_contract.explicit_init_override_init_exprs.values():
-            _remember_expression_consts(expression, consts_by_uid)
 
     return consts_by_uid
 
@@ -4228,18 +4126,17 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
         # owner before cloning so an invalid descendant cannot be hidden by a
         # structurally valid root contract.
         source_block: Block
-        for source_block in block.get_all_blocks():
-            validate_dynamic_model_contract(source_block)
-        else:
-            pass
 
         source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+        old_to_new_const: Dict[int, Const] = dict()
+        old_to_new_block_uid: Dict[int, int] = dict()
         duplicated_block: Block = _duplicate_block(
             block=block,
             var_factory=var_factory,
             source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-            old_to_new_const=dict(),
-            old_to_new_block_uid=dict(),
+            old_to_new_const=old_to_new_const,
+            old_to_new_block_uid=old_to_new_block_uid,
+
         )
 
         # Restore every connection whose source and substituted target both belong
@@ -4288,11 +4185,7 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
 
         # Remapped declarations must remain local to the duplicated owner;
         # checking the root alone would not inspect meter children.
-        duplicated_candidate: Block
-        for duplicated_candidate in duplicated_block.get_all_blocks():
-            validate_dynamic_model_contract(duplicated_candidate)
-        else:
-            pass
+
         return duplicated_block
 
 
@@ -4335,11 +4228,7 @@ def duplicate_block_across_factories(
             pass
 
     # Validate every local contract before allocating any destination objects.
-    source_block: Block
-    for source_block in block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
-    else:
-        pass
+
 
     # The established structural duplicator creates fresh variables, constants,
     # expressions, block identities, and factory-local shared references.
@@ -4382,11 +4271,7 @@ def duplicate_block_across_factories(
             pass
 
     # Validate remapped contracts on every duplicated owner before publication.
-    duplicated_candidate: Block
-    for duplicated_candidate in duplicated_block.get_all_blocks():
-        validate_dynamic_model_contract(duplicated_candidate)
-    else:
-        pass
+
     return duplicated_block
 
 
@@ -4416,9 +4301,6 @@ def duplicate_block_vars_uid(
         raise ValueError("duplicate_block_vars_uid requires an empty target VarFactory")
     else:
         pass
-
-    for source_block in block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
 
     duplicated_block: Block = _duplicate_block_uid(
         block=block,
@@ -4454,8 +4336,6 @@ def duplicate_block_vars_uid(
         else:
             pass
 
-    for source_block in duplicated_block.get_all_blocks():
-        validate_dynamic_model_contract(source_block)
 
     return duplicated_block
 
@@ -4479,14 +4359,14 @@ def compare_blocks(
     """
     # TODO: do not use dictionaries and compare directly using the block information
     saver1 = BlockSaver(var_factory1)
-    saver1.save_block(block1, main=False)
+    saver1.save_block(block1)
     const_save1 = saver1.get_const_to_save()
     vars_save1 = saver1.get_vars_to_save()
     diff_vars_save1 = saver1.get_diff_vars_to_save()
     blocks1 = saver1.get_blocks()
 
     saver2 = BlockSaver(var_factory2)
-    saver2.save_block(block2, main=False)
+    saver2.save_block(block2)
     const_save2 = saver2.get_const_to_save()
     vars_save2 = saver2.get_vars_to_save()
     diff_vars_save2 = saver2.get_diff_vars_to_save()

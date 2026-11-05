@@ -18,7 +18,8 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import (
 )
 
 
-def analyze_equation(equation: Expr, variable_positions: dict[int, int]) -> tuple[set[int], int]:
+def analyze_equation(equation: Expr, variable_positions: dict[int, int],
+                     independent_derivatives: bool = False) -> tuple[set[int], int]:
     """Find structural columns and count DAG nodes without expanding shared trees.
 
     :param equation: One global scalar f/g equation.
@@ -34,6 +35,11 @@ def analyze_equation(equation: Expr, variable_positions: dict[int, int]) -> tupl
         if identity not in seen:
             seen.add(identity)
             if isinstance(node, Var):
+                if independent_derivatives:
+                    column = variable_positions.get(node.uid)
+                    if column is not None:
+                        columns.add(column)
+                    continue
                 # RMS dt(...) values are inputs, but their tangents depend on
                 # every candidate base in the derivative chain through 1/h.
                 base: Var | None = node
@@ -145,11 +151,12 @@ class RmsAdBatch:
 class RmsBatchedAd:
     """Evaluate bounded scalar kernels into fixed global residual/CSC buffers."""
 
-    __slots__ = ("matrix", "n_colors", "_batches", "_seeds", "_work", "_groups")
+    __slots__ = ("matrix", "n_colors", "_batches", "_seeds", "_work", "_coordinator", "_empty_indices")
 
     def __init__(self, equations: list[Expr], variables: list[Var], parameters: list[Var],
                  derivatives: list[Var], max_rows: int = 128, max_nodes: int = 1000,
-                 identity_rows: int = 0, compile_group_size: int = 8) -> None:
+                 identity_rows: int = 0, compile_group_size: int = 8,
+                 independent_derivatives: bool = False) -> None:
         """Discover the global pattern once and compile bounded row groups.
 
         :param equations: Raw state right-hand sides and algebraic residuals.
@@ -165,8 +172,12 @@ class RmsBatchedAd:
         assert max_rows > 0 and max_nodes > 0 and compile_group_size > 0
         print(f"RMS scalar batches: analyzing {len(equations)} equations, "
               f"{len(variables)} variables; limits={max_rows} rows/{max_nodes} nodes", flush=True)
-        column_rows: list[list[int]] = list(list() for _ in variables)
+        column_count = len(variables) + (len(derivatives) if independent_derivatives else 0)
+        column_rows: list[list[int]] = list(list() for _ in range(column_count))
         variable_positions: dict[int, int] = dict((variable.uid, index) for index, variable in enumerate(variables))
+        if independent_derivatives:
+            variable_positions.update((derivative.uid, len(variables) + index)
+                                      for index, derivative in enumerate(derivatives))
         ranges: list[tuple[int, int, int]] = list()
         row_batches: np.ndarray = np.empty(len(equations), dtype=np.int64)
         start: int = 0
@@ -176,7 +187,8 @@ class RmsBatchedAd:
         for row, equation in enumerate(equations):
             columns: set[int]
             count: int
-            columns, count = analyze_equation(equation, variable_positions)
+            columns, count = analyze_equation(equation, variable_positions,
+                                              independent_derivatives)
             if row < identity_rows:
                 columns.add(row)
             else:
@@ -199,33 +211,34 @@ class RmsBatchedAd:
 
         # Ordered rows per column yield canonical CSC, including structural
         # zeros that can become nonzero when a limiter changes branch.
-        pointers: np.ndarray = np.zeros(len(variables) + 1, dtype=np.int32)
-        for column in range(len(variables)):
+        pointers: np.ndarray = np.zeros(column_count + 1, dtype=np.int32)
+        for column in range(column_count):
             pointers[column + 1] = pointers[column] + len(column_rows[column])
         indices: np.ndarray = np.empty(int(pointers[-1]), dtype=np.int32)
-        for column in range(len(variables)):
+        for column in range(column_count):
             indices[pointers[column]:pointers[column + 1]] = column_rows[column]
         self.matrix: csc_matrix = csc_matrix(
-            (np.zeros(indices.size), indices, pointers), shape=(len(equations), len(variables)),
+            (np.zeros(indices.size), indices, pointers), shape=(len(equations), column_count),
         )
         colors: np.ndarray
         colors, self.n_colors = greedy_color_columns(column_rows, len(equations))
-        self._seeds: np.ndarray = np.zeros((self.n_colors, len(variables)), dtype=float)
-        for column in range(len(variables)):
+        self._seeds: np.ndarray = np.zeros((self.n_colors, column_count), dtype=float)
+        for column in range(column_count):
             self._seeds[colors[column], column] = 1.0
         entries: list[list[tuple[int, int, int]]] = list(list() for _ in ranges)
         position: int
-        for column in range(len(variables)):
+        for column in range(column_count):
             for position in range(int(pointers[column]), int(pointers[column + 1])):
                 row = int(indices[position])
                 batch_index: int = int(row_batches[row])
                 entries[batch_index].append((int(colors[column]), row - ranges[batch_index][0], position))
         self._work: np.ndarray = np.empty(max((stop - first for first, stop, _ in ranges), default=0))
-        compiler: RmsEagerEquationCompiler = RmsEagerEquationCompiler(variables, parameters, derivatives)
+        compiler: RmsEagerEquationCompiler = RmsEagerEquationCompiler(
+            variables, parameters, derivatives,
+            independent_derivatives=independent_derivatives)
         print(f"RMS scalar batches: global CSC={self.matrix.shape}, stored nnz={self.matrix.nnz}, "
               f"colors={self.n_colors}, batches={len(ranges)}, JVP workspace={self._work.nbytes} bytes", flush=True)
         batches: list[RmsAdBatch] = list()
-        groups: list[RmsBatchCoordinator] = list()
         batch_index: int
         group_start: int
         for group_start in range(0, len(ranges), compile_group_size):
@@ -247,29 +260,32 @@ class RmsBatchedAd:
                 local_index: int = 2 * (batch_index - group_start)
                 batch = batches[batch_index]
                 batch.bind_kernels(loaded[local_index], loaded[local_index + 1])
-            # Keep symbolic compilation bounded, but move repeated batch/color
-            # dispatch into a generic native coordinator with runtime functions.
-            group_batches: list[RmsAdBatch] = batches[group_start:group_stop]
-            group: RmsBatchCoordinator = RmsBatchCoordinator(
-                tuple(batch.residual_kernel for batch in group_batches),
-                tuple(batch.ad_kernel for batch in group_batches),
-                group_batches[0].jobs[0].signature, group_batches[0].jobs[1].signature,
-                tuple(batch.colors for batch in group_batches),
-                tuple(batch.pointers for batch in group_batches),
-                tuple(batch.rows for batch in group_batches),
-                tuple(batch.positions for batch in group_batches),
-                np.array([batch.stop - batch.start for batch in group_batches], dtype=np.int64),
-            )
-            groups.append(group)
             print(f"RMS scalar batches {group_start + 1}-{group_stop}/{len(ranges)} ready: "
-                  f"Numba_worker={sum(kernel.compile_seconds for kernel in loaded) + group.compile_seconds:.3f}s "
+                  f"Numba_worker={sum(kernel.compile_seconds for kernel in loaded):.3f}s "
                   f"cache_load={sum(kernel.load_seconds for kernel in loaded):.3f}s "
                   f"preparation={perf_counter() - began:.3f}s RSS_MiB={resident_mib()}", flush=True)
         self._batches: tuple[RmsAdBatch, ...] = tuple(batches)
-        self._groups: tuple[RmsBatchCoordinator, ...] = tuple(groups)
+        self._empty_indices: np.ndarray = np.empty(0, dtype=np.int64)
+        self._coordinator: RmsBatchCoordinator | None = None
+        # Compilation groups bound worker memory only. Runtime uses a single
+        # coordinator whose typed-list ABI is independent of the batch count.
+        if len(batches) > 0:
+            self._coordinator = RmsBatchCoordinator(
+                tuple(batch.residual_kernel for batch in batches),
+                tuple(batch.ad_kernel for batch in batches),
+                batches[0].jobs[0].signature, batches[0].jobs[1].signature,
+                tuple(batch.colors for batch in batches),
+                tuple(batch.pointers for batch in batches),
+                tuple(batch.rows for batch in batches),
+                tuple(batch.positions for batch in batches),
+                np.array([batch.stop - batch.start for batch in batches], dtype=np.int64),
+            )
+        else:
+            pass
 
     def evaluate_residual(self, values: np.ndarray, parameters: np.ndarray, previous: np.ndarray,
-                          derivatives: np.ndarray, h: float, output: np.ndarray) -> None:
+                          derivatives: np.ndarray, h: float, output: np.ndarray,
+                          state_count: int = -1) -> None:
         """Write disjoint global row ranges without allocating intermediate residuals.
 
         :param values: Current global Newton candidate.
@@ -278,11 +294,13 @@ class RmsBatchedAd:
         :param derivatives: Current RMS derivative inputs.
         :param h: Effective local step.
         :param output: Persistent global residual buffer.
+        :param state_count: Differential rows to discretize, or -1 for raw equations.
         :return: None.
         """
-        group: RmsBatchCoordinator
-        for group in self._groups:
-            group.evaluate_residual(values, parameters, previous, derivatives, h, output)
+        if self._coordinator is not None:
+            self._coordinator.evaluate_residual(values, parameters, previous, derivatives, h, output, state_count)
+        else:
+            pass
 
     def evaluate_jacobian(self, values: np.ndarray, parameters: np.ndarray, previous: np.ndarray,
                           derivatives: np.ndarray, h: float) -> csc_matrix:
@@ -295,11 +313,35 @@ class RmsBatchedAd:
         :param h: Effective local step.
         :return: Borrowed global CSC matrix, with unchanged storage identities.
         """
-        group: RmsBatchCoordinator
-        for group in self._groups:
-            group.evaluate_jacobian(self._seeds, values, parameters, previous, derivatives,
-                                    h, self._work, self.matrix.data)
+        if self._coordinator is not None:
+            self._coordinator.evaluate_jacobian(self._seeds, values, parameters, previous, derivatives,
+                                            h, self._work, self.matrix.data, self.matrix.indices,
+                                            self._empty_indices, -1, self.matrix.data)
+        else:
+            pass
         return self.matrix
+
+    def evaluate_newton(self, values: np.ndarray, parameters: np.ndarray, previous: np.ndarray,
+                        derivatives: np.ndarray, h: float, diagonal: np.ndarray,
+                        state_count: int, output: np.ndarray) -> None:
+        """Evaluate all batches and discretize the global matrix in one native entry.
+
+        :param values: Current global candidate.
+        :param parameters: Prepared parameter buffer.
+        :param previous: Previous accepted values.
+        :param derivatives: Derivative history.
+        :param h: Effective local step.
+        :param diagonal: Differential identity positions.
+        :param state_count: Number of differential rows.
+        :param output: Persistent implicit CSC numeric storage.
+        :return: None.
+        """
+        if self._coordinator is not None:
+            self._coordinator.evaluate_jacobian(self._seeds, values, parameters, previous, derivatives,
+                                            h, self._work, self.matrix.data, self.matrix.indices,
+                                            diagonal, state_count, output)
+        else:
+            pass
 
     def get_statistics(self) -> tuple[tuple[int, int, int, float], ...]:
         """Describe row ranges, complexity and observed compilation per batch.
@@ -313,5 +355,5 @@ class RmsBatchedAd:
 
         :return: Worker compilation seconds, excluding imports, waiting and cache loads.
         """
-        return (sum(group.compile_seconds for group in self._groups)
-                + sum(batch.compile_seconds for batch in self._batches))
+        coordinator_seconds: float = 0.0 if self._coordinator is None else self._coordinator.compile_seconds
+        return coordinator_seconds + sum(batch.compile_seconds for batch in self._batches)

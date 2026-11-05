@@ -2196,7 +2196,7 @@ def connect_line_rms_from(
 
     normalize_branch_rms_root_contract_from(mdl1=mdl1, mdl2=mdl2)
 
-def connect_models_power_flow(mdl1: Block, mdl2: Block, var_factory: VarFactory):
+def connect_models_power_flow(mdl1: Block, mdl2: Block, var_factory: VarFactory) -> None:
     """
     This function substitutes input variables for output variables to connect two rms models
     :param mdl1:
@@ -2443,11 +2443,6 @@ def normalize_single_bus_rms_root_contract(mdl1: Block, mdl2: Block) -> None:
 
     normalize_rms_root_contract(mdl2=mdl2, var_mapping=var_mapping)
 
-    # ElmSvs uses this local bus voltage when no remote measurement is exported.
-    # Keep its persisted contract UID aligned with the connected bus variable.
-    if (vm_bus is not None
-            and mdl2.dynamic_model_contract.dgs_elmsvs_runtime_adapter):
-        mdl2.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid = vm_bus.uid
 
 def connect_line_phasor_rms_from(mdl1: Block, mdl2: Block, var_factory:VarFactory):
     """

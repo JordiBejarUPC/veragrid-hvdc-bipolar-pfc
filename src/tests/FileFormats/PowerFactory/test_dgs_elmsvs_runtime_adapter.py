@@ -1,5 +1,10 @@
 from pathlib import Path
 
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsvs_runtime_adapter import (
     build_dgs_elmsvs_rms_runtime_template,
     is_dgs_elmsvs_direct_slot_contract,
@@ -269,3 +274,30 @@ def test_elmsvs_adapter_preserves_equipment_values_from_real_dgs() -> None:
     assert parameter_values["qfixcap"] == 0.0
     assert parameter_values["nxcap"] == 2.0
     assert parameter_values["nfixcap"] == 0.0
+
+
+def test_elmsvs_does_not_register_unused_import_metadata() -> None:
+    """Register SVC initialization metadata after its model has been installed.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Bus")
+    grid.add_bus(bus)
+    host = grid.add_controllable_shunt(bus=bus)
+    importer: DynamicModelImport = DynamicModelImport(DgsCircuit(), grid, DynamicSimulationMode.RMS, Logger())
+    control: RmsModelTemplate = build_elmsvs_control_template_for_test()
+    direct: DgsDirectRootBuildResult = _build_elmsvs_direct_result(
+        control, list(("ysvs;qreact;qcap;qfixcap;nxcap;nfixcap",)),
+    )
+    adapted: RmsModelTemplate | None = build_dgs_elmsvs_rms_runtime_template(
+        control, clone_control_block=False, direct_result=direct,
+        source_svs=_build_source_svs(100.0, 0.0, 0.0, 1, 0),
+    )
+    assert adapted is not None
+    assert importer.block_metadata == dict()
+    host.rms_template = adapted
+    assert importer.block_metadata == dict()
+    importer.register_imported_rms_model_metadata(host, "ElmSvs")
+    assert importer.block_metadata == dict()
+    assert host.rms_model is not adapted.block

@@ -202,8 +202,6 @@ def _append_unique_var(variables: List[Var], variable: Var) -> None:
     variables.append(variable)
 
 
-
-
 def build_dgs_elmsvs_rms_runtime_template(
         control_template: RmsModelTemplate,
         clone_control_block: bool = True,
@@ -376,36 +374,15 @@ def build_dgs_elmsvs_rms_runtime_template(
         ]),
         api_obj_mapping=api_mapping,
     )
-    wrapper_block.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
     # The solved terminal Q is a physical initialization boundary, not another
     # controller assignment. Keep it outside the local explicit-init graph and
     # make the derived susceptance equation outrank the graphical limiter's
     # duplicate ``inc(bsvs)`` target. The remaining OEM chain then initializes
     # SV03 from that physical value exactly as declared in the source DGS.
-    wrapper_block.dynamic_model_contract.explicit_init_excluded_var_names = list([
-        reactive_power.name,
-    ])
-    wrapper_block.dynamic_model_contract.explicit_init_override_init_exprs = dict([
-        (bsvs.name, susceptance_seed_expression),
-    ])
     # The physical susceptance is reconstructed from the solved terminal Q at
     # t=0. Mark that equipment assignment as authoritative so graphical helper
     # closure cannot replace it with a provisional controller iterate before
     # the SVC states reach the same operating point.
-    wrapper_block.dynamic_model_contract.dgs_explicit_initialization_uids = set([
-        bsvs.uid,
-    ])
-    wrapper_block.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid = remote_voltage.uid
-    wrapper_block.dynamic_model_contract.dgs_equipment_owned_signal_names = list([
-        "u",
-        "uremote",
-        "ysvs",
-        "qreact",
-        "qcap",
-        "qfixcap",
-        "nxcap",
-        "nfixcap",
-    ])
 
     runtime_template: RmsModelTemplate = RmsModelTemplate(
         name=control_template.name,

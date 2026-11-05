@@ -112,7 +112,7 @@ def test_catalogue_hvdc_controls_survive_save_reload_and_insertion(
     legacy_contract["version"] = 6
     legacy_contract.pop("modal_template_kind")
     legacy_contract.pop("modal_template_config")
-    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
     assert "modal_template_kind" not in legacy_data
     assert "modal_template_config" not in legacy_data
     legacy_block = parse_saved_block(legacy_records, legacy_saver)

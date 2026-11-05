@@ -473,10 +473,6 @@ def _find_first_named_var_recursive(
     return None
 
 
-
-
-
-
 def _connect_named_controller_inputs(
         block: Block,
         signal_name: str,
@@ -547,10 +543,6 @@ def _connect_private_output_initialization_aliases(block: Block) -> None:
 
     if len(replacements) > 0:
         block.update_model_bulk(replacements)
-
-
-
-
 
 
 def install_unconnected_dgs_control_input_defaults(
@@ -677,7 +669,6 @@ def build_dgs_elmsym_rms_runtime_template(
         result.name = control_template.name
         result.tpe = DeviceType.GeneratorDevice
         result.block = control_block
-        result.block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = True
         return result
     else:
         return None
@@ -2517,35 +2508,6 @@ def _build_dgs_elmsym_runtime_block(
         ]),
         api_obj_mapping=api_mapping,
     )
-    wrapper_block.dynamic_model_contract.dgs_elmsym_runtime_adapter = True
-    wrapper_block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = False
-    wrapper_block.dynamic_model_contract.dgs_elmsym_round_rotor = round_rotor
-    # Retain exact variable identities so the circuit-level preparation pass
-    # can replace the nominal-frequency frame with PowerFactory's exported
-    # reference-machine frame after every physical ElmSym has been assigned.
-    wrapper_block.dynamic_model_contract.dgs_elmsym_rotor_angle_var_uid = rotor_angle.uid
-    wrapper_block.dynamic_model_contract.dgs_elmsym_speed_var_uid = speed.uid
-    wrapper_block.dynamic_model_contract.dgs_elmsym_angular_frequency_var_uid = (
-        angular_frequency.uid
-    )
-    wrapper_block.dynamic_model_contract.dgs_elmsym_rated_field_voltage_var_uid = (
-        rated_field_voltage.uid
-    )
-    wrapper_block.dynamic_model_contract.dgs_elmsym_excitation_gain_var_uid = (
-        excitation_gain.uid
-    )
-    wrapper_block.dynamic_model_contract.dgs_elmsym_active_base_factor_var_uid = (
-        machine_active_base_factor.uid
-    )
-    explicit_initialization_uids: Set[int] = set()
-    initial_var: Var
-    for initial_var in initial_eqs.keys():
-        explicit_initialization_uids.add(initial_var.uid)
-    else:
-        pass
-    wrapper_block.dynamic_model_contract.dgs_explicit_initialization_uids = (
-        explicit_initialization_uids
-    )
     return wrapper_block
 
 
@@ -2564,11 +2526,18 @@ def configure_dgs_elmsym_runtime_template_for_device(
     :param direct_result: Optional transient direct-root conversion context.
     :return: ``True`` only for a complete, physically valid adapter.
     """
+    # Configuration is determined by the physical symbolic interface, never
+    # by parser metadata. A pending root is proven by its exact source slots.
     already_configured: bool = (
-        template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter
+        ParamPowerFlowReferenceType.omega_base in template.block.api_obj_mapping
+        and len(template.block.state_vars) > 0
+        and VarPowerFlowReferenceType.P in template.block.external_mapping
+        and VarPowerFlowReferenceType.Q in template.block.external_mapping
     )
     pending: bool = (
-        template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending
+        direct_result is not None
+        and is_dgs_elmsym_direct_slot_contract(direct_result)
+        and direct_result.root_block is template.block
     )
     if already_configured:
         return True
@@ -2610,9 +2579,7 @@ def configure_dgs_elmsym_runtime_template_for_device(
     if configured_block is None:
         return False
     else:
-        rated_field_voltage_uid_raw: int | None = (
-            configured_block.dynamic_model_contract.dgs_elmsym_rated_field_voltage_var_uid
-        )
+
         if float(machine_parameters.rms_rated_field_voltage) > 1.0e-12:
             rated_field_voltage_value: float = float(
                 machine_parameters.rms_rated_field_voltage
@@ -2621,18 +2588,14 @@ def configure_dgs_elmsym_runtime_template_for_device(
             rated_field_voltage_value = (
                 _calculate_unsaturated_rated_field_voltage(machine_parameters=machine_parameters)
             )
-        excitation_gain_uid_raw: int | None = (
-            configured_block.dynamic_model_contract.dgs_elmsym_excitation_gain_var_uid
-        )
+
         if float(machine_parameters.rms_excitation_gain) > 1.0e-12:
             excitation_gain_value: float = float(machine_parameters.rms_excitation_gain)
         else:
             # Older DGS files do not carry the calculated ElmSym boundary.
             # Unity retains their historical air-gap-base behavior explicitly.
             excitation_gain_value = 1.0
-        active_base_factor_uid_raw: int | None = (
-            configured_block.dynamic_model_contract.dgs_elmsym_active_base_factor_var_uid
-        )
+
         active_base_factor_value: float = (
             _calculate_machine_active_base_factor(machine_parameters=machine_parameters)
         )
@@ -2672,7 +2635,7 @@ def configure_dgs_elmsym_runtime_template_for_device(
                 configured_block.parameters[parameter_var] = Const(
                     source_parameter_value
                 )
-            elif parameter_var.uid == rated_field_voltage_uid_raw:
+            elif parameter_var.name == "VFDrated":
                 # TypSym.satur=0 uses the exact unsaturated rated-point value.
                 # This scales AVR state limits in the same excitation
                 # coordinate as the machine EFD equation.
@@ -2680,7 +2643,7 @@ def configure_dgs_elmsym_runtime_template_for_device(
                     rated_field_voltage_value
                 )
                 rated_field_voltage_assigned = True
-            elif parameter_var.uid == excitation_gain_uid_raw:
+            elif parameter_var.name == "Gm":
                 # Gm rescales the exciter integrator state while leaving its
                 # physical EFD output unchanged.  It must therefore come from
                 # the machine boundary, not from a controller-specific fit.
@@ -2688,7 +2651,7 @@ def configure_dgs_elmsym_runtime_template_for_device(
                     excitation_gain_value
                 )
                 excitation_gain_assigned = True
-            elif parameter_var.uid == active_base_factor_uid_raw:
+            elif parameter_var.name == "machine_active_base_factor":
                 # Keep raw ``cosn`` on the exported controller cable while
                 # selecting the physical MVA torque base for a condenser.
                 configured_block.parameters[parameter_var] = Const(
