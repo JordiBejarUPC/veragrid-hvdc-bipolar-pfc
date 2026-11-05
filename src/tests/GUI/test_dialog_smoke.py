@@ -227,6 +227,7 @@ class DialogSmokeTarget(Enum):
     SEQUENCE_EDITOR = "SequenceEditorDialog"
     LOOKUP_MATRIX_EDITOR = "LookupMatrixEditorDialog"
     OBJECT_COLUMN_FILTER = "ObjectColumnFilterDialog"
+    OPERATOR_VIEW = "OperatorView"
 
 
 class NamedObject:
