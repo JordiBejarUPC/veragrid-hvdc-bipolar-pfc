@@ -1758,9 +1758,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         if self._event_params_fn is None:
             self._variable_parameters_values = variable_parameters_init
         else:
-            # TODO: think about this thing of calling twice here
             self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-            self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -2378,7 +2376,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         # procedurally below so arbitrary event combinations do not build fragile
         # nested symbolic piecewise trees.
         updated: Vec = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if mode_snapshot is not None:
             updated[runtime_mode_slice] = mode_snapshot

@@ -514,8 +514,10 @@ class RmsProblemDae(RmsProblemTemplate):
         "_rhs_state_fn",
         "_j11_fn",
         "_j12_fn",
+        "_j13_fn",
         "_j21_fn",
         "_j22_fn",
+        "_j23_fn",
         "_fx_ct_fn",
         "_fy_ct_fn",
         "_gx_ct_fn",
@@ -635,8 +637,10 @@ class RmsProblemDae(RmsProblemTemplate):
         self._rhs_state_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
         self._j11_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._j12_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._j13_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._j21_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._j22_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._j23_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._fx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
         self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
@@ -1835,12 +1839,12 @@ class RmsProblemDae(RmsProblemTemplate):
 
         if self._diff_vars:
             t0 = _tic()
-            j13_fn = rms_compiler.compile_sparse_jacobian(
+            self._j13_fn = rms_compiler.compile_sparse_jacobian(
                 self._state_eqs, self._diff_vars, "j13", independent_partials=True)
-            j23_fn = rms_compiler.compile_sparse_jacobian(
+            self._j23_fn = rms_compiler.compile_sparse_jacobian(
                 self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True)
-            self._raw_partial_fns = (self._j11_fn, self._j12_fn, j13_fn,
-                                     self._j21_fn, self._j22_fn, j23_fn)
+            self._raw_partial_fns = (self._j11_fn, self._j12_fn, self._j13_fn,
+                                     self._j21_fn, self._j22_fn, self._j23_fn)
             timings["Derivative Jacobian partials"] = _toc(t0)
         else:
             self._raw_partial_fns = None
@@ -1857,9 +1861,7 @@ class RmsProblemDae(RmsProblemTemplate):
         if self._event_params_fn is None:
             self._variable_parameters_values = variable_parameters_init
         else:
-            # TODO: think about this thing of calling twice here
             self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-            self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -2445,7 +2447,6 @@ class RmsProblemDae(RmsProblemTemplate):
         # procedurally below so arbitrary event combinations do not build fragile
         # nested symbolic piecewise trees.
         updated: Vec = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if mode_snapshot is not None:
             updated[runtime_mode_slice] = mode_snapshot
