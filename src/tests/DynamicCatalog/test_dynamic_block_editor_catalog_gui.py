@@ -23,6 +23,9 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     is_replaced_legacy_basic_descriptor,
 )
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
+from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
@@ -1150,6 +1153,87 @@ def test_controls_removed_from_catalogue_remain_in_dynamic_library() -> None:
     vsc_labels: set[str] = set(_collect_leaf_labels(vsc_library.library_model))
     assert "GFL converter" in vsc_labels
     application.processEvents()
+
+
+def test_library_separates_catalogue_and_user_templates() -> None:
+    """Project RMS and EMT templates into provenance-specific Library branches.
+
+    :return: None.
+    """
+    _get_app()
+
+    # RMS templates share one source list, while their provenance determines
+    # only the Library branch in which each template appears.
+    rms_catalogue_template: RmsModelTemplate = RmsModelTemplate(name="RMS catalogue model")
+    rms_user_template: RmsModelTemplate = RmsModelTemplate(name="RMS user model")
+    rms_user_template.is_user_defined = True
+    fmu_template: FmuTemplate = FmuTemplate(name="RMS FMU model")
+    rms_library: DynamicEditorLibrary = DynamicEditorLibrary(
+        api_object=_ApiStub(device_type=DeviceType.GeneratorDevice),
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list((rms_catalogue_template, rms_user_template, fmu_template)),
+    )
+
+    rms_templates_index: QtCore.QModelIndex = _find_index_by_path(
+        rms_library.library_model,
+        ("Templates",),
+    )
+    rms_available_index: QtCore.QModelIndex = _find_index_by_path(
+        rms_library.library_model,
+        ("Templates", "Available"),
+    )
+    rms_user_index: QtCore.QModelIndex = _find_index_by_path(
+        rms_library.library_model,
+        ("Templates", "User templates"),
+    )
+
+    assert _collect_direct_child_labels(
+        rms_library.library_model,
+        rms_templates_index,
+    ) == list(("Available", "User templates"))
+    assert set(_collect_leaf_labels(rms_library.library_model, rms_available_index)) == set((
+        "RMS catalogue model",
+        "RMS FMU model",
+    ))
+    assert _collect_leaf_labels(rms_library.library_model, rms_user_index) == list(("RMS user model",))
+    assert rms_library.library_model.data(
+        _find_index_by_path(
+            rms_library.library_model,
+            ("Templates", "User templates", "RMS user model"),
+        ),
+        rms_library.block_role,
+    ) is rms_user_template
+
+    # EMT uses the same projection and therefore requires no separate circuit
+    # collection or drag-and-drop implementation.
+    emt_catalogue_template: EmtModelTemplate = EmtModelTemplate(name="EMT catalogue model")
+    emt_user_template: EmtModelTemplate = EmtModelTemplate(name="EMT user model")
+    emt_user_template.is_user_defined = True
+    emt_library: DynamicEditorLibrary = DynamicEditorLibrary(
+        api_object=_ApiStub(device_type=DeviceType.GeneratorDevice),
+        mode=DynamicSimulationMode.EMT,
+        templates_list=list((emt_catalogue_template, emt_user_template)),
+    )
+    emt_available_index: QtCore.QModelIndex = _find_index_by_path(
+        emt_library.library_model,
+        ("Templates", "Available"),
+    )
+    emt_user_index: QtCore.QModelIndex = _find_index_by_path(
+        emt_library.library_model,
+        ("Templates", "User templates"),
+    )
+
+    assert _collect_leaf_labels(emt_library.library_model, emt_available_index) == list((
+        "EMT catalogue model",
+    ))
+    assert _collect_leaf_labels(emt_library.library_model, emt_user_index) == list(("EMT user model",))
+    assert emt_library.library_model.data(
+        _find_index_by_path(
+            emt_library.library_model,
+            ("Templates", "User templates", "EMT user model"),
+        ),
+        emt_library.block_role,
+    ) is emt_user_template
 
 
 def test_workspace_rms_device_clone_preserves_internal_symbolic_connections() -> None:

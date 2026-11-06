@@ -737,8 +737,30 @@ class DynamicEditorLibrary:
         ))
 
         if self.templates_list:
-            self.tree_structure["Templates"] = dict((("Available", [LibraryLeafSpec(template.name, template, template.name) for template in
-                              self.templates_list]),))
+            available_templates: List[LibraryLeafSpec] = list()
+            user_templates: List[LibraryLeafSpec] = list()
+            template: RmsModelTemplate | EmtModelTemplate | FmuTemplate
+
+            # The circuit owns one template collection per simulation mode. The
+            # library projects that collection by provenance without duplicating it.
+            for template in self.templates_list:
+                template_leaf: LibraryLeafSpec = LibraryLeafSpec(template.name, template, template.name)
+                if isinstance(template, (RmsModelTemplate, EmtModelTemplate)):
+                    if template.is_user_defined:
+                        user_templates.append(template_leaf)
+                    else:
+                        available_templates.append(template_leaf)
+                elif isinstance(template, FmuTemplate):
+                    # FMUs keep their current catalogue classification because
+                    # user-template provenance currently belongs only to RMS/EMT.
+                    available_templates.append(template_leaf)
+                else:
+                    raise TypeError(f"Unsupported dynamic template type {type(template)!r}")
+
+            self.tree_structure["Templates"] = dict((
+                ("Available", available_templates),
+                ("User templates", user_templates),
+            ))
         else:
             pass
 
