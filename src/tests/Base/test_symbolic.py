@@ -931,6 +931,44 @@ def test_duplicate_block_preserves_expression_only_external_variables() -> None:
     assert copied_block.algebraic_eqs[0].right is external_bus_voltage
 
 
+def test_duplicate_block_across_factories_isolates_expression_only_variables() -> None:
+    """Move expression-only variables into the destination factory.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    measured_value: sym.Var = source_factory.add_var("measured_value")
+    external_bus_voltage: sym.Var = source_factory.add_var("external_bus_voltage")
+    source_block: Block = Block(
+        algebraic_vars=list((measured_value,)),
+        algebraic_eqs=list((measured_value - external_bus_voltage,)),
+    )
+    target_factory: VarFactory = VarFactory()
+
+    copied_block: Block = duplicate_block_across_factories(
+        block=source_block,
+        source_var_factory=source_factory,
+        target_var_factory=target_factory,
+    )
+    copied_value: sym.Var = copied_block.algebraic_vars[0]
+    copied_expression: sym.Expr | sym.Comparison = copied_block.algebraic_eqs[0]
+    assert isinstance(copied_expression, sym.BinOp)
+    copied_equation: sym.BinOp = copied_expression
+    assert isinstance(copied_equation.right, sym.Var)
+    copied_external_bus_voltage: sym.Var = copied_equation.right
+
+    assert copied_value is copied_equation.left
+    assert copied_value is not measured_value
+    assert copied_external_bus_voltage is not external_bus_voltage
+    assert copied_external_bus_voltage.non_mutable_uid != external_bus_voltage.non_mutable_uid
+    assert target_factory.get_var(
+        copied_external_bus_voltage.non_mutable_uid
+    ) is copied_external_bus_voltage
+    assert source_factory.get_var(
+        external_bus_voltage.non_mutable_uid
+    ) is external_bus_voltage
+
+
 def test_runtime_duplication_retains_only_explicit_external_network_edges() -> None:
     """Runtime copies may keep remote measurements while editor copies stay isolated.
 

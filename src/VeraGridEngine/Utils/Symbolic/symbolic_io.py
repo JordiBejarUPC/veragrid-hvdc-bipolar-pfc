@@ -4304,6 +4304,21 @@ def duplicate_block_across_factories(
     # The established structural duplicator creates fresh variables, constants,
     # expressions, block identities, and factory-local shared references.
     source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+    # Expression-only references are outside the structural ownership set but
+    # must still belong to the destination when crossing factory boundaries.
+    reachable_source_vars: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    reachable_source_uid: int
+    reachable_source_var: Var
+    for reachable_source_uid, reachable_source_var in reachable_source_vars.items():
+        if reachable_source_uid not in owned_source_vars:
+            duplicate_required_var(
+                var_factory=target_var_factory,
+                source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+                var=reachable_source_var,
+            )
+        else:
+            pass
+
     old_to_new_block_uid: Dict[int, int] = dict()
     duplicated_block: Block = _duplicate_block(
         block=block,
