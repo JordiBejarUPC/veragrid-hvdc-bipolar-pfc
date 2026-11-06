@@ -5065,10 +5065,11 @@ class Assets:
         """
         self._rms_events_groups.append(obj)
 
-    def delete_rms_events_group(self, obj: dev.RmsEventsGroup):
-        """
-        Delete zone
-        :param obj: index
+    def delete_rms_events_group(self, obj: dev.RmsEventsGroup) -> None:
+        """Delete an RMS event group together with its events and plot entries.
+
+        :param obj: Group whose events and associated curves must be removed.
+        :return: None.
         """
         try:
             self._rms_events_groups.remove(obj)
@@ -5078,6 +5079,21 @@ class Assets:
         to_del = [evt for evt in self._rms_events if evt.group == obj]
         for evt in to_del:
             self.delete_rms_event(evt)
+
+        # Curves may retain either a live group reference or only its persistent
+        # identity. Collect first because deleting entries changes this list.
+        entries_to_delete: List[dev.DynamicPlotEntry] = list()
+        entry: dev.DynamicPlotEntry
+        for entry in self._dynamic_plot_entries:
+            if entry.group is not None and entry.group.idtag == obj.idtag:
+                entries_to_delete.append(entry)
+            elif entry.event_group_idtag == obj.idtag:
+                entries_to_delete.append(entry)
+            else:
+                pass
+
+        for entry in entries_to_delete:
+            self.delete_dynamic_plot_entry(entry)
 
     def get_rms_event_by_groups(self) -> List[Tuple[dev.RmsEventsGroup, List[dev.RmsEvent]]]:
         """
