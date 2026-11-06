@@ -162,7 +162,8 @@ def test_block_saver_prunes_unreachable_connection_intents() -> None:
     source_block.connection_intents.append(stale_intent)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
 
-    saved_root: Dict[str, Any] = saver.save_block(blk=source_block)
+    saver.save_block(blk=source_block)
+    saved_root: Dict[str, Any] = saver.get_blocks()[source_block.uid]
     persisted_intents: List[Dict[str, object]] = saved_root["connection_intents"]
 
     assert len(source_block.connection_intents) == 2
@@ -225,7 +226,8 @@ def test_block_saver_round_trip_preserves_typed_connection_intents() -> None:
     source_factory: VarFactory = VarFactory()
     source_block: Block = _build_block_with_connection_intents(var_factory=source_factory)
     saver: BlockSaver = BlockSaver(var_factory=source_factory)
-    saved_root: Dict[str, Any] = saver.save_block(blk=source_block)
+    saver.save_block(blk=source_block)
+    saved_root: Dict[str, Any] = saver.get_blocks()[source_block.uid]
     persisted_intents: List[Dict[str, object]] = saved_root["connection_intents"]
 
     assert len(persisted_intents) == 2

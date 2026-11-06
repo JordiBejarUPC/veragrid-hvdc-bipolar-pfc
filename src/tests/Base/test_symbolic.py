@@ -33,6 +33,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, ProceduralLogicCodec, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
+from tests.symbolic_block_roundtrip import parse_saved_blocks
 
 # -----------------------------------------------------------------------------
 # Atomic & basic operations
@@ -913,14 +914,10 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     :return: The single reconstructed root.
     """
     parser: BlockParser = BlockParser(VarFactory(), logger, procedural_logic_codec)
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    parser.parse_connections(saver.get_connections_to_save())
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     root_block_uid: int = data["uid"]
     records[root_block_uid] = data
-    roots: list[Block] = parser.parse_blocks(blocks_data=records)
+    roots: list[Block] = parse_saved_blocks(parser=parser, saver=saver, data=records)
     assert len(roots) == 1
     return roots[0]
 
@@ -999,23 +996,21 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     json.dumps(saver.get_blocks())
 
     parser_without_codec: BlockParser = BlockParser(VarFactory())
-    parser_without_codec.parse_consts(saver.get_const_to_save())
-    parser_without_codec.parse_vars(saver.get_vars_to_save())
-    parser_without_codec.parse_diff_vars(saver.get_diff_vars_to_save())
     with pytest.raises(ValueError, match="requires an explicit codec"):
-        parser_without_codec.parse_blocks(
-            blocks_data=saver.get_blocks(),
+        parse_saved_blocks(
+            parser=parser_without_codec,
+            saver=saver,
+            data=saver.get_blocks(),
         )
 
     parser: BlockParser = BlockParser(
         var_factory=VarFactory(),
         procedural_logic_codec=ProceduralLogicCodec(),
     )
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    restored: Block = parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+    restored: Block = parse_saved_blocks(
+        parser=parser,
+        saver=saver,
+        data=saver.get_blocks(),
     )[0]
 
     assert len(restored.discrete_eqs) == 1
@@ -1080,11 +1075,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     saver: BlockSaver = BlockSaver(var_factory)
     saver.save_block(block)
     parser: BlockParser = BlockParser(var_factory=VarFactory())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    symbolic_io_restored: Block = parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+    symbolic_io_restored: Block = parse_saved_blocks(
+        parser=parser,
+        saver=saver,
+        data=saver.get_blocks(),
     )[0]
     assert restored.modal_template_kind == "configurable_integrator"
     assert restored.modal_template_config == block.modal_template_config
@@ -1120,11 +1114,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         version_seven_blocks: dict[int, dict[str, object]] = copy.deepcopy(saver.get_blocks())
         version_seven_blocks[block.uid]["dynamic_model_contract"] = version_seven_contract
         version_seven_parser: BlockParser = BlockParser(var_factory=VarFactory())
-        version_seven_parser.parse_consts(saver.get_const_to_save())
-        version_seven_parser.parse_vars(saver.get_vars_to_save())
-        version_seven_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-        version_seven_io_restored: Block = version_seven_parser.parse_blocks(
-            blocks_data=version_seven_blocks,
+        version_seven_io_restored: Block = parse_saved_blocks(
+            parser=version_seven_parser,
+            saver=saver,
+            data=version_seven_blocks,
         )[0]
         assert version_seven_io_restored.modal_template_kind == version_seven_restored.modal_template_kind
         assert version_seven_io_restored.modal_template_config == version_seven_restored.modal_template_config
@@ -1280,8 +1273,10 @@ def test_block_parser_handles_malformed_structural_fields() -> None:
     malformed_identity_data["uid"] = "invalid-root-uid"
     identity_logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=identity_logger)
-    assert parser.parse_blocks(
-        blocks_data=dict(((source_block.uid, malformed_identity_data),)),
+    assert parse_saved_blocks(
+        parser=parser,
+        saver=saver,
+        data=dict(((source_block.uid, malformed_identity_data),)),
     ) == list()
     assert identity_logger.warning_count() == 1
     assert "Invalid dynamic block UID" in str(identity_logger)
@@ -1327,11 +1322,10 @@ def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
     legacy_mapping["fn"] = legacy_mapping.pop(ParamPowerFlowReferenceType.freq.value)
 
     legacy_parser: BlockParser = BlockParser(VarFactory(), logger=Logger())
-    legacy_parser.parse_consts(saver.get_const_to_save())
-    legacy_parser.parse_vars(saver.get_vars_to_save())
-    legacy_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    legacy_restored: Block = legacy_parser.parse_blocks(
-        blocks_data=legacy_blocks,
+    legacy_restored: Block = parse_saved_blocks(
+        parser=legacy_parser,
+        saver=saver,
+        data=legacy_blocks,
     )[0]
     legacy_frequency: sym.Var | None = legacy_restored.api_obj_mapping.get(
         ParamPowerFlowReferenceType.freq,
@@ -1364,11 +1358,10 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
     # mapping slots and therefore must not interrupt file opening with warnings.
     null_logger: Logger = Logger()
     null_parser: BlockParser = BlockParser(VarFactory(), logger=null_logger)
-    null_parser.parse_consts(saver.get_const_to_save())
-    null_parser.parse_vars(saver.get_vars_to_save())
-    null_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    restored_block: Block = null_parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+    restored_block: Block = parse_saved_blocks(
+        parser=null_parser,
+        saver=saver,
+        data=saver.get_blocks(),
     )[0]
 
     assert null_logger.warning_count() == 0
@@ -1387,11 +1380,10 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
 
     broken_logger: Logger = Logger()
     broken_parser: BlockParser = BlockParser(VarFactory(), logger=broken_logger)
-    broken_parser.parse_consts(saver.get_const_to_save())
-    broken_parser.parse_vars(saver.get_vars_to_save())
-    broken_parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    broken_parser.parse_blocks(
-        blocks_data=broken_blocks,
+    parse_saved_blocks(
+        parser=broken_parser,
+        saver=saver,
+        data=broken_blocks,
     )
 
     assert broken_logger.warning_count() == 2
@@ -1617,10 +1609,7 @@ def _parse_through_symbolic_io(block_records: dict[str, object], saver: BlockSav
     :return: Parsed block.
     """
     parser: BlockParser = BlockParser(var_factory=VarFactory())
-    parser.parse_consts(saver.get_const_to_save())
-    parser.parse_vars(saver.get_vars_to_save())
-    parser.parse_diff_vars(saver.get_diff_vars_to_save())
-    return parser.parse_blocks(blocks_data=block_records)[0]
+    return parse_saved_blocks(parser=parser, saver=saver, data=block_records)[0]
 
 
 def test_modal_template_is_stored_only_in_the_contract() -> None:

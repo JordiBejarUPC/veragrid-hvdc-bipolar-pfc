@@ -36,6 +36,29 @@ def save_block_fixture(block: Block) -> tuple[dict[int, dict[str, Any]], BlockSa
     return records, saver
 
 
+def parse_saved_blocks(parser: BlockParser,
+                       saver: BlockSaver,
+                       data: dict[int | str, dict[str, Any]]) -> list[Block]:
+    """Restore saved block records through the complete production parser entry point.
+
+    :param parser: Parser configured with the factory, logger and codec required by the test.
+    :param saver: Saver containing every symbolic dependency of the block records.
+    :param data: Flat block table, optionally edited to represent a historical format.
+    :return: Root blocks reconstructed by :meth:`BlockParser.parse`.
+    """
+    # Recreate the complete symbolic section written by VeraGrid so tests cannot
+    # bypass references, connections or the parser dependency order.
+    symbolic_data: dict[str, Any] = dict(
+        shared_references=saver.get_shared_references_to_save(),
+        consts=saver.get_const_to_save(),
+        vars=saver.get_vars_to_save(),
+        diff_vars=saver.get_diff_vars_to_save(),
+        connections=saver.get_connections_to_save(),
+        blocks=data,
+    )
+    return parser.parse(data=symbolic_data)
+
+
 def parse_saved_block(data: dict[int, dict[str, Any]], saver: BlockSaver,
                       procedural_logic_codec: ProceduralLogicCodec | None = None) -> Block:
     """Restore one root from the flat tables produced by the archive saver.
@@ -46,15 +69,7 @@ def parse_saved_block(data: dict[int, dict[str, Any]], saver: BlockSaver,
     :return: The single root returned by BlockParser.parse().
     """
     parser: BlockParser = BlockParser(VarFactory(), procedural_logic_codec=procedural_logic_codec)
-    symbolic_data: dict[str, Any] = dict(
-        shared_references=saver.get_shared_references_to_save(),
-        consts=saver.get_const_to_save(),
-        vars=saver.get_vars_to_save(),
-        diff_vars=saver.get_diff_vars_to_save(),
-        connections=saver.get_connections_to_save(),
-        blocks=data,
-    )
-    roots: list[Block] = parser.parse(data=symbolic_data)
+    roots: list[Block] = parse_saved_blocks(parser=parser, saver=saver, data=data)
     assert len(roots) == 1
     return roots[0]
 
