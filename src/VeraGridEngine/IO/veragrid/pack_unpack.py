@@ -2616,7 +2616,17 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     # search contingencies, investments and remedial actions pointed devices
     # and remove those that point nowhere
     if refine_pointers:
-        circuit.refine_pointer_objects(logger=logger)
+        pointer_elements_dict: Dict[str, ALL_DEV_TYPES]
+        pointer_elements_dict, _ = circuit.get_all_elements_dict(logger=logger)
+        if previous_circuit is not None:
+            # A differential can reference an unchanged device that exists only in its base circuit.
+            previous_elements_dict: Dict[str, ALL_DEV_TYPES]
+            previous_elements_dict, _ = previous_circuit.get_all_elements_dict(logger=logger)
+            previous_elements_dict.update(pointer_elements_dict)
+            pointer_elements_dict = previous_elements_dict
+        else:
+            pass
+        circuit.refine_pointer_objects(logger=logger, all_elements_dict=pointer_elements_dict)
 
     if circuit.has_time_series:
         circuit.ensure_profiles_exist()
