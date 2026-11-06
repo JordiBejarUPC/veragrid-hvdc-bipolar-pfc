@@ -2926,7 +2926,7 @@ class BlockParser:
         normalize_dynamic_connection_intents(block=block)
         normalize_event_parameter_initialization(block=block)
 
-        diagram_data = data.get("diagram", None)
+        diagram_data: Dict[str, Any] | None = data.get("diagram", None)
         if diagram_data is not None:
             block.diagram.parse(diagram_data)
 
