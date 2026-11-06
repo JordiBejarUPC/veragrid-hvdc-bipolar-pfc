@@ -929,6 +929,8 @@ class BlockSaver:
         d = {
             "uid": blk.uid,
 
+            "is_decomposable": blk.is_decomposable,
+
             "vars_glob_name2uid": blk.vars_glob_name2uid,
 
             "state_vars": [v.non_mutable_uid for v in blk.state_vars],
@@ -2463,6 +2465,15 @@ class BlockParser:
             model_family_name: str = raw_model_family_name
         else:
             model_family_name = ""
+
+        # Older archives predate this structural editor flag and therefore
+        # retain the historical default. Current records must contain a real
+        # boolean so malformed values cannot silently change block behavior.
+        raw_is_decomposable: PersistedValue = data.get("is_decomposable", True)
+        if isinstance(raw_is_decomposable, bool):
+            is_decomposable: bool = raw_is_decomposable
+        else:
+            raise TypeError("Block is_decomposable must be a boolean")
         block_uid_value: int = data["uid"]
 
         # Graph identifiers are local to one block and may be shared across
@@ -2856,6 +2867,7 @@ class BlockParser:
             name=block_name,
             uid=block_uid_value,
             model_family_name=model_family_name,
+            is_decomposable=is_decomposable,
         )
         # Legacy top-level modal keys are validated with the contract's rules and
         # applied per field after the contract is parsed, only where it is null.
@@ -3789,6 +3801,7 @@ def _duplicate_block(block: Block,
         procedural_logic=new_procedural_logic,
         external_mapping=new_external_mapping,
         api_obj_mapping=new_api_obj_mapping,
+        is_decomposable=block.is_decomposable,
         name=block.name,
         model_family_name=block.model_family_name,
     )

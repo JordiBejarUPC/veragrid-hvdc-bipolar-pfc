@@ -1025,6 +1025,31 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     return roots[0]
 
 
+def test_is_decomposable_survives_duplication_and_persistence() -> None:
+    """Preserve atomic block behavior while accepting legacy missing fields.
+
+    :return: None.
+    """
+    source_block: Block = Block(name="atomic block", is_decomposable=False)
+    duplicated_block: Block = duplicate_block(
+        block=source_block,
+        var_factory=VarFactory(),
+    )
+    source_data: dict[str, Any]
+    saver: BlockSaver
+    source_data, saver = _save_block_parser_fixture(source_block)
+    restored_block: Block = _parse_test_block(data=source_data, saver=saver)
+
+    legacy_data: dict[str, Any] = copy.deepcopy(source_data)
+    legacy_data.pop("is_decomposable")
+    legacy_block: Block = _parse_test_block(data=legacy_data, saver=saver)
+
+    assert duplicated_block.is_decomposable is False
+    assert source_data["is_decomposable"] is False
+    assert restored_block.is_decomposable is False
+    assert legacy_block.is_decomposable is True
+
+
 def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -> None:
     """
     Check that block saver/parser preserve declarative procedural logic.
