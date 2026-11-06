@@ -88,7 +88,8 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
     also clip each raw selected measurement before its washouts.
 
     Zero second-washout times, zero transducer times and zero phase pairs are
-    exact bypasses. First washout times and the ramp denominator time are
+    exact bypasses. First washout times are positive except in the four-phase
+    structure, where zero is an exact bypass. The ramp denominator time is
     positive. Each washout memory initializes from its steady input; subsequent
     memories and the output initialize to zero, including for nonzero power or
     voltage measurements. Limits do not freeze the washout/filter memories.
@@ -116,7 +117,10 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
     elif (not isinstance(p.ramp_m, int) or not isinstance(p.ramp_n, int) or
           min(p.ramp_m, p.ramp_n) < 0 or p.ramp_m*p.ramp_n > 8):
         raise ValueError('Ramp-tracking orders must be nonnegative integers with M*N <= 8')
-    elif min(p.washout_times[0], p.washout_times[2], p.t9) <= 0 or min(p.washout_times[1], p.washout_times[3], p.t8) < 0:
+    elif (min(p.washout_times[0], p.washout_times[2]) < 0 or
+          (kind != RampStabilizerKind.LIMITED_FOUR_PHASE and
+           min(p.washout_times[0], p.washout_times[2]) == 0) or
+          p.t9 <= 0 or min(p.washout_times[1], p.washout_times[3], p.t8) < 0):
         raise ValueError('First washout/ramp denominator times must be positive; optional times must be nonnegative')
     elif min(p.transducer_times) < 0 or p.lower >= p.upper:
         raise ValueError('Transducer times or output limits are invalid')
@@ -156,8 +160,11 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
                 sym.hard_sat(signal, low, high))
         else:
             pass
-        first: Var = control.washout('Washout'+str(2*index+1)+'Pu', measured, washouts[2*index],
-                                    p.washout_times[2*index], Const(1.0), measured)
+        if p.washout_times[2*index] > 0:
+            first: Var = control.washout('Washout'+str(2*index+1)+'Pu', measured, washouts[2*index],
+                                        p.washout_times[2*index], Const(1.0), measured)
+        else:
+            first = measured
         if p.washout_times[2*index+1] > 0:
             second: Var = control.washout('Washout'+str(2*index+2)+'Pu', first, washouts[2*index+1],
                                          p.washout_times[2*index+1], Const(1.0), Const(0.0))

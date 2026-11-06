@@ -353,6 +353,7 @@ def build_induction_machine(
         vf: VarFactory,
         name: str,
         role: InductionMachineRole,
+        angle_deviation: bool = False,
 ) -> RmsModelTemplate:
     """
     Build the shared fifth-order induction-machine equations.
@@ -363,6 +364,7 @@ def build_induction_machine(
     :type name: str
     :param role: Generator or motor sign and torque convention.
     :type role: InductionMachineRole
+    :param angle_deviation: Add the source model's rotor-angle deviation state.
     :return: Materialized induction-machine template.
     :rtype: RmsModelTemplate
     """
@@ -411,12 +413,13 @@ def build_induction_machine(
     slip: Expr = one - omega
     depr: Expr = wb * slip * epi - (epr + (xs - xp) * ii) / sym.max(tp0, eps)
     depi: Expr = -wb * slip * epr - (epi - (xs - xp) * ir) / sym.max(tp0, eps)
+    # The double-cage correction follows the PSS/E CIMTR1 source's d/q slip signs.
     deppr: Expr = (
-        depr + wb * slip * (epi - eppi)
+        depr - wb * slip * (epi - eppi)
         - (eppr - epr + (xp - xpp) * ii) / sym.max(tpp0, eps)
     )
     deppi: Expr = (
-        depi - wb * slip * (epr - eppr)
+        depi + wb * slip * (epr - eppr)
         - (eppi - epi - (xp - xpp) * ir) / sym.max(tpp0, eps)
     )
     te_motor: Expr = eppr * ir + eppi * ii
@@ -457,23 +460,37 @@ def build_induction_machine(
         p_expr = p_motor
         q_expr = q_motor
         domega = (te - torque - damping * (omega - one)) / sym.max(two * h, eps)
+    # CIMTR3/CIMTR4 expose rotor-angle deviation in addition to flux and speed.
+    angle_state: Var | None = None
+    state_equations: list[Expr] = list((depr, depi, deppr, deppi, domega))
+    initial_values: dict[Var, Expr | Const] = {
+        vd: vf.add_const(value=0.0), vq: one,
+        torque_input: vf.add_const(value=0.0),
+        epr: epr0, epi: epi0, eppr: eppr0, eppi: eppi0, omega: one,
+        ir: ir0, ii: ii0, te: te_motor, torque: torque_expr,
+        p: p_expr, q: q_expr,
+    }
+    if angle_deviation:
+        angle_state = vf.add_var(name=f"AngleDeviationRad_{name}")
+        angle_rate: Expr = wb * (omega - one)
+        states.append(angle_state)
+        state_equations.append(angle_rate)
+        initial_values[angle_state] = vf.add_const(value=0.0)
+    else:
+        pass
+
+    # Assemble all state and initialization structures at their final size.
     templ.block = Block(
         state_vars=states,
         diff_vars=_build_diff_vars(vf=vf, state_vars=states),
-        state_eqs=[depr, depi, deppr, deppi, domega],
+        state_eqs=state_equations,
         algebraic_vars=[ir, ii, te, torque, p, q],
         algebraic_eqs=[
             vd - eppr + ra * ir - xpp * ii,
             vq - eppi + ra * ii + xpp * ir,
             te - te_motor, torque - torque_expr, p - p_expr, q - q_expr,
         ],
-        init_eqs={
-            vd: vf.add_const(value=0.0), vq: one,
-            torque_input: vf.add_const(value=0.0),
-            epr: epr0, epi: epi0, eppr: eppr0, eppi: eppi0, omega: one,
-            ir: ir0, ii: ii0, te: te_motor, torque: torque_expr,
-            p: p_expr, q: q_expr,
-        },
+        init_eqs=initial_values,
         event_dict=events,
         in_vars=[vd, vq, torque_input],
         out_vars=[p, q, omega, te],
@@ -642,6 +659,8 @@ def build_generator_band_trip_relay(
         upper_name: str,
         lower_default: float,
         upper_default: float,
+        pickup_default: float,
+        breaker_default: float,
 ) -> RmsModelTemplate:
     """
     Build pickup, breaker-delay, and retained-trip stages around one admissible band.
@@ -660,6 +679,10 @@ def build_generator_band_trip_relay(
     :type lower_default: float
     :param upper_default: Default upper threshold.
     :type upper_default: float
+    :param pickup_default: Default pickup delay in seconds.
+    :type pickup_default: float
+    :param breaker_default: Default breaker delay in seconds.
+    :type breaker_default: float
     :return: Materialized generator trip relay.
     :rtype: RmsModelTemplate
     """
@@ -691,8 +714,8 @@ def build_generator_band_trip_relay(
     event_dict: dict[Var, Expr | Const] = dict({
         lower: vf.add_const(value=lower_default),
         upper: vf.add_const(value=upper_default),
-        pickup_time: vf.add_const(value=0.00005),
-        breaker_time: vf.add_const(value=0.083),
+        pickup_time: vf.add_const(value=pickup_default),
+        breaker_time: vf.add_const(value=breaker_default),
         manual_reset: zero,
     })
     mode_dict: dict[Var, Expr | Const] = dict({

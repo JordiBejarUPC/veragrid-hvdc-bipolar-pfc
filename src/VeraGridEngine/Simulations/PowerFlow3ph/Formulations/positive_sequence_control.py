@@ -13,6 +13,8 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 
 
+
+
 def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.ndarray:
     """Build the passive sequence response shared by generators and batteries.
 
@@ -76,6 +78,89 @@ def sequence_source_currents(voltage: np.ndarray, power: CxVec,
     return i1[:, None] * rotation + passive_current
 
 
+def sequence_source_current_derivative(
+        voltage: CxVec,
+        d_voltage: CxVec,
+        power: complex,
+        d_power: complex,
+        admittance: np.ndarray,
+        rotation: CxVec,
+        total_power: bool) -> CxVec:
+    """Differentiate one positive-sequence source and its passive response.
+
+    The source current is ``conj(Peff / U1) * rotation + Ipass``, where
+    ``U1 = voltage @ conj(rotation) / 3`` and ``Ipass = -Yabc @ voltage``.
+    When ``total_power`` is set, ``Peff`` subtracts the passive complex
+    power, so that term must be differentiated as well.
+
+    :param voltage: Three ABC terminal voltages.
+    :param d_voltage: Changes in those voltages.
+    :param power: Source power in system pu.
+    :param d_power: Change in source power in system pu.
+    :param admittance: Passive ABC admittance.
+    :param rotation: Positive-sequence ABC rotation.
+    :param total_power: Include passive-power compensation.
+    :return: ABC current change in system pu.
+    """
+    v1: complex = voltage @ rotation.conj() / 3.0
+    d_v1: complex = d_voltage @ rotation.conj() / 3.0
+    passive: CxVec = -(admittance @ voltage)
+    d_passive: CxVec = -(admittance @ d_voltage)
+    if total_power:
+        d_power -= np.sum(d_voltage * passive.conj() + voltage * d_passive.conj()) / 3.0
+        power -= np.sum(voltage * passive.conj()) / 3.0
+    else:
+        pass
+    d_i1: complex = np.conj(d_power / v1 - power * d_v1 / v1 ** 2)
+    return d_i1 * rotation + d_passive
+
+
+def sequence_source_voltage_derivatives(
+        voltage: CxVec,
+        power: complex,
+        admittance: np.ndarray,
+        rotation: CxVec,
+        total_power: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Differentiate one ABC source with respect to its three polar voltages.
+
+    :param voltage: Local ABC terminal voltages.
+    :param power: Positive-sequence source power in system pu.
+    :param admittance: Passive ABC admittance.
+    :param rotation: Positive-sequence ABC rotation.
+    :param total_power: Include passive-power compensation.
+    :return: Angle and magnitude derivative matrices, with current rows and voltage columns.
+    """
+    angle: np.ndarray = np.empty((3, 3), dtype=np.complex128)
+    magnitude: np.ndarray = np.empty((3, 3), dtype=np.complex128)
+    d_voltage: CxVec = np.zeros(3, dtype=np.complex128)
+
+    # Each column perturbs one phase. Reuse the directional derivative so the
+    # passive-power compensation is identical for angle and magnitude changes.
+    for phase in range(3):
+        d_voltage[phase] = 1j * voltage[phase]
+        angle[:, phase] = sequence_source_current_derivative(
+            voltage=voltage,
+            d_voltage=d_voltage,
+            power=power,
+            d_power=0j,
+            admittance=admittance,
+            rotation=rotation,
+            total_power=total_power)
+
+        d_voltage[phase] = voltage[phase] / abs(voltage[phase])
+        magnitude[:, phase] = sequence_source_current_derivative(
+            voltage=voltage,
+            d_voltage=d_voltage,
+            power=power,
+            d_power=0j,
+            admittance=admittance,
+            rotation=rotation,
+            total_power=total_power)
+        d_voltage[phase] = 0j
+
+    return angle, magnitude
+
+
 class PositiveSequenceControl:
     """Sequence sources and local U1 regulators, preserving their connections."""
 
@@ -112,6 +197,8 @@ class PositiveSequenceControl:
         if nc.load_data.fixed_voltage is not None:
             fixed_buses: IntVec = nc.load_data.bus_idx[nc.load_data.active & nc.load_data.fixed_voltage]
             slack &= ~np.isin(nc.generator_data.bus_idx, fixed_buses)
+        else:
+            pass
         for member in np.flatnonzero(slack):
             z0: complex = complex(nc.generator_data.r0[member], nc.generator_data.x0[member])
             z2: complex = complex(nc.generator_data.r2[member], nc.generator_data.x2[member])
@@ -119,10 +206,14 @@ class PositiveSequenceControl:
                     and nc.generator_data.conn[member] == ShuntConnectionType.GroundedStar.idx()):
                 # Defaults historically represent an ideal balanced voltage boundary.
                 slack[nc.generator_data.bus_idx == nc.generator_data.bus_idx[member]] = False
+            else:
+                pass
         self.slack_bus_idx: IntVec = np.unique(nc.generator_data.bus_idx[slack])
         self.slack_phases: np.ndarray = bus_lookup[4 * self.slack_bus_idx[:, None] + np.arange(1, 4)]
         if np.any(self.slack_phases < 0):
             raise ValueError('Synchronous slack sequence model requires all three terminal phases.')
+        else:
+            pass
         self.slack_vset: CxVec = nc.bus_data.Vbus[self.slack_bus_idx].copy()
         self.slack_yabc: np.ndarray = np.zeros((len(self.slack_bus_idx), 3, 3), dtype=complex)
         for index, bus in enumerate(self.slack_bus_idx):
@@ -342,6 +433,191 @@ class PositiveSequenceControl:
         static_i1: CxVec = np.conj(self.static_power / static_v1)
         np.add.at(currents, self.static_phases,
                   static_i1[:, None] * self.rotation * self.sbase / 3.0)
+
+    def current_derivative_blocks(self, voltage: CxVec, q: Vec,
+                                  bus_lookup: IntVec) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Differentiate all positive-sequence source and shunt injections.
+
+        Angle and magnitude arrays have shape ``(original_buses, 4, 4)`` in
+        NABC terminal order: injected-current terminal, then changed-voltage
+        terminal. The reactive array has shape ``(controls, 4)``. Controlled
+        generators, batteries, static injections, droop, and continuous
+        shunts follow the same active branches as the current evaluator.
+
+        :param voltage: Retained conductor voltages.
+        :param q: Reactive control coordinates.
+        :param bus_lookup: Full NABC to retained conductor lookup.
+        :return: Local angle, magnitude, and reactive-control current derivatives in system pu.
+        """
+        nbus: int = len(bus_lookup) // 4
+        d_va: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+        d_vm: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+        d_q: np.ndarray = np.zeros((len(self.bus_idx), 4), dtype=np.complex128)
+
+        # Source derivatives are local to one original bus; recover that bus
+        # for each retained conductor before filling NABC derivative blocks.
+        original_bus: IntVec = np.empty(len(voltage), dtype=np.int32)
+        for slot in range(len(bus_lookup)):
+            conductor: int = bus_lookup[slot]
+            if conductor >= 0:
+                original_bus[conductor] = slot // 4
+            else:
+                pass
+
+        # Reuse the evaluator's source ordering and actual droop powers. Synchronous
+        # machines retain total terminal power while their passive sequences respond.
+        droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
+        droop_power: CxVec = self.static_droop.power(droop_v1)
+        nstatic: int = len(self.static_droop.idx)
+        shunt_end: int = nstatic + len(self.static_droop.shunt_idx)
+        pq_power: CxVec = self.pq_power.copy()
+        pq_power[self.generator_droop_idx] = droop_power[shunt_end:]
+
+        # A physical slack contributes only its passive I0/I2 response here.
+        # The formulation eliminates its free I1 current and supplies complex U1.
+        slack: int
+        for slack in range(len(self.slack_bus_idx)):
+            phases: IntVec = self.slack_phases[slack]
+            local_voltage: CxVec = voltage[phases]
+            bus: int = self.slack_bus_idx[slack]
+            d_va[bus, 1:4, 1:4] -= self.slack_yabc[slack] @ np.diag(1j * local_voltage)
+            d_vm[bus, 1:4, 1:4] -= self.slack_yabc[slack] @ np.diag(local_voltage / np.abs(local_voltage))
+
+        # Controlled sources include the passive ABC response, their shared
+        # Q derivative, and the voltage-dependent continuous shunt current.
+        zero_voltage: CxVec = np.zeros(3, dtype=np.complex128)
+        for control in range(len(self.bus_idx)):
+            phases: IntVec = self.phases[control]
+            local_voltage: CxVec = voltage[phases]
+            source_power: complex = (self.p[control]
+                                     + 1j * (self.generator_offset[control]
+                                             + self.generator_share[control] * q[control]))
+            shunt: np.ndarray = self.shunt_offset[control] + q[control] * self.shunt_slope[control]
+            angle_change: np.ndarray
+            magnitude_change: np.ndarray
+            angle_change, magnitude_change = sequence_source_voltage_derivatives(
+                voltage=local_voltage,
+                power=source_power,
+                admittance=self.yabc[control],
+                rotation=self.rotation,
+                total_power=True)
+
+            # I_shunt = -j Y(q) V: each voltage column contributes the
+            # corresponding column of -j Y(q) diag(dV/dcoordinate).
+            angle_change -= 1j * shunt @ np.diag(1j * local_voltage)
+            magnitude_change -= 1j * shunt @ np.diag(local_voltage / np.abs(local_voltage))
+            d_va[self.bus_idx[control], 1:4, 1:4] += angle_change
+            d_vm[self.bus_idx[control], 1:4, 1:4] += magnitude_change
+
+            # The Q column changes both generator power and shunt admittance.
+            control_change: CxVec = sequence_source_current_derivative(
+                voltage=local_voltage,
+                d_voltage=zero_voltage,
+                power=source_power,
+                d_power=1j * self.generator_share[control],
+                admittance=self.yabc[control],
+                rotation=self.rotation,
+                total_power=True)
+            d_q[control, 1:4] = control_change - 1j * (self.shunt_slope[control] @ local_voltage)
+
+        # Fixed-Q sources need no Q column. Synchronous PQ specifies total
+        # terminal P/Q; fixed-Q storage retains its positive-sequence convention.
+        sequence_phases: np.ndarray
+        sequence_power: CxVec
+        sequence_admittance: np.ndarray
+        total_power: bool
+        source: int
+        for sequence_phases, sequence_power, sequence_admittance, total_power in (
+                (self.pq_phases, pq_power, self.pq_yabc, True),
+                (self.battery_phases, self.battery_power, self.battery_yabc, False)):
+            for source in range(len(sequence_power)):
+                phases: IntVec = sequence_phases[source]
+                local_voltage: CxVec = voltage[phases]
+                bus: int = original_bus[phases[0]]
+                angle_change, magnitude_change = sequence_source_voltage_derivatives(
+                    voltage=local_voltage,
+                    power=sequence_power[source],
+                    admittance=sequence_admittance[source],
+                    rotation=self.rotation,
+                    total_power=total_power)
+                d_va[bus, 1:4, 1:4] += angle_change
+                d_vm[bus, 1:4, 1:4] += magnitude_change
+
+        # Static injections have no passive current, so their columns are
+        # the positive-sequence voltage sensitivity times the ABC rotation.
+        for static in range(len(self.static_power)):
+            phases: IntVec = self.static_phases[static]
+            local_voltage: CxVec = voltage[phases]
+            bus: int = original_bus[phases[0]]
+            v1: complex = local_voltage @ self.rotation.conj() / 3.0
+            i1: complex = np.conj(self.static_power[static] / v1)
+            projection: CxVec = self.rotation.conj() / (3.0 * v1)
+            angle_change: CxVec = -i1 * np.conj(1j * local_voltage * projection)
+            magnitude_change: CxVec = -i1 * np.conj(
+                local_voltage / np.abs(local_voltage) * projection)
+            d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_change[None, :]
+            d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_change[None, :]
+
+        # Differentiate each existing Q-U1 law in its active smooth interval.
+        # Clamps and the synchronous dead band have zero power sensitivity.
+        for droop in range(len(droop_power)):
+            phases: IntVec = self.droop_phases[droop]
+            local_voltage: CxVec = voltage[phases]
+            bus: int = original_bus[phases[0]]
+            v1: complex = droop_v1[droop]
+            slope: float = 0.0
+            if droop < shunt_end:
+                if self.static_droop.vmin[droop] < abs(v1) < self.static_droop.vmax[droop]:
+                    slope = (-self.static_droop.snom[droop] * 100.0
+                             / (self.static_droop.droop[droop] + 1e-20) / self.sbase)
+                else:
+                    pass
+            else:
+                member: int = self.static_droop.generator_idx[droop - shunt_end]
+                data: GeneratorData = self.static_droop.generator_data
+                reactive: float = droop_power[droop].imag * self.sbase
+                if (abs(data.v[member] - abs(v1)) > data.dead_band[member]
+                        and data.qmin[member] < reactive < data.qmax[member]):
+                    slope = -data.k_droop[member] * data.qmax[member] / self.sbase
+                else:
+                    pass
+            sequence_factor: CxVec = self.rotation.conj() / 3.0
+            angle_u1: CxVec = 1j * local_voltage * sequence_factor
+            magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
+            angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
+            magnitude_power: CxVec = 1j * slope * np.real(np.conj(v1) * magnitude_u1) / abs(v1)
+            if droop < nstatic:
+                # Static droop remains a pure I1 injection, including 1/U1.
+                angle_current: CxVec = np.conj(
+                    angle_power / v1 - droop_power[droop] * angle_u1 / v1 ** 2)
+                magnitude_current: CxVec = np.conj(
+                    magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
+                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
+                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
+            elif droop < shunt_end:
+                # A physical SVC uses B=Q/mean(|pattern V|^2). Differentiate
+                # both B and the conducting voltage to retain its I0/I2 paths.
+                pattern: np.ndarray = self.droop_shunt_pattern[droop - nstatic]
+                conducting: CxVec = pattern @ local_voltage
+                squared: float = float(np.mean(np.abs(conducting) ** 2))
+                angle_voltage: np.ndarray = pattern @ np.diag(1j * local_voltage)
+                magnitude_voltage: np.ndarray = pattern @ np.diag(local_voltage / np.abs(local_voltage))
+                angle_squared: Vec = 2.0 * np.real(conducting.conj() @ angle_voltage) / 3.0
+                magnitude_squared: Vec = 2.0 * np.real(conducting.conj() @ magnitude_voltage) / 3.0
+                susceptance: float = droop_power[droop].imag / squared
+                angle_b: Vec = (angle_power.imag - susceptance * angle_squared) / squared
+                magnitude_b: Vec = (magnitude_power.imag - susceptance * magnitude_squared) / squared
+                d_va[bus, 1:4, 1:4] -= 1j * (
+                    conducting[:, None] * angle_b[None, :] + susceptance * angle_voltage)
+                d_vm[bus, 1:4, 1:4] -= 1j * (
+                    conducting[:, None] * magnitude_b[None, :] + susceptance * magnitude_voltage)
+            else:
+                # PQ source derivatives above already include the passive response
+                # and 1/U1. Add only the synchronous droop power sensitivity.
+                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
+                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
+
+        return d_va, d_vm, d_q
 
     def residual(self, voltage: CxVec, q: Vec) -> Vec:
         """Return U1 constraints, or fixed Q constraints after a capability limit.

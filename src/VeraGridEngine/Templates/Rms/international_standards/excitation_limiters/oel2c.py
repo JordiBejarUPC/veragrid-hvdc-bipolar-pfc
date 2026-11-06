@@ -144,13 +144,14 @@ def build_oel2c_template(vf: VarFactory, name: str | None = None) -> RmsModelTem
     d_oel_oelReferenceCurrent_limIntegrator_y_Oel2c: Var = vf.add_diff_var(name='d_oel.oelReferenceCurrent.limIntegrator.y_Oel2c', base_var=oel_oelReferenceCurrent_limIntegrator_y_Oel2c)
 
     # Internal variables
-    time_Oel2c: Var = vf.add_var(name='time_Oel2c')
+    time_Oel2c: Var = vf.add_var(name='glob_time')
 
     # ______________________________________________________________________________________
     #                                    parameters
     # ______________________________________________________________________________________
 
     # Runtime parameters and event variables
+    oel_IfdRatedPu_Oel2c: Var = vf.add_var(name='oel.IfdRatedPu_Oel2c')
     oel_Input0Pu_Oel2c: Var = vf.add_var(name='oel.Input0Pu_Oel2c')
     oel_firstOrder_k_Oel2c: Var = vf.add_var(name='oel.firstOrder.k_Oel2c')
     oel_firstOrder_T_Oel2c: Var = vf.add_var(name='oel.firstOrder.T_Oel2c')
@@ -376,6 +377,7 @@ def build_oel2c_template(vf: VarFactory, name: str | None = None) -> RmsModelTem
     oel_pid_unitTime_Oel2c: Var = vf.add_var(name='oel.pid.unitTime_Oel2c')
 
     event_dict: dict[Var, Expr | Const] = dict({
+        oel_IfdRatedPu_Oel2c: vf.add_const(value=0.0),
         oel_C1_Oel2c: vf.add_const(value=1.0),
         oel_C2_Oel2c: vf.add_const(value=1.0),
         oel_FixedRd_Oel2c: vf.add_const(value=0.0),
@@ -607,7 +609,7 @@ def build_oel2c_template(vf: VarFactory, name: str | None = None) -> RmsModelTem
 
     templ.block = Block(
         state_eqs=[
-            (((oel_firstOrder_k_Oel2c * oel_Input0Pu_Oel2c) - oel_firstOrder_y_Oel2c) / oel_firstOrder_T_Oel2c),
+            (((oel_firstOrder_k_Oel2c * oel_inputPu_Oel2c) - oel_firstOrder_y_Oel2c) / oel_firstOrder_T_Oel2c),
             (((oel_firstOrder1_k_Oel2c * oel_oelReferenceCurrent_limIntegrator1_y_Oel2c) - oel_firstOrder1_y_Oel2c) / oel_firstOrder1_T_Oel2c),
             ((oel_pid_D_zeroGain_Oel2c * vf.add_const(value=0.0)) + ((vf.add_const(value=1.0) - oel_pid_D_zeroGain_Oel2c) * ((oel_pid_addD_y_Oel2c - oel_pid_D_x_Oel2c) / oel_pid_D_T_Oel2c))),
             (((oel_limitedLeadLag_firstOrder_k_Oel2c * oel_limitedLeadLag_y_Oel2c) - oel_limitedLeadLag_firstOrder_y_Oel2c) / oel_limitedLeadLag_firstOrder_T_Oel2c),

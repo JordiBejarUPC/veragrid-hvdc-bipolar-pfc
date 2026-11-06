@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -11,6 +12,7 @@ from typing import Sequence, get_type_hints
 import numpy as np
 import pytest
 
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -25,6 +27,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
 )
@@ -36,6 +39,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     bind_dgs_rms_measurements,
 )
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
+    _build_dgs_elmsym_fixed_injection_rms_template,
     bind_dgs_switch_event_runtime,
 )
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
@@ -86,16 +90,16 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
-    _add_required_dgs_rms_measurements,
+    DynamicModelImport,
     _assign_dgs_external_input_references,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-    export_user_dynamic_template_json_from_block,
-    load_user_dynamic_template_json_payload,
+    convert_and_add_dgs_dynamic_templates_to_circuit
 )
+
+
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
@@ -111,12 +115,10 @@ from VeraGridEngine.IO.dynamic_model_import_types import (
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     DynamicModelContract,
-    RmsPhysicalMeasurementPoint,
     RmsPhysicalMeterKind,
     RmsTerminalSide,
-    collect_rms_physical_measurement_points,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -153,8 +155,81 @@ from VeraGridEngine.enumerations import (
     DeviceType,
     DynamicSimulationMode,
     FileType,
+    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
+
+
+@pytest.mark.parametrize(
+    "device_type",
+    (DeviceType.GeneratorDevice, DeviceType.BatteryDevice),
+)
+def test_unresolved_elmsym_shell_uses_generator_power_mapping(
+        device_type: DeviceType,
+) -> None:
+    """An ElmSym fallback must use its owning generator-family P/Q contract."""
+    circuit: MultiCircuit = MultiCircuit()
+    template: RmsModelTemplate = _build_dgs_elmsym_fixed_injection_rms_template(
+        circuit=circuit,
+        device_tpe=device_type,
+    )
+    mappings: dict[ParamPowerFlowReferenceType, Var] = dict()
+    for block in template.block.get_all_blocks():
+        mappings.update(block.api_obj_mapping)
+
+    assert template.tpe is device_type
+    assert ParamPowerFlowReferenceType.generator_p_pu in mappings
+    assert ParamPowerFlowReferenceType.generator_q_pu in mappings
+    assert ParamPowerFlowReferenceType.Pl0 not in mappings
+    assert ParamPowerFlowReferenceType.Ql0 not in mappings
+
+
+@pytest.mark.parametrize("target_domain", (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT))
+def test_dynamic_model_import_shares_parser_context_and_owns_conversion_result(
+        target_domain: DynamicSimulationMode,
+) -> None:
+    """Use one source, destination and result through the parser-owned importer.
+
+    :param target_domain: Explicit dynamic template destination.
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    destination: MultiCircuit = MultiCircuit()
+    logger: Logger = Logger()
+    parser: DynDgsParser = DynDgsParser(source, destination, target_domain, logger)
+    # Populate the source after construction: an importer that copied its
+    # context would miss this isolated definition and fail to register it.
+    source.parse_dgs(str(_get_dynamic_gain_block_dgs_path()))
+    result: DgsDynamicTemplateConversionResult = parser.dynamic_model_import.convert_and_add_templates()
+    assert result is parser.dynamic_model_import.get_conversion_result()
+    assert result is parser.conversion_result
+    parser.dynamic_model_import.apply_templates_to_devices()
+    if target_domain is DynamicSimulationMode.RMS:
+        templates: Sequence[RmsModelTemplate | EmtModelTemplate] = destination.rms_models
+        assert len(destination.emt_models) == 0
+    else:
+        templates = destination.emt_models
+        assert len(destination.rms_models) == 0
+    assert len(templates) == 1
+    assert templates[0].name == "Dynamic gain"
+    assert logger.error_count() == 0
+
+
+def test_dynamic_model_import_reports_invalid_domain_to_shared_logger() -> None:
+    """Reject an unspecified destination without registering partial templates.
+
+    :return: None.
+    """
+    logger: Logger = Logger()
+    destination: MultiCircuit = MultiCircuit()
+    importer: DynamicModelImport = DynamicModelImport(DgsCircuit(), destination, None, logger)
+    result: DgsDynamicTemplateConversionResult = importer.convert_and_add_templates()
+    assert result is importer.get_conversion_result()
+    assert result.templates_by_root_dgs_id == dict()
+    assert logger.error_count() == 1
+    assert len(destination.rms_models) == 0 and len(destination.emt_models) == 0
 
 
 def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
@@ -194,11 +269,12 @@ def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
         block=root_block,
         device_tpe=DeviceType.VscDevice,
     )
-    _add_required_dgs_rms_measurements(
-        block=root_block,
-        host_device=converter,
-        circuit=MultiCircuit(),
-        native_specs=list(),
+    importer: DynamicModelImport = DynamicModelImport(
+        dgs_circuit=DgsCircuit(), circuit=MultiCircuit(),
+        target_domain=DynamicSimulationMode.RMS, logger=Logger(),
+    )
+    importer._add_required_dgs_rms_measurements(
+        block=root_block, host_device=converter, native_specs=list(),
     )
 
     child_names: set[str] = set(
@@ -335,9 +411,6 @@ def test_early_pll_meter_binding_preserves_canonical_output_ownership(
         targets_by_name=targets,
         alias_expressions=aliases,
         meter_name=meter_name,
-        meter_source_fid="42",
-        meter_target_fid="bus-7",
-        meter_terminal_side=RmsTerminalSide.BUS,
         meter_kind=RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
         var_factory=var_factory,
         prepared_meter_block=prepared,
@@ -356,18 +429,11 @@ def test_early_pll_meter_binding_preserves_canonical_output_ownership(
         assert retained_output.shared_ref is not None
         assert controller.in_vars[0] is retained_output
 
-        # The same ownership and physical declaration must survive both
+        # The same equation and variable ownership must survive both
         # supported lifecycle operations, without serializing runtime objects.
         restored: Block
-        for restored in (host.copy(), Block.parse(data=host.to_dict())):
+        for restored in (host.copy(), roundtrip_block(host)):
             restored_meter: Block = restored.children[1]
-            point: RmsPhysicalMeasurementPoint | None = (
-                restored_meter.dynamic_model_contract.rms_physical_measurement_point
-            )
-            assert point is not None
-            assert point.get_output_var_uids() == (retained_output.uid,)
-            assert point.get_source_fid() == "42"
-            assert point.get_target_fid() == "bus-7"
             assert tuple(var.uid for var in restored_meter.state_vars) == state_uids
             assert sum(
                 var.uid == retained_output.uid
@@ -1340,8 +1406,6 @@ def test_v3_dynamic_route_binds_both_logical_chopper_actuators() -> None:
             actuator_branch.rms_model.dynamic_model_contract
         )
         assert actuator_branch.bus_from is not actuator_branch.bus_to
-        assert contract.dgs_logical_actuator_root_id is None
-        assert contract.dgs_open_resistance_ohm is None
         projection_entries: list[SampledValueLogic] = list(
             entry
             for block in actuator_branch.rms_model.get_all_blocks()
@@ -1405,14 +1469,6 @@ def test_v3_dynamic_route_keeps_native_meters_as_connected_editor_blocks() -> No
     ))
     meter_block_by_name: dict[str, Block] = dict()
     owner_model_by_meter_name: dict[str, Block] = dict()
-    expected_physical_location_by_fid: dict[
-        str,
-        tuple[str, RmsTerminalSide],
-    ] = dict((
-        ("425", ("275", RmsTerminalSide.TO)),
-        ("457", ("265", RmsTerminalSide.BUS)),
-        ("472", ("265", RmsTerminalSide.BUS)),
-    ))
     candidate_device: object
 
     # Inspect only final device-owned RMS graphs. Registered templates are
@@ -1448,27 +1504,8 @@ def test_v3_dynamic_route_keeps_native_meters_as_connected_editor_blocks() -> No
     meter_block: Block
     for meter_name, meter_block in meter_block_by_name.items():
         owner_model: Block = owner_model_by_meter_name[meter_name]
-        measurement_point: RmsPhysicalMeasurementPoint | None = (
-            meter_block.dynamic_model_contract.rms_physical_measurement_point
-        )
-        assert measurement_point is not None
-        source_fid: str = meter_name.rsplit(" ", 1)[1]
-        assert measurement_point.get_source_fid() == source_fid
-        assert measurement_point.get_target_fid() != ""
-        expected_physical_location: tuple[str, RmsTerminalSide] | None = (
-            expected_physical_location_by_fid.get(source_fid, None)
-        )
-        if expected_physical_location is None:
-            pass
-        else:
-            assert measurement_point.get_target_fid() == expected_physical_location[0]
-            assert measurement_point.get_terminal_side() is expected_physical_location[1]
-        assert len(measurement_point.get_output_signal_names()) > 0
-        assert set(measurement_point.get_output_var_uids()).issubset(
-            set(output_var.uid for output_var in meter_block.out_vars)
-        )
         output_var_uid: int
-        for output_var_uid in measurement_point.get_output_var_uids():
+        for output_var_uid in (output_var.uid for output_var in meter_block.out_vars):
             algebraic_owners: list[tuple[Block, Var]] = list(
                 (owner_child, algebraic_var)
                 for owner_child in owner_model.get_all_blocks()
@@ -1497,25 +1534,11 @@ def test_v3_dynamic_route_keeps_native_meters_as_connected_editor_blocks() -> No
             assert output_var_uid in set(
                 residual_var.uid for residual_var in owned_residual.get_vars()
             ), meter_name
-        global_measurement_by_fid: dict[str, RmsPhysicalMeasurementPoint] = (
-            collect_rms_physical_measurement_points(block=owner_model)
-        )
-        assert global_measurement_by_fid[source_fid] is measurement_point
         assert "powerfactory" not in meter_name.lower()
         assert all(
             "powerfactory" not in output_var.name.lower()
             for output_var in meter_block.out_vars
         )
-        if measurement_point.get_meter_kind() is RmsPhysicalMeterKind.CURRENT:
-            assert measurement_point.get_meter_kind() is RmsPhysicalMeterKind.CURRENT
-        else:
-            if measurement_point.get_meter_kind() is RmsPhysicalMeterKind.VOLTAGE:
-                assert measurement_point.get_meter_kind() is RmsPhysicalMeterKind.VOLTAGE
-            else:
-                assert (
-                    measurement_point.get_meter_kind()
-                    is RmsPhysicalMeterKind.PHASE_LOCKED_LOOP
-                )
         meter_output_reference_uids: set[int] = set(
             output_var.shared_ref.uid
             for output_var in meter_block.out_vars
@@ -1747,51 +1770,22 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             pass
 
     assert set(meter_block_by_name.keys()) == expected_meter_names, str(logger)
-    expected_physical_location_by_fid: dict[
-        str,
-        tuple[str, RmsTerminalSide],
-    ]
-    if file_name == "hvdc_vsc_v1_complete_static_dynamic.dgs":
-        expected_physical_location_by_fid = dict((
-            ("220", ("124", RmsTerminalSide.TO)),
-            ("221", ("125", RmsTerminalSide.TO)),
-        ))
-    else:
-        expected_physical_location_by_fid = dict((
-            ("228", ("125", RmsTerminalSide.FROM)),
-            ("229", ("126", RmsTerminalSide.FROM)),
-        ))
     meter_name: str
     meter_block: Block
     for meter_name, meter_block in meter_block_by_name.items():
         owner_model: Block = owner_model_by_meter_name[meter_name]
         owner_device: DynamicDevice = owner_device_by_meter_name[meter_name]
-        measurement_point: RmsPhysicalMeasurementPoint | None = (
-            meter_block.dynamic_model_contract.rms_physical_measurement_point
+        # Direct algebraic assignments now supply meter initialization through
+        # the complete controller graph, without duplicating local init_eqs.
+        initialization_graph: tuple[dict[Var, Expr], dict[Var, list[Var]], list[Var], dict[Var, Expr]] = (
+            build_explicit_init_graph(mdl=owner_model)
         )
-        assert measurement_point is not None
-        source_fid: str = meter_name.rsplit(" ", 1)[1]
-        assert measurement_point.get_source_fid() == source_fid
-        assert measurement_point.get_meter_kind() is RmsPhysicalMeterKind.POWER
-        expected_physical_location: tuple[str, RmsTerminalSide] = (
-            expected_physical_location_by_fid[source_fid]
-        )
-        assert measurement_point.get_target_fid() == expected_physical_location[0]
-        assert measurement_point.get_terminal_side() is expected_physical_location[1]
-        assert len(measurement_point.get_output_signal_names()) > 0
+        initialization_equations: dict[Var, Expr] = initialization_graph[0]
+        initialization_order_uids: set[int] = set(variable.uid for variable in initialization_graph[2])
         assert "powerfactory" not in meter_name.lower()
-        assert measurement_point.get_output_signal_names() == tuple(
-            output_var.name for output_var in meter_block.out_vars
-        )
-        assert all(
-            "powerfactory" not in output_name.lower()
-            for output_name in measurement_point.get_output_signal_names()
-        )
-        assert set(measurement_point.get_output_var_uids()).issubset(
-            set(output_var.uid for output_var in meter_block.out_vars)
-        )
+        assert all("powerfactory" not in output_var.name.lower() for output_var in meter_block.out_vars)
         output_var_uid: int
-        for output_var_uid in measurement_point.get_output_var_uids():
+        for output_var_uid in (output_var.uid for output_var in meter_block.out_vars):
             algebraic_owners: list[tuple[Block, Var]] = list(
                 (owner_child, algebraic_var)
                 for owner_child in owner_model.get_all_blocks()
@@ -1802,9 +1796,10 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             assert algebraic_owners[0][0] is meter_block
             initialization_owner_uids: set[int] = set(
                 initialization_var.uid
-                for initialization_var in meter_block.init_eqs.keys()
+                for initialization_var in initialization_equations
             )
             assert output_var_uid in initialization_owner_uids, meter_name
+            assert output_var_uid in initialization_order_uids, meter_name
             assert len(meter_block.algebraic_vars) == len(
                 meter_block.algebraic_eqs
             )
@@ -1820,10 +1815,6 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             assert output_var_uid in set(
                 residual_var.uid for residual_var in owned_residual.get_vars()
             ), meter_name
-        global_measurement_by_fid: dict[str, RmsPhysicalMeasurementPoint] = (
-            collect_rms_physical_measurement_points(block=owner_model)
-        )
-        assert global_measurement_by_fid[source_fid] is measurement_point
         if file_name == "hvdc_vsc_v1_complete_static_dynamic.dgs":
             # The V1 meters sit behind zero-impedance transformers. Topology
             # reduction removes those internal branch flows, so initialization
@@ -1842,30 +1833,27 @@ def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
             assert owner_reactive_power is not None
             initialization_dependency_uids: set[int] = set(
                 dependency_var.uid
-                for init_expression in meter_block.init_eqs.values()
-                for dependency_var in init_expression.get_vars()
+                for output_var in meter_block.out_vars
+                for dependency_var in initialization_equations[output_var].get_vars()
             )
             assert owner_active_power.uid in initialization_dependency_uids
             assert owner_reactive_power.uid in initialization_dependency_uids
         else:
             pass
-        meter_output_reference_uids: set[int] = set(
-            output_var.shared_ref.uid
+        # Early materialization reuses the consumer variables themselves,
+        # so connectivity is represented by canonical UIDs rather than shared_ref.
+        meter_output_uids: set[int] = set(
+            output_var.uid
             for output_var in meter_block.out_vars
-            if output_var.shared_ref is not None
         )
-        connected_controller_reference_uids: set[int] = set(
-            input_var.shared_ref.uid
+        connected_controller_uids: set[int] = set(
+            input_var.uid
             for owner_child in owner_model.get_all_blocks()
             if owner_child is not meter_block
             for input_var in owner_child.in_vars
-            if input_var.shared_ref is not None
         )
-        assert len(
-            meter_output_reference_uids.intersection(
-                connected_controller_reference_uids,
-            )
-        ) > 0, meter_name
+        assert len(meter_output_uids) > 0, meter_name
+        assert meter_output_uids.issubset(connected_controller_uids), meter_name
 
     assert logger.error_count() == 0
 
@@ -4373,10 +4361,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
         for entry in block.procedural_logic
         if isinstance(entry, ConditionalDiagnosticLogic)
     ]
-    rebuilt_block: Block = Block.parse(
-        data=block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    rebuilt_block: Block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
     rebuilt_diagnostics: list[ConditionalDiagnosticLogic] = [
         entry
         for entry in rebuilt_block.procedural_logic
@@ -4687,6 +4672,36 @@ def test_dgs_not_equal_is_supported_inside_a_selector_condition() -> None:
     assert parsed.unsupported_lines == []
 
 
+def test_dgs_inactive_selector_division_has_finite_value_and_derivative() -> None:
+    """Preserve lazy branch semantics when a bypassed time constant is zero."""
+    definition: BlkDef = BlkDef()
+    definition.ID = "ZERO_TIME_CONSTANT_SELECTOR_DEFINITION"
+    definition.loc_name = "Zero time constant selector"
+    definition.inputs = ["T", "source"]
+    definition.outputs = ["result"]
+    definition.equations_raw = [
+        "result=select(T>0,source/T,0.0)",
+    ]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+
+    parsed: ParsedDgsBlockDefinition = (
+        parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+    )
+    result_expression: Expr = parsed.algebraic_rhs["result"]
+    selector_var: Var = next(iter(parsed.mode_dict))
+    time_constant: Var = parsed.symbol_table["T"]
+    source: Var = parsed.symbol_table["source"]
+    bindings: dict[int, float] = {
+        selector_var.uid: 0.0,
+        time_constant.uid: 0.0,
+        source.uid: 2.0,
+    }
+
+    assert result_expression.eval_uid(bindings) == 0.0
+    assert result_expression.diff(source).eval_uid(bindings) == 0.0
+
+
 def test_dgs_network_mode_helpers_use_the_explicit_target_domain() -> None:
     """Resolve ``rms()`` and ``balanced()`` from RMS or EMT import context.
 
@@ -4773,37 +4788,6 @@ def test_dynamic_template_fingerprint_uses_declarative_block_identity() -> None:
     assert second_fingerprint == first_fingerprint
     assert emt_fingerprint is not None
     assert emt_fingerprint != first_fingerprint
-
-
-def test_user_dynamic_template_json_round_trips_the_typed_identity(
-        tmp_path: Path,
-) -> None:
-    """Preserve the block and its typed catalogue identity through JSON."""
-
-    source_block: Block = Block(name="Portable dynamic template")
-    output_path: Path = tmp_path / "portable_dynamic_template.json"
-    exported_path: Path = export_user_dynamic_template_json_from_block(
-        block=source_block,
-        output_path=str(output_path),
-        template_name="Portable dynamic template",
-        target_domain=DynamicSimulationMode.RMS,
-        device_tpe=DeviceType.GeneratorDevice,
-    )
-    loaded_payload: (
-        tuple[Block, str, DynamicSimulationMode, DeviceType] | None
-    ) = load_user_dynamic_template_json_payload(str(exported_path))
-
-    assert loaded_payload is not None
-
-    loaded_block: Block = loaded_payload[0]
-    loaded_name: str = loaded_payload[1]
-    loaded_domain: DynamicSimulationMode = loaded_payload[2]
-    loaded_device_tpe: DeviceType = loaded_payload[3]
-
-    assert loaded_block.name == source_block.name
-    assert loaded_name == "Portable dynamic template"
-    assert loaded_domain is DynamicSimulationMode.RMS
-    assert loaded_device_tpe is DeviceType.GeneratorDevice
 
 
 def test_dgs_dynamic_import_bundle_reports_supported_and_failed_blocks() -> None:

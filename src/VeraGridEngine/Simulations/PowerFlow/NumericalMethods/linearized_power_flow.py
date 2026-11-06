@@ -11,7 +11,7 @@ import numpy as np
 from scipy.sparse.csgraph import connected_components
 from typing import List, Tuple
 
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_sparse_type, get_linear_solver
+from VeraGridEngine.Utils.Sparse.sparse_solve import get_sparse_type, get_linear_solver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 import VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions as cf
@@ -64,7 +64,7 @@ def linear_pf(nc: NumericalCircuit,
         # compose the reduced power injections (Pinj)
         # Since we have removed the slack nodes, we must account their influence as Injections Bref * Va_ref
         # We also need to account for the effect of the phase shifters (Pps)
-        Pps = Bf.T @ (tau + nc.passive_branch_data.clock_phase)
+        Pps = Bf.T @ (tau + (np.pi / 6.0 * nc.passive_branch_data.vector_group_number))
         Pinj = Sbus[no_slack].real - (Bref @ Va_ref) * Vm[no_slack] + Pps[no_slack]  # TODO: add G from shunts
 
         # update angles for non-reference buses
@@ -97,7 +97,7 @@ def linear_pf(nc: NumericalCircuit,
         active=nc.passive_branch_data.active,
         X=nc.passive_branch_data.X,
         tap_module=nc.active_branch_data.tap_module,
-        tap_angle=nc.active_branch_data.tap_angle + nc.passive_branch_data.clock_phase,
+        tap_angle=nc.active_branch_data.tap_angle + (np.pi / 6.0 * nc.passive_branch_data.vector_group_number),
         F=nc.passive_branch_data.F,
         T=nc.passive_branch_data.T,
         branch_rates=nc.passive_branch_data.rates,
@@ -479,7 +479,7 @@ def acdc_lin_pf(nc: NumericalCircuit,
     # compose the reduced power injections (Pinj)
     # Since we have removed the slack nodes, we must account their influence as Injections Bref * Va_ref
     # We also need to account for the effect of the phase shifters (Pps)
-    phase = tau + nc.passive_branch_data.clock_phase
+    phase = tau + (np.pi / 6.0 * nc.passive_branch_data.vector_group_number)
     Pps = Bf.T @ phase
 
     Bref = Bbus[:, vd]
@@ -652,7 +652,7 @@ def lacpf(nc: NumericalCircuit,
     :return: NumericPowerFlowResults
     """
 
-    if np.any((nc.passive_branch_data.clock_phase != 0.0)
+    if np.any(((np.pi / 6.0 * nc.passive_branch_data.vector_group_number) != 0.0)
               & (nc.passive_branch_data.active != 0)):
         raise NotImplementedError(
             "LACPF does not support transformer clock displacements. "

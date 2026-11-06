@@ -38,6 +38,8 @@ def build_frqtpa_template(vf: VarFactory, name: str | None = None) -> RmsModelTe
         upper_name="FU",
         lower_default=57.5,
         upper_default=61.8,
+        pickup_default=0.0,
+        breaker_default=0.0,
     )
     template.tpe = DeviceType.GeneratorDevice
     template.comment = 'Generator frequency trip relay FRQTPA'

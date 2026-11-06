@@ -5,7 +5,7 @@ from __future__ import annotations
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import ProceduralLogicType
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
@@ -32,8 +32,8 @@ def _collect_block_variables(block: Block) -> list[Var]:
     return variables
 
 
-def test_procedural_catalog_covers_every_concrete_engine_type_once() -> None:
-    """Every concrete Engine behavior must have exactly one draggable descriptor.
+def test_procedural_catalog_covers_every_standalone_engine_type_once() -> None:
+    """Every standalone Engine behavior must have exactly one draggable descriptor.
 
     :return: None.
     """
@@ -49,6 +49,10 @@ def test_procedural_catalog_covers_every_concrete_engine_type_once() -> None:
         if logic_tpe not in (
             ProceduralLogicType.Base,
             ProceduralLogicType.ManufacturerNativeController,
+            # These stages require fixed PSS/E controller parameters at construction.
+            ProceduralLogicType.PeriodicSample,
+            ProceduralLogicType.SampledPiLimiter,
+            ProceduralLogicType.PssPTIST3SampledOutput,
         )
     )
 

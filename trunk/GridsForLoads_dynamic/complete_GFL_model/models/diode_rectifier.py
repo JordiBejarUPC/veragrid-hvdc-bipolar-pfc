@@ -9,14 +9,11 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.valve_emt_template import get_valve_emt_template
+from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.enumerations import (
     DeviceType,
-    ValveEmtModelVariant,
-    ValveEmtType,
-    ValveInitializationState,
     VarPowerFlowReferenceType,
 )
 
@@ -41,6 +38,74 @@ def _connect_signal(vf: VarFactory, target_var: Var, source_var: Var, shared_nam
         pass
 
     vf.add_connection(var_to_subs=target_var, incoming_var=source_var)
+
+
+def get_rectifier_memoryless_diode(
+        vf: VarFactory,
+        on_resistance_pu_value: float,
+        snubber_conductance_pu_value: float,
+        name: str,
+) -> EmtModelTemplate:
+    """Build one memoryless diode matching the Simulink Universal Bridge branch.
+
+    The GRACE Universal Bridge uses diodes with zero forward voltage and zero
+    on-state inductance. Consequently, the conducting state is an algebraic
+    consequence of the terminal voltage and must be resolved inside the same
+    nonlinear network solution. Retaining a procedural conduction mode until
+    the next accepted EMT boundary introduces an artificial one-sample delay.
+
+    The parallel snubber is the pure 100-kilohm resistance configured in the
+    Simulink bridge because its capacitance is infinite. Its current remains
+    bidirectional while the semiconductor current is restricted to the forward
+    direction.
+
+    :param vf: Variable factory shared by the complete rectifier.
+    :param on_resistance_pu_value: Diode forward resistance in per unit.
+    :param snubber_conductance_pu_value: Parallel snubber conductance in per unit.
+    :param name: Unique symbolic block name.
+    :return: Two-terminal algebraic diode template.
+    """
+    template: EmtModelTemplate = EmtModelTemplate()
+    template.tpe = DeviceType.NoDevice
+    template.name = name
+    template.block.name = name
+
+    on_resistance_pu: Var = vf.add_var(name=f"on_resistance_pu_{name}")
+    snubber_conductance_pu: Var = vf.add_var(name=f"snubber_conductance_pu_{name}")
+    v_from: Var = vf.add_var(name=f"v_from_{name}")
+    v_to: Var = vf.add_var(name=f"v_to_{name}")
+    i_from: Var = vf.add_var(name=f"i_from_{name}")
+    i_to: Var = vf.add_var(name=f"i_to_{name}")
+
+    # The semiconductor and the resistive snubber share the same terminal
+    # voltage. Only the semiconductor current is clamped to the forward path.
+    voltage_difference: Expr = v_from - v_to
+    semiconductor_current: Expr = sym.max(
+        voltage_difference / on_resistance_pu,
+        vf.add_const(0.0),
+    )
+    snubber_current: Expr = snubber_conductance_pu * voltage_difference
+    total_current: Expr = semiconductor_current + snubber_current
+
+    template.block = Block(
+        name=name,
+        algebraic_vars=list([i_from, i_to]),
+        algebraic_eqs=list([
+            i_from - total_current,
+            i_to + i_from,
+        ]),
+        in_vars=list([v_from, v_to]),
+        out_vars=list([i_from, i_to]),
+        init_eqs=dict({
+            i_from: total_current,
+            i_to: -total_current,
+        }),
+        event_dict=dict({
+            on_resistance_pu: vf.add_const(on_resistance_pu_value),
+            snubber_conductance_pu: vf.add_const(snubber_conductance_pu_value),
+        }),
+    )
+    return template
 
 
 def get_rectifier_ac_reactor(vf: VarFactory, name: str = "Rectifier_AC_reactor") -> EmtModelTemplate:
@@ -318,59 +383,16 @@ def get_complete_diode_rectifier(
     node_balance: Block = get_rectifier_node_balance(vf=vf).block
     impedance_base_ohm: float = 33.0 * 33.0 / 4.0
     diode_on_resistance_pu: float = 1.0e-3 / impedance_base_ohm
-    valve_regularization_pu: float = 1.0e-6
     snubber_conductance_pu: float = impedance_base_ohm / 1.0e5
     diodes: list[Block] = list()
     diode_index: int
     for diode_index in range(6):
         diode_name: str = f"{name}_diode_{diode_index + 1}"
-        diode_template: EmtModelTemplate = get_valve_emt_template(
+        diode_template: EmtModelTemplate = get_rectifier_memoryless_diode(
             vf=vf,
+            on_resistance_pu_value=diode_on_resistance_pu,
+            snubber_conductance_pu_value=snubber_conductance_pu,
             name=diode_name,
-            valve_tpe=ValveEmtType.Diode,
-            model_variant=ValveEmtModelVariant.Complete,
-            # A balanced fundamental-frequency power flow cannot determine the
-            # six instantaneous bridge modes. Start from the physically valid
-            # blocked interval selected by the charged DC-link voltage; the
-            # retained valve logic takes over as soon as a diode is forward biased.
-            initial_state=ValveInitializationState.Blocked,
-            antiparallel_diode=False,
-            internal_name_suffix=diode_name,
-        )
-        # The generic valve adds a 1e-6 pu numerical floor to the complete
-        # model resistance. Subtract it from the user value so the resulting
-        # branch is exactly the 1 mOhm Universal Bridge diode.
-        diode_template.block.set_parameter_in_model(
-            f"on_resistance_{diode_name}",
-            diode_on_resistance_pu - valve_regularization_pu,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"forward_voltage_{diode_name}",
-            0.0,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"off_conductance_{diode_name}",
-            0.0,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"snubber_enabled_{diode_name}",
-            1.0,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"snubber_capacitance_{diode_name}",
-            0.0,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"snubber_conductance_{diode_name}",
-            snubber_conductance_pu,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"voltage_eps_{diode_name}",
-            0.0,
-        )
-        diode_template.block.set_parameter_in_model(
-            f"current_eps_{diode_name}",
-            0.0,
         )
         diode_template.block.external_mapping = dict()
         diodes.append(diode_template.block)
@@ -417,8 +439,8 @@ def get_complete_diode_rectifier(
     _connect_signal(vf, resistor.in_vars[0], node_balance.out_vars[3], f"{name}_dc_positive")
     _connect_signal(vf, resistor.in_vars[1], node_balance.out_vars[4], f"{name}_dc_negative")
 
-    # Feed the KCL block with the reactor and individual valve terminal
-    # currents. Keeping every diode as a child preserves its retained mode.
+    # Feed the KCL block with the reactor and individual diode terminal
+    # currents. Each diode is solved algebraically with the complete bridge.
     for phase_index in range(3):
         _connect_signal(
             vf,

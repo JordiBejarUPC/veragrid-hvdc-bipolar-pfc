@@ -40,19 +40,31 @@ def is_dgs_elmsvs_direct_slot_contract(
     ])
 
     for direct_entry in direct_result.direct_entries:
+        declared_outputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_outputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_inputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
+        declared_inputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
         if (
                 direct_entry.element_reference_is_resolved
                 and direct_entry.element_kind == "ElmSvs"
-                and set(["bsvs"]).issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Input,
-                    )
-                ))
-                and required_outputs.issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    )
-                ))
+                and set(["bsvs"]).issubset(declared_inputs)
+                and required_outputs.issubset(declared_outputs)
         ):
             matching_count += 1
         else:
@@ -190,13 +202,12 @@ def _append_unique_var(variables: List[Var], variable: Var) -> None:
     variables.append(variable)
 
 
-
-
 def build_dgs_elmsvs_rms_runtime_template(
         control_template: RmsModelTemplate,
         clone_control_block: bool = True,
         direct_result: DgsDirectRootBuildResult | None = None,
         source_svs: ElmSvs | None = None,
+        host_device_tpe: DeviceType = DeviceType.ControllableShuntDevice,
 ) -> RmsModelTemplate | None:
     """Wrap one graphical ``ElmSvs`` controller in its physical RMS equations.
 
@@ -275,7 +286,14 @@ def build_dgs_elmsvs_rms_runtime_template(
         name="Va",
         reference=VarPowerFlowReferenceType.Va,
     )
-    remote_voltage: Var = Var(name="Vm_remote")
+    # The DGS frame exposes ``uremote`` even when no remote terminal object is
+    # exported.  Type it as a voltage measurement so the RMS measurement
+    # binder supplies a canonical bus-voltage UID; the local terminal is the
+    # deterministic fallback for this file.
+    remote_voltage: Var = Var(
+        name="Vm_remote",
+        reference=VarPowerFlowReferenceType.Vm,
+    )
     active_power: Var = Var(
         name="Psvs",
         reference=VarPowerFlowReferenceType.P,
@@ -356,40 +374,19 @@ def build_dgs_elmsvs_rms_runtime_template(
         ]),
         api_obj_mapping=api_mapping,
     )
-    wrapper_block.dynamic_model_contract.dgs_elmsvs_runtime_adapter = True
     # The solved terminal Q is a physical initialization boundary, not another
     # controller assignment. Keep it outside the local explicit-init graph and
     # make the derived susceptance equation outrank the graphical limiter's
     # duplicate ``inc(bsvs)`` target. The remaining OEM chain then initializes
     # SV03 from that physical value exactly as declared in the source DGS.
-    wrapper_block.dynamic_model_contract.explicit_init_excluded_var_names = list([
-        reactive_power.name,
-    ])
-    wrapper_block.dynamic_model_contract.explicit_init_override_init_exprs = dict([
-        (bsvs.name, susceptance_seed_expression),
-    ])
     # The physical susceptance is reconstructed from the solved terminal Q at
     # t=0. Mark that equipment assignment as authoritative so graphical helper
     # closure cannot replace it with a provisional controller iterate before
     # the SVC states reach the same operating point.
-    wrapper_block.dynamic_model_contract.dgs_explicit_initialization_uids = set([
-        bsvs.uid,
-    ])
-    wrapper_block.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid = remote_voltage.uid
-    wrapper_block.dynamic_model_contract.dgs_equipment_owned_signal_names = list([
-        "u",
-        "uremote",
-        "ysvs",
-        "qreact",
-        "qcap",
-        "qfixcap",
-        "nxcap",
-        "nfixcap",
-    ])
 
     runtime_template: RmsModelTemplate = RmsModelTemplate(
         name=control_template.name,
     )
-    runtime_template.tpe = DeviceType.ControllableShuntDevice
+    runtime_template.tpe = host_device_tpe
     runtime_template.block = wrapper_block
     return runtime_template

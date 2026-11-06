@@ -89,9 +89,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_l
 )
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
-    ProceduralBlockTemplateDescriptor,
-)
+from VeraGridEngine.Templates.procedural_logic_catalog import ProceduralBlockTemplateDescriptor
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_procedural_descriptors,
 )

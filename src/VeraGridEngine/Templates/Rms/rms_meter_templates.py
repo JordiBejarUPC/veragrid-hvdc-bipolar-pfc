@@ -5,9 +5,9 @@ from typing import Dict
 
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Utils.Symbolic.block import Block, RmsPhysicalMeasurementPoint
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.enumerations import RmsPhysicalMeterKind, RmsTerminalSide
+from VeraGridEngine.enumerations import RmsPhysicalMeterKind
 
 
 RMS_VOLTAGE_METER_OUTPUT_NAMES: tuple[str, ...] = (
@@ -46,7 +46,7 @@ def select_basic_balanced_rms_meter_outputs(
     contract requires those aliases.
 
     :param signal_expressions: Complete compatibility output lookup.
-    :param meter_kind: Physical quantity family produced by the meter.
+    :param meter_kind: Physical quantity family used to select balanced outputs.
     :return: Ordered basic balanced-RMS output lookup.
     """
     if meter_kind is RmsPhysicalMeterKind.VOLTAGE:
@@ -503,13 +503,9 @@ def build_rms_physical_signal_meter_block(
         signal_expressions: Dict[str, Expr],
         output_signal_names: tuple[str, ...],
         name: str,
-        source_fid: str,
-        target_fid: str,
-        terminal_side: RmsTerminalSide,
-        meter_kind: RmsPhysicalMeterKind,
         symbol_suffix: str | None = None,
 ) -> tuple[Block, Dict[str, Var]]:
-    """Build one canonical physical RMS meter with equations and identity.
+    """Build one canonical physical RMS meter with algebraic and initialization equations.
 
     This constructor is source-format independent. Importers normalize their
     aliases before calling it, while native editors and scripts can call the
@@ -519,10 +515,6 @@ def build_rms_physical_signal_meter_block(
     :param signal_expressions: Lookup aliases paired with physical expressions.
     :param output_signal_names: VeraGrid-facing output names in lookup order.
     :param name: VeraGrid-facing meter block name.
-    :param source_fid: Stable identity of the measurement declaration.
-    :param target_fid: Stable identity of the measured bus or device.
-    :param terminal_side: Physical terminal selected by the meter.
-    :param meter_kind: Physical quantity family produced by the meter.
     :param symbol_suffix: Optional parser-safe variable suffix for native use.
     :return: Pair ``(meter block, output variable by lookup alias)``.
     """
@@ -540,27 +532,13 @@ def build_rms_physical_signal_meter_block(
     # residuals, so opening the block exposes a complete, inspectable model.
     alias_name: str
     source_expression: Expr
-    selected_output_names: list[str] = list()
-    selected_output_uids: list[int] = list()
     for alias_name, source_expression in signal_expressions.items():
         output_var: Var | None = output_by_alias_name.get(alias_name, None)
         if output_var is None:
             raise KeyError("RMS meter output lookup is incomplete")
         else:
             meter_block.init_eqs[output_var] = source_expression
-            selected_output_names.append(output_var.name)
-            selected_output_uids.append(output_var.uid)
 
-    meter_block.dynamic_model_contract.rms_physical_measurement_point = (
-        RmsPhysicalMeasurementPoint(
-            source_fid=source_fid,
-            target_fid=target_fid,
-            terminal_side=terminal_side,
-            meter_kind=meter_kind,
-            output_signal_names=tuple(selected_output_names),
-            output_var_uids=tuple(selected_output_uids),
-        )
-    )
     return meter_block, output_by_alias_name
 
 

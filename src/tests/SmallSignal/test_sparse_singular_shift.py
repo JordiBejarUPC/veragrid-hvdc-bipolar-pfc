@@ -64,6 +64,23 @@ class SingularStandardSmallSignalProblem:
         return None
 
 
+class AlgebraicOnlySmallSignalProblem:
+    """Minimal RMS problem without differential states."""
+
+    def get_states_number(self) -> int:
+        return 0
+
+
+def test_compute_state_matrix_rejects_algebraic_only_problem() -> None:
+    """Report a missing dynamic model before requesting absent state Jacobians."""
+    with pytest.raises(ValueError, match="at least one differential RMS state"):
+        compute_state_matrix(
+            problem=AlgebraicOnlySmallSignalProblem(),
+            x=np.zeros(0),
+            dx=np.zeros(0),
+        )
+
+
 class AlgebraicallySingularStandardSmallSignalProblem:
     """
     Minimal augmented problem whose algebraic block has one gauge freedom.

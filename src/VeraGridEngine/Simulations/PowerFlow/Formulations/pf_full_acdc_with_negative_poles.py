@@ -926,9 +926,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         """
         modules = self.nc.active_branch_data.tap_module.copy()
         modules[self.u_cbr_m] = self.m if m is None else m
-        angles = self.nc.active_branch_data.tap_angle + self.nc.passive_branch_data.clock_phase
+        angles = (self.nc.active_branch_data.tap_angle
+                  + np.pi / 6.0 * self.nc.passive_branch_data.vector_group_number)
         angles[self.u_cbr_tau] = ((self.tau if tau is None else tau)
-                                 + self.nc.passive_branch_data.clock_phase[self.u_cbr_tau])
+                                 + np.pi / 6.0 * self.nc.passive_branch_data.vector_group_number[self.u_cbr_tau])
         return modules, angles
 
     def _apply_bipolar_flat_start(self, v_ground: float = 1e-8) -> None:

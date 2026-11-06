@@ -669,8 +669,8 @@ current balances. It sums the admittance coefficients **before** multiplying by
 the voltages, avoiding cancellation of large internal currents during iteration.
 All other KCL equations remain, so this is an equivalent row transformation,
 not a new voltage reference: the actual line capacitances still determine $U_0$.
-The existing group detection, numerical differentiation and original-equation
-convergence checks are reused. Delta loads and floating-star or positive-sequence
+The existing group detection and original-equation convergence checks are reused;
+the transformed balance rows have analytical derivatives. Delta loads and floating-star or positive-sequence
 sources whose phase currents sum to zero can use this balance, even when active.
 Grounded nonlinear injections, grounded generator responses, grounded shunts and
 explicit neutrals remain excluded. Sums below the assembly-roundoff bound are not
@@ -717,6 +717,17 @@ to be solved, it can be noted that it may be expressed as $\vec{S}_i = f(\vec{U}
 Therefore, it can be solved using the Newton-Raphson method.
 
 ### Solving the Three-phase Unbalanced Power Flow Problem
+
+The three-phase formulation uses the analytical current-balance Jacobian by
+default. Its source derivatives include synchronous PQ machines, the complex
+U1 slack, continuous shunts and the supported voltage-droop controls. Ideal
+sequence-current projections and common-mode voltage or balance constraints
+apply the same transformations to the residual and its derivatives. The
+passive-conductor reduction retains its original-network KCL check.
+
+The explicit `Jacobian(autodiff=True)` comparison path uses finite differences.
+Production NR, LM and DogLeg calculations use the analytical path, including
+the signed magnitude coordinates of explicit neutrals.
 
 From the previous consideration, the solution of the function $\vec{S_i} = f(\vec{U_i})$ can be written in the form of 
 the expression above, the fundamental Newton-Raphson expression for the solution of the power flow problem,

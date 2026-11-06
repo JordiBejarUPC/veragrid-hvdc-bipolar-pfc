@@ -16,6 +16,8 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from build_and_populate_tuvalu_grid import TuvaluGridPopulator, get_technology_names, initialize_tuvalu_rms_models
 
@@ -31,20 +33,32 @@ def find_name_in_block(name: str, block):
     return None
 
 
-def find_event_var_in_block(names: tuple[str, ...], block):
-    names_l = {n.lower() for n in names}
+def find_event_var_in_block(names: tuple[str, ...], block: Block) -> tuple[Var, Block] | None:
+    """Find an event parameter together with the block owning its definition.
 
+    :param names: Accepted parameter names, including generated suffixes.
+    :param block: Root block of the model hierarchy to search.
+    :return: Matching variable and its owner, or None when absent.
+    """
+    names_l: set[str] = set(n.lower() for n in names)
+
+    # Keep the owning block so callers update the original parameter definition.
+    var: Var
     for var in block.event_dict.keys():
-        vname = var.name.lower()
-        if vname in names_l:
-            return var
-        if any(vname.startswith(f"{n}_") for n in names_l):
-            return var
+        vname: str = var.name.lower()
+        if vname in names_l or any(vname.startswith(f"{n}_") for n in names_l):
+            return var, block
+        else:
+            pass
 
+    # Propagate the child's owner rather than replacing it with the parent.
+    mdl: Block
     for mdl in block.children:
-        res = find_event_var_in_block(names, mdl)
+        res: tuple[Var, Block] | None = find_event_var_in_block(names, mdl)
         if res is not None:
             return res
+        else:
+            pass
 
     return None
 
@@ -193,15 +207,15 @@ def add_pv_irradiance_events(grid: vg.MultiCircuit, events_group: RmsEventsGroup
         if not is_pv or gen.rms_model is None:
             continue
 
-        g_var = find_event_var_in_block(("G", "g"), gen.rms_model)
-        if g_var is None:
+        g_match: tuple[Var, Block] | None = find_event_var_in_block(("G", "g"), gen.rms_model)
+        if g_match is None:
             for candidate in collect_event_vars(gen.rms_model):
                 cname = candidate.name.lower()
                 if ("irr" in cname) or (cname.startswith("g") and not cname.startswith("gref")):
-                    g_var = candidate
+                    g_match = find_event_var_in_block((candidate.name,), gen.rms_model)
                     break
 
-        if g_var is None:
+        if g_match is None:
             event_names = collect_event_var_names(gen.rms_model)
             event_names_preview = ", ".join(event_names[:10]) if event_names else "<none>"
             print(
@@ -210,9 +224,11 @@ def add_pv_irradiance_events(grid: vg.MultiCircuit, events_group: RmsEventsGroup
             )
             continue
 
+        # Read the irradiance from the block that actually declares it.
+        g_var, g_owner = g_match
         g0 = 1.0
         try:
-            g0 = float(gen.rms_model.event_dict[g_var].value)
+            g0 = float(g_owner.event_dict[g_var].value)
         except (TypeError, ValueError, AttributeError):
             pass
 
@@ -264,12 +280,14 @@ def initialize_pv_prated_from_snapshot(grid: vg.MultiCircuit) -> int:
         if not is_pv or gen.rms_model is None:
             continue
 
-        prated_var = find_event_var_in_block(("Prated", "prated"), gen.rms_model)
-        if prated_var is None:
+        prated_match: tuple[Var, Block] | None = find_event_var_in_block(("Prated", "prated"), gen.rms_model)
+        if prated_match is None:
             continue
 
         p0 = max(abs(float(gen.P)) / float(grid.Sbase), eps)
-        gen.rms_model.event_dict[prated_var].value = p0
+        # Update the child definition without adding a duplicate to the parent.
+        prated_var, prated_owner = prated_match
+        prated_owner.event_dict[prated_var].value = p0
         configured += 1
         print(f"Initialized PV '{gen.name}' Prated from snapshot P0={p0:.6f} pu")
 

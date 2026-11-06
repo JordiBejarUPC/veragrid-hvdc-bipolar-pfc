@@ -7,7 +7,7 @@ from pathlib import Path
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.InternationalStandardsCatalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
@@ -15,6 +15,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     get_dynamic_library_international_standard_descriptors,
 )
 from VeraGridEngine.Templates.Rms.international_standards import InternationalStandardModel
+from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
 from VeraGridEngine.enumerations import DeviceType
 
 
@@ -44,6 +45,26 @@ def test_international_standards_catalog_covers_every_model_once() -> None:
 
     assert len(catalog_models) == len(set(catalog_models))
     assert set(catalog_models) == set(InternationalStandardModel)
+
+
+def test_psse_mins_trip_relays_have_distinct_native_templates() -> None:
+    """Materialize source-specific FRQTPAT and VTGTPAT relay templates.
+
+    :return: None.
+    """
+    frequency: RmsModelTemplate = build_international_standard_template(
+        InternationalStandardModel.FRQTPAT, VarFactory(), 'FRQTPAT_test',
+    )
+    voltage: RmsModelTemplate = build_international_standard_template(
+        InternationalStandardModel.VTGTPAT, VarFactory(), 'VTGTPAT_test',
+    )
+
+    assert frequency.name == 'FRQTPAT_test'
+    assert voltage.name == 'VTGTPAT_test'
+    assert frequency.block.in_vars[0].name.startswith('FHz_')
+    assert voltage.block.in_vars[0].name.startswith('UPu_')
+    assert any(variable.name.startswith('FL_') for variable in frequency.block.event_dict)
+    assert any(variable.name.startswith('VL_') for variable in voltage.block.event_dict)
 
 
 def test_international_standards_catalog_paths_match_model_packages() -> None:
@@ -84,6 +105,11 @@ def test_international_standard_device_catalog_excludes_control_families() -> No
         InternationalStandardModel.GENROE,
         InternationalStandardModel.GENSAE,
         InternationalStandardModel.CIMTR1,
+        InternationalStandardModel.CIMTR2,
+        InternationalStandardModel.CIMTR3,
+        InternationalStandardModel.CIMTR4,
+        InternationalStandardModel.CIM5,
+        InternationalStandardModel.CIM6,
         InternationalStandardModel.CIMW,
         InternationalStandardModel.WT4ACURRENTSOURCE,
         InternationalStandardModel.WT4ACURRENTSOURCE2020,
@@ -162,8 +188,10 @@ def test_imported_model_interfaces_and_symbol_names_are_editor_safe() -> None:
         (InternationalStandardModel.SCL1C, 5, 4),
         (InternationalStandardModel.SCL2C, 6, 2),
         (InternationalStandardModel.UEL2C, 6, 1),
-        (InternationalStandardModel.AC6A, 5, 1),
-        (InternationalStandardModel.AC6C, 8, 1),
+        (InternationalStandardModel.AC6A, 6, 3),
+        (InternationalStandardModel.ESAC6A, 6, 3),
+        (InternationalStandardModel.AC6C, 7, 3),
+        (InternationalStandardModel.AC6C2, 7, 3),
         (InternationalStandardModel.PSS2B, 3, 1),
         (InternationalStandardModel.PSS2C, 3, 1),
     )

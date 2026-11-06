@@ -29,7 +29,7 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
     get_generator_thevenin_rl_emt_template_with_ref,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, symbolic_to_string
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.enumerations import (

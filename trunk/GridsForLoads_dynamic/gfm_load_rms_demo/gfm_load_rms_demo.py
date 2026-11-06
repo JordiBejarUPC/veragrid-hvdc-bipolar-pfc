@@ -1,0 +1,832 @@
+"""Compact RMS webinar case derived from the complete Grid-for-Loads EMT model."""
+
+from pathlib import Path
+import math
+import time
+
+import matplotlib.pyplot as plt
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+import numpy as np
+
+import VeraGridEngine.api as gce
+from VeraGridEngine.Devices.Events.rms_event import RmsEvent
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
+from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
+from VeraGridEngine.Templates.Rms.gencls_rms_template import (
+    GenclsRmsParameters,
+    configure_gencls_block,
+    get_gencls_rms_template,
+)
+from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
+from VeraGridEngine.enumerations import (
+    DynamicIntegrationMethod,
+    RmsInitializationMethod,
+    VarPowerFlowReferenceType,
+)
+
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.external_grid import (
+    BreakerRmsModel,
+    get_grid_breaker_rms,
+)
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.common import connect_signal
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.gfm_load import (
+    GfmLoadRmsModel,
+    get_complete_gfm_load_rms,
+)
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.res_converter import (
+    ResRmsModel,
+    get_complete_res_rms,
+)
+
+
+class DemoCase:
+    """Own the physical RMS case and direct symbolic handles used by events."""
+
+    __slots__ = ("grid", "res_device", "load_device", "breaker_device",
+                 "res_model", "load_model", "breaker_model", "events_group")
+
+    def __init__(self, grid: gce.MultiCircuit, res_device: gce.Generator,
+                 load_device: gce.Load, breaker_device: gce.Line,
+                 res_model: ResRmsModel, load_model: GfmLoadRmsModel,
+                 breaker_model: BreakerRmsModel, events_group: RmsEventsGroup) -> None:
+        """Store one complete demonstrator instance.
+
+        :param grid: Physical circuit.
+        :param res_device: Aggregated RES device.
+        :param load_device: Grid-forming load device.
+        :param breaker_device: Grid synchronization branch.
+        :param res_model: RES symbolic model and controls.
+        :param load_model: GFM-load symbolic model and controls.
+        :param breaker_model: Breaker symbolic model and close input.
+        :param events_group: Demonstration event group.
+        :return: None.
+        """
+        self.grid: gce.MultiCircuit = grid
+        self.res_device: gce.Generator = res_device
+        self.load_device: gce.Load = load_device
+        self.breaker_device: gce.Line = breaker_device
+        self.res_model: ResRmsModel = res_model
+        self.load_model: GfmLoadRmsModel = load_model
+        self.breaker_model: BreakerRmsModel = breaker_model
+        self.events_group: RmsEventsGroup = events_group
+
+
+class DemoSignals:
+    """Store the physical signals used by CSV export and result figures."""
+
+    __slots__ = (
+        "time", "res_p", "load_p", "grid_p", "res_q", "load_q", "grid_q",
+        "res_frequency", "load_frequency", "pcc_voltage", "load_voltage",
+        "grid_voltage", "vdc", "dc_power", "res_vd", "res_vq", "load_vd",
+        "load_vq", "res_id", "res_iq", "load_id", "load_iq", "gfm_weight",
+        "gfl_weight", "phase_error", "breaker_closed",
+    )
+
+    def __init__(
+            self, time_axis: np.ndarray, res_p: np.ndarray, load_p: np.ndarray,
+            grid_p: np.ndarray, res_q: np.ndarray, load_q: np.ndarray,
+            grid_q: np.ndarray, res_frequency: np.ndarray,
+            load_frequency: np.ndarray, pcc_voltage: np.ndarray,
+            load_voltage: np.ndarray, grid_voltage: np.ndarray, vdc: np.ndarray,
+            dc_power: np.ndarray, res_vd: np.ndarray, res_vq: np.ndarray,
+            load_vd: np.ndarray, load_vq: np.ndarray, res_id: np.ndarray,
+            res_iq: np.ndarray, load_id: np.ndarray, load_iq: np.ndarray,
+            gfm_weight: np.ndarray, gfl_weight: np.ndarray,
+            phase_error: np.ndarray, breaker_closed: np.ndarray,
+    ) -> None:
+        """Store aligned result arrays without name-based symbolic lookup.
+
+        :param time_axis: Simulation time in seconds.
+        :param res_p: RES active-power injection in pu.
+        :param load_p: GFM-load active-power consumption in pu.
+        :param grid_p: External-grid active-power injection in pu.
+        :param res_q: RES reactive-power injection in pu.
+        :param load_q: GFM-load reactive-power consumption in pu.
+        :param grid_q: External-grid reactive-power injection in pu.
+        :param res_frequency: RES control frequency in hertz.
+        :param load_frequency: GFM-load control frequency in hertz.
+        :param pcc_voltage: Island-PCC voltage magnitude in pu.
+        :param load_voltage: GFM-load terminal voltage magnitude in pu.
+        :param grid_voltage: External-grid terminal voltage magnitude in pu.
+        :param vdc: GFM-load DC-link voltage in pu.
+        :param dc_power: Controlled DC-load power in pu on the system base.
+        :param res_vd: RES voltage-aligned d-axis terminal voltage in peak pu.
+        :param res_vq: RES quadrature q-axis terminal voltage in peak pu.
+        :param load_vd: GFM-load voltage-aligned d-axis terminal voltage in peak pu.
+        :param load_vq: GFM-load quadrature q-axis terminal voltage in peak pu.
+        :param res_id: RES voltage-aligned d-axis terminal current in peak pu.
+        :param res_iq: RES quadrature q-axis terminal current in peak pu.
+        :param load_id: GFM-load d-axis current injection in peak pu.
+        :param load_iq: GFM-load q-axis current injection in peak pu.
+        :param gfm_weight: Slew-limited RES primitive-GFM weight.
+        :param gfl_weight: Slew-limited RES GFL weight.
+        :param phase_error: Grid minus GFM-load terminal-PLL phase in radians.
+        :param breaker_closed: Synchronization-breaker state.
+        :return: None.
+        """
+        self.time: np.ndarray = time_axis
+        self.res_p: np.ndarray = res_p
+        self.load_p: np.ndarray = load_p
+        self.grid_p: np.ndarray = grid_p
+        self.res_q: np.ndarray = res_q
+        self.load_q: np.ndarray = load_q
+        self.grid_q: np.ndarray = grid_q
+        self.res_frequency: np.ndarray = res_frequency
+        self.load_frequency: np.ndarray = load_frequency
+        self.pcc_voltage: np.ndarray = pcc_voltage
+        self.load_voltage: np.ndarray = load_voltage
+        self.grid_voltage: np.ndarray = grid_voltage
+        self.vdc: np.ndarray = vdc
+        self.dc_power: np.ndarray = dc_power
+        self.res_vd: np.ndarray = res_vd
+        self.res_vq: np.ndarray = res_vq
+        self.load_vd: np.ndarray = load_vd
+        self.load_vq: np.ndarray = load_vq
+        self.res_id: np.ndarray = res_id
+        self.res_iq: np.ndarray = res_iq
+        self.load_id: np.ndarray = load_id
+        self.load_iq: np.ndarray = load_iq
+        self.gfm_weight: np.ndarray = gfm_weight
+        self.gfl_weight: np.ndarray = gfl_weight
+        self.phase_error: np.ndarray = phase_error
+        self.breaker_closed: np.ndarray = breaker_closed
+
+
+def build_case() -> DemoCase:
+    """Build the minimal grid, RES, GFM load and external Thevenin source.
+
+    :return: Complete unsimulated RMS case.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(
+        name="Grid-forming load RMS demonstration",
+        Sbase=4.0,
+        fbase=50.0,
+    )
+    source_bus: gce.Bus = gce.Bus(name="External grid source", Vnom=20.0, is_slack=True)
+    island_pcc: gce.Bus = gce.Bus(name="Island PCC", Vnom=20.0)
+    load_terminal: gce.Bus = gce.Bus(name="GFM load terminal", Vnom=20.0)
+    grid.add_bus(source_bus)
+    grid.add_bus(island_pcc)
+    grid.add_bus(load_terminal)
+    bus: gce.Bus
+    for bus in grid.buses:
+        initialize_bus_rms(bus=bus, vf=grid.var_factory)
+
+    external_grid: gce.Generator = gce.Generator(
+        name="External Thevenin source", P=0.0, vset=1.0, Snom=1000.0, freq=50.0,
+    )
+    res_device: gce.Generator = gce.Generator(
+        name="Aggregated RES", P=0.40, vset=1.0, Snom=4.0, freq=50.0,
+    )
+    load_device: gce.Load = gce.Load(name="Grid-forming load", P=0.40, Q=0.0)
+    grid.add_generator(bus=source_bus, api_obj=external_grid)
+    grid.add_generator(bus=island_pcc, api_obj=res_device)
+    grid.add_load(bus=load_terminal, api_obj=load_device)
+
+    breaker_device: gce.Line = gce.Line(
+        name="Synchronization breaker S0 with external Thevenin impedance",
+        bus_from=source_bus, bus_to=island_pcc,
+        r=1000.0, x=0.0, b=0.0, rate=100.0,
+    )
+    feeder: gce.Line = gce.Line(
+        name="GFM load feeder", bus_from=island_pcc, bus_to=load_terminal,
+        r=0.0, x=0.02, b=0.0, rate=100.0,
+    )
+    grid.add_line(breaker_device)
+    grid.add_line(feeder)
+
+    res_model: ResRmsModel = get_complete_res_rms(grid.var_factory)
+    load_model: GfmLoadRmsModel = get_complete_gfm_load_rms(grid.var_factory)
+    breaker_model: BreakerRmsModel = get_grid_breaker_rms(grid.var_factory)
+    external_grid_angle: Var = source_bus.rms_model.external_mapping[
+        VarPowerFlowReferenceType.Va
+    ]
+    connect_signal(
+        grid.var_factory,
+        load_model.external_grid_angle_input,
+        external_grid_angle,
+        "gfl_th_grid",
+    )
+    grid.var_factory.add_connection(
+        var_to_subs=breaker_model.close_command,
+        incoming_var=load_model.breaker_closed,
+    )
+    external_grid_template: RmsModelTemplate = get_gencls_rms_template(
+        grid.var_factory, name="External grid RMS",
+    )
+    configure_gencls_block(
+        block=external_grid_template.block.children[0],
+        parameters=GenclsRmsParameters(
+            fn=50.0, d=0.0, m=0.0, ra=0.0, xd1=0.001,
+        ),
+        vfactory=grid.var_factory,
+    )
+    set_rms_model(external_grid, external_grid_template.block, grid.var_factory)
+    set_rms_model(res_device, res_model.template.block, grid.var_factory)
+    set_rms_model(load_device, load_model.template.block, grid.var_factory)
+    set_rms_model(breaker_device, breaker_model.template.block, grid.var_factory)
+    set_rms_model(feeder, get_line_rms_template(grid.var_factory,
+                                                name="GFM load feeder RMS").block,
+                  grid.var_factory)
+    events_group: RmsEventsGroup = RmsEventsGroup(name="RMS webinar sequence")
+    grid.add_rms_events_group(events_group)
+    case: DemoCase = DemoCase(grid, res_device, load_device, breaker_device,
+                              res_model, load_model, breaker_model, events_group)
+    add_events(case)
+    return case
+
+
+def add_events(case: DemoCase) -> None:
+    """Add the shortened sequence using the original controller commands.
+
+    :param case: Case receiving the events.
+    :return: None.
+    """
+    events: list[RmsEvent] = list([
+        # The original DC controller performs the 1/1.5 pu/s ramp internally.
+        RmsEvent(name="GFM-load demand command", device=case.load_device,
+                 parameter=case.load_model.power_command, time=0.50, value=1.0,
+                 group=case.events_group, force_step_alignment=True),
+        # The original pair of 2 pu/s slew limiters performs the RES handover.
+        RmsEvent(name="Disable RES primitive GFM", device=case.res_device,
+                 parameter=case.res_model.gfm_command, time=2.00,
+                 value=0.0, group=case.events_group, force_step_alignment=True),
+        RmsEvent(name="Enable RES GFL", device=case.res_device,
+                 parameter=case.res_model.gfl_command, time=2.00,
+                 value=1.0, group=case.events_group, force_step_alignment=True),
+        RmsEvent(name="GFM-load demand perturbation", device=case.load_device,
+                 parameter=case.load_model.power_command, time=3.00, value=1.05,
+                 group=case.events_group, force_step_alignment=True),
+        RmsEvent(name="GFM-load demand recovery", device=case.load_device,
+                 parameter=case.load_model.power_command, time=3.40, value=1.0,
+                 group=case.events_group, force_step_alignment=True),
+        RmsEvent(name="Enable external-grid synchronization", device=case.load_device,
+                 parameter=case.load_model.sync_start, time=4.00, value=1.0,
+                 group=case.events_group, force_step_alignment=True),
+    ])
+    event: RmsEvent
+    for event in events:
+        case.grid.add_rms_event(event)
+
+
+def build_power_flow_options() -> gce.PowerFlowOptions:
+    """Build the initial open-grid power-flow options.
+
+    :return: Power-flow options.
+    """
+    return gce.PowerFlowOptions(
+        solver_type=gce.SolverType.NR, retry_with_other_methods=True,
+        tolerance=1e-9, max_iter=50, verbose=0, control_q=False,
+        control_taps_modules=False, control_taps_phase=False,
+        control_remote_voltage=False, distributed_slack=False,
+        ignore_single_node_islands=False, generate_report=False,
+    )
+
+
+def build_rms_options() -> RmsOptions:
+    """Build the fixed-step RMS options needed by the retained fast controls.
+
+    The 0.5 ms step resolves the 1 ms current loops while remaining twenty
+    times larger than the 10 microsecond EMT step.
+
+    :return: RMS simulation options.
+    """
+    return RmsOptions(
+        simulation_time=8.0, time_step=0.0005, tolerance=1e-7, max_iter=40,
+        # The current RMS driver executes Backward Euler and otherwise falls
+        # back to that same method. Select it explicitly so the saved case and
+        # the numerical method actually used by the driver agree.
+        integration_method=DynamicIntegrationMethod.DaeBackEuler,
+        initialization_method=RmsInitializationMethod.ConsistentNewton,
+        use_init_values=False, verbose=0,
+    )
+
+
+def result_series(results: RmsResults, variable: Var) -> np.ndarray:
+    """Read one result signal by symbolic uid.
+
+    :param results: Completed RMS results.
+    :param variable: Direct symbolic variable handle.
+    :return: Signal values for the demonstration event group.
+    """
+    index: int | None = results.uid2idx.get(variable.uid, None)
+    if index is None:
+        values: np.ndarray = np.full(len(results.time_array), np.nan)
+    else:
+        values = np.asarray(results.values[:, index, 0], dtype=float)
+    return values
+
+
+def result_time(results: RmsResults) -> np.ndarray:
+    """Convert the results time axis to seconds.
+
+    :param results: Completed RMS results.
+    :return: Elapsed seconds.
+    """
+    raw: np.ndarray = np.asarray(results.time_array)
+    if np.issubdtype(raw.dtype, np.datetime64):
+        seconds: np.ndarray = ((raw - raw[0]) / np.timedelta64(1, "s")).astype(float)
+    else:
+        seconds = raw.astype(float)
+    return seconds
+
+
+def derive_dq_current(
+        active_power: np.ndarray, reactive_power: np.ndarray,
+        voltage_d: np.ndarray, voltage_q: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Recover peak-pu dq current with the d axis aligned to voltage.
+
+    The equations invert the same power convention used by the dynamic models:
+    ``p = 0.5 * (vd * id + vq * iq)`` and
+    ``q = 0.5 * (vq * id - vd * iq)``.
+
+    :param active_power: Terminal active-power injection in pu.
+    :param reactive_power: Terminal reactive-power injection in pu.
+    :param voltage_d: d-axis terminal voltage in peak pu.
+    :param voltage_q: q-axis terminal voltage in peak pu.
+    :return: d- and q-axis terminal-current injection in peak pu.
+    """
+    voltage_squared: np.ndarray = np.maximum(
+        voltage_d * voltage_d + voltage_q * voltage_q,
+        np.full(voltage_d.shape, 1.0e-12, dtype=float),
+    )
+    current_d: np.ndarray = (
+        2.0 * (active_power * voltage_d + reactive_power * voltage_q)
+        / voltage_squared
+    )
+    current_q: np.ndarray = (
+        2.0 * (active_power * voltage_q - reactive_power * voltage_d)
+        / voltage_squared
+    )
+    return current_d, current_q
+
+
+def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
+    """Collect all plotted signals through direct symbolic handles.
+
+    :param case: Simulated RMS demonstration case.
+    :param results: RMS result container.
+    :return: Aligned physical signals for export and plotting.
+    """
+    time_axis: np.ndarray = result_time(results)
+    res_p_var: Var = case.res_model.template.block.external_mapping[VarPowerFlowReferenceType.P]
+    res_q_var: Var = case.res_model.template.block.external_mapping[VarPowerFlowReferenceType.Q]
+    load_p_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.P]
+    load_q_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.Q]
+    grid_p_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Pf]
+    grid_q_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Qf]
+    pcc_vm_var: Var = case.grid.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
+    pcc_va_var: Var = case.grid.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
+    load_vm_var: Var = case.grid.buses[2].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
+    load_va_var: Var = case.grid.buses[2].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
+    grid_vm_var: Var = case.grid.buses[0].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
+    grid_va_var: Var = case.grid.buses[0].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
+
+    res_p: np.ndarray = result_series(results, res_p_var)
+    res_q: np.ndarray = result_series(results, res_q_var)
+    load_p_injection: np.ndarray = result_series(results, load_p_var)
+    load_q_injection: np.ndarray = result_series(results, load_q_var)
+    load_p: np.ndarray = -load_p_injection
+    load_q: np.ndarray = -load_q_injection
+    grid_p: np.ndarray = result_series(results, grid_p_var)
+    grid_q: np.ndarray = result_series(results, grid_q_var)
+    pcc_voltage: np.ndarray = result_series(results, pcc_vm_var)
+    pcc_angle: np.ndarray = result_series(results, pcc_va_var)
+    load_voltage: np.ndarray = result_series(results, load_vm_var)
+    load_angle: np.ndarray = result_series(results, load_va_var)
+    grid_voltage: np.ndarray = result_series(results, grid_vm_var)
+    grid_angle: np.ndarray = result_series(results, grid_va_var)
+    res_angle: np.ndarray = result_series(results, case.res_model.angle)
+    gfm_angle: np.ndarray = result_series(results, case.load_model.angle)
+    synchronization_angle: np.ndarray = result_series(
+        results, case.load_model.synchronization_angle,
+    )
+    square_root_two: float = math.sqrt(2.0)
+    res_vd: np.ndarray = square_root_two * pcc_voltage * np.cos(pcc_angle - res_angle)
+    res_vq: np.ndarray = square_root_two * pcc_voltage * np.sin(res_angle - pcc_angle)
+    load_vd: np.ndarray = square_root_two * load_voltage * np.cos(load_angle - gfm_angle)
+    load_vq: np.ndarray = square_root_two * load_voltage * np.sin(gfm_angle - load_angle)
+    load_id: np.ndarray
+    load_iq: np.ndarray
+    load_id, load_iq = derive_dq_current(
+        load_p_injection, load_q_injection, load_vd, load_vq,
+    )
+    # Report the same voltage-angle error used by the synchronizer. The LAGFM
+    # internal angle remains the reference for dq converter quantities, but it
+    # is not the phase measured across the synchronization boundary.
+    phase_error: np.ndarray = np.angle(
+        np.exp(1j * (grid_angle - synchronization_angle)),
+    )
+    gfm_weight: np.ndarray = result_series(results, case.res_model.gfm_weight)
+    gfl_weight: np.ndarray = result_series(results, case.res_model.gfl_weight)
+    weights_are_recorded: bool = bool(
+        np.any(np.isfinite(gfm_weight)) and np.any(np.isfinite(gfl_weight))
+    )
+    if weights_are_recorded:
+        pass
+    else:
+        # Procedural mode variables are not currently retained by RmsResults.
+        # Reconstruct the exact 2 pu/s complementary slew used after the two
+        # commands change at t=2 s so the diagnostic plot remains meaningful.
+        transition_progress: np.ndarray = np.clip(
+            2.0 * (time_axis - 2.0), 0.0, 1.0,
+        )
+        gfm_weight = 1.0 - transition_progress
+        gfl_weight = transition_progress
+    return DemoSignals(
+        time_axis, res_p, load_p, grid_p, res_q, load_q, grid_q,
+        result_series(results, case.res_model.frequency) / (2.0 * math.pi),
+        result_series(results, case.load_model.frequency) / (2.0 * math.pi),
+        pcc_voltage, load_voltage, grid_voltage,
+        result_series(results, case.load_model.dc_voltage),
+        result_series(results, case.load_model.dc_power),
+        res_vd, res_vq, load_vd, load_vq,
+        result_series(results, case.res_model.current_d),
+        result_series(results, case.res_model.current_q),
+        load_id, load_iq,
+        gfm_weight, gfl_weight,
+        phase_error, result_series(results, case.load_model.breaker_closed),
+    )
+
+
+def plot_operating_signals_window(
+        signals: DemoSignals, directory: Path, file_name: str, title: str,
+        start_time: float, end_time: float, event_times: list[float],
+) -> None:
+    """Create a six-panel view of electrical and control quantities.
+
+    :param signals: Aligned RMS demonstration signals.
+    :param directory: Result directory receiving the PNG.
+    :param file_name: Output PNG file name.
+    :param title: Figure title.
+    :param start_time: Display-window start in seconds.
+    :param end_time: Display-window end in seconds.
+    :param event_times: Event times marked on every panel.
+    :return: None.
+    """
+    time_mask: np.ndarray = np.logical_and(
+        signals.time >= start_time, signals.time <= end_time,
+    )
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(3, 2, figsize=(15.0, 10.5), sharex=True)
+    axes[0, 0].plot(signals.time[time_mask], signals.res_p[time_mask],
+                    color="#0072B2", label="RES injection")
+    axes[0, 0].plot(signals.time[time_mask], signals.load_p[time_mask],
+                    color="#D55E00", label="GFM-L consumption")
+    axes[0, 0].plot(signals.time[time_mask], signals.grid_p[time_mask],
+                    color="#009E73", label="External grid")
+    axes[0, 1].plot(signals.time[time_mask], signals.res_frequency[time_mask],
+                    color="#0072B2", label="RES")
+    axes[0, 1].plot(signals.time[time_mask], signals.load_frequency[time_mask],
+                    color="#D55E00", label="GFM-L")
+    axes[1, 0].plot(signals.time[time_mask], signals.res_q[time_mask],
+                    color="#0072B2", label="RES injection")
+    axes[1, 0].plot(signals.time[time_mask], signals.load_q[time_mask],
+                    color="#D55E00", label="GFM-L consumption")
+    axes[1, 0].plot(signals.time[time_mask], signals.grid_q[time_mask],
+                    color="#009E73", label="External grid")
+    axes[1, 1].plot(signals.time[time_mask], signals.res_vd[time_mask],
+                    color="#0072B2", label="d RES")
+    axes[1, 1].plot(signals.time[time_mask], signals.load_vd[time_mask],
+                    color="#56B4E9", label="d GFM-L")
+    axes[1, 1].plot(signals.time[time_mask], signals.res_vq[time_mask],
+                    color="#E69F00", linestyle="--", label="q RES")
+    axes[1, 1].plot(signals.time[time_mask], signals.load_vq[time_mask],
+                    color="#CC79A7", linestyle="--", label="q GFM-L")
+    axes[2, 0].plot(signals.time[time_mask], signals.res_id[time_mask],
+                    color="#0072B2", label="RES injection")
+    axes[2, 0].plot(signals.time[time_mask], -signals.load_id[time_mask],
+                    color="#D55E00", label="GFM-L consumption")
+    axes[2, 1].plot(signals.time[time_mask], signals.res_iq[time_mask],
+                    color="#0072B2", label="RES injection")
+    axes[2, 1].plot(signals.time[time_mask], -signals.load_iq[time_mask],
+                    color="#D55E00", label="GFM-L consumption")
+    axes[0, 0].set_ylabel("P [pu]")
+    axes[0, 1].set_ylabel("f [Hz]")
+    axes[1, 0].set_ylabel("Q [pu]")
+    axes[1, 1].set_ylabel("vdq [peak pu]")
+    axes[2, 0].set_ylabel("id [peak pu]")
+    axes[2, 1].set_ylabel("iq [peak pu]")
+    row_index: int
+    column_index: int
+    event_time: float
+    axis: Axes
+    for row_index in range(3):
+        for column_index in range(2):
+            axis = axes[row_index, column_index]
+            for event_time in event_times:
+                if start_time <= event_time <= end_time:
+                    axis.axvline(event_time, color="black", linewidth=0.6, alpha=0.25)
+                else:
+                    pass
+            axis.grid(True, alpha=0.3)
+            axis.legend(loc="best", fontsize=8)
+            axis.set_xlim(start_time, end_time)
+            if row_index == 2:
+                axis.set_xlabel("Time [s]")
+            else:
+                pass
+    figure.suptitle(title)
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(directory / file_name, dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_control_transition(signals: DemoSignals, directory: Path) -> None:
+    """Plot the RES GFM-to-GFL handover and GFM-load takeover in detail.
+
+    :param signals: Aligned RMS demonstration signals.
+    :param directory: Result directory receiving the PNG.
+    :return: None.
+    """
+    time_mask: np.ndarray = np.logical_and(signals.time >= 1.75, signals.time <= 2.80)
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(4, 1, figsize=(12.0, 10.0), sharex=True)
+    axes[0].plot(signals.time[time_mask], signals.gfm_weight[time_mask], label="RES GFM weight")
+    axes[0].plot(signals.time[time_mask], signals.gfl_weight[time_mask], label="RES GFL weight")
+    axes[0].set_ylabel("Mode weight")
+    axes[1].plot(signals.time[time_mask], signals.res_p[time_mask], label="RES injection")
+    axes[1].plot(signals.time[time_mask], signals.load_p[time_mask], label="GFM-L consumption")
+    axes[1].set_ylabel("P [pu]")
+    axes[2].plot(signals.time[time_mask], signals.res_frequency[time_mask], label="RES")
+    axes[2].plot(signals.time[time_mask], signals.load_frequency[time_mask], label="GFM-L")
+    axes[2].set_ylabel("f [Hz]")
+    axes[3].plot(signals.time[time_mask], signals.pcc_voltage[time_mask], label="Island PCC")
+    axes[3].plot(signals.time[time_mask], signals.load_voltage[time_mask], label="GFM-L terminal")
+    axes[3].plot(signals.time[time_mask], signals.vdc[time_mask], label="GFM-L DC link")
+    axes[3].set_ylabel("Voltage [pu]")
+    axes[3].set_xlabel("Time [s]")
+    axis: Axes
+    for axis in axes:
+        axis.axvline(2.0, color="black", linewidth=0.8, linestyle="--", alpha=0.5)
+        axis.axvline(2.5, color="black", linewidth=0.8, linestyle=":", alpha=0.5)
+        axis.grid(True, alpha=0.3)
+        axis.legend(loc="best")
+    figure.suptitle("RES control handover and GFM-load takeover")
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(directory / "control_handover_detail.png", dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_dc_energy_response(signals: DemoSignals, directory: Path) -> None:
+    """Plot the retained DC-energy and load-altering grid-forming dynamics.
+
+    :param signals: Aligned RMS demonstration signals.
+    :param directory: Result directory receiving the PNG.
+    :return: None.
+    """
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(4, 1, figsize=(12.0, 10.0), sharex=True)
+    axes[0].plot(signals.time, signals.dc_power, label="DC demand")
+    axes[0].plot(signals.time, signals.load_p, label="AC consumption")
+    axes[0].set_ylabel("Power [pu]")
+    axes[1].plot(signals.time, signals.vdc, label="DC-link voltage")
+    axes[1].axhline(1.0, color="black", linewidth=0.7, linestyle="--")
+    axes[1].set_ylabel("Vdc [pu]")
+    axes[2].plot(signals.time, signals.load_frequency - 50.0, label="GFM-L frequency deviation")
+    axes[2].plot(signals.time, signals.res_frequency - 50.0, label="RES frequency deviation")
+    axes[2].set_ylabel("Delta f [Hz]")
+    axes[3].plot(signals.time, signals.pcc_voltage, label="Island PCC")
+    axes[3].plot(signals.time, signals.load_voltage, label="GFM-L terminal")
+    axes[3].set_ylabel("Voltage [pu]")
+    axes[3].set_xlabel("Time [s]")
+    axis: Axes
+    for axis in axes:
+        axis.grid(True, alpha=0.3)
+        axis.legend(loc="best")
+    figure.suptitle("GFM-load DC-energy and frequency response")
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(directory / "gfm_load_dc_energy_response.png", dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
+    """Create a grid-synchronization and power-exchange figure.
+
+    :param signals: Aligned RMS demonstration signals.
+    :param directory: Result directory receiving the PNG.
+    :return: None.
+    """
+    time_mask: np.ndarray = signals.time >= 3.80
+    figure: Figure
+    axes: np.ndarray
+    frequency_axis: Axes
+    figure, axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
+    frequency_axis = axes[0].twinx()
+    axes[0].plot(signals.time[time_mask], np.degrees(signals.phase_error[time_mask]),
+                 color="#0072B2", label="Grid PLL - Load PLL phase")
+    frequency_axis.plot(signals.time[time_mask], signals.load_frequency[time_mask],
+                        color="#D55E00", label="GFM-L frequency")
+    axes[0].set_ylabel("Phase error [deg]", color="#0072B2")
+    frequency_axis.set_ylabel("Frequency [Hz]", color="#D55E00")
+    axes[0].legend(loc="upper left")
+    frequency_axis.legend(loc="upper right")
+    axes[1].step(signals.time[time_mask], signals.breaker_closed[time_mask], where="post",
+                 color="black", label="Breaker closed")
+    axes[1].set_ylabel("Breaker state")
+    axes[1].set_ylim(-0.05, 1.05)
+    axes[2].plot(signals.time[time_mask], signals.grid_p[time_mask], label="Grid P")
+    axes[2].plot(signals.time[time_mask], signals.grid_q[time_mask], label="Grid Q")
+    axes[2].plot(signals.time[time_mask], signals.res_p[time_mask], label="RES P")
+    axes[2].plot(signals.time[time_mask], signals.load_p[time_mask], label="GFM-L P consumption")
+    axes[2].set_ylabel("Power [pu]")
+    axes[2].set_xlabel("Time [s]")
+    axis: Axes
+    for axis in axes:
+        axis.axvline(4.0, color="black", linewidth=0.8, linestyle="--", alpha=0.5)
+        axis.grid(True, alpha=0.3)
+        if axis is axes[0]:
+            pass
+        else:
+            axis.legend(loc="best")
+    figure.suptitle("Grid synchronization and reconnection")
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(
+        directory / "grid_synchronization_phase_frequency_breaker_power.png",
+        dpi=180,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+
+
+def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
+    """Save the extended signal CSV and webinar-quality result figures.
+
+    :param case: Simulated case.
+    :param results: Completed RMS results.
+    :param directory: Output directory.
+    :return: None.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+
+    # Remove only superseded figure names so a newly generated result folder
+    # cannot mix current plots with stale files from the previous naming
+    # convention. Numerical results and unrelated user files remain intact.
+    superseded_figure_names: tuple[str, ...] = (
+        "rms_demo.png",
+        "paper_style_full_sequence.png",
+        "paper_style_startup_coordination.png",
+        "paper_style_disturbance_response.png",
+        "paper_style_grid_synchronization.png",
+        "synchronization.png",
+    )
+    superseded_figure_name: str
+    superseded_figure_path: Path
+    for superseded_figure_name in superseded_figure_names:
+        superseded_figure_path = directory / superseded_figure_name
+        if superseded_figure_path.exists():
+            superseded_figure_path.unlink()
+        else:
+            pass
+
+    signals: DemoSignals = collect_demo_signals(case, results)
+    table: np.ndarray = np.empty((len(signals.time), 26), dtype=float)
+    table[:, 0] = signals.time
+    table[:, 1] = signals.res_p
+    table[:, 2] = signals.load_p
+    table[:, 3] = signals.grid_p
+    table[:, 4] = signals.res_q
+    table[:, 5] = signals.load_q
+    table[:, 6] = signals.grid_q
+    table[:, 7] = signals.res_frequency
+    table[:, 8] = signals.load_frequency
+    table[:, 9] = signals.pcc_voltage
+    table[:, 10] = signals.load_voltage
+    table[:, 11] = signals.grid_voltage
+    table[:, 12] = signals.vdc
+    table[:, 13] = signals.dc_power
+    table[:, 14] = signals.res_vd
+    table[:, 15] = signals.res_vq
+    table[:, 16] = signals.load_vd
+    table[:, 17] = signals.load_vq
+    table[:, 18] = signals.res_id
+    table[:, 19] = signals.res_iq
+    table[:, 20] = signals.load_id
+    table[:, 21] = signals.load_iq
+    table[:, 22] = signals.gfm_weight
+    table[:, 23] = signals.gfl_weight
+    table[:, 24] = np.degrees(signals.phase_error)
+    table[:, 25] = signals.breaker_closed
+    header: str = (
+        "time_s,res_p_injection_pu,gfm_load_p_consumption_pu,grid_p_injection_pu,"
+        "res_q_injection_pu,gfm_load_q_consumption_pu,grid_q_injection_pu,"
+        "res_frequency_hz,gfm_load_frequency_hz,pcc_voltage_pu,"
+        "gfm_load_terminal_voltage_pu,external_grid_voltage_pu,gfm_load_vdc_pu,"
+        "gfm_load_dc_power_pu,res_vd_peak_pu,res_vq_peak_pu,gfm_load_vd_peak_pu,"
+        "gfm_load_vq_peak_pu,res_id_peak_pu,res_iq_peak_pu,gfm_load_id_injection_peak_pu,"
+        "gfm_load_iq_injection_peak_pu,res_gfm_weight,res_gfl_weight,"
+        "grid_minus_gfm_load_terminal_phase_deg,breaker_closed"
+    )
+    np.savetxt(directory / "signals.csv", table, delimiter=",", comments="", header=header)
+
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(4, 1, figsize=(11.0, 10.0), sharex=True)
+    axes[0].plot(signals.time, signals.res_p, label="RES injection")
+    axes[0].plot(signals.time, signals.load_p, label="GFM-L consumption")
+    axes[0].plot(signals.time, signals.grid_p, label="External grid")
+    axes[0].set_ylabel("P [pu]")
+    axes[1].plot(signals.time, signals.res_frequency, label="RES")
+    axes[1].plot(signals.time, signals.load_frequency, label="GFM-L")
+    axes[1].set_ylabel("f [Hz]")
+    axes[2].plot(signals.time, signals.pcc_voltage, label="Island PCC")
+    axes[2].plot(signals.time, signals.load_voltage, label="GFM-L terminal")
+    axes[2].plot(signals.time, signals.grid_voltage, label="External grid")
+    axes[2].set_ylabel("V [pu]")
+    axes[3].plot(signals.time, signals.vdc, label="GFM-L DC link")
+    axes[3].set_ylabel("Vdc [pu]")
+    axes[3].set_xlabel("Time [s]")
+    axis: Axes
+    for axis in axes:
+        axis.grid(True, alpha=0.3)
+        axis.legend(loc="best")
+    figure.tight_layout()
+    figure.savefig(
+        directory / "power_frequency_ac_dc_voltage_overview.png",
+        dpi=180,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+    event_times: list[float] = list([0.50, 2.00, 2.50, 3.00, 3.40, 4.00])
+    final_result_time: float = float(signals.time[-1])
+    plot_operating_signals_window(
+        signals, directory, "full_sequence_power_frequency_voltage_current.png",
+        "Grid-for-Loads RMS demonstration - complete sequence",
+        0.0, final_result_time, event_times,
+    )
+    plot_operating_signals_window(
+        signals, directory, "startup_res_handover_power_frequency_voltage_current.png",
+        "Startup coordination and RES control handover",
+        0.0, 2.80, event_times,
+    )
+    plot_operating_signals_window(
+        signals, directory, "gfm_load_disturbance_power_frequency_voltage_current.png",
+        "GFM-load disturbance response",
+        2.80, 3.80, event_times,
+    )
+    plot_control_transition(signals, directory)
+    plot_dc_energy_response(signals, directory)
+    plot_grid_synchronization(signals, directory)
+
+
+def main() -> int:
+    """Build, save, simulate and plot the RMS demonstration.
+
+    :return: Zero when both power flow and RMS simulation converge.
+    """
+    start_time: float = time.perf_counter()
+    case_directory: Path = Path(__file__).resolve().parent
+    case: DemoCase = build_case()
+    project_path: Path = case_directory / "gfm_load_rms_demo.veragrid"
+    gce.save_file(case.grid, str(project_path))
+    power_flow: PowerFlowResults = gce.power_flow(case.grid, build_power_flow_options())
+    power_flow_converged: bool = bool(np.all(np.asarray(power_flow.converged)))
+    if power_flow_converged:
+        driver: RmsSimulationDriver = RmsSimulationDriver(
+            grid=case.grid, options=build_rms_options(), pf_results=power_flow,
+        )
+        driver.run()
+        results: RmsResults = driver.results
+        # Preserve a partial trajectory when Newton fails.  The last finite
+        # sample identifies which physical state approaches its invalid region
+        # and avoids diagnosing a nonlinear failure only from its step number.
+        results_directory: Path = case_directory / "results"
+        save_results(case, results, results_directory)
+        rms_converged: bool = bool(np.all(results.converged))
+        if rms_converged:
+            print(f"RMS demo completed in {time.perf_counter() - start_time:.3f} s")
+            return_code: int = 0
+        else:
+            finite_rows: np.ndarray = np.any(np.isfinite(results.values[:, :, 0]), axis=1)
+            finite_indices: np.ndarray = np.flatnonzero(finite_rows)
+            if finite_indices.size > 0:
+                time_axis: np.ndarray = result_time(results)
+                last_finite_time: float = float(time_axis[int(finite_indices[-1])])
+                print("Last retained RMS sample: " + f"{last_finite_time:.6f}" + " s")
+            else:
+                print("The RMS driver did not retain any finite sample.")
+            print("RMS simulation did not converge; partial results and the .veragrid file were saved.")
+            return_code = 2
+    else:
+        print("Initial power flow did not converge; the .veragrid file was saved.")
+        return_code = 1
+    return return_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+else:
+    pass
+

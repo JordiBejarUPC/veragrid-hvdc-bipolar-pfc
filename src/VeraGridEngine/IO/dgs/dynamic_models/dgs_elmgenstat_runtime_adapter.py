@@ -23,8 +23,6 @@ from VeraGridEngine.enumerations import (
 )
 
 
-
-
 def _remove_child_post_init_seed_targets(
         block: Block,
         target_vars: Sequence[Var],
@@ -163,8 +161,6 @@ def _retain_first_algebraic_assignment_for_target(
         pass
 
 
-
-
 def is_dgs_elmgenstat_direct_slot_contract(
         direct_result: DgsDirectRootBuildResult,
 ) -> bool:
@@ -249,7 +245,9 @@ def _find_direct_elmgenstat_current_reference_pair(
     return active_reference, reactive_reference
 
 
-def _is_dgs_elmgenstat_runtime_adapter_contract(block: Block) -> bool:
+def _is_dgs_elmgenstat_runtime_adapter_contract(
+        block: Block,
+) -> bool:
     """Detect an already materialized ElmGenstat physical wrapper.
 
     Human-readable catalogue emitters intentionally preserve executable
@@ -276,13 +274,12 @@ def _is_dgs_elmgenstat_runtime_adapter_contract(block: Block) -> bool:
     has_parameter_contract: bool = required_parameter_references.issubset(
         set(block.api_obj_mapping.keys())
     )
-    if block.dynamic_model_contract.dgs_elmgenstat_runtime_adapter:
-        return True
-    else:
-        return has_external_contract and has_parameter_contract
+    return has_external_contract and has_parameter_contract
 
 
-def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
+def _upgrade_dgs_elmgenstat_runtime_adapter(
+        block: Block,
+) -> None:
     """Upgrade one persisted ElmGenstat wrapper to the current contract.
 
     :param block: Already adapted runtime root updated in place.
@@ -297,10 +294,7 @@ def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
     measurement_aliases: List[Sequence[str]]
     measurement_alias_group: Sequence[str]
     measurement_var: Var | None
-    runtime_equipment_shell_names: List[str] = list()
-    runtime_equipment_shell_uids: List[int] = list()
     measurement_vars_by_name: Dict[str, Var] = dict()
-    authoritative_initialization_uids: Set[int] = set()
     initialized_var: Var
     active_power_equipment: Var | None
     reactive_power_equipment: Var | None
@@ -346,13 +340,6 @@ def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
     # boundary seeds created by the adapter. Replaying them late keeps older
     # persisted catalogues equivalent to newly generated templates.
     block.post_init_seed_eqs = dict(block.init_eqs)
-    for initialized_var in block.init_eqs.keys():
-        authoritative_initialization_uids.add(initialized_var.uid)
-    else:
-        pass
-    block.dynamic_model_contract.dgs_explicit_initialization_uids = (
-        authoritative_initialization_uids
-    )
     active_current_command = _find_root_initialization_var_by_alias(
         block=block,
         candidate_aliases=list(["id_ref", "idref"]),
@@ -395,8 +382,6 @@ def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
         if measurement_var is None:
             pass
         else:
-            runtime_equipment_shell_names.append(measurement_var.name)
-            runtime_equipment_shell_uids.append(measurement_var.uid)
             measurement_vars_by_name[
                 measurement_alias_group[0]
             ] = measurement_var
@@ -450,12 +435,8 @@ def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
         block.post_init_seed_eqs[physical_command_var] = (
             physical_command_expression
         )
-        authoritative_initialization_uids.add(physical_command_var.uid)
     else:
         pass
-    block.dynamic_model_contract.dgs_explicit_initialization_uids = (
-        authoritative_initialization_uids
-    )
     if active_power_equipment is None or reactive_power_equipment is None:
         pass
     else:
@@ -508,35 +489,6 @@ def _upgrade_dgs_elmgenstat_runtime_adapter(block: Block) -> None:
             block.event_dict[voltage_reference] = terminal_voltage
         else:
             pass
-    block.dynamic_model_contract.dgs_elmgenstat_runtime_adapter = True
-    block.dynamic_model_contract.dgs_equipment_owned_signal_names = list([
-        "Pe",
-        "Qgen",
-        "Vt_r",
-        "Vt_i",
-        "It_r",
-        "It_i",
-        "PFAref",
-        "Pref_in",
-        "Qext",
-        "Vref1",
-    ])
-    block.dynamic_model_contract.runtime_equipment_shell_sync_names = (
-        runtime_equipment_shell_names
-    )
-    block.dynamic_model_contract.runtime_equipment_shell_sync_var_uids = (
-        runtime_equipment_shell_uids
-    )
-    active_power_var: Var = block.external_mapping[
-        VarPowerFlowReferenceType.P
-    ]
-    reactive_power_var: Var = block.external_mapping[
-        VarPowerFlowReferenceType.Q
-    ]
-    block.dynamic_model_contract.explicit_init_excluded_var_names = list([
-        active_power_var.name,
-        reactive_power_var.name,
-    ])
 
 
 def _find_first_produced_var_recursive(
@@ -584,8 +536,6 @@ def _find_first_produced_var_recursive(
     else:
         pass
     return None
-
-
 
 
 def _collect_unowned_named_references(
@@ -844,42 +794,7 @@ def _remove_connected_controller_signal_ownership(
         else:
             pass
 
-        candidate_block.dynamic_model_contract.dgs_explicit_initialization_uids.discard(
-            input_var.uid
-        )
 
-        # Runtime and startup shell declarations use names because they are
-        # persisted in human-readable templates. Remove the connected name
-        # from both supported ownership lists to prevent a late meter replay.
-        retained_runtime_names: List[str] = list()
-        runtime_name: str
-        for runtime_name in (
-                candidate_block.dynamic_model_contract.runtime_measurement_shell_sync_names
-        ):
-            if runtime_name != signal_name:
-                retained_runtime_names.append(runtime_name)
-            else:
-                pass
-        else:
-            pass
-        candidate_block.dynamic_model_contract.runtime_measurement_shell_sync_names = (
-            retained_runtime_names
-        )
-
-        retained_startup_names: List[str] = list()
-        startup_name: str
-        for startup_name in (
-                candidate_block.dynamic_model_contract.startup_ordered_shell_sync_names
-        ):
-            if startup_name != signal_name:
-                retained_startup_names.append(startup_name)
-            else:
-                pass
-        else:
-            pass
-        candidate_block.dynamic_model_contract.startup_ordered_shell_sync_names = (
-            retained_startup_names
-        )
     else:
         pass
 
@@ -1226,7 +1141,9 @@ def _find_unique_local_var_by_alias(
     return result
 
 
-def _install_regc_voltage_source_equations(block: Block) -> bool:
+def _install_regc_voltage_source_equations(
+        block: Block,
+) -> bool:
     """Restore one protected standard REGC voltage-source submodel.
 
     PowerFactory may export this standard block with its complete typed port,
@@ -1414,13 +1331,6 @@ def _install_regc_voltage_source_equations(block: Block) -> bool:
     block.post_init_seed_eqs[state_quadrature] = unfiltered_quadrature
     block.post_init_seed_eqs[source_real] = source_real_expression
     block.post_init_seed_eqs[source_imaginary] = source_imaginary_expression
-    block.dynamic_model_contract.dgs_open_standard_regc_voltage_source = True
-    block.dynamic_model_contract.startup_final_init_replay_var_names = list([
-        state_direct.name,
-        state_quadrature.name,
-        source_real.name,
-        source_imaginary.name,
-    ])
     return True
 
 
@@ -1630,15 +1540,12 @@ def _install_regc_current_pll_equations(
     block.init_eqs[current_quadrature] = current_quadrature_expression
     block.post_init_seed_eqs[current_direct] = current_direct_expression
     block.post_init_seed_eqs[current_quadrature] = current_quadrature_expression
-    block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
-    block.dynamic_model_contract.startup_final_init_replay_var_names = list([
-        current_direct.name,
-        current_quadrature.name,
-    ])
     return True
 
 
-def _install_protected_open_standard_equations(block: Block) -> int:
+def _install_protected_open_standard_equations(
+        block: Block,
+) -> int:
     """Restore every recognized protected open-standard child recursively.
 
     :param block: Imported DGS controller hierarchy.
@@ -1650,8 +1557,8 @@ def _install_protected_open_standard_equations(block: Block) -> int:
 
     for candidate_block in block.get_all_blocks():
         if _install_regc_current_pll_equations(
-                block=candidate_block,
-                identifier_by_uid=identifier_by_uid,
+            block=candidate_block,
+            identifier_by_uid=identifier_by_uid,
         ):
             restored_count += 1
         else:
@@ -1756,7 +1663,7 @@ def build_dgs_elmgenstat_rms_runtime_template(
     # ElmGenstat wrapper. Upgrade that wrapper in place (or on its requested
     # clone) instead of nesting a second adapter around the same controller.
     if _is_dgs_elmgenstat_runtime_adapter_contract(
-            block=control_template.block,
+        block=control_template.block,
     ):
         if clone_control_block:
             control_block = copy.deepcopy(control_template.block)
@@ -1908,18 +1815,30 @@ def build_dgs_elmgenstat_rms_runtime_template(
     _connect_named_controller_inputs(control_block, "u", terminal_voltage)
     _connect_named_controller_inputs(control_block, "Vt_r", terminal_voltage_real)
     _connect_named_controller_inputs(control_block, "ur", terminal_voltage_real)
-    _connect_named_controller_inputs(control_block, "Vt_i", terminal_voltage_imaginary)
+    _connect_named_controller_inputs(
+        control_block,
+        "Vt_i",
+        terminal_voltage_imaginary,
+    )
     _connect_named_controller_inputs(control_block, "ui", terminal_voltage_imaginary)
     _connect_named_controller_inputs(control_block, "Pe", active_power_equipment)
     _connect_named_controller_inputs(control_block, "Qgen", reactive_power_equipment)
     # REGC_A exports Qgen0 as the operating-point seed used by its first
     # gradient-limiter mode decision. It is the same physical terminal Q
     # measurement at t=0, not an independent controller setting.
-    _connect_named_controller_inputs(control_block, "Qgen0", reactive_power_equipment)
+    _connect_named_controller_inputs(
+        control_block,
+        "Qgen0",
+        reactive_power_equipment,
+    )
     _connect_named_controller_inputs(control_block, "ir", terminal_current_real)
     _connect_named_controller_inputs(control_block, "It_r", terminal_current_real)
     _connect_named_controller_inputs(control_block, "ii", terminal_current_imaginary)
-    _connect_named_controller_inputs(control_block, "It_i", terminal_current_imaginary)
+    _connect_named_controller_inputs(
+        control_block,
+        "It_i",
+        terminal_current_imaginary,
+    )
     power_factor_angle_connections: int = _connect_named_controller_inputs(
         control_block,
         "PFAref",
@@ -2051,13 +1970,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
     api_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict()
     api_mapping[ParamPowerFlowReferenceType.Sbase] = system_power_base
     api_mapping[ParamPowerFlowReferenceType.generator_snom_mva] = equipment_power_base
-    api_mapping[
-        ParamPowerFlowReferenceType.generator_rms_dq_reference_angle_delay_enabled
-    ] = dq_angle_delay_enabled
-    api_mapping[
-        ParamPowerFlowReferenceType
-        .generator_rms_dq_reference_angle_delay_time_constant
-    ] = dq_angle_delay_time_constant
 
     wrapper_block: Block = Block(
         name=control_template.name,
@@ -2123,55 +2035,18 @@ def build_dgs_elmgenstat_rms_runtime_template(
         ]),
         api_obj_mapping=api_mapping,
     )
-    wrapper_block.dynamic_model_contract.dgs_elmgenstat_runtime_adapter = True
     # The physical ElmGenstat boundary owns these solved operating-point
     # values. Mark the exact UIDs as authoritative so a nested graphical
     # controller ``inc()`` helper cannot replace the P/Q-derived current
     # commands when the final dependency cone is replayed at t=0.
-    authoritative_initialization_uids: Set[int] = set()
     initialized_var: Var
-    for initialized_var in initial_values.keys():
-        authoritative_initialization_uids.add(initialized_var.uid)
-    else:
-        pass
-    wrapper_block.dynamic_model_contract.dgs_explicit_initialization_uids = (
-        authoritative_initialization_uids
-    )
     # These aliases are physical equipment-base boundaries supplied by this
     # adapter. The later generic DGS meter pass must not rematerialize its raw
     # MW/MVAr expressions on the already converted per-unit variables.
-    wrapper_block.dynamic_model_contract.dgs_equipment_owned_signal_names = list([
-        "Pe",
-        "Qgen",
-        "Vt_r",
-        "Vt_i",
-        "It_r",
-        "It_i",
-        "PFAref",
-        "Pref_in",
-        "Qext",
-        "Vref1",
-    ])
     # These direct algebraic shells are derived measurements, not independent
     # Newton guesses. Refresh them from their canonical wrapper equations after
     # every physical boundary update so the controller sees one coherent
     # terminal snapshot at startup and during RMS events.
-    wrapper_block.dynamic_model_contract.runtime_equipment_shell_sync_names = list([
-        active_power_equipment.name,
-        reactive_power_equipment.name,
-        terminal_voltage_real.name,
-        terminal_voltage_imaginary.name,
-        terminal_current_real.name,
-        terminal_current_imaginary.name,
-    ])
-    wrapper_block.dynamic_model_contract.runtime_equipment_shell_sync_var_uids = list([
-        active_power_equipment.uid,
-        reactive_power_equipment.uid,
-        terminal_voltage_real.uid,
-        terminal_voltage_imaginary.uid,
-        terminal_current_real.uid,
-        terminal_current_imaginary.uid,
-    ])
     equipment_measurement_var: Var
     for equipment_measurement_var in list([
         active_power_equipment,
@@ -2187,10 +2062,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
         )
     else:
         pass
-    wrapper_block.dynamic_model_contract.explicit_init_excluded_var_names = list([
-        active_power_system.name,
-        reactive_power_system.name,
-    ])
 
     runtime_template = RmsModelTemplate(
         name=control_template.name,

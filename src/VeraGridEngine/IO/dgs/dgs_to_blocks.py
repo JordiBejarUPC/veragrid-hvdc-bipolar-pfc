@@ -12,6 +12,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
     DgsDiscreteEventCommand,
@@ -68,6 +69,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     hard_sat,
     heaviside,
     log,
+    safe_divide,
     sin,
     sqrt,
     tan,
@@ -169,7 +171,16 @@ def _resolve_graphical_runtime_output_index(
         endpoint_node,
         (BlkDiv, BlkMul, BlkSum, BlkSwt),
     )
-    if 0 <= graphical_output_index < runtime_output_count:
+    if (
+            endpoint_is_native_operator
+            and runtime_output_count == 1
+            and graphical_output_index >= 0
+    ):
+        # Native graphical operators expose one result, while PowerFactory's
+        # raw pin number can share the combined input/output numbering space
+        # and need not follow the largest input pin.
+        runtime_output_index: int | None = 0
+    elif 0 <= graphical_output_index < runtime_output_count:
         runtime_output_index: int | None = graphical_output_index
     elif (
             endpoint_is_native_operator
@@ -220,6 +231,8 @@ def _get_graphical_exported_output_base(
 
 def _build_ordinary_graphical_input_index(
         input_names: List[str],
+        upper_limit_input_names: List[str] | None = None,
+        lower_limit_input_names: List[str] | None = None,
 ) -> Dict[Tuple[DgsGraphicalConnectorKind, int], int]:
     """
     Map ordinary graphical input pins to compact runtime indices.
@@ -240,6 +253,18 @@ def _build_ordinary_graphical_input_index(
         ] = input_index
     else:
         pass
+    runtime_index: int = len(input_names)
+    limit_input_index: int
+    for limit_input_index in range(len(upper_limit_input_names or [])):
+        input_index_by_connector[
+            (DgsGraphicalConnectorKind.UpperLimitInput, limit_input_index)
+        ] = runtime_index
+        runtime_index += 1
+    for limit_input_index in range(len(lower_limit_input_names or [])):
+        input_index_by_connector[
+            (DgsGraphicalConnectorKind.LowerLimitInput, limit_input_index)
+        ] = runtime_index
+        runtime_index += 1
     return input_index_by_connector
 
 
@@ -1146,6 +1171,8 @@ class ElmCompInstanceEntry:
         "slot_filter",
         "slot_outputs",
         "slot_inputs",
+        "connected_outputs",
+        "connected_inputs",
         "slot_reference_is_resolved",
         "element_reference_is_resolved",
     )
@@ -1166,6 +1193,8 @@ class ElmCompInstanceEntry:
         slot_filter: str | None = None,
         slot_outputs: List[str] | None = None,
         slot_inputs: List[str] | None = None,
+        connected_outputs: List[str] | None = None,
+        connected_inputs: List[str] | None = None,
         slot_reference_is_resolved: bool = False,
         element_reference_is_resolved: bool = False,
     ) -> None:
@@ -1215,6 +1244,14 @@ class ElmCompInstanceEntry:
             self.slot_inputs: List[str] = list()
         else:
             self.slot_inputs = slot_inputs
+        if connected_outputs is None:
+            self.connected_outputs: List[str] = list()
+        else:
+            self.connected_outputs = connected_outputs
+        if connected_inputs is None:
+            self.connected_inputs: List[str] = list()
+        else:
+            self.connected_inputs = connected_inputs
         self.slot_reference_is_resolved: bool = slot_reference_is_resolved
         self.element_reference_is_resolved: bool = (
             element_reference_is_resolved
@@ -1307,6 +1344,107 @@ class ElmCompInstanceEntry:
         else:
             pass
         return signal_groups
+
+    def get_connected_signal_components(
+            self,
+            direction: DgsSlotSignalDirection,
+    ) -> List[str]:
+        """Return canonical cable labels connected to this slot boundary.
+
+        ``BlkSlot`` names describe the private equipment interface, whereas
+        ``BlkSig.loc_name`` describes the public signal carried between slots.
+        PowerFactory commonly connects names such as ``pgt`` to ``RPOWER`` and
+        ``xspeed`` to ``speed``.  Runtime-adapter classification must inspect
+        the latter without changing the positional private interface used to
+        wire the child blocks.
+
+        :param direction: Whether this slot produces or consumes the cable.
+        :return: Ordered canonical scalar cable labels from exact BlkSig edges.
+        """
+        if direction == DgsSlotSignalDirection.Input:
+            return list(self.connected_inputs)
+        if direction == DgsSlotSignalDirection.Output:
+            return list(self.connected_outputs)
+        return list()
+
+
+def _populate_direct_slot_connected_signals(
+        circuit: DgsCircuit,
+        direct_entries: List[ElmCompInstanceEntry],
+) -> None:
+    """Attach exact public BlkSig labels to their direct slot endpoints.
+
+    The numeric connector ordinal maps a public cable to a private BlkSlot
+    port.  Keep the private declaration unchanged for positional wiring and
+    store the cable label separately for semantic runtime-adapter validation.
+
+    :param circuit: Parsed DGS circuit containing the authoritative BlkSig rows.
+    :param direct_entries: Unique direct relations belonging to one ElmComp.
+    :return: None.
+    """
+    entry_by_slot_id: Dict[str, ElmCompInstanceEntry] = dict()
+    entry: ElmCompInstanceEntry
+    for entry in direct_entries:
+        entry.connected_outputs = list()
+        entry.connected_inputs = list()
+        if entry.slot_id is not None:
+            entry_by_slot_id[entry.slot_id] = entry
+        else:
+            pass
+
+    graphical_signal: BlkSig
+    for graphical_signal in circuit.blksigs:
+        source_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
+            _normalize_dgs_pointer_id(graphical_signal.pnodfrom),
+            None,
+        )
+        consumer_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
+            _normalize_dgs_pointer_id(graphical_signal.pnodto),
+            None,
+        )
+        source_kind: DgsGraphicalConnectorKind | None = (
+            _parse_dgs_graphical_connector_kind(
+                connector_code=int(graphical_signal.iconfrom),
+            )
+        )
+        consumer_kind: DgsGraphicalConnectorKind | None = (
+            _parse_dgs_graphical_connector_kind(
+                connector_code=int(graphical_signal.iconto),
+            )
+        )
+        raw_component: str
+        canonical_component: str
+        for raw_component in graphical_signal.loc_name.split(";"):
+            # PowerFactory adds occurrence suffixes when the same public cable
+            # fans out to several consumers (for example ``RPOWER(1)``).
+            canonical_component = re.sub(
+                r"\([0-9]+\)$",
+                "",
+                raw_component.strip(),
+            )
+            if canonical_component == "":
+                pass
+            else:
+                if (
+                        source_entry is not None
+                        and source_kind == DgsGraphicalConnectorKind.Output
+                        and canonical_component
+                        not in source_entry.connected_outputs
+                ):
+                    source_entry.connected_outputs.append(canonical_component)
+                else:
+                    pass
+                if (
+                        consumer_entry is not None
+                        and consumer_kind == DgsGraphicalConnectorKind.Input
+                        and canonical_component
+                        not in consumer_entry.connected_inputs
+                ):
+                    consumer_entry.connected_inputs.append(canonical_component)
+                else:
+                    pass
+        else:
+            pass
 
 
 def _resolve_direct_slot_runtime_input_indices(
@@ -1642,6 +1780,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_procedural_mode_defaults",
         "_procedural_logic_entries",
         "_procedural_counter",
+        "_selector_branch_depth",
         "_time_var",
     )
 
@@ -1665,6 +1804,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
         self._procedural_counter: int = 0
+        self._selector_branch_depth: int = 0
         self._time_var: Var | None = None
 
     def register_algebraic_boundary_expression(
@@ -2000,7 +2140,14 @@ class DgsExpressionParser(ast.NodeVisitor):
         if isinstance(node.op, ast.Mult):
             return left * right
         if isinstance(node.op, ast.Div):
-            return left / right
+            if self._selector_branch_depth > 0:
+                return safe_divide(
+                    numerator=left,
+                    denominator=right,
+                    zero_denominator_value=Const(1.0),
+                )
+            else:
+                return left / right
         if isinstance(node.op, ast.Pow):
             return left ** right
         raise UnsupportedDgsExpression(ast.dump(node))
@@ -2099,6 +2246,7 @@ class DgsExpressionParser(ast.NodeVisitor):
                 self._procedural_logic_entries.append(
                     FixedSampleLogic(
                         output_var_name=selector.name,
+                        output_var_uid=selector.uid,
                         condition_expr=condition_expr,
                         name=selector.name,
                     )
@@ -2107,6 +2255,28 @@ class DgsExpressionParser(ast.NodeVisitor):
                 selector * selected_expr
                 + (Const(1.0) - selector) * alternate_expr
             )
+        return result
+
+    def _visit_selector_numeric_branch(self, node: ast.AST, name: str) -> Expr:
+        """Parse one selector branch with lazy-division numerical semantics.
+
+        PowerFactory does not evaluate the inactive selector branch. The
+        symbolic backend represents selectors arithmetically, so divisions in
+        either branch need a finite zero-denominator substitute before the
+        sampled selector multiplier is applied.
+
+        :param node: Branch expression AST.
+        :param name: Selector helper name used in diagnostics.
+        :return: Parsed numeric branch expression.
+        """
+        self._selector_branch_depth += 1
+        try:
+            result: Expr = _require_dgs_numeric_expression(
+                obj=self.visit(node),
+                context=name,
+            )
+        finally:
+            self._selector_branch_depth -= 1
         return result
 
     def _visit_boolean_expression(self, node: ast.AST) -> Expr:
@@ -2193,13 +2363,13 @@ class DgsExpressionParser(ast.NodeVisitor):
                 and len(node.args) == 3
         ):
             condition_expr: Expr = self._visit_boolean_expression(node.args[0])
-            selected_expr: Expr = _require_dgs_numeric_expression(
-                obj=self.visit(node.args[1]),
-                context=name,
+            selected_expr: Expr = self._visit_selector_numeric_branch(
+                node=node.args[1],
+                name=name,
             )
-            alternate_expr: Expr = _require_dgs_numeric_expression(
-                obj=self.visit(node.args[2]),
-                context=name,
+            alternate_expr: Expr = self._visit_selector_numeric_branch(
+                node=node.args[2],
+                name=name,
             )
             return self._build_selector_expression(
                 name=name,
@@ -2212,6 +2382,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._procedural_logic_entries.append(
                 FlipFlopLogic(
                     output_var_name=latch.name,
+                    output_var_uid=latch.uid,
                     set_expr=self._visit_boolean_expression(node.args[0]),
                     reset_expr=self._visit_boolean_expression(node.args[1]),
                     name=latch.name,
@@ -2223,6 +2394,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._procedural_logic_entries.append(
                 AnalogFlipFlopLogic(
                     output_var_name=latch.name,
+                    output_var_uid=latch.uid,
                     input_expr=_require_dgs_numeric_expression(
                         obj=self.visit(node.args[0]),
                         context=name,
@@ -2315,6 +2487,8 @@ class DgsExpressionParser(ast.NodeVisitor):
             pass
         if name == 'sqr' and len(args) == 1:
             return args[0] * args[0]
+        if name == 'pow' and len(args) == 2:
+            return args[0] ** args[1]
         if name in {'lim', 'lim_const'} and len(args) == 3:
             return hard_sat(args[0], args[1], args[2])
         if name in {'limstate', 'limstate_const'} and len(args) == 3:
@@ -2337,6 +2511,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._procedural_logic_entries.append(
                 TimeDelayLogic(
                     output_var_name=delayed.name,
+                    output_var_uid=delayed.uid,
                     source_expr=args[0],
                     delay_expr=args[1],
                     name=delayed.name,
@@ -2348,6 +2523,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._procedural_logic_entries.append(
                 MovingAverageLogic(
                     output_var_name=averaged.name,
+                    output_var_uid=averaged.uid,
                     source_expr=args[0],
                     delay_expr=args[1],
                     window_expr=args[2],
@@ -2360,6 +2536,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._procedural_logic_entries.append(
                 GradientLimiterLogic(
                     output_var_name=limited.name,
+                    output_var_uid=limited.uid,
                     source_expr=args[0],
                     lower_rate_expr=args[1],
                     upper_rate_expr=args[2],
@@ -2386,6 +2563,11 @@ class DgsExpressionParser(ast.NodeVisitor):
         else:
             pass
 
+        if (name == 'lapprox' and self.block_name == 'VDL' and len(args) == 2
+                and isinstance(node.args[1], ast.Name)
+                and node.args[1].id in {'oarray_vdl', 'array_vdl'}):
+            # Missing WECC VDL curves: leave the downstream Imax limit active.
+            return Const(1e6)
         if name in {'inc', 'reset', 'lapprox', 'vardef'}:
             raise UnsupportedDgsExpression(f"Unsupported PowerFactory helper '{name}'")
 
@@ -3326,60 +3508,17 @@ def _clone_block_with_var_factory_recursive(block: Block,
     ]
     return cloned
 
-
-def materialize_block_with_var_factory(block_data: dict | Block, vf: VarFactory, name: str) -> Block:
-    """
-    Recreate a serialized block using the target VarFactory and a runtime suffix.
-
-    :param block_data: Serialized block dict or an already-built Block.
-    :param vf: VarFactory-like object exposing add_var/add_diff_var/add_const.
-    :param name: Runtime suffix used to make names unique.
-    :return: Materialized Block.
-    """
-    if isinstance(block_data, dict):
-        source_block: Block = Block.parse(
-            data=block_data,
-            procedural_logic_codec=ProceduralLogicCodec(),
-        )
-    else:
-        source_block = block_data.copy()
-
-    vars_out: Dict[int, Var] = dict()
-    consts_out: Dict[int, Const] = dict()
-    _collect_block_vars_recursive(source_block, vars_out, consts_out)
-
-    var_mapping: Dict[Var | Const | str, Expr | Const] = dict()
-    created_vars: Dict[int, Var] = dict()
-
-    non_diff_vars = [var for var in vars_out.values() if var.base_var is None]
-    diff_vars = [var for var in vars_out.values() if var.base_var is not None]
-
-    for var in sorted(non_diff_vars, key=_var_name_sort_key):
-        new_var = vf.add_var(f"{var.name}_{name}")
-        created_vars[var.uid] = new_var
-        var_mapping[var] = new_var
-        var_mapping[var.name] = new_var
-
-    for var in sorted(diff_vars, key=_var_name_sort_key):
-        base_var = created_vars[var.base_var.uid]
-        new_var = vf.add_diff_var(f"{var.name}_{name}", base_var=base_var)
-        created_vars[var.uid] = new_var
-        var_mapping[var] = new_var
-        var_mapping[var.name] = new_var
-
-    for const in consts_out.values():
-        new_const = vf.add_const(value=const.value, name=const.name)
-        var_mapping[const] = new_const
-
-    return _clone_block_with_var_factory_recursive(source_block, name, created_vars, var_mapping, vf)
-
-
 def _build_symbol_table(
     blkdef: BlkDef,
     shared_signals: Dict[str, Var],
 ) -> Tuple[Dict[str, Var], List[Var], Dict[str, Var], Dict[str, Var], Dict[str, Var]]:
     symbol_table: Dict[str, Var] = dict()
-    shared_names: Set[str] = set(blkdef.inputs + blkdef.outputs)
+    shared_names: Set[str] = set(
+        blkdef.inputs
+        + blkdef.upper_limit_inputs
+        + blkdef.lower_limit_inputs
+        + blkdef.outputs
+    )
 
     # Only declared signal ports participate in the enclosing graphical
     # interface. BlkDef internals are lexically local: sharing generic names
@@ -3914,6 +4053,84 @@ def _parameter_values_by_type_id(
     return parameter_values_by_type
 
 
+def _bind_graphical_reference_parameters(
+    reference: BlkRef,
+    parsed_child: ParsedDgsBlockDefinition,
+    child_block: Block,
+    root_parameter_vars: Dict[str, Var],
+) -> None:
+    """Apply the parameter expressions stored directly on one ``BlkRef``.
+
+    PowerFactory graphical macros put child parameter bindings in
+    ``BlkRef.sParams``.  A token can be a number or the name of a parameter on
+    the enclosing block.  These bindings take precedence over an optional
+    nested ``ElmDsl`` instance because they describe this exact graphical
+    occurrence of the child.
+
+    :param reference: Graphical child reference owning ``sParams``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :param child_block: Materialized child updated in place.
+    :param root_parameter_vars: Runtime parameters of the enclosing block,
+        keyed by their raw DGS names.
+    :return: None.
+    """
+    child_parameter_vars: Dict[str, Var] = {
+        parameter_var.name.rsplit("__", 1)[-1]: parameter_var
+        for parameter_var in child_block.event_dict.keys()
+    }
+    declared_bindings: List[Tuple[str, str]] = list(zip(
+        parsed_child.blkdef.upper_limit_params,
+        reference.upper_limit_params,
+    ))
+    declared_bindings.extend(zip(
+        parsed_child.blkdef.lower_limit_params,
+        reference.lower_limit_params,
+    ))
+    ordinary_parameter_names: List[str] = list(
+        parameter_name
+        for parameter_name in parsed_child.blkdef.params
+        if (
+            parameter_name not in parsed_child.blkdef.upper_limit_params
+            and parameter_name not in parsed_child.blkdef.lower_limit_params
+        )
+    )
+    declared_bindings.extend(zip(
+        ordinary_parameter_names,
+        reference.params,
+    ))
+
+    parameter_name: str
+    raw_binding: str
+    for parameter_name, raw_binding in declared_bindings:
+        child_parameter_var: Var | None = child_parameter_vars.get(
+            parameter_name,
+            None,
+        )
+        if child_parameter_var is None:
+            raise ValueError(
+                "Graphical BlkRef parameter is absent from the referenced "
+                f"runtime block: {reference.ID}.{parameter_name}"
+            )
+
+        normalized_binding: str = raw_binding.strip()
+        root_parameter_var: Var | None = root_parameter_vars.get(
+            normalized_binding,
+            None,
+        )
+        if root_parameter_var is not None:
+            child_block.event_dict[child_parameter_var] = root_parameter_var
+            continue
+
+        try:
+            numeric_binding: float = float(normalized_binding.replace(",", "."))
+        except ValueError as exc:
+            raise ValueError(
+                "Graphical BlkRef parameter binding cannot be resolved: "
+                f"{reference.ID}.{parameter_name}={raw_binding!r}"
+            ) from exc
+        child_block.event_dict[child_parameter_var] = Const(numeric_binding)
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
@@ -4040,6 +4257,36 @@ def _build_block_from_parsed(
             symbol_table[mode_var.name] = mapped_var
         mode_dict[mapped_var] = rhs_expr.subs(var_mapping) if isinstance(rhs_expr, Expr) else rhs_expr
 
+    # ``inc()`` can initialize a private helper that is subsequently read by
+    # a runtime equation without owning an algebraic equation of its own. Such
+    # values are retained runtime parameters, not free compiler variables.
+    declared_runtime_uids: Set[int] = set(
+        variable.uid
+        for variable in (
+            effective_state_vars
+            + algebraic_vars
+            + list(event_dict.keys())
+            + list(mode_dict.keys())
+        )
+    )
+    internal_init_uids: Set[int] = set(
+        symbol_table[internal_name].uid
+        for internal_name in parsed.blkdef.internals
+        if internal_name in symbol_table
+    )
+    init_only_var: Var
+    init_only_expression: Expr
+    for init_only_var, init_only_expression in list(init_eqs.items()):
+        if (
+                init_only_var.uid in internal_init_uids
+                and init_only_var.uid not in declared_runtime_uids
+        ):
+            event_dict[init_only_var] = init_only_expression
+            init_eqs.pop(init_only_var, None)
+            declared_runtime_uids.add(init_only_var.uid)
+        else:
+            pass
+
     procedural_logic = clone_procedural_logic_entries(parsed.procedural_logic, var_mapping)
     event_parameter_bindings: Dict[int, float] = dict()
     event_parameter_name: str
@@ -4146,7 +4393,27 @@ def _build_block_from_parsed(
         algebraic_vars=algebraic_vars,
         algebraic_eqs=algebraic_eqs,
         inequalities=parameter_limits,
-        in_vars=[shared_signals[name] for name in parsed.blkdef.inputs if name in shared_signals],
+        in_vars=[
+            shared_signals[name]
+            for name in parsed.blkdef.inputs
+            if name in shared_signals
+        ] + [
+            param_var_map[name]
+            for name in parsed.blkdef.upper_limit_params
+            if name in param_var_map
+        ] + [
+            shared_signals[name]
+            for name in parsed.blkdef.upper_limit_inputs
+            if name in shared_signals
+        ] + [
+            param_var_map[name]
+            for name in parsed.blkdef.lower_limit_params
+            if name in param_var_map
+        ] + [
+            shared_signals[name]
+            for name in parsed.blkdef.lower_limit_inputs
+            if name in shared_signals
+        ],
         out_vars=[shared_signals[name] for name in parsed.blkdef.outputs if name in shared_signals],
         event_dict=event_dict,
         mode_dict=mode_dict,
@@ -4574,6 +4841,10 @@ def build_direct_root_elmcomp_block(
         )
     else:
         pass
+    _populate_direct_slot_connected_signals(
+        circuit=circuit,
+        direct_entries=direct_entries,
+    )
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] = (
         _resolve_switch_event_targets(
             circuit=circuit,
@@ -4639,19 +4910,19 @@ def build_direct_root_elmcomp_block(
                     "Direct dynamic instance references a missing parsed BlkDef"
                 )
             else:
-                graphical_tree: DgsGraphicTreeResult | None
-                if parsed_block.blkdef.isMacro == 0:
-                    graphical_tree = None
-                else:
-                    graphical_tree = (
-                        extract_root_slot_graphical_tree_from_circuit(
-                            circuit=circuit,
-                            result=result,
-                            slot_name=str(entry.slot_name or entry.type_name or ""),
-                            slot_dgs_id=entry.slot_id,
-                            graphical_indexes=graphical_indexes,
-                        )
+                # Some PowerFactory exports set ``isMacro=0`` on definitions
+                # that still own a complete BlkRef/BlkSig graphical network.
+                # The concrete graph is authoritative; formula-only blocks
+                # naturally return no graphical tree and use the fallback.
+                graphical_tree: DgsGraphicTreeResult | None = (
+                    extract_root_slot_graphical_tree_from_circuit(
+                        circuit=circuit,
+                        result=result,
+                        slot_name=str(entry.slot_name or entry.type_name or ""),
+                        slot_dgs_id=entry.slot_id,
+                        graphical_indexes=graphical_indexes,
                     )
+                )
 
                 if graphical_tree is None:
                     # Formula blocks share the exact root interface variables
@@ -4662,14 +4933,6 @@ def build_direct_root_elmcomp_block(
                         parameter_values=entry.parameter_values,
                         event_targets_by_slot_name=event_targets_by_slot_name,
                         instance_dgs_id=entry.element_id,
-                    )
-                    # The type definition contains private initialized
-                    # setpoints as input symbols. The concrete slot is the
-                    # authoritative public interface for this occurrence.
-                    _internalize_initialized_dgs_slot_inputs(
-                        block=child_block,
-                        parsed=parsed_block,
-                        entry=entry,
                     )
                 else:
                     if len(
@@ -4709,6 +4972,16 @@ def build_direct_root_elmcomp_block(
                         graphical_tree_by_slot_id[entry.slot_id] = (
                             graphical_tree
                         )
+
+                # A type definition may declare private initialized setpoints
+                # as inputs even though the concrete slot omits them from its
+                # public interface. Apply the same typed slot rule to formula
+                # and graphical children; adapters must not special-case names.
+                _internalize_initialized_dgs_slot_inputs(
+                    block=child_block,
+                    parsed=parsed_block,
+                    entry=entry,
+                )
 
                 child_blocks.append(child_block)
                 if entry.slot_id is None:
@@ -7555,11 +7828,6 @@ def extract_root_slot_graphical_tree_from_circuit(
 
     if selection is None or selection.instance_entry.type_id is None:
         return None
-    else:
-        if selection.parsed_block.blkdef.isMacro == 0:
-            return None
-        else:
-            pass
 
     resolved_graphical_indexes: DgsGraphicalIndexes
     if graphical_indexes is None:
@@ -7573,11 +7841,29 @@ def extract_root_slot_graphical_tree_from_circuit(
     root_node_id: str = str(selection.instance_entry.type_id)
     explicit_component: set[str] = _graphic_connected_component(adjacency, root_node_id)
 
+    if (
+            selection.parsed_block.blkdef.isMacro == 0
+            and len(selection.parsed_block.blkdef.equations_raw) > 0
+            and len(explicit_component) <= 2
+    ):
+        # A formula definition can share one graphical reference with its
+        # enclosing frame without owning an internal graph. Hybrid
+        # PowerFactory controllers such as Mosaic's AVR also carry local
+        # equations, but have several explicitly connected internal nodes.
+        return None
+
     node_by_id: dict[str, object] = resolved_graphical_indexes.node_by_id
     node_signals: dict[str, set[str]] = resolved_graphical_indexes.node_signals
-    if len(explicit_component) <= 1:
+    if selection.parsed_block.blkdef.isMacro == 0:
+        # Mislabelled graphical containers must remain restricted to exact
+        # connectivity because their common signal names are not ownership.
         node_ids: set[str] = explicit_component
+    elif len(explicit_component) <= 1:
+        node_ids = explicit_component
     else:
+        # Declared macros may omit a physical edge for a boundary node.  The
+        # established rescue pass restores those nodes and preserves the
+        # fail-closed diagnostics for unresolved or ambiguous live cables.
         rescued_component: set[str] = _rescue_graphic_internal_nodes(
             selection.parsed_block,
             node_by_id,
@@ -7640,6 +7926,25 @@ def extract_root_slot_graphical_tree_from_circuit(
         nested_parameter_values_by_type_id = _parameter_values_by_type_id(nested_entries)
     else:
         pass
+
+    selected_runtime_block = _build_block_from_parsed(
+        selection.parsed_block,
+        dict(),
+        parameter_values=selection.instance_entry.parameter_values,
+    )
+    root_parameter_vars: Dict[str, Var] = dict()
+    root_parameter_name: str
+    root_parameter_var: Var
+    for root_parameter_name in selection.parsed_block.blkdef.params:
+        expected_runtime_name: str = (
+            f"{selection.parsed_block.blkdef.loc_name}__{root_parameter_name}"
+        )
+        for root_parameter_var in selected_runtime_block.event_dict.keys():
+            if root_parameter_var.name == expected_runtime_name:
+                root_parameter_vars[root_parameter_name] = root_parameter_var
+                break
+            else:
+                pass
 
     ordered_node_ids: list[tuple[str, str]] = list()
     for node_id in node_ids:
@@ -7790,13 +8095,33 @@ def extract_root_slot_graphical_tree_from_circuit(
                         pass
 
                     blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values)
+                    _bind_graphical_reference_parameters(
+                        reference=node_obj,
+                        parsed_child=parsed,
+                        child_block=blk,
+                        root_parameter_vars=root_parameter_vars,
+                    )
                     blk.name = _graphic_node_label(node_obj)
                     child_blocks.append(blk)
                     child_blocks_by_node[node_id] = blk
-                    child_input_specs[node_id] = list(parsed.blkdef.inputs)
+                    child_input_specs[node_id] = list(
+                        parsed.blkdef.inputs
+                        + parsed.blkdef.upper_limit_params
+                        + parsed.blkdef.upper_limit_inputs
+                        + parsed.blkdef.lower_limit_params
+                        + parsed.blkdef.lower_limit_inputs
+                    )
                     child_input_index_by_connector[node_id] = (
                         _build_ordinary_graphical_input_index(
-                            input_names=child_input_specs[node_id],
+                            input_names=list(parsed.blkdef.inputs),
+                            upper_limit_input_names=list(
+                                parsed.blkdef.upper_limit_params
+                                + parsed.blkdef.upper_limit_inputs
+                            ),
+                            lower_limit_input_names=list(
+                                parsed.blkdef.lower_limit_params
+                                + parsed.blkdef.lower_limit_inputs
+                            ),
                         )
                     )
                     child_output_specs[node_id] = list(parsed.blkdef.outputs)
@@ -7870,11 +8195,6 @@ def extract_root_slot_graphical_tree_from_circuit(
                     f"type: {node_id} ({unsupported_child_kind})"
                 )
 
-    selected_runtime_block = _build_block_from_parsed(
-        selection.parsed_block,
-        dict(),
-        parameter_values=selection.instance_entry.parameter_values,
-    )
     connections, resolved_outputs = _resolve_graphic_block_connections(
         selected_block=selection.parsed_block,
         child_node_ids=child_node_ids,
@@ -7942,6 +8262,12 @@ def extract_root_slot_graphical_tree_from_circuit(
         else:
             consumer_var = consumer_block.in_vars[instruction.consumer_input_index]
 
+            # A limit declared through sUpLimPar/sLowLimPar starts as a
+            # configurable runtime parameter.  An explicit graphical cable
+            # changes its ownership to the producer signal, so the unresolved
+            # parameter declaration must not survive the connection.
+            consumer_block.event_dict.pop(consumer_var, None)
+
             if instruction.source_kind == "block_output" and instruction.source_node_id is not None and instruction.source_output_index is not None:
                 producer_block = child_lookup[instruction.source_node_id]
                 if instruction.source_output_index < len(producer_block.out_vars):
@@ -7995,7 +8321,10 @@ def extract_root_slot_graphical_tree_from_circuit(
         algebraic_vars=_retain_referenced_structural_algebraic_vars(
             parent_block=selected_runtime_block,
         ),
+        event_dict=selected_runtime_block.event_dict,
+        mode_dict=selected_runtime_block.mode_dict,
         init_eqs=selected_runtime_block.init_eqs,
+        procedural_logic=selected_runtime_block.procedural_logic,
     )
 
     return DgsGraphicTreeResult(

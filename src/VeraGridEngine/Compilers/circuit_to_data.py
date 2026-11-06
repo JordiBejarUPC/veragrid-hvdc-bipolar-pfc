@@ -1041,7 +1041,12 @@ def get_shunt_data(
             data.control_mode_int[ii] = elm.control_mode.idx()
             data.conn[ii] = elm.conn.idx()
 
-            data.vset[ii] = elm.get_Vset_at(t_idx)
+            if elm.facility is not None and elm.use_facility_control:
+                data.vset[ii] = elm.facility.get_Vset_at(t_idx)
+            else:
+                data.vset[ii] = elm.get_Vset_at(t_idx)
+
+
             data.vmin[ii] = elm.Vmin
             data.vmax[ii] = elm.Vmax
             if elm.control_mode == ShuntControlMode.Continuous:
@@ -1145,7 +1150,7 @@ def get_shunt_data(
                                         bus_name=elm.bus.name,
                                         bus_data=bus_data,
                                         bus_voltage_used=bus_voltage_used,
-                                        candidate_Vm=elm.get_Vset_at(t_idx),
+                                        candidate_Vm=data.vset[ii],
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
@@ -1153,7 +1158,7 @@ def get_shunt_data(
                 # pass kW to MW
                 data.Y[ii] /= 1000.0
 
-            # reactive power sharing data
+            # reactive power-sharing data
             if data.active[ii]:
                 if data.control_mode_int[ii] == ShuntControlMode.Locked.idx():
                     bus_data.q_shared_total[i] += data.Y[ii].imag
@@ -1250,7 +1255,11 @@ def fill_generator_parent(
     if hasattr(data, 'is_static_generator'):
         data.is_static_generator[k] = elm.is_static_generator
 
-    data.v[k] = elm.get_Vset_at(t_idx)
+    if elm.facility is not None and elm.use_facility_control:
+        data.v[k] = elm.facility.get_Vset_at(t_idx)
+    else:
+        data.v[k] = elm.get_Vset_at(t_idx)
+
     data.k_droop[k] = elm.k_droop
     data.dead_band[k] = elm.dead_band
     pmin, pmax = normalize_upper_bound(
@@ -1297,7 +1306,7 @@ def fill_generator_parent(
                                     bus_name=elm.bus.name,
                                     bus_data=bus_data,
                                     bus_voltage_used=bus_voltage_used,
-                                    candidate_Vm=elm.get_Vset_at(t_idx),
+                                    candidate_Vm=data.v[k],
                                     use_stored_guess=use_stored_guess,
                                     logger=logger)
             data.q[k] = 0.0
@@ -1874,10 +1883,11 @@ def get_branch_data(
              data.phB[ii],
              data.phC[ii]) = elm.transformer_phases(logger=logger)
 
-        data.conn[ii] = elm.conn.idx()
         data.conn_f[ii] = elm.conn_f.idx()
         data.conn_t[ii] = elm.conn_t.idx()
-        data.clock_phase[ii] = elm.get_clock_phase()
+        # Compile the existing oriented device clock in canonical 30-degree steps.
+        data.vector_group_number[ii] = int(round(elm.get_clock_phase() / (np.pi / 6.0)))
+        data.is_transformer[ii] = True
         data.m_taps[ii] = elm.tap_changer.tap_modules_array
         data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
@@ -1939,13 +1949,14 @@ def get_branch_data(
             else:
                 pass
 
-            data.conn[ii] = elm.conn.idx()
             winding_conn_f: WindingType
             winding_conn_t: WindingType
             winding_conn_f, winding_conn_t = elm.get_winding_connections()
             data.conn_f[ii] = winding_conn_f.idx()
             data.conn_t[ii] = winding_conn_t.idx()
-            data.clock_phase[ii] = elm.get_clock_phase()
+            # Internal-star windings retain their terminal-to-core clock orientation.
+            data.vector_group_number[ii] = int(round(elm.get_clock_phase() / (np.pi / 6.0)))
+            data.is_transformer[ii] = True
             data.m_taps[ii] = elm.tap_changer.tap_modules_array
             data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
@@ -2592,6 +2603,7 @@ def get_fluid_node_data(data: FluidNodeData,
         data.initial_level[k] = 1e6 * elm.initial_level
 
         data.inflow[k] = elm.get_inflow_at(t_idx)
+        data.loss_factor[k] = elm.get_loss_factor_at(t_idx)
         data.spillage_cost[k] = elm.get_spillage_cost_at(t_idx)
         min_soc, max_soc = normalize_upper_bound(
             lower=elm.get_min_soc_at(t_idx),
@@ -2683,6 +2695,7 @@ def get_fluid_turbine_data(data: FluidTurbineData,
                            circuit: MultiCircuit,
                            plant_dict: Dict[str, int],
                            gen_dict: Dict[str, int],
+                           t_idx: int | None = None,
                            logger: Logger = Logger()) -> FluidTurbineData:
     """
 
@@ -2708,8 +2721,8 @@ def get_fluid_turbine_data(data: FluidTurbineData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.efficiency
-            data.max_flow_rate[k] = elm.max_flow_rate
+            data.efficiency[k] = elm.get_efficiency_at(t_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
 
             k += 1
         else:
@@ -2724,6 +2737,7 @@ def get_fluid_pump_data(data: FluidPumpData,
                         circuit: MultiCircuit,
                         plant_dict: Dict[str, int],
                         gen_dict: Dict[str, int],
+                        t_idx: int | None = None,
                         logger: Logger = Logger()) -> FluidPumpData:
     """
 
@@ -2750,8 +2764,8 @@ def get_fluid_pump_data(data: FluidPumpData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.efficiency
-            data.max_flow_rate[k] = elm.max_flow_rate
+            data.efficiency[k] = elm.get_efficiency_at(t_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
 
             k += 1
         else:
@@ -2766,6 +2780,7 @@ def get_fluid_p2x_data(data: FluidP2XData,
                        circuit: MultiCircuit,
                        plant_dict: Dict[str, int],
                        gen_dict: Dict[str, int],
+                       t_idx: int | None = None,
                        logger: Logger = Logger()) -> FluidP2XData:
     """
 
@@ -2792,8 +2807,8 @@ def get_fluid_p2x_data(data: FluidP2XData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.efficiency
-            data.max_flow_rate[k] = elm.max_flow_rate
+            data.efficiency[k] = elm.get_efficiency_at(t_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
 
             k += 1
         else:
@@ -2807,6 +2822,7 @@ def get_fluid_p2x_data(data: FluidP2XData,
 def get_fluid_path_data(data: FluidPathData,
                         circuit: MultiCircuit,
                         plant_dict: Dict[str, int],
+                        t_idx: int | None = None,
                         logger: Logger = Logger()) -> FluidPathData:
     """
 
@@ -2826,8 +2842,8 @@ def get_fluid_path_data(data: FluidPathData,
         data.target_idx[k] = plant_dict[elm.target.idtag]
 
         min_flow, max_flow = normalize_upper_bound(
-            lower=elm.min_flow,
-            upper=elm.max_flow,
+            lower=elm.get_min_flow_at(t_idx),
+            upper=elm.get_max_flow_at(t_idx),
             logger=logger,
             device_name=elm.name,
             device_class=str(elm.device_type.value),
@@ -2836,6 +2852,7 @@ def get_fluid_path_data(data: FluidPathData,
         )
         data.min_flow[k] = min_flow
         data.max_flow[k] = max_flow
+        data.loss_factor[k] = elm.get_loss_factor_at(t_idx)
 
     return data
 
@@ -3028,6 +3045,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             circuit=circuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
+            t_idx=t_idx,
             logger=logger,
         )
         nc.nfluidturbine = nc.fluid_turbine_data.nelm
@@ -3037,6 +3055,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             circuit=circuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
+            t_idx=t_idx,
             logger=logger,
         )
         nc.nfluidpump = nc.fluid_pump_data.nelm
@@ -3046,6 +3065,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             circuit=circuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
+            t_idx=t_idx,
             logger=logger,
         )
         nc.nfluidp2x = nc.fluid_p2x_data.nelm
@@ -3054,6 +3074,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             data=nc.fluid_path_data,
             circuit=circuit,
             plant_dict=plant_dict,
+            t_idx=t_idx,
             logger=logger,
         )
 

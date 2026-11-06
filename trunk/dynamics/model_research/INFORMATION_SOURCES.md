@@ -1,0 +1,721 @@
+# Information sources in `trunk`
+
+Exhaustive path inventory of the tracked/research source set recorded in `CGMES_TRUNK_FILES.txt`. It covers CGMES standards and example datasets, schema-generation inputs, and dynamic-model equation, diagram, and validation references. The local CGMES library at `/home/santi/Documentos/File formats/CGMES` is indexed separately in [`CGMES_SOURCE_INVENTORY.md`](CGMES_SOURCE_INVENTORY.md).
+
+**Files listed: 676**
+
+## Source groups
+
+| Source group | Files |
+|---|---:|
+| CGMES standards and implementation guidance (`trunk/File_formats_docs/CGMES`) | 13 |
+| PSS/E source-format and dynamic-model manuals (`trunk/File_formats_docs/PSSE docs`) | 63 |
+| CGMES test cases, conversions, and supporting data (`trunk/cgmes`) | 78 |
+| CGMES instance data and profile packages (`trunk/cgmes/Instance`) | 349 |
+| CGMES RDF/schema generator sources (`trunk/code_generation/cgmes_py_generator`) | 16 |
+| Dynamic-model research notes and validation documentation (`trunk/dynamics`) | 29 |
+| Dynamic-model equations, diagrams, and validation references (`trunk/dynamics/model_research/sources`) | 128 |
+
+## Complete path list
+
+Paths are repository-relative. Source documents are grouped by their directory; instance datasets and code-generation files are listed because they provide concrete schema/conversion evidence, not because they define differential equations.
+
+### CGMES standards and implementation guidance
+
+- `trunk/File_formats_docs/CGMES/2.4.15/140807_ENTSOE_CGMES_v2.4.15.pdf`
+- `trunk/File_formats_docs/CGMES/2.4.15/57_1815e_DTS.pdf`
+- `trunk/File_formats_docs/CGMES/2.4.15/57_1816e_DTS.pdf`
+- `trunk/File_formats_docs/CGMES/2.4.15/CGMES_v2.4_FileHeaderGuidelines_v1.0.0.pdf`
+- `trunk/File_formats_docs/CGMES/2.4.15/ENTSOE_CGMES_v2.4.15_7Aug2014_PDF.pdf`
+- `trunk/File_formats_docs/CGMES/2.4.15/ENTSOE_CGMES_v2.4_28May2014_PSTmodelling.pdf`
+- `trunk/File_formats_docs/CGMES/20191203_HVDC links in system operations.pdf`
+- `trunk/File_formats_docs/CGMES/3.0.0/UNE-EN_IEC_61970-600-12021.pdf`
+- `trunk/File_formats_docs/CGMES/3.0.0/UNE-EN_IEC_61970-600-22021.pdf`
+- `trunk/File_formats_docs/CGMES/CGM BUILDING PROCESS IMPLEMENTATION GUIDE DC PART 1.0 (clean).pdf`
+- `trunk/File_formats_docs/CGMES/CGM_BUILDING_PROCESS_IMPLEMENTATION_GUIDE_AC_PART_1.3.pdf`
+- `trunk/File_formats_docs/CGMES/Common Information Model _CIM_ Primer Eighth Edition.pdf`
+- `trunk/File_formats_docs/CGMES/QualityOfCGMESdatasetsAndCalculations_v3.3.pdf`
+
+### PSS/E source-format and dynamic-model manuals
+
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/API.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/CLI_guide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/CheatSheets.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/DVRM.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/Express_GUI_guide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/GUIDE.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/GUI_guide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/IPLAN.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/LineProp.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/MODELS.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PAGV1.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PAGV2.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PLT.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/POM.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/POM_Addendum.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PSSEDocumentation.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PSSE_Compatibility.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PSSE_Install.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PSSE_Reference.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/PTILicenseManual.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/RAW data definition.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/ReleaseNotes.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/SC.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/TMLC.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/WECC.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 33/readme.txt`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/API.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/CLI_guide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/CheatSheets.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/DataFormats.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/GUI_guide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/GUI_guide_Addendum.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/GuidetoPP.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/IPLAN.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/Installation.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/LaunchPage.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/LicenseManual.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/LineProp.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/MUSTUsersGuide.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/ModelLibrary.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/PAGV1.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/PAGV2.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/POM.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/PSSE_Compatibility.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/PSSE_Reference.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/PSSPLT.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/ReleaseNotes.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/SavedCase.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/TMLC.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/Vendor_Specific_Models.pdf`
+- `trunk/File_formats_docs/PSSE docs/DOCS 35/WECC.pdf`
+- `trunk/File_formats_docs/PSSE docs/PSSE users manual v31.pdf`
+- `trunk/File_formats_docs/PSSE docs/PSSe 34  DataFormats.pdf`
+- `trunk/File_formats_docs/PSSE docs/PSSe33 RAW data definition.pdf`
+- `trunk/File_formats_docs/PSSE docs/PSSe35 DataFormats.pdf`
+- `trunk/File_formats_docs/PSSE docs/PSSe36 DataFormats.pdf`
+- `trunk/File_formats_docs/PSSE docs/psse 30 raw.pdf.pdf`
+- `trunk/File_formats_docs/PSSE docs/psse30_raw_objects.rst`
+- `trunk/File_formats_docs/PSSE docs/psse31_raw_objects.rst`
+- `trunk/File_formats_docs/PSSE docs/psse33_raw_objects.rst`
+- `trunk/File_formats_docs/PSSE docs/psse34_raw_objects.rst`
+- `trunk/File_formats_docs/PSSE docs/psse35_raw_objects.rst`
+- `trunk/File_formats_docs/PSSE docs/psse36_raw_objects.rst`
+
+### CGMES test cases, conversions, and supporting data
+
+- `trunk/cgmes/packages/Belgovia.zip`
+- `trunk/cgmes/packages/Britheim.zip`
+- `trunk/cgmes/packages/Combination 1 (Belgovia + Svedala).zip`
+- `trunk/cgmes/packages/Combination 2 (Belgovia + Svedala +Galia).zip`
+- `trunk/cgmes/packages/Combination 3 (Belgovia + Svedala +Galia + Espheim + Britheim ).zip`
+- `trunk/cgmes/packages/DC-Espheim-Svedala.zip`
+- `trunk/cgmes/packages/DC-Nordheim-Galia.zip`
+- `trunk/cgmes/packages/Espheim + DC-Espheim-Svedala.zip`
+- `trunk/cgmes/packages/Espheim.zip`
+- `trunk/cgmes/packages/Galia.zip`
+- `trunk/cgmes/packages/Jotunheim.zip`
+- `trunk/cgmes/packages/Nordheim.zip`
+- `trunk/cgmes/packages/Portheim.zip`
+- `trunk/cgmes/packages/Portheim/Portheim/Grid/cimxml/20241223T0642Z_2D_Portheim_EQ_1.xml`
+- `trunk/cgmes/packages/Portheim/Portheim/Grid/cimxml/20241223T0642Z_2D_Portheim_SSH_1.xml`
+- `trunk/cgmes/packages/Portheim/commonData/Grid/cimxml/Grid_CommonData_CGM-CD.xml`
+- `trunk/cgmes/packages/Portheim/commonData/NetworkCode/cimxml/Org-NineRealms_CD.xml`
+- `trunk/cgmes/packages/Portheim/commonData/NetworkCode/cimxml/Org-NineRealms_CD_OR.xml`
+- `trunk/cgmes/packages/Svedala + DC-Espheim-Svedala.zip`
+- `trunk/cgmes/packages/Svedala.zip`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_ (2)/20250605T1315Z_RT_SmallGridTestConfiguration_EQ_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_ (2)/20250605T1315Z_RT_SmallGridTestConfiguration_SSH_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_ (2)/20250605T1315Z_RT_SmallGridTestConfiguration_SV_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_ (2)/20250605T1315Z_RT_SmallGridTestConfiguration_TP_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_.zip`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_/20250605T1315Z_RT_SmallGridTestConfiguration_EQ_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_/20250605T1315Z_RT_SmallGridTestConfiguration_SSH_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_/20250605T1315Z_RT_SmallGridTestConfiguration_SV_300.xml`
+- `trunk/cgmes/pandapower_comparison/20250605T1315Z_RT_SmallGridTestConfiguration_/20250605T1315Z_RT_SmallGridTestConfiguration_TP_300.xml`
+- `trunk/cgmes/pandapower_comparison/compare_cgmes_parsers.py`
+- `trunk/cgmes/pandapower_comparison/small_grid_gb_hv_estimate_raw_expected.gridcal`
+- `trunk/cgmes/pandapower_comparison/small_grid_gb_hv_reduced_with_measurements.json`
+- `trunk/cgmes/pandapower_comparison/small_grid_gb_hv_with_measurements.json`
+- `trunk/cgmes/test_outputs/038ce404-30dc-4289-b9db-7076cb870b8e_CO_export.zip`
+- `trunk/cgmes/test_outputs/37997e71-cb7d-4a8c-baa6-2a1594956da9_CO_export.zip`
+- `trunk/cgmes/test_outputs/504b48fb-de1f-4f7e-928f-8585daaf7b72_CO_export.zip`
+- `trunk/cgmes/test_outputs/62eac668-82a1-4739-8cfc-de929b78ef7e_CO_export.zip`
+- `trunk/cgmes/test_outputs/65582e87-5035-4465-8dd9-cb655224b29f_CO_export.zip`
+- `trunk/cgmes/test_outputs/7e31c67d-67ba-4592-8ac1-9e806d697c8e_CO_export.zip`
+- `trunk/cgmes/test_outputs/9d17b84c-33b5-4a68-b8b9-ed5b31038d40_CO_export.zip`
+- `trunk/cgmes/test_outputs/Belgovia_CO_export.zip`
+- `trunk/cgmes/test_outputs/Belgovia_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Belgovia_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Britheim_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Combination_1_Belgovia_Svedala__full_model_export.zip`
+- `trunk/cgmes/test_outputs/Combination_1_Belgovia_Svedala__veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Combination_2_Belgovia_Svedala_Galia__full_model_export.zip`
+- `trunk/cgmes/test_outputs/Combination_2_Belgovia_Svedala_Galia__veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Combination_3_Belgovia_Svedala_Galia_Espheim_Britheim__full_model_export.zip`
+- `trunk/cgmes/test_outputs/DC-Espheim-Svedala_full_model_export.zip`
+- `trunk/cgmes/test_outputs/DC-Nordheim-Galia_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Espheim_DC-Espheim-Svedala_CO_export.zip`
+- `trunk/cgmes/test_outputs/Espheim_DC-Espheim-Svedala_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Espheim_DC-Espheim-Svedala_full_model_export/EQ.xml`
+- `trunk/cgmes/test_outputs/Espheim_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Galia_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Galia_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Jotunheim_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Jotunheim_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Nordheim_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Nordheim_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Portheim_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Portheim_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Svedala_CO_export.zip`
+- `trunk/cgmes/test_outputs/Svedala_DC-Espheim-Svedala_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Svedala_full_model_export.zip`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3.zip`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_CO_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_EQ_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_GL_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_OP_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_SC_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_SSH_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_SV_v3.xml`
+- `trunk/cgmes/test_outputs/Svedala_veragrid_to_cgmes_v3/Svedala_veragrid_to_TP_v3.xml`
+- `trunk/cgmes/test_outputs/ab92defa-ef8e-4d13-a242-5b1a9fe956f6_CO_export.zip`
+- `trunk/cgmes/test_outputs/e05bbe20-9d4a-40da-9777-8424d216785d_CO_export.zip`
+- `trunk/cgmes/test_outputs/e9eab3fe-c328-4f78-9bc1-77adb59f6ba7_CO_export.zip`
+
+### CGMES instance data and profile packages
+
+- `trunk/cgmes/Instance/Belgovia/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Belgovia/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Belgovia/Grid/cimxml/20220615T2230Z_2D_Belgovia_SSH_1.xml`
+- `trunk/cgmes/Instance/Belgovia/Grid/cimxml/20220615T2230Z_2D_Belgovia_SV_1.xml`
+- `trunk/cgmes/Instance/Belgovia/Grid/cimxml/20220615T2230Z_2D_Belgovia_TP_1.xml`
+- `trunk/cgmes/Instance/Belgovia/Grid/cimxml/20220615T2230Z__Belgovia_EQ_1.xml`
+- `trunk/cgmes/Instance/Belgovia/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Belgovia/Grid/trig/20220615T2230Z_2D_Belgovia_SSH_1.trig`
+- `trunk/cgmes/Instance/Belgovia/Grid/trig/20220615T2230Z_2D_Belgovia_SV_1.trig`
+- `trunk/cgmes/Instance/Belgovia/Grid/trig/20220615T2230Z_2D_Belgovia_TP_1.trig`
+- `trunk/cgmes/Instance/Belgovia/Grid/trig/20220615T2230Z__Belgovia_EQ_1.trig`
+- `trunk/cgmes/Instance/Belgovia/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Belgovia/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_AE.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_CO.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_ER.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_PS.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_RA.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_RAS.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_RAS_FAP.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_SHS.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Belgovia_SIS.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Dataset_version_dependency/Belgovia_v1_CO.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Dataset_version_dependency/Belgovia_v2_CO.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Dataset_version_dependency/Belgovia_v3_CO.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/cimxml/Dataset_version_dependency/Belgovia_v4_CO.xml`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_AE.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_CO.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_ER.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_PS.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_RA.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_RAS.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_RAS_FAP.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_SHS.trig`
+- `trunk/cgmes/Instance/Belgovia/NetworkCode/trig/Belgovia_SIS.trig`
+- `trunk/cgmes/Instance/Belgovia/ReadMe.adoc`
+- `trunk/cgmes/Instance/Britheim/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Britheim/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Britheim/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Britheim/Grid/cimxml/20220615T2230Z_2D_Britheim_SSH_1.xml`
+- `trunk/cgmes/Instance/Britheim/Grid/cimxml/20220615T2230Z_2D_Britheim_SV_1.xml`
+- `trunk/cgmes/Instance/Britheim/Grid/cimxml/20220615T2230Z_2D_Britheim_TP_1.xml`
+- `trunk/cgmes/Instance/Britheim/Grid/cimxml/20220615T2230Z__Britheim_EQ_1.xml`
+- `trunk/cgmes/Instance/Britheim/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Britheim/Grid/trig/20220615T2230Z_2D_Britheim_SSH_1.trig`
+- `trunk/cgmes/Instance/Britheim/Grid/trig/20220615T2230Z_2D_Britheim_SV_1.trig`
+- `trunk/cgmes/Instance/Britheim/Grid/trig/20220615T2230Z_2D_Britheim_TP_1.trig`
+- `trunk/cgmes/Instance/Britheim/Grid/trig/20220615T2230Z__Britheim_EQ_1.trig`
+- `trunk/cgmes/Instance/Britheim/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Britheim/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Britheim/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Britheim/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/cimxml/20220615T2230Z_2D_HVDC-Espheim-Svedala_SSH_1.xml`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/cimxml/20220615T2230Z_2D_HVDC-Espheim-Svedala_SV_1.xml`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/cimxml/20220615T2230Z_2D_HVDC-Espheim-Svedala_TP_1.xml`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/cimxml/20220615T2230Z__HVDC-Espheim-Svedala_EQ_1.xml`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/trig/20220615T2230Z_2D_HVDC-Espheim-Svedala_SSH_1.trig`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/trig/20220615T2230Z_2D_HVDC-Espheim-Svedala_SV_1.trig`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/trig/20220615T2230Z_2D_HVDC-Espheim-Svedala_TP_1.trig`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/Grid/trig/20220615T2230Z__HVDC-Espheim-Svedala_EQ_1.trig`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/NetworkCode/Svedala-Espheim_RA.xml`
+- `trunk/cgmes/Instance/DC-Espheim-Svedala/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/cimxml/20220615T2230Z_2D_HVDC-Nordheim-Galia_SSH_1.xml`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/cimxml/20220615T2230Z_2D_HVDC-Nordheim-Galia_SV_1.xml`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/cimxml/20220615T2230Z_2D_HVDC-Nordheim-Galia_TP_1.xml`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/cimxml/20220615T2230Z__HVDC-Nordheim-Galia_EQ_1.xml`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/trig/20220615T2230Z_2D_HVDC-Nordheim-Galia_SSH_1.trig`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/trig/20220615T2230Z_2D_HVDC-Nordheim-Galia_SV_1.trig`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/trig/20220615T2230Z_2D_HVDC-Nordheim-Galia_TP_1.trig`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/Grid/trig/20220615T2230Z__HVDC-Nordheim-Galia_EQ_1.trig`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/DC-Nordheim-Galia/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Espheim/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Espheim/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Espheim/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Espheim/Grid/cimxml/20220615T2230Z_2D_Espheim_SSH_1.xml`
+- `trunk/cgmes/Instance/Espheim/Grid/cimxml/20220615T2230Z_2D_Espheim_SV_1.xml`
+- `trunk/cgmes/Instance/Espheim/Grid/cimxml/20220615T2230Z_2D_Espheim_TP_1.xml`
+- `trunk/cgmes/Instance/Espheim/Grid/cimxml/20220615T2230Z__Espheim_EQ_1.xml`
+- `trunk/cgmes/Instance/Espheim/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Espheim/Grid/trig/20220615T2230Z_2D_Espheim_SSH_1.trig`
+- `trunk/cgmes/Instance/Espheim/Grid/trig/20220615T2230Z_2D_Espheim_SV_1.trig`
+- `trunk/cgmes/Instance/Espheim/Grid/trig/20220615T2230Z_2D_Espheim_TP_1.trig`
+- `trunk/cgmes/Instance/Espheim/Grid/trig/20220615T2230Z__Espheim_EQ_1.trig`
+- `trunk/cgmes/Instance/Espheim/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Espheim/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_AE.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_CO.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_ER.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_OR.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_RA.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_RAS.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_SIS.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/cimxml/Espheim_SSI.xml`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_AE.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_CO.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_ER.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_OR.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_RA.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_RAS.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_SIS.trig`
+- `trunk/cgmes/Instance/Espheim/NetworkCode/trig/Espheim_SSI.trig`
+- `trunk/cgmes/Instance/Galia/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Galia/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Galia/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Galia/Grid/cimxml/20220615T2230Z_2D_Galia_SSH_1.xml`
+- `trunk/cgmes/Instance/Galia/Grid/cimxml/20220615T2230Z_2D_Galia_SV_1.xml`
+- `trunk/cgmes/Instance/Galia/Grid/cimxml/20220615T2230Z_2D_Galia_TP_1.xml`
+- `trunk/cgmes/Instance/Galia/Grid/cimxml/20220615T2230Z__Galia_EQ_1.xml`
+- `trunk/cgmes/Instance/Galia/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Galia/Grid/trig/20220615T2230Z_2D_Galia_SSH_1.trig`
+- `trunk/cgmes/Instance/Galia/Grid/trig/20220615T2230Z_2D_Galia_SV_1.trig`
+- `trunk/cgmes/Instance/Galia/Grid/trig/20220615T2230Z_2D_Galia_TP_1.trig`
+- `trunk/cgmes/Instance/Galia/Grid/trig/20220615T2230Z__Galia_EQ_1.trig`
+- `trunk/cgmes/Instance/Galia/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Galia/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Galia/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Galia/NetworkCode/cimxml/Galia_AE.xml`
+- `trunk/cgmes/Instance/Galia/NetworkCode/cimxml/Galia_CO.xml`
+- `trunk/cgmes/Instance/Galia/NetworkCode/cimxml/Galia_ER.xml`
+- `trunk/cgmes/Instance/Galia/NetworkCode/cimxml/Galia_RA.xml`
+- `trunk/cgmes/Instance/Galia/NetworkCode/cimxml/Galia_RAS.xml`
+- `trunk/cgmes/Instance/Galia/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Galia/NetworkCode/trig/Galia_AE.trig`
+- `trunk/cgmes/Instance/Galia/NetworkCode/trig/Galia_CO.trig`
+- `trunk/cgmes/Instance/Galia/NetworkCode/trig/Galia_ER.trig`
+- `trunk/cgmes/Instance/Galia/NetworkCode/trig/Galia_RA.trig`
+- `trunk/cgmes/Instance/Galia/NetworkCode/trig/Galia_RAS.trig`
+- `trunk/cgmes/Instance/Jotunheim/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Jotunheim/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Jotunheim/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Belgovia_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Britheim_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Espheim_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Galia_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_HVDC_Espheim-Svedala_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_HVDC_Nordheim-Galia_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Jotunheim_SV_1.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Jotunheim_TP_1.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Nordheim_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20220615T2230Z_2D_Svedala_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/cimxml/20241223T0642Z_2D_Portheim_SSH_2.xml`
+- `trunk/cgmes/Instance/Jotunheim/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Belgovia_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Britheim_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Espheim_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Galia_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_HVDC_Espheim-Svedala_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_HVDC_Nordheim-Galia_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Jotunheim_SV_1.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Jotunheim_TP_1.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Nordheim_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/Grid/trig/20220615T2230Z_2D_Svedala_SSH_2.trig`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0430Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0530Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0630Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0730Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0830Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_0930Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1430Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1530Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1630Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1730Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1830Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_1930Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_2030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_2130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_2230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_IAM_2330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/cimxml/2D_SAR_1030Z_Jotunheim.xml`
+- `trunk/cgmes/Instance/Jotunheim/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0430Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0530Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0630Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0730Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0830Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_0930Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1430Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1530Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1630Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1730Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1830Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_1930Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_2030Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_2130Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_2230Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_IAM_2330Z_IAM_.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/2D_SAR_1030Z_Jotunheim.xml`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Jotunheim/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Makefile`
+- `trunk/cgmes/Instance/Nordheim/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Nordheim/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Nordheim/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Nordheim/Grid/cimxml/20220615T2230Z_2D_Nordheim_SSH_1.xml`
+- `trunk/cgmes/Instance/Nordheim/Grid/cimxml/20220615T2230Z_2D_Nordheim_SV_1.xml`
+- `trunk/cgmes/Instance/Nordheim/Grid/cimxml/20220615T2230Z_2D_Nordheim_TP_1.xml`
+- `trunk/cgmes/Instance/Nordheim/Grid/cimxml/20220615T2230Z__Nordheim_EQ_1.xml`
+- `trunk/cgmes/Instance/Nordheim/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Nordheim/Grid/trig/20220615T2230Z_2D_Nordheim_SSH_1.trig`
+- `trunk/cgmes/Instance/Nordheim/Grid/trig/20220615T2230Z_2D_Nordheim_SV_1.trig`
+- `trunk/cgmes/Instance/Nordheim/Grid/trig/20220615T2230Z_2D_Nordheim_TP_1.trig`
+- `trunk/cgmes/Instance/Nordheim/Grid/trig/20220615T2230Z__Nordheim_EQ_1.trig`
+- `trunk/cgmes/Instance/Nordheim/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Nordheim/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Nordheim/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Nordheim/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Portheim/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Portheim/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Portheim/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Portheim/Grid/cimxml/20241223T0642Z_2D_Portheim_EQ_1.xml`
+- `trunk/cgmes/Instance/Portheim/Grid/cimxml/20241223T0642Z_2D_Portheim_SSH_1.xml`
+- `trunk/cgmes/Instance/Portheim/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Portheim/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Portheim/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Portheim/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Portheim/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Svedala/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/Svedala/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/Svedala/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/Svedala/Grid/cimxml/20220615T2230Z_2D_Svedala_SSH_1.xml`
+- `trunk/cgmes/Instance/Svedala/Grid/cimxml/20220615T2230Z_2D_Svedala_SV_1.xml`
+- `trunk/cgmes/Instance/Svedala/Grid/cimxml/20220615T2230Z_2D_Svedala_TP_1.xml`
+- `trunk/cgmes/Instance/Svedala/Grid/cimxml/20220615T2230Z__Svedala_EQ_1.xml`
+- `trunk/cgmes/Instance/Svedala/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/Svedala/Grid/trig/20220615T2230Z_2D_Svedala_SSH_1.trig`
+- `trunk/cgmes/Instance/Svedala/Grid/trig/20220615T2230Z_2D_Svedala_SV_1.trig`
+- `trunk/cgmes/Instance/Svedala/Grid/trig/20220615T2230Z_2D_Svedala_TP_1.trig`
+- `trunk/cgmes/Instance/Svedala/Grid/trig/20220615T2230Z__Svedala_EQ_1.trig`
+- `trunk/cgmes/Instance/Svedala/GridSituation/ReadMe.adoc`
+- `trunk/cgmes/Instance/Svedala/GridSituation/manifest.ttl`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/ReadMe.md`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala-Belgovia_CO.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_AE.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_AS.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_CO.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_ER.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_FAP_PV.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_FAP_RAS.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_FAP_RAS_simple.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_RA.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_RAS.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_RAS_proposal.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_SIS.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/cimxml/Svedala_SSI.xml`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala-Belgovia_CO.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala-Espheim_RA.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_AE.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_AS.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_CO.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_ER.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_ER_NCP436-ExportViolation-001.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_ER_NCP436-ImportViolation-001.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_ER_NCP436-NormalLimits-001.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_FAP_PV.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_FAP_RAS.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_FAP_RAS_simple.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_RA.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_RAS.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_RAS_proposal.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_SIS.trig`
+- `trunk/cgmes/Instance/Svedala/NetworkCode/trig/Svedala_SSI.trig`
+- `trunk/cgmes/Instance/boundaryData/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/boundaryData/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/boundaryData/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Espheim-Portheim.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Galia-Belgovia.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Galia-Britheim.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Galia-Nordheim.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Svedala-Belgovia.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/cimxml/Boundary_Border-Svedala-Espheim.xml`
+- `trunk/cgmes/Instance/boundaryData/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Espheim-Portheim.trig`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Galia-Belgovia.trig`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Galia-Britheim.trig`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Galia-Nordheim.trig`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Svedala-Belgovia.trig`
+- `trunk/cgmes/Instance/boundaryData/Grid/trig/Boundary_Border-Svedala-Espheim.trig`
+- `trunk/cgmes/Instance/boundaryData/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/boundaryData/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/commonData/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/commonData/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/commonData/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/commonData/Grid/cimxml/Grid_CommonData_CGM-CD.xml`
+- `trunk/cgmes/Instance/commonData/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/commonData/Grid/trig/Grid_CommonData_CGM-CD.trig`
+- `trunk/cgmes/Instance/commonData/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/commonData/NetworkCode/cimxml/Org-NineRealms_CD.xml`
+- `trunk/cgmes/Instance/commonData/NetworkCode/cimxml/Org-NineRealms_CD_OR.xml`
+- `trunk/cgmes/Instance/commonData/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/commonData/NetworkCode/trig/Org-NineRealms_CD.trig`
+- `trunk/cgmes/Instance/referenceData/ChangeSet/ReadMe.adoc`
+- `trunk/cgmes/Instance/referenceData/ChangeSet/manifest.ttl`
+- `trunk/cgmes/Instance/referenceData/Grid/ReadMe.adoc`
+- `trunk/cgmes/Instance/referenceData/Grid/cimxml/ConfidentialityScheme_RD.xml`
+- `trunk/cgmes/Instance/referenceData/Grid/cimxml/LicenseScheme_RD.xml`
+- `trunk/cgmes/Instance/referenceData/Grid/manifest.ttl`
+- `trunk/cgmes/Instance/referenceData/Grid/ttl/ConfidentialityScheme_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/Grid/ttl/LicenseScheme_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ReadMe.adoc`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/ActivityScheme-NCP_RD.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/Activity_CGM-PV.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/ConformanceReleaseScheme-NCP-2-4-1_RD.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/Model_CGM-MO.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/Test-FrameScheme-NCP_RD.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/Test-ModelScheme-NCP_RD.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/cimxml/Test-PartyScheme-NCP_RD.xml`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/manifest.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ttl/ActivityScheme-NCP_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ttl/ConformanceReleaseScheme-NCP-2-4-1_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ttl/Test-FrameScheme-NCP_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ttl/Test-ModelScheme-NCP_RD.ttl`
+- `trunk/cgmes/Instance/referenceData/NetworkCode/ttl/Test-PartyScheme-NCP_RD.ttl`
+
+### CGMES RDF/schema generator sources
+
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/CGMES_v2.4.15_RDFSSerialisation.ttl`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/EquipmentProfileCoreOperationShortCircuitRDFSAugmented-v2_4_15-4Sep2020.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/GeographicalLocationProfileRDFSAugmented-v2_4_15-4Sep2020.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/StateVariableProfileRDFSAugmented-v2_4_15-4Sep2020.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/SteadyStateHypothesisProfileRDFSAugmented-v2_4_15-4Sep2020.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/TopologyProfileRDFSAugmented-v2_4_15-4Sep2020.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v2_4_15/cgmes_2_4_15_assoc_info.json`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/CGMES_v3.0.0_RDFSSerialisation.ttl`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_EQ.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_GL.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_OP.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_SC.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_SSH.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_SV.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/IEC61970-600-2_CGMES_3_0_0_RDFS2020_TP.rdf`
+- `trunk/code_generation/cgmes_py_generator/RDFS/cgmes_v3_0_0/cgmes_3_0_0_assoc_info.json`
+
+### Dynamic-model research notes and validation documentation
+
+- `trunk/dynamics/model_research/CASCADED_BRUSHLESS_EXCITATION.md`
+- `trunk/dynamics/model_research/CGMES_SOURCE_INVENTORY.md`
+- `trunk/dynamics/model_research/CGMES_TRUNK_FILES.txt`
+- `trunk/dynamics/model_research/COMPOUND_COMMUTATOR_EXCITATION.md`
+- `trunk/dynamics/model_research/COMPOUND_PID_EXCITATION.md`
+- `trunk/dynamics/model_research/CURRENT_LIMITED_FIELD_EXCITATION.md`
+- `trunk/dynamics/model_research/DEADBAND_GOVERNORS.md`
+- `trunk/dynamics/model_research/DELAYED_ENGINE_GOVERNORS.md`
+- `trunk/dynamics/model_research/EXCITERS.md`
+- `trunk/dynamics/model_research/FILTERED_COMPOUND_PI_EXCITATION.md`
+- `trunk/dynamics/model_research/GGOV1.md`
+- `trunk/dynamics/model_research/GOVERNORS.md`
+- `trunk/dynamics/model_research/HANDOFF.md`
+- `trunk/dynamics/model_research/HYDRAULIC_GOVERNORS.md`
+- `trunk/dynamics/model_research/IMPLEMENTATION_PLAN.md`
+- `trunk/dynamics/model_research/LEGACY_WRAPPERS.md`
+- `trunk/dynamics/model_research/MODEL_COVERAGE.csv`
+- `trunk/dynamics/model_research/PARALLEL_CHANNEL_EXCITATION.md`
+- `trunk/dynamics/model_research/PID_BRUSHLESS_EXCITATION.md`
+- `trunk/dynamics/model_research/PRIORITIES.md`
+- `trunk/dynamics/model_research/PROGRESS.md`
+- `trunk/dynamics/model_research/RATIONAL_FILTER_CONTROLS.md`
+- `trunk/dynamics/model_research/README.md`
+- `trunk/dynamics/model_research/RENEWABLES.md`
+- `trunk/dynamics/model_research/SOURCES.md`
+- `trunk/dynamics/model_research/STABILIZERS.md`
+- `trunk/dynamics/model_research/TWO_STAGE_BRUSHLESS_EXCITATION.md`
+- `trunk/dynamics/model_research/update_coverage.py`
+- `trunk/dynamics/model_validation/emt/hvdc_vsc_complete_exports.md`
+
+### Dynamic-model equations, diagrams, and validation references
+
+- `trunk/dynamics/model_research/sources/[DIN EN IEC 61970-302 Entwurf_2023-06] Energy management system application program interface (EMS-API) - Part 302_ CIM.pdf`
+- `trunk/dynamics/model_research/sources/[IEC 61400-1 - IEC 61400-1] Wind turbines – Part 1_ Design requirements{IEC}(INTERNATIONAL ELECTROTECHNICAL COMMISSION){92560044} libgen.li.pdf`
+- `trunk/dynamics/model_research/sources/[IEC 61400-2 - IEC 61400-2] Wind turbines – Part 2_ Small wind turbines{IEC}(INTERNATIONAL ELECTROTECHNICAL COMMISSION){92560055} libgen.li.pdf`
+- `trunk/dynamics/model_research/sources/nerc_2018_synchronous_machine_model_verification.pdf`
+- `trunk/dynamics/model_research/sources/leguebedj_2024_canay_inductance_synchronous_machine.pdf`
+- Leguebedj, Boukhetala, and Teguar, “Canay Inductance Impact Characterization on Dynamic Behaviour of Synchronous Machines,” *Progress In Electromagnetics Research B*, 107 (2024), 91–103, DOI: `10.2528/PIERB24050502`. Its third-order equivalent circuit includes a Canay reactance and explicit rotor flux differential equations. It does not define the CGMES `tc` damping-time parameter or a mapping from `tc` to its reactance; do not use it alone to close the nonzero-`tc` template gate. The publisher-hosted PDF and retrieval metadata are recorded in `SOURCES.md`.
+- NERC's 2018 synchronous-machine guide, Chapter 4 §4.1 (printed pp. 28–30), identifies `ifag` as the air-gap-line field current at 1 pu terminal voltage, gives `S1.0 = (IFNL - IFAG) / IFAG`, and identifies `IFNL` as the no-load saturated field-current base. This supplies the relative machine-current scaling `IfdPu_ifnl = IfdPu_ifag / (1 + S1.0)` when the CGMES machine equations' current output is on the air-gap-line base. It does not supply a generic full-load base for arbitrary ratings/operating points; `iffl` remains open pending the exact rated-point convention and required inputs. Source file and retrieval metadata are recorded in `SOURCES.md`.
+- IEC 61400-1:2005+AMD1:2010 consolidated edition 3.1 (2014) specifies wind-turbine design requirements; IEC 61400-2:2013 edition 3.0, clause 7.5, specifies small-turbine aeroelastic design-load cases. Their user-provided local copies, byte counts, SHA-256 hashes, and official IEC edition-record links are recorded in `SOURCES.md`. They provide design and load-case context, not IEC 61400-27-1 grid-dynamics block equations. Reviewed for `WindMechIEC` on 2026-10-29: they do not resolve the remaining frequency wiring, Type 2 `RrotPu` application, or solved machine/drivetrain operating-point initialization.
+- IEC 61970-302:2023-06 draft §5.3.5.1/Table 22 explicitly associates `TurbineGovernorDynamics` with `AsynchronousMachineDynamics`; Figure 37 defines the asynchronous generator mechanical equation. The importer solves loaded standalone asynchronous-generator slip from active power using the shared fifth-order equations, checks reactive-power consistency, and seeds flux/current/torque from the solved point. A focused 50 MW case previously exposed the synchronous-speed/zero-torque seed defect (`0.2083333 pu/s` rotor derivative); the new seeded operating point still needs a full DAE residual check. Nonzero-P/Q governor composition remains withheld until governor states are initialized from loss-adjusted shaft power. Figure 11 identifies Type 2 wind electrical equipment as a variable-rotor-resistance asynchronous generator but gives only the control/equipment interconnection, not a machine-side resistance equation or base, so `WindContRotorRIEC.RrotPu` remains unconsumed.
+- `trunk/dynamics/model_research/sources/escuelaing_iec_61400_27_1_type3_p_control_thesis.pdf`
+- `trunk/dynamics/model_research/sources/iec_61400_27_1_2020_wind_modules_sample.pdf`
+- IEC 61400-27-1:2020 Figure 18 specifies the constant-aerodynamic-torque module as `paero = tauinit * omegaWTR`; this equation is now composed into the Type 1A `WindMechIEC` graph with load-flow power seeding at nominal rotor speed. Figure 21 also confirms the two-mass turbine/generator power-to-torque divisions and footnote 14's warning not to include generator inertia twice when it is already in the built-in machine.
+- `trunk/dynamics/model_research/sources/iec_61400_27_1_2020_vde_preview.pdf`
+- `trunk/dynamics/model_research/sources/lorenzo_bonache_iec_wecc_type3_current_limiter_2019.pdf`
+- `trunk/dynamics/model_research/sources/colib_st4c_model_description.html`
+- `trunk/dynamics/model_research/sources/colib_st6c_diagram.svg`
+- `trunk/dynamics/model_research/sources/cui_2020_antiwindup_pi_numerics.pdf`
+- `trunk/dynamics/model_research/sources/dacco_2023_islanding_gensets.pdf`
+- `trunk/dynamics/model_research/sources/dtu_iec_61400_wind_turbine_standard_models_2013.pdf`
+- `trunk/dynamics/model_research/sources/chandrasekaran_2014_dfig_iec_61400_27_1.pdf`
+- `trunk/dynamics/model_research/sources/emtp_ac6c_reference.pdf`
+- `trunk/dynamics/model_research/sources/emtp_ac7c_reference.pdf`
+- `trunk/dynamics/model_research/sources/emtp_ac8c_reference.pdf`
+- `trunk/dynamics/model_research/sources/emtp_dc4c_reference.pdf`
+- `trunk/dynamics/model_research/sources/emtp_st5c_reference.pdf`
+- `trunk/dynamics/model_research/sources/emtp_st6c_reference.pdf`
+- `trunk/dynamics/model_research/sources/epri_2015_generic_renewable_model_user_guide.pdf`
+- `trunk/dynamics/model_research/sources/iec_61970_302_2018_vde_preview.pdf`
+- `trunk/dynamics/model_research/sources/ieee_2013_turbine_governor_report.pdf`
+- `trunk/dynamics/model_research/sources/ieee_421_5_2016_preview.pdf`
+- `trunk/dynamics/model_research/sources/jamet_marine_diesel_generator_2021.html`
+- `trunk/dynamics/model_research/sources/jamet_marine_diesel_generator_2021.pdf`
+- `trunk/dynamics/model_research/sources/mathworks_ac7c_reader_snapshot.txt`
+- `trunk/dynamics/model_research/sources/mathworks_ac7c_reference.html`
+- `trunk/dynamics/model_research/sources/mathworks_ac8c_reader_snapshot.txt`
+- `trunk/dynamics/model_research/sources/mathworks_ac8c_reference.html`
+- `trunk/dynamics/model_research/sources/mathworks_st5c_reader_snapshot.txt`
+- `trunk/dynamics/model_research/sources/mathworks_st5c_reference.html`
+- `trunk/dynamics/model_research/sources/neplan_2015_exciter_block_diagrams.pdf`
+- `trunk/dynamics/model_research/sources/neplan_2015_stabilizer_models.pdf`
+- `trunk/dynamics/model_research/sources/neplan_2015_turbine_governor_models.pdf`
+- `trunk/dynamics/model_research/sources/neplan_iec_61400_27_1_wind_models.pdf`
+- `trunk/dynamics/model_research/sources/nerc_2019_turbine_governor_application_guide.pdf`
+- `trunk/dynamics/model_research/sources/nrel_2011_wind_turbine_dynamic_models.pdf`
+- `trunk/dynamics/model_research/sources/opal_diesel_governor_reference.html`
+- `trunk/dynamics/model_research/sources/paper_2017_composite_load_reference.pdf`
+- `trunk/dynamics/model_research/sources/paper_2019_composite_load_equations.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_2020_wind_solar_modeling.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_ac1c_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac2c_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac5c_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac6c_diagram_1.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac6c_diagram_2.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac6c_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac7b_diagram.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac7b_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac7b_reference.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_ac7c_diagram_1.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac7c_diagram_2.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac7c_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac8b_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ac8c_diagram_1.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac8c_diagram_2.svg`
+- `trunk/dynamics/model_research/sources/powerworld_ac8c_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_bbsex1_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_cascaded_hydro_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_dc4c_diagram.svg`
+- `trunk/dynamics/model_research/sources/powerworld_dc4c_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_degov1_governor_diagram.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_dynamic_model_block_diagrams.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_esst2a_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_esst4b_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_esst5b_st5b_diagram.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_esst7b_st7b_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_expic1_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_exst2_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_exst2a_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_fixed_bounded_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_four_phase_stabilizer_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_gas_deadband_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ggov1_model_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_hydraulic_deadband_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_ieet1b_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_pid_hydro_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_pid_rotating_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_quadratic_dual_stabilizer_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_regca_converter_reference.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_selectable_bridge_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_simple_steam_deadband_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_st1c_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_st4c_exciter_diagram.pdf`
+- `trunk/dynamics/model_research/sources/powerworld_st6c_diagram_1.svg`
+- `trunk/dynamics/model_research/sources/powerworld_st6c_diagram_2.svg`
+- `trunk/dynamics/model_research/sources/powerworld_st6c_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_st7c_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_staged_steam_deadband_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_supply_limited_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_terminal_bounded_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_terminal_fed_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_terminal_pid_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_total_forcing_exciter_reference.html`
+- `trunk/dynamics/model_research/sources/powerworld_v21_legacy_governor_import_notes.html`
+- `trunk/dynamics/model_research/sources/pserc_2005_governor_modeling_report.pdf`
+- `trunk/dynamics/model_research/sources/rockwell_var_pf_controller_manual.pdf`
+- `trunk/dynamics/model_research/sources/sandia_2013_generic_pv_model_specification.pdf`
+- `trunk/dynamics/model_research/sources/sm_ac1c_03.png`
+- `trunk/dynamics/model_research/sources/sm_ac7c_01.png`
+- `trunk/dynamics/model_research/sources/sm_ac7c_excitation_control_elements.png`
+- `trunk/dynamics/model_research/sources/sm_ac7c_ic.png`
+- `trunk/dynamics/model_research/sources/sm_ac7c_powersource_selfexcitation.png`
+- `trunk/dynamics/model_research/sources/sm_ac8c_01.png`
+- `trunk/dynamics/model_research/sources/sm_ac8c_excitation_control_elements.png`
+- `trunk/dynamics/model_research/sources/sm_ac8c_ic.png`
+- `trunk/dynamics/model_research/sources/sm_st1c_01.png`
+- `trunk/dynamics/model_research/sources/sm_st5c_excitation_control_elements.png`
+- `trunk/dynamics/model_research/sources/sm_st5c_ic.png`
+- `trunk/dynamics/model_research/sources/synchronous_machine_excitation_systems_manual.pdf`
+- `trunk/dynamics/model_research/sources/typhoon_diesel_governor_reference.html`
+- `trunk/dynamics/model_research/sources/ucd_murad_antiwindup_thesis.pdf`
+- `trunk/dynamics/model_research/sources/vancutsem_2019_excitation_systems_lecture.pdf`
+- `trunk/dynamics/model_research/sources/wecc_2014_solar_dynamic_guideline.pdf`
+- `trunk/dynamics/model_research/sources/wecc_2021_generic_res_summary.pdf`
+- `trunk/dynamics/model_research/sources/wecc_2023_res_specification_updates.pdf`
+- `trunk/dynamics/model_research/sources/wecc_2026_approved_dynamic_models.pdf`
+- `trunk/dynamics/model_research/sources/wecc_2026_ibr_validation_guideline.pdf`
+- `trunk/dynamics/model_research/sources/wecc_der_a_spec.pdf`
+- `trunk/dynamics/model_research/sources/wecc_pss_tuning_guidelines.pdf`
+- `trunk/dynamics/model_research/sources/wecc_reec_c_spec.pdf`
+- `trunk/dynamics/model_research/sources/wecc_repc_clarification.pdf`
+- `trunk/dynamics/model_research/sources/wecc_second_generation_wind_spec.pdf`
+- `trunk/dynamics/model_research/sources/wecc_solar_pv_dynamic_spec.pdf`

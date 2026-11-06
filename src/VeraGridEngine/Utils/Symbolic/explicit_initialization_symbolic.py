@@ -49,6 +49,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     SampledValueLogic,
     TimeDelayLogic,
 )
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 
 
 class SelfImplicitSolveResult:
@@ -295,6 +296,50 @@ def evaluate_explicit_init_equation(
             unresolved_desc = ", ".join(f"{vr.name} (uid={vr.uid})" for vr in unresolved)
             raise ValueError(
                 f"Failed to evaluate explicit init equation '{eq}' with unresolved vars: {unresolved_desc}"
+            ) from exc
+        except ZeroDivisionError as exc:
+            indeterminate_divisions: Dict[Expr, Expr] = dict()
+
+            def collect_zero_over_zero(candidate: Expr) -> None:
+                """Collect evaluable nested ``0/0`` binary divisions."""
+                if isinstance(candidate, BinOp):
+                    collect_zero_over_zero(candidate.left)
+                    collect_zero_over_zero(candidate.right)
+                    if candidate.op == "/":
+                        try:
+                            numerator_value = candidate.left.eval_uid(
+                                uid_bindings
+                            )
+                            denominator_value = candidate.right.eval_uid(
+                                uid_bindings
+                            )
+                        except (ValueError, ZeroDivisionError):
+                            pass
+                        else:
+                            if (
+                                    numerator_value == 0.0
+                                    and denominator_value == 0.0
+                            ):
+                                indeterminate_divisions[candidate] = Const(0.0)
+                            else:
+                                pass
+
+            collect_zero_over_zero(eq)
+            if len(indeterminate_divisions) > 0:
+                try:
+                    return eq.subs(indeterminate_divisions).eval_uid(uid_bindings)
+                except ZeroDivisionError:
+                    # A remaining nonzero/zero division retains the detailed
+                    # fail-closed diagnostic below.
+                    pass
+            zero_denominators: List[str] = list(
+                f"{vr.name}={uid_bindings[vr.uid]}"
+                for vr in find_vars_order(eq)
+                if vr.uid in uid_bindings and uid_bindings[vr.uid] == 0.0
+            )
+            raise ZeroDivisionError(
+                f"Explicit init equation '{eq}' divided by zero; "
+                f"zero-valued inputs: {', '.join(zero_denominators)}"
             ) from exc
 
 
@@ -554,6 +599,8 @@ def build_init_dict(mdl, init_vars, init_event):
         build_init_dict(blk, init_vars, init_event)
 
 
+
+
 def _coerce_procedural_initial_expression(
         expression: Expr | Comparison | float | int | bool,
 ) -> Expr:
@@ -647,7 +694,7 @@ def apply_procedural_initializers(
     :param init_event: Runtime initialization equations updated in place.
     :return: None.
     """
-    procedural_entry: object
+    procedural_entry: ProceduralLogicBase
 
     for procedural_entry in mdl.procedural_logic:
         source_expression: Expr | None
@@ -921,6 +968,93 @@ def add_direct_algebraic_init_dependencies(
                                 init_vars[dependency_var] = direct_eq
                                 dependency_added = True
 
+
+def add_resolvable_direct_algebraic_initializers(
+        mdl: Block,
+        init_vars: Dict[Var, Union[Expr, Const]],
+        direct_initializers: Dict[Var, Expr],
+        preserved_var_uids: set[int],
+) -> None:
+    """Seed acyclic direct assignments downstream of known initial values.
+
+    A DGS ``inc(...)`` declaration often initializes the physical inputs of a
+    controller and leaves intermediate algebraic assignments to compute from
+    them. Those assignments are already explicit residuals of the form
+    ``target - expression``. Evaluate their forward dependency closure during
+    explicit initialization so the first Jacobian is taken at the declared
+    controller operating point.
+
+    Only assignments whose runtime-variable dependencies are already resolved
+    are admitted. This leaves implicit equations, unresolved boundaries, and
+    algebraic cycles under DAE ownership. Externally supplied operating-point
+    seeds are never replaced.
+
+    :param mdl: Symbolic block owning the runtime variables.
+    :param init_vars: Unified explicit initialization equations, updated in place.
+    :param direct_initializers: Available direct algebraic assignments.
+    :param preserved_var_uids: Variables seeded by an external operating point.
+    :return: None.
+    """
+    runtime_var_uids: set[int] = set()
+    nested_block: Block
+    for nested_block in mdl.get_all_blocks():
+        runtime_var: Var
+        for runtime_var in (
+                nested_block.state_vars
+                + nested_block.algebraic_vars
+                + nested_block.reformulated_vars
+        ):
+            runtime_var_uids.add(runtime_var.uid)
+
+    resolved_uids: set[int] = set(preserved_var_uids)
+    resolved_uids.update(variable.uid for variable in init_vars)
+    assignment_added: bool = True
+    while assignment_added:
+        assignment_added = False
+        target_var: Var
+        target_expression: Expr
+        for target_var, target_expression in direct_initializers.items():
+            if target_var.uid in resolved_uids:
+                pass
+            else:
+                unresolved_runtime_dependency: bool = False
+                dependency_var: Var
+                for dependency_var in get_expression_vars(target_expression):
+                    if (
+                            dependency_var.uid in runtime_var_uids
+                            and dependency_var.uid not in resolved_uids
+                    ):
+                        unresolved_runtime_dependency = True
+                    else:
+                        pass
+
+                if unresolved_runtime_dependency:
+                    pass
+                else:
+                    candidate_init_vars: Dict[Var, Union[Expr, Const]] = dict(
+                        init_vars
+                    )
+                    candidate_init_vars[target_var] = target_expression
+                    creates_cycle: bool = False
+                    dependency_var: Var
+                    for dependency_var in get_expression_vars(target_expression):
+                        if initialization_dependency_reaches_uid(
+                                start_var=dependency_var,
+                                target_uid=target_var.uid,
+                                init_vars=candidate_init_vars,
+                                visited_uids=set(),
+                        ):
+                            creates_cycle = True
+                        else:
+                            pass
+
+                    if creates_cycle:
+                        pass
+                    else:
+                        init_vars[target_var] = target_expression
+                        resolved_uids.add(target_var.uid)
+                        assignment_added = True
+
 def build_explicit_init_graph(
         mdl: Block,
         preserved_var_uids: Optional[set[int]] = None,
@@ -965,6 +1099,12 @@ def build_explicit_init_graph(
         direct_initializers=direct_initializers,
     )
     add_direct_algebraic_init_dependencies(
+        init_vars=init_vars,
+        direct_initializers=direct_initializers,
+        preserved_var_uids=preserved_uids,
+    )
+    add_resolvable_direct_algebraic_initializers(
+        mdl=mdl,
         init_vars=init_vars,
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
@@ -1524,7 +1664,11 @@ def init_explicit_common(
                     dx[uid2idx_diff[var.uid]] = result
                     working_diff_init_guess[var.uid] = result
                 else:
-                    raise RuntimeError(f"Unable to classify explicit variable {var.name}")
+                    # DGS ``inc()`` chains may contain initialization-only
+                    # helper variables. They are valid dependency nodes but
+                    # intentionally own no runtime state or algebraic column.
+                    # Retain their evaluated value for downstream equations.
+                    working_init_guess[var.uid] = result
 
             else:
                 # Todo: refactor this to use compile_rhs function already built in jit_compiler

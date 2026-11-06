@@ -1,0 +1,296 @@
+Title: SM ST5C - Discrete- or continuous-time synchronous machine ST5C or ST5B static excitation system with automatic voltage regulator - Simulink
+
+URL Source: https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html
+
+Markdown Content:
+**R**2026**b**
+
+Discrete- or continuous-time synchronous machine ST5C or ST5B static excitation system with automatic voltage regulator
+
+_Since R2023a_
+
+*   ![Image 1: SM ST5C block icon](https://www.mathworks.com/help/simscape-electrical/ref/sm_st5c_ic.png)
+
+**Libraries:**  
+ Simscape / Electrical / Control / SM Control
+
+## Description
+
+The SM ST5C block implements a synchronous machine (SM) ST5C static excitation system model in conformance with IEEE Std 421.5-2016 [[1]](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html#mw_2fb9d048-c2c5-413c-9c50-518398334e8d). You can also use the SM ST5C block to implement an ST5B model from a previous version of IEEE Std 421.5 [[2]](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html#mw_3667b0b2-530d-4253-8aab-a5c6d78c4d41). For more information about implementing an ST5B model, see [ST5B Model](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html#mw_ee32fdc6-d4d2-43b1-b161-725ec2ee8ae5).
+
+Use this block to model the control and regulation of the field voltage of a synchronous machine.
+
+Switch between continuous and discrete implementations of the block by using the **Sample time (-1 for inherited)** parameter. To configure the integrator for continuous time, set the **Sample time (-1 for inherited)** parameter to `0`. To configure the integrator for discrete time, set the **Sample time (-1 for inherited)** parameter to a positive scalar. To inherit the sample time from an upstream block, set the **Sample time (-1 for inherited)** parameter to `-1`.
+
+The SM ST5C block comprises three major components:
+
+*   The Current Compensator component modifies the measured terminal voltage as a function of the terminal current.
+
+*   The Voltage Measurement Transducer component simulates the dynamics of a terminal voltage transducer using a low-pass filter.
+
+*   The Excitation Control Elements component compares the voltage transducer output with a terminal voltage reference to produce a voltage error value. The component then passes this value through a voltage regulator to produce the field voltage.
+
+This diagram shows the structure of the ST5C excitation system model:
+
+![Image 2](https://www.mathworks.com/help/simscape-electrical/ref/sm_st1c_01.png)
+
+In the diagram:
+
+*   _V T_ and _I T_ are the measured terminal voltage and current of the synchronous machine, respectively.
+
+*   _V C1_ is the current-compensated terminal voltage.
+
+*   _V C_ is the filtered, current-compensated terminal voltage.
+
+*   _V REF_ is the reference terminal voltage.
+
+*   _V S_ is the power system stabilizer voltage.
+
+*   _E FD_ and _I FD_ are the field voltage and current, respectively.
+
+### Current Compensator and Voltage Measurement Transducer
+
+The block models the current compensator by using this equation:
+
+where:
+
+*   _R C_ is the load compensation resistance.
+
+*   _X C_ is the load compensation reactance.
+
+The block implements the voltage measurement transducer as a [Low-Pass Filter](https://www.mathworks.com/help/simscape-electrical/ref/lowpassfilterdiscreteorcontinuous.html) block with the time constant _T R_. Refer to the documentation for the Low-Pass Filter block for information about the exact discrete and continuous implementations.
+
+### Excitation Control Elements
+
+This diagram shows the structure of the excitation control elements:
+
+![Image 3](https://www.mathworks.com/help/simscape-electrical/ref/sm_st5c_excitation_control_elements.png)
+
+In the diagram:
+
+*   The Summation Point Logic subsystem models the summation point input location for the overexcitation limiter (OEL), underexcitation limiter (UEL), stator current limiter (SCL), and power switch selector (V_S) voltages. For more information about using limiters with this block, see [Field Current Limiters](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html#mw_c881cabe-e9f2-4756-906f-90d8b668a040).
+
+*   The Take-over Logic subsystem models the take-over point input location for the OEL, UEL, SCL and PSS voltages. For more information about using limiters with this block, see [Field Current Limiters](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html#mw_c881cabe-e9f2-4756-906f-90d8b668a040).
+
+*   A parallel configuration of Lead-Lag (Discrete or Continuous) blocks offer independent control settings when a limiter is active. The model offers a common gain factor _K R_ and two Lead-Lag (Discrete or Continuous) blocks for the AVR and for the underexcitation and overexcitation limiters. The SW_UEL and SW_OEL Switch blocks activate the appropriate control path when the _V UEL_ and/or _V OEL_ signals are connected to their respective alternate positions. The SW_UEL and SW_OEL Switch blocks are on position B when you set the **Alternate UEL input locations (V_UEL)** and **Alternate OEL input locations (V_OEL)** parameters to 
+```
+Take-over at
+								voltage error
+```
+.
+
+*   The two [Lead-Lag](https://www.mathworks.com/help/simscape-electrical/ref/leadlagdiscreteorcontinuous.html) blocks in each control path model additional dynamics associated with the voltage regulator and with the underexcitation and overexcitation limiters. The first Lead-Lag block in each respective path represents a transient gain reduction, where _T C_ (or _T C2_ and _T UC2_) is the lead time constant and _T B_ (or _T B2_ and _T UB2_) is the lag time constant. The second Lead-Lag block allows the possibility of representing a transient gain increase, where _T C1_ is the lead time constant and _T B1_ is the lag time constant. See the documentation for the Lead-Lag block for information about the discrete and continuous implementations.
+
+### Field Current Limiters
+
+You can use different types of field current limiter to modify the output of the voltage regulator under unsafe operating conditions:
+
+*   Use an overexcitation limiter to prevent overheating of the field winding due to excessive field current demand.
+
+*   Use an underexcitation limiter to boost field excitation when it is too low, which risks desynchronization.
+
+*   Use a stator current limiter to prevent overheating of the stator windings due to excessive current.
+
+Attach the output of any of these limiters at one of these points:
+
+*   Summation point — Use the limiter as part of the automatic voltage regulator (AVR) feedback loop.
+
+*   Take-over point — Override the usual behavior of the AVR.
+
+If you are using the stator current limiter at the summation point, use the input _V SCLsum_. If you are using the stator current limiter at the take-over point, use the overexcitation input _V SCLoel_, and the underexcitation input _V SCLuel_.
+
+### ST5B Model
+
+You can represent existing ST5B static excitation systems using the ST5C model. The ST5C model introduced additional options for the OEL and SCL input locations. To implement an ST5B model using the SM ST5C block, set the parameters to the values shown in this table. The default block parameter values satisfy these conditions.
+
+| Block Parameter | Parameter Value |
+| --- | --- |
+| **Alternate OEL input locations (V_OEL)** | `Unused` or ``` Take-over at voltage regulator output ``` |
+| **Alternate SCL input locations (V_SCL)** | `Unused` |
+
+## Ports
+
+### Input
+
+expand all
+
+Voltage regulator reference set point, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Input from the power system stabilizer, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Terminal voltage magnitude, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Terminal current magnitude, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Input from the overexcitation limiter, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the overexcitation limiter, set **Alternate OEL input locations (V_OEL)** to `Unused`.
+
+*   To use the input from the overexcitation limiter at the summation point, set **Alternate OEL input locations (V_OEL)** to `Summation point`.
+
+*   To use the input from the overexcitation limiter at the take-over point, set **Alternate OEL input locations (V_OEL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the underexcitation limiter, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the underexcitation limiter, set **Alternate UEL input locations (V_UEL)** to `Unused`.
+
+*   To use the input from the underexcitation limiter at the summation point, set **Alternate UEL input locations (V_UEL)** to `Summation point`.
+
+*   To use the input from the underexcitation limiter at the take-over point, set **Alternate UEL input locations (V_UEL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter when using the summation point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the summation point, set **Alternate SCL input locations** to 
+```
+Summation
+												point
+```
+.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter that prevents field overexcitation when using the take-over point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the take-over point, set **Alternate SCL input locations (V_SCL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter that prevents field underexcitation when using the take-over point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the take-over point, set **Alternate SCL input locations (V_SCL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Measured per-unit field current of the synchronous machine, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+### Output
+
+expand all
+
+Per-unit field voltage to apply to the field circuit of the synchronous machine, returned as a scalar.
+
+**Data Types:**`single` | `double`
+
+## Parameters
+
+expand all
+
+### General
+
+Initial per-unit voltage to apply to the field circuit of the synchronous machine.
+
+Time between consecutive block executions. During execution, the block produces outputs and, if appropriate, updates its internal state. For more information, see [What Is Sample Time?](https://www.mathworks.com/help/simulink/ug/what-is-sample-time.html) and [Specify Sample Time](https://www.mathworks.com/help/simulink/ug/how-to-specify-the-sample-time.html).
+
+For inherited discrete-time operation, set this parameter to `-1`. For discrete-time operation, set this parameter to a positive scalar. For continuous-time operation, set this parameter to `0`.
+
+If this block is in a masked subsystem or a variant subsystem that supports switching between continuous operation and discrete operation, promote this parameter to ensure correct switching between the continuous and discrete implementations of the block. For more information, see [Promote Block Parameters to a Mask](https://www.mathworks.com/help/simulink/ug/parameter-promotion.html).
+
+### Pre-Control
+
+Resistance used in the current compensation system. Set this parameter and **Reactance component of load compensation, X_C (pu)** to `0` to disable current compensation.
+
+Reactance used in the current compensation system. Set this parameter and **Resistive component of load compensation, R_C (pu)** to `0` to disable current compensation.
+
+Equivalent time constant for the voltage transducer filtering.
+
+### Control
+
+Gain of the regulator.
+
+Equivalent lag time constant in the fist Lead-Lag (Discrete or Continuous) block of the voltage regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the first Lead-Lag (Discrete or Continuous) block of the voltage regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Equivalent lag time constant in the second Lead-Lag (Discrete or Continuous) block of the voltage regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the second Lead-Lag (Discrete or Continuous) block of the voltage regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Equivalent lag time constant in the first Lead-Lag (Discrete or Continuous) block of the underexcitation limiter regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the first Lead-Lag (Discrete or Continuous) block of the underexcitation limiter regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Equivalent lag time constant in the second Lead-Lag (Discrete or Continuous) block of the underexcitation limiter regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the second Lead-Lag (Discrete or Continuous) block of the underexcitation limiter regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Equivalent lag time constant in the first Lead-Lag (Discrete or Continuous) block of the overexcitation limiter regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the first Lead-Lag (Discrete or Continuous) block of the overexcitation limiter regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Equivalent lag time constant in the second Lead-Lag (Discrete or Continuous) block of the overexcitation limiter regulator. Set this parameter to `0` when the additional lag dynamics are negligible.
+
+Equivalent lead time constant in the second Lead-Lag (Discrete or Continuous) block of the overexcitation limiter regulator. Set this parameter to `0` when the additional lead dynamics are negligible.
+
+Maximum per-unit regulator output.
+
+Minimum per-unit regulator output.
+
+Overexcitation limiter input location.
+
+Underexcitation limiter input location.
+
+Stator current limiter input location, specified as one of these options:
+
+*   `Summation point` — Use the **V_SCLsum** input port.
+
+*   `Take-over` — Use the **V_SCLoel** and **V_SCLuel** input ports.
+
+### Exciter
+
+Per-unit rectifier loading factor. This value is proportional to the commutating reactance.
+
+Equivalent time constant of the firing control for the thyristor bridge, in seconds.
+
+## References
+
+[1] “IEEE Recommended Practice for Excitation System Models for Power System Stability Studies.” _IEEE Std 421.5-2016 (Revision of IEEE Std 421.5-2005)_, August 2016, 1–207. [https://doi.org/10.1109/IEEESTD.2016.7553421](https://doi.org/10.1109/IEEESTD.2016.7553421).
+
+[2] “IEEE Recommended Practice for Excitation System Models for Power System Stability Studies.” _IEEE Std 421.5-2005 (Revision of IEEE Std 421.5-1992)_, April 2006, 1–93. [https://doi.org/10.1109/IEEESTD.2006.99499](https://doi.org/10.1109/IEEESTD.2006.99499).
+
+## Version History
+
+**Introduced in R2023a**
+
+How useful was this information?
+
+Unrated
+
+1 star
+
+2 stars
+
+3 stars
+
+4 stars
+
+5 stars

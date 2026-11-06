@@ -8,6 +8,8 @@ import json
 import csv
 from contextlib import redirect_stdout
 from io import StringIO
+from importlib.util import find_spec
+from importlib.machinery import ModuleSpec
 from pathlib import Path
 import time
 from typing import List
@@ -39,7 +41,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
 from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 import VeraGridEngine.api as gce
 
@@ -422,13 +424,35 @@ def _get_base_grid_path() -> Path:
 
 
 def _get_andes_ieee14_json_path() -> Path:
-    """Return the ANDES IEEE14 source-case path."""
-    return Path("C:/Users/maria/PycharmProjects/andes/andes/cases/ieee14/ieee14.json")
+    """Return the ANDES IEEE14 source-case path.
+
+    :return: JSON path in the active ANDES installation.
+    """
+    case_directory: Path = _get_andes_ieee14_case_directory()
+    return case_directory / "ieee14.json"
 
 
 def _get_andes_ieee14_full_xlsx_path() -> Path:
-    """Return the ANDES IEEE14 full benchmark workbook path."""
-    return Path("C:/Users/maria/PycharmProjects/andes/andes/cases/ieee14/ieee14_full.xlsx")
+    """Return the ANDES IEEE14 full benchmark workbook path.
+
+    :return: Workbook path in the active ANDES installation.
+    """
+    case_directory: Path = _get_andes_ieee14_case_directory()
+    return case_directory / "ieee14_full.xlsx"
+
+
+def _get_andes_ieee14_case_directory() -> Path:
+    """Locate the benchmark data without importing the ANDES runtime.
+
+    :return: IEEE14 case directory in the active ANDES installation.
+    :raises FileNotFoundError: If the ANDES package cannot be located.
+    """
+    # Resolve the installed package so case paths work across operating systems.
+    package_spec: ModuleSpec | None = find_spec("andes")
+    if package_spec is None or package_spec.origin is None:
+        raise FileNotFoundError("The IEEE14 benchmark requires the ANDES case data in the active Python environment.")
+    else:
+        return Path(package_spec.origin).resolve().parent / "cases" / "ieee14"
 
 
 def _load_andes_ieee14_case() -> dict[str, Any]:

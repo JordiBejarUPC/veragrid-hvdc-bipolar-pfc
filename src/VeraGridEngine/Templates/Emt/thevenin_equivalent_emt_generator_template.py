@@ -265,8 +265,9 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         e_A - emf_waveforms[0],
         e_B - emf_waveforms[1],
         e_C - emf_waveforms[2],
-        Pe - (i_A * v_A + i_B * v_B + i_C * v_C),
-        Qe - (1.0 / np.sqrt(3.0)) * (
+        # Phase voltage times phase current has base Sbase/3; report power on Sbase.
+        Pe - (i_A * v_A + i_B * v_B + i_C * v_C) / 3.0,
+        Qe - (1.0 / (3.0 * np.sqrt(3.0))) * (
             (v_A - v_B) * i_C +
             (v_B - v_C) * i_A +
             (v_C - v_A) * i_B
@@ -294,9 +295,6 @@ def get_generator_thevenin_rl_emt_template_with_ref(
     block.parameters[X_0] = vf.add_const(None)
     # The canonical declarative parameter survives template copy and save/load.
     block.parameters[mode_marker] = vf.add_const(marker_value)
-    # Declare capability on the inner electrical owner, without duplicating the
-    # authored mode or adding a declaration to the containing reference wrapper.
-    block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = mode_marker.uid
 
     block.diff_vars = list([
         d_i_A,
@@ -329,6 +327,7 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         VarPowerFlowReferenceType.Q_B: None,
         VarPowerFlowReferenceType.P_C: None,
         VarPowerFlowReferenceType.Q_C: None,
+        VarPowerFlowReferenceType.MODE_MARKER: mode_marker,
     })
 
     # ------------------------------------------------------------------
@@ -384,8 +383,8 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         e_A: emf_waveforms[0],
         e_B: emf_waveforms[1],
         e_C: emf_waveforms[2],
-        Pe: (i_A * v_A + i_B * v_B + i_C * v_C),
-        Qe: (1.0 / np.sqrt(3.0)) * (
+        Pe: (i_A * v_A + i_B * v_B + i_C * v_C) / 3.0,
+        Qe: (1.0 / (3.0 * np.sqrt(3.0))) * (
             (v_A - v_B) * i_C +
             (v_B - v_C) * i_A +
             (v_C - v_A) * i_B

@@ -3,11 +3,12 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
-import math
+
 import re
 import numpy as np
-from typing import Dict, List, Set, Tuple, TypeVar
+from typing import Set, Tuple, TypeVar
 
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
     SwitchGraphicType,
@@ -24,29 +25,20 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     DynamicSimulationMode,
 )
+
 import VeraGridEngine.Devices as dev
+
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
 from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.types import BRANCH_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType, WireInTower
-from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
-    bind_dgs_logical_actuator_runtime,
-    prepare_dgs_logical_actuator_topology,
-    release_dgs_logical_actuator_import_context,
-)
-from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
-    bind_dgs_switch_event_runtime,
-    prepare_dgs_circuit_for_rms,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DgsDynamicTemplateConversionResult,
-    apply_dgs_dynamic_templates_to_devices,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-)
+
+from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
+
 from VeraGridEngine.IO.dgs.dgs_objects import *
 
 TDgsObject = TypeVar("TDgsObject")
@@ -2443,7 +2435,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
 
 
 def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
-                                  base_mva: float) -> complex:
+                                 base_mva: float) -> complex:
     """Convert a PF pairwise zero-sequence test to the system base.
 
     :param uk0: Impedance magnitude in percent on the smaller winding rating.
@@ -3436,7 +3428,8 @@ def convert_dgs_to_line(
                 section_template_found = True
                 # Sequence conversion includes G/G0; preserve the existing section
                 # aggregation of series, charging and rating at their new positions.
-                sequence_values: Tuple[float, float, float, float, float, float, float, float, float] = seq_section_template.get_values(
+                sequence_values: Tuple[
+                    float, float, float, float, float, float, float, float, float] = seq_section_template.get_values(
                     Sbase=baseMVA,
                     freq=freq,
                     length=float(section.dline),
@@ -5441,7 +5434,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
         else:
             pass
         r1 = typsym.rstr * impedance_scale
-        x1 = typsym.xstr * impedance_scale
+        x1 = float(typsym.xstr or 0.0) * impedance_scale
 
         if r1 != 0.0 or x1 != 0.0:
             gen.R1 = float(r1)
@@ -6598,7 +6591,10 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             use_vsc_for_injections: bool,
                             logger: Logger,
                             cubics_by_objid: Dict[str, List[StaCubic]],
-                            bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                            bus_by_term_id: Dict[str, dev.Bus],
+                            use_complete_models_for_injections: bool = False,
+                            has_wecc_vdl_lookup: bool = False,
+                            complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmgenstat devices.
 
@@ -6616,7 +6612,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
         for parallel_index in range(parallel_count):
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
             if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
-                    and (use_vsc_for_injections or elmgenstat.av_mode != 'constv')):
+                    and (use_vsc_for_injections or use_complete_models_for_injections
+                         or has_wecc_vdl_lookup
+                         or elmgenstat.av_mode != 'constv')):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
@@ -6631,18 +6629,35 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     grid.add_bus(dc_bus)
                     grid.add_vsc(vsc)
                 else:
-                    bus, stagen = convert_dgs_to_static_gen(
-                        elmgenstat=elmgenstat,
-                        stacubic_dict=stacubic_dict,
-                        buses=grid.buses,
-                        logger=logger,
-                        cubics_by_objid=cubics_by_objid,
-                        bus_by_term_id=bus_by_term_id,
-                        parallel_index=parallel_index,
-                        parallel_count=parallel_count,
-                        Sbase=grid.Sbase
-                    )
-                    grid.add_static_generator(bus=bus, api_obj=stagen)
+                    if use_complete_models_for_injections or has_wecc_vdl_lookup:
+                        bus, host = convert_dgs_staticgen_to_gen(
+                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                            buses=grid.buses, logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index, parallel_count=parallel_count,
+                            Sbase=grid.Sbase)
+                        host.Q = float(elmgenstat.qgini)
+                        if elmgenstat.av_mode == 'constv':
+                            host.control_mode = GeneratorControlMode.V
+                        elif (elmgenstat.av_mode == 'vdroop'
+                              and use_complete_models_for_injections):
+                            host.control_mode = GeneratorControlMode.QVDroop
+                            host.k_droop = float(elmgenstat.ddroop)
+                        else:
+                            host.control_mode = GeneratorControlMode.Q
+                        grid.add_generator(bus=bus, api_obj=host)
+                    else:
+                        bus, host = convert_dgs_to_static_gen(
+                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                            buses=grid.buses, logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index, parallel_count=parallel_count,
+                            Sbase=grid.Sbase)
+                        grid.add_static_generator(bus=bus, api_obj=host)
+                    if use_complete_models_for_injections and complete_injection_hosts is not None:
+                        complete_injection_hosts.append(host)
             elif elmgenstat.cCategory == 'HVDC Terminal':
                 bus, gen = convert_dgs_staticgen_to_gen(
                     elmgenstat=elmgenstat,
@@ -6672,7 +6687,22 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                 grid.add_battery(bus=bus, api_obj=battery)
 
             elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
-                  and use_vsc_for_injections):
+                  and (use_vsc_for_injections or use_complete_models_for_injections)):
+                if use_complete_models_for_injections:
+                    bus, host = convert_dgs_staticgen_to_gen(
+                        elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                        buses=grid.buses, logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index, parallel_count=parallel_count,
+                        Sbase=grid.Sbase)
+                    host.Q = float(elmgenstat.qgini)
+                    host.control_mode = GeneratorControlMode.QVDroop
+                    host.k_droop = float(elmgenstat.ddroop)
+                    grid.add_generator(bus=bus, api_obj=host)
+                    if complete_injection_hosts is not None:
+                        complete_injection_hosts.append(host)
+                    continue
                 dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,
@@ -6809,7 +6839,9 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         use_vsc_for_injections: bool,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
-                        bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                        bus_by_term_id: Dict[str, dev.Bus],
+                        use_complete_models_for_injections: bool = False,
+                        complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmsvs devices.
 
@@ -6844,6 +6876,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+            if use_complete_models_for_injections and complete_injection_hosts is not None:
+                complete_injection_hosts.append(cshunt)
 
 
 def _add_elmcoup_switches(dgs_grid: DgsCircuit,
@@ -8366,7 +8400,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                 else:
                     pass
                 ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
-                                              ypos=relationship.ypos, phase=new_phase)
+                                               ypos=relationship.ypos, phase=new_phase)
             # Existing per-circuit template accessors expect N, then electrical ABC blocks.
             order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
             ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
@@ -8485,12 +8519,14 @@ def dgs_to_circuit(path: str,
                    use_vsc_for_injections: bool = False,
                    use_dynamic_information: bool = False,
                    dynamic_simulation_mode: DynamicSimulationMode | None = None,
-                   logger_: Logger | None = None) -> dev.MultiCircuit:
+                   logger_: Logger | None = None,
+                   use_complete_models_for_injections: bool = False) -> dev.MultiCircuit:
     """
     Dgs to circuit.
 
     :param path: path parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
+    :param use_complete_models_for_injections: Compose supported DGS injection controllers with internal DC equations.
     :param use_dynamic_information: Import dynamic DGS equations when available.
     :param dynamic_simulation_mode: Explicit RMS or EMT destination for imported dynamic models.
     :param logger_: logger_ parameter.
@@ -8498,8 +8534,33 @@ def dgs_to_circuit(path: str,
     """
     logger = Logger() if logger_ is None else logger_
 
+    if use_complete_models_for_injections:
+        if use_vsc_for_injections:
+            raise ValueError("Complete injection models and VSC injection conversion are exclusive")
+        if not use_dynamic_information or dynamic_simulation_mode != DynamicSimulationMode.RMS:
+            raise ValueError("Complete injection models require RMS dynamic DGS import")
+
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
+
+    # The DGS parser has no numeric array payload for these WECC limiter curves.
+    # Use the exported scalar Imax limit when importing their RMS controllers.
+    has_wecc_vdl_lookup = bool(
+        use_dynamic_information
+        and dynamic_simulation_mode == DynamicSimulationMode.RMS
+        and not use_vsc_for_injections
+        and any(
+            block.loc_name == "VDL"
+            and any("lapprox" in equation for equation in block.equations_raw)
+            for block in dgs_grid.blkdefs
+        )
+    )
+
+    # if has_wecc_vdl_lookup:
+    #     logger.add_warning(
+    #         "WECC VDL lookup curves unavailable; using exported Imax as current limit",
+    #         device_class="ElmGenstat",
+    #     )
 
     grid = dev.MultiCircuit()
 
@@ -8590,11 +8651,15 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         phase_map=phase_map,
     )
+    complete_injection_hosts: List[dev.DynamicDevice] = list()
     _add_elmgenstat_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
+        use_complete_models_for_injections=use_complete_models_for_injections,
+        complete_injection_hosts=complete_injection_hosts,
+        has_wecc_vdl_lookup=has_wecc_vdl_lookup,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8642,6 +8707,8 @@ def dgs_to_circuit(path: str,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
+        use_complete_models_for_injections=use_complete_models_for_injections,
+        complete_injection_hosts=complete_injection_hosts,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8815,6 +8882,8 @@ def dgs_to_circuit(path: str,
         dgs_grid=dgs_grid, grid=grid, bus_by_term_id=bus_by_term_id,
     )
 
+    # until here all static devices and info is parsed and we have a complete static grid
+
     if use_dynamic_information:
         if dynamic_simulation_mode is None:
             logger.add_error(
@@ -8824,128 +8893,86 @@ def dgs_to_circuit(path: str,
                 ),
             )
         else:
-            # 1: Convert each DGS root to its final template, register it in
-            # MultiCircuit and retain only the irreducible root-FID lookup.
-            conversion_result: DgsDynamicTemplateConversionResult = (
-                convert_and_add_dgs_dynamic_templates_to_circuit(
-                    dgs_circuit=dgs_grid,
-                    circuit=grid,
-                    target_domain=dynamic_simulation_mode,
-                    logger=logger,
-                )
-            )
-            templates_by_root_dgs_id: Dict[
-                str,
-                RmsModelTemplate | EmtModelTemplate,
-            ] = conversion_result.templates_by_root_dgs_id
 
-            # 2: Apply the registered templates to exact static devices using
-            # that minimal lookup and the original declarative FID relations.
-            apply_dgs_dynamic_templates_to_devices(
-                dgs_circuit=dgs_grid,
-                circuit=grid,
-                templates_by_root_dgs_id=templates_by_root_dgs_id,
-                logger=logger,
-            )
+            dgs_dyn_parser = DynDgsParser(dgs_grid=dgs_grid,
+                                          grid=grid,
+                                          dynamic_simulation_mode=dynamic_simulation_mode,
+                                          logger=logger)
 
-            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
-                # Narrow the domain explicitly so logical actuator completion
-                # cannot consume an EMT template through the shared lookup.
-                rms_templates_by_root_dgs_id: Dict[str, RmsModelTemplate] = dict(
-                    (root_id, template)
-                    for root_id, template in templates_by_root_dgs_id.items()
-                    if isinstance(template, RmsModelTemplate)
-                )
+            # Resolve physical terminals before constructing any device template.
+            dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
 
-                # RMS completion is not a third template-transfer stage. It
-                # fills only empty electrical shells, then binds exact native
-                # measurement FIDs to the already assigned controller block.
-                external_grid_source_ids: Set[str] = set()
-                external_grid_source: ElmXnet
-                for external_grid_source in dgs_grid.elmxnets:
-                    if external_grid_source.ID == "":
-                        pass
-                    else:
-                        external_grid_source_ids.add(external_grid_source.ID)
-                elm_gen_stat_source_ids: Set[str] = set()
-                elm_gen_stat_source: ElmGenstat
-                for elm_gen_stat_source in dgs_grid.elmgenstats:
-                    if elm_gen_stat_source.ID == "":
-                        pass
-                    else:
-                        elm_gen_stat_source_ids.add(elm_gen_stat_source.ID)
-                elm_sym_source_ids: Set[str] = set()
-                elm_sym_reference_source_ids: Set[str] = set()
-                elm_sym_source: ElmSym
-                for elm_sym_source in dgs_grid.elmsyms:
-                    if elm_sym_source.ID == "":
-                        pass
-                    else:
-                        elm_sym_source_ids.add(elm_sym_source.ID)
-                        if int(elm_sym_source.ip_ctrl) == 1:
-                            elm_sym_reference_source_ids.add(elm_sym_source.ID)
-                        else:
-                            pass
-                typeless_elmlod_source_ids: Set[str] = set()
-                elmlod_source: ElmLod
-                for elmlod_source in dgs_grid.elmlods:
-                    if (
-                            elmlod_source.ID != ""
-                            and _ref_id(elmlod_source.typ_id) in {None, ""}
-                    ):
-                        typeless_elmlod_source_ids.add(elmlod_source.ID)
-                    else:
-                        pass
-                prepare_dgs_circuit_for_rms(
-                    circuit=grid,
-                    external_grid_source_ids=external_grid_source_ids,
-                    logger=logger,
-                    elmgenstat_source_ids=elm_gen_stat_source_ids,
-                    elmsym_source_ids=elm_sym_source_ids,
-                    elmsym_reference_source_ids=elm_sym_reference_source_ids,
-                    typeless_elmlod_source_ids=typeless_elmlod_source_ids,
-                )
-                # Passive shells exist now, so exported meter FIDs can place
-                # omitted valve terminals on their exact electrical rails.
-                prepared_actuator_count: int = prepare_dgs_logical_actuator_topology(
-                    circuit=grid,
-                    dgs_circuit=dgs_grid,
-                    templates_by_root_dgs_id=rms_templates_by_root_dgs_id,
-                    logger=logger,
-                )
+            # Install each imported instance when its exact physical host is known.
+            dgs_dyn_parser.dynamic_model_import.convert_and_add_templates()
+            dgs_dyn_parser.dynamic_model_import.apply_templates_to_devices()
 
-                # Finalize early meter outputs against the prepared physical
-                # topology before actuator runtime consumes their signals.
-                bind_dgs_rms_measurements(
-                    circuit=grid,
-                    dgs_circuit=dgs_grid,
-                    templates_by_root_dgs_id=templates_by_root_dgs_id,
-                    child_blocks_by_root_and_slot_id=conversion_result.child_blocks_by_root_and_slot_id,
-                    logger=logger,
+            # Rebuild templates for injections
+            if use_complete_models_for_injections:
+                imported_template_ids: Set[int] = set(
+                    id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
                 )
-                bound_actuator_count: int = bind_dgs_logical_actuator_runtime(
-                    circuit=grid,
-                    templates_by_root_dgs_id=rms_templates_by_root_dgs_id,
-                    logger=logger,
+                missing_dgs_models: List[str] = list(
+                    host.name for host in complete_injection_hosts
+                    if host.rms_template is None
+                    or id(host.rms_template) not in imported_template_ids
                 )
-                if 0 < prepared_actuator_count == bound_actuator_count:
-                    release_dgs_logical_actuator_import_context(circuit=grid)
+                if missing_dgs_models:
+                    raise ValueError(
+                        "Complete injection mode requires exported, assignable DGS RMS models; "
+                        f"missing for {len(missing_dgs_models)} devices, including "
+                        + ", ".join(missing_dgs_models[:5])
+                    )
                 else:
-                    if bound_actuator_count != prepared_actuator_count:
-                        logger.add_warning(
-                            msg="DGS logical actuator import context retained after incomplete binding",
-                            value=bound_actuator_count,
-                            expected_value=prepared_actuator_count,
+                    pass
+            else:
+                pass
+
+            dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            if use_complete_models_for_injections:
+                for host in complete_injection_hosts:
+                    base_template: RmsModelTemplate | None = host.rms_template
+                    if isinstance(base_template, RmsModelTemplate):
+                        complete_template = build_complete_injection_template(
+                            vfactory=grid.var_factory,
+                            base_template=base_template,
+                            name=f"{host.name} complete injection RMS model",
                         )
+                        grid.add_rms_model(complete_template)
+                        # Clone the complete declaration together, then retain
+                        # the definitive instance for later reference binding.
+                        host.rms_template = complete_template
+                        root_dgs_id: str
+                        for root_dgs_id in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id:
+                            if dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[root_dgs_id] is base_template:
+                                dgs_dyn_parser.conversion_result.templates_by_root_dgs_id[
+                                    root_dgs_id] = complete_template
+                                dgs_dyn_parser.conversion_result.models_by_root_dgs_id[root_dgs_id] = host.rms_model
+                            else:
+                                pass
                     else:
-                        pass
-                bind_dgs_switch_event_runtime(
-                    circuit=grid,
-                    templates_by_root_dgs_id=templates_by_root_dgs_id,
-                    logger=logger,
+                        logger.add_warning(
+                            "Complete injection has no RMS controller to enclose",
+                            device=host.name,
+                            device_class="ElmGenstat",
+                        )
+            else:
+                pass
+
+            # Complete links directly between the definitive device-owned instances.
+            dgs_dyn_parser.complete_model_references()
+            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
+            if bound_actuator_count != prepared_actuator_count:
+                logger.add_warning(
+                    msg="DGS logical actuator import context retained after incomplete binding",
+                    value=bound_actuator_count,
+                    expected_value=prepared_actuator_count,
                 )
             else:
                 pass
+            dgs_dyn_parser.bind_dgs_switch_event_runtime()
+
+
     else:
         pass
 

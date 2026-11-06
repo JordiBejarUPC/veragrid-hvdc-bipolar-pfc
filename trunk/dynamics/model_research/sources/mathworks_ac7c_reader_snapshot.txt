@@ -1,0 +1,548 @@
+Title: SM AC7C - Discrete- or continuous-time synchronous machine AC7C or AC7B excitation system including an automatic voltage regulator and an exciter - Simulink
+
+URL Source: https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html
+
+Published Time: Sun, 09 Jul 2023 20:56:17 GMT
+
+Markdown Content:
+**R**2026**b**
+
+Discrete- or continuous-time synchronous machine AC7C or AC7B excitation system including an automatic voltage regulator and an exciter
+
+*   ![Image 1: SM AC7C block icon](https://www.mathworks.com/help/simscape-electrical/ref/sm_ac7c_ic.png)
+
+**Libraries:**  
+ Simscape / Electrical / Control / SM Control
+
+## Description
+
+The SM AC7C block implements a synchronous machine (SM) AC7C excitation system model in conformance with IEEE Std 421.5-2016 [[1]](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_1512bd4a-e942-422d-a05f-fa8903f26144). You can also use the SM AC7C block to implement an AC7B model from a previous version of IEEE Std 421.5 [[2]](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_14737191-b0fe-4078-aab0-b7b18336b92c). For more information about implementing an AC7B model, see [AC7B Model](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_75864fef-332a-436e-afed-c0a4ce20bfd9).
+
+Use this block to model the control and regulation of the field voltage of a synchronous machine that operates as a generator using an AC rotating exciter.
+
+You can switch between continuous and discrete implementations of the block by using the **Sample time (-1 for inherited)** parameter. To configure the integrator for continuous time, set the **Sample time (-1 for inherited)** property to `0`. To configure the integrator for discrete time, set the **Sample time (-1 for inherited)** property to a positive, nonzero value, or to `-1` to inherit the sample time from an upstream block.
+
+The SM AC7C block is made up of five major components:
+
+*   The Current Compensator modifies the measured terminal voltage as a function of the terminal current.
+
+*   The Voltage Measurement Transducer simulates the dynamics of a terminal voltage transducer using a low-pass filter.
+
+*   The Excitation Control Elements component compares the voltage transducer output with a terminal voltage reference to produce a voltage error. This voltage error is then passed through a voltage regulator to produce the exciter field voltage.
+
+*   The AC Rotating Exciter models the AC rotating exciter, which produces a field voltage that is applied to the controlled synchronous machine. The block also feeds the exciter field current (which is given the standard symbol _V FE_) back to the excitation system.
+
+*   The Power Source and Self-excitation models the power source for the controlled rectifier when it is independent from the terminal voltage. It also allows the representation of self-excitation for the exciter.
+
+This diagram shows the overall structure of the AC7C excitation system model:
+
+![Image 2](https://www.mathworks.com/help/simscape-electrical/ref/sm_ac7c_01.png)
+
+In the diagram:
+
+*   _V T_ and _I T_ are the measured terminal voltage and current of the synchronous machine.
+
+*   _V C1_ is the current-compensated terminal voltage.
+
+*   _V C_ is the filtered, current-compensated terminal voltage.
+
+*   _V REF_ is the reference terminal voltage.
+
+*   _V S_ is the power system stabilizer voltage.
+
+*   _SW 1_ and _SW 2_ are the user-selected power source switches for the controlled rectifier.
+
+*   _V B_ is the exciter field voltage.
+
+*   _E FE_ and _V FE_ are the exciter field voltage and current, respectively.
+
+*   _E FD_ and _I FD_ are the field voltage and current, respectively.
+
+The following sections describe each of the major parts of the block in detail.
+
+### Current Compensator and Voltage Measurement Transducer
+
+The current compensator is modeled as:
+
+where:
+
+*   _R C_ is the load compensation resistance.
+
+*   _X C_ is the load compensation reactance.
+
+The voltage measurement transducer is implemented as a [Low-Pass Filter](https://www.mathworks.com/help/simscape-electrical/ref/lowpassfilterdiscreteorcontinuous.html) block with time constant _T R_. Refer to the documentation for this block for the discrete and continuous implementations.
+
+### Excitation Control Elements
+
+This diagram illustrates the overall structure of the excitation control elements:
+
+![Image 3](https://www.mathworks.com/help/simscape-electrical/ref/sm_ac7c_excitation_control_elements.png)
+
+In the diagram:
+
+*   The Summation Point Logic subsystem models the summation point input location for the overexcitation limiter (OEL), underexcitation limiter (UEL), stator current limiter (SCL), and the power switch selector (V_S) voltages. For more information about using limiters with this block, see [Field Current Limiters](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_02357c2d-0c0b-4dbd-9df3-50e7474c5a59).
+
+*   There are three Take-over Logic subsystems. They model the take-over point input locations for the OEL, UEL, SCL and PSS voltages. For more information about using limiters with this block, see [Field Current Limiters](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_02357c2d-0c0b-4dbd-9df3-50e7474c5a59).
+
+*   The PID_R subsystem models a PID controller that functions as a control structure for the automatic voltage regulator. The minimum and maximum anti-windup saturation limits for the block are _V Rmin_ and _V Rmax_, respectively.
+
+*   The PI_R subsystem models a PI controller that functions as a control structure for the field current regulator. The minimum and maximum anti-windup saturation limits for the block are _V Amin_ and _V Amax_, respectively.
+
+*   In case of self-excitation, with a nonzero _K R_ and the **Power source selector SW2** parameter set to `Position B: do not use variable V_B`, the voltage regulator power is derived from the exciter output voltage. The voltage regulator command signal is multiplied by the exciter output voltage, _E FD_, times _K R_. For more information about the user-selected logical switches for the power source of the controlled rectifier, see [Power Source and Self-Excitation](https://www.mathworks.com/help/simscape-electrical/ref/smac7c.html#mw_82fefd24-93ce-4d8f-8ce9-3f56b012d78d).
+
+*   _K F1_ and _K F2_ model a high-bandwidth regulator inner loop that regulates the generator field or exciting current.
+
+*   The [Filtered Derivative](https://www.mathworks.com/help/simscape-electrical/ref/filteredderivativediscreteorcontinuous.html) block models the rate feedback path for the stabilization of the excitation system if the automatic voltage regulator does not have a derivative term. Here, _K F3_ and _T F_ are the gain and time constants of this system, respectively. Refer to the documentation for the Filtered Derivative block for the discrete and continuous implementations.
+
+*   _-K\_L*V FE_ and _inf_ are the minimum and maximum saturation limits for the output exciter field voltage _E FE_.
+
+*   The **initialOffset1** Constant block ensures the simulation can start from a steady state. The SM AC7C block calculates this value by using saturation and exciter parameters, including the exciter field current feedback gain, the generator field voltage feedback gain, and the initial field voltage.
+
+### Field Current Limiters
+
+You can use various field current limiters to modify the output of the voltage regulator under unsafe operating conditions:
+
+*   Use an overexcitation limiter to prevent overheating of the field winding due to excessive field current demand.
+
+*   Use an underexcitation limiter to boost field excitation when it is too low, which risks desynchronization.
+
+*   Use a stator current limiter to prevent overheating of the stator windings due to excessive current.
+
+Attach the output of any of these limiters at one of these points:
+
+*   The summation point as part of the automatic voltage regulator (AVR) feedback loop
+
+*   The take-over point to override the usual behavior of the AVR
+
+If you are using the stator current limiter at the summation point, use the single input _V SCLsum_. If you are using the stator current limiter at the take-over point, use both the overexcitation input, _V OELscl_, and the underexcitation input, _V UELscl_.
+
+### AC Rotating Exciter
+
+This diagram shows the structure of the AC rotating exciter:
+
+![Image 4](https://www.mathworks.com/help/simscape-electrical/ref/sm_ac1c_03.png)
+
+In the diagram:
+
+*   The exciter field current _V FE_ is the sum of three signals:
+
+    *   The nonlinear function _V x_ models the saturation of the exciter output voltage.
+
+    *   The proportional term _K E_ models the linear relationship between the exciter output voltage and the exciter field current.
+
+    *   The subsystem models the demagnetizing effect of the load current on the exciter output voltage using the demagnetization constant _K D_ in the feedback loop.
+
+*   The Integrator with variable limits subsystem integrates the difference between _E FE_ and _V FE_ to generate the exciter alternator output voltage _V E_. _T E_ is the time constant for this process.
+
+*   The nonlinear function _F EX_ models the exciter output voltage drop from the rectifier regulation. This function depends on the constant _K C_, which itself is a function of commutating reactance.
+
+*   The parameters _V Emin_ and _V FEmax_ model the lower and upper limits of the rotating exciter.
+
+### Power Source and Self-Excitation
+
+It is possible to use different power source representations for the controlled rectifier by selecting the relevant option in the **Power source selector SW1** parameter. The power source for the controlled rectifier can be either derived from the terminal voltage (
+```
+Position A: power source
+					derived from terminal voltage
+```
+) or it can be independent of the terminal voltage (
+```
+Position B: power source independent from the
+					terminal conditions
+```
+). Note that this switch is dependent on the state of the second logical switch.
+
+The second logical switch, **Power source selector SW2**, determines whether the exciter employs self-excitation or not. The exciter is self-excited if the **Power source selector SW2** parameter is set to `Position B: do not use variable V_B`, as the model parameters associated with the variable _V B_ do not impact the simulation.
+
+![Image 5](https://www.mathworks.com/help/simscape-electrical/ref/sm_ac7c_powersource_selfexcitation.png)
+
+### AC7B Model
+
+You can represent existing AC7B excitation systems using the AC7C model. The AC7C model introduced additional options for the PSS, OEL, UEL, and SCL input locations. The model also includes additional flexibility in the representation of the rotating exciter. To implement an AC7B model using the SM AC7C block, set the parameters to the values shown in this table.
+
+| Block Parameter | Parameter Value |
+| --- | --- |
+| **Alternate PSS input locations (V_S)** | `Voltage error calculation` |
+| **Alternate OEL input locations (V_OEL)** | `Unused` |
+| **Alternate UEL input locations (V_UEL)** | `Unused` or ``` Summation point at voltage error ``` |
+| **Alternate SCL input locations (V_SCL)** | `Unused` |
+| **Maximum exciter field current limit reference, V_FEmax (pu)** | `99` |
+| **Potential circuit phase angle (degrees)** | `0` |
+| **Potential circuit (current) gain coefficient, K_I (pu)** | `0` |
+| **Reactance associated with potential source, X_L (pu)** | `0` |
+| **Rectifier loading factor proportional to commutating reactance, K_C1 (pu)** | `0` |
+| **Power source selector SW1** | ``` Position A: power source derived from terminal voltage ``` |
+| **Power source selector SW2** | ``` Position A: use variable V_B ``` |
+
+## Ports
+
+### Input
+
+expand all
+
+Voltage regulator reference set point, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Input from the power system stabilizer, in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Terminal voltage magnitude in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Terminal current magnitude in per-unit representation, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+Input from the overexcitation limiter, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the overexcitation limiter, set **Alternate OEL input locations (V_OEL)** to `Unused`.
+
+*   To use the input from the overexcitation limiter at the summation point, set **Alternate OEL input locations (V_OEL)** to 
+```
+Summation
+                                            point
+```
+.
+
+*   To use the input from the overexcitation limiter at the take-over point, set **Alternate OEL input locations (V_OEL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the underexcitation limiter, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the underexcitation limiter, set **Alternate UEL input locations (V_UEL)** to `Unused`.
+
+*   To use the input from the underexcitation limiter at the summation point, set **Alternate UEL input locations (V_UEL)** to 
+```
+Summation
+                                            point
+```
+.
+
+*   To use the input from the underexcitation limiter at the take-over point, set **Alternate UEL input locations (V_UEL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter when using the summation point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the summation point, set **Alternate SCL input locations (V_SCL)** to 
+```
+Summation
+                                            point
+```
+.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter to prevent field overexcitation when using the take-over point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the take-over point, set **Alternate SCL input locations (V_SCL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Input from the stator current limiter to prevent field underexcitation when using the take-over point, in per-unit representation, specified as a scalar.
+
+#### Dependencies
+
+*   To ignore the input from the stator current limiter, set **Alternate SCL input locations (V_SCL)** to `Unused`.
+
+*   To use the input from the stator current limiter at the take-over point, set **Alternate SCL input locations (V_SCL)** to `Take-over`.
+
+**Data Types:**`single` | `double`
+
+Measured per-unit field current of the synchronous machine, specified as a scalar.
+
+**Data Types:**`single` | `double`
+
+### Output
+
+expand all
+
+Per-unit field voltage to apply to the field circuit of the synchronous machine, returned as a scalar.
+
+**Data Types:**`single` | `double`
+
+## Parameters
+
+expand all
+
+### General
+
+Initial per-unit voltage to apply to the field circuit of the synchronous machine.
+
+Time between consecutive block executions. During execution, the block produces outputs and, if appropriate, updates its internal state. For more information, see [What Is Sample Time?](https://www.mathworks.com/help/simulink/ug/what-is-sample-time.html) and [Specify Sample Time](https://www.mathworks.com/help/simulink/ug/how-to-specify-the-sample-time.html).
+
+For inherited discrete-time operation, set this parameter to `-1`. For discrete-time operation, set this parameter to a positive scalar. For continuous-time operation, set this parameter to `0`.
+
+If this block is in a masked subsystem or a variant subsystem that supports switching between continuous operation and discrete operation, promote this parameter to ensure correct switching between the continuous and discrete implementations of the block. For more information, see [Promote Block Parameters to a Mask](https://www.mathworks.com/help/simulink/ug/parameter-promotion.html).
+
+### Pre-Control
+
+Resistance used in the current compensation system. Set this parameter and **Reactance component of load compensation, X_C (pu)** to `0` to disable current compensation.
+
+Reactance used in the current compensation system. Set this parameter and **Resistive component of load compensation, R_C (pu)** to `0` to disable current compensation.
+
+Equivalent time constant for the voltage transducer filtering.
+
+### Control
+
+Per-unit proportional gain of the voltage regulator.
+
+Per-unit integral gain of the voltage regulator.
+
+Derivative gain of the voltage regulator.
+
+Equivalent lag time constant for the derivative channel of the PID controller.
+
+Maximum per-unit output voltage of the regulator.
+
+Minimum per-unit output voltage of the regulator.
+
+Per-unit proportional gain associated with the field current regulator.
+
+Per-unit integral gain associated with the field current regulator.
+
+Maximum per-unit field current regulator output.
+
+Minimum per-unit field current regulator output.
+
+Per-unit field voltage feedback gain associated with the generator.
+
+Per-unit field current feedback gain associated with the exciter.
+
+Per-unit rate feedback block gain.
+
+Rate feedback block time constant for the stabilization of the excitation system.
+
+Location of the power system stabilizer input.
+
+Location of the overexcitation limiter input:
+
+*   If you select 
+```
+Summation point at voltage
+											error
+```
+, **V_OEL** is an input of the **Summation Point Logic** subsystem.
+
+*   If you select 
+```
+Take-over at voltage
+											error
+```
+, **V_OEL** is an input of the **Take-over Logic** subsystem.
+
+*   If you select 
+```
+Take-over at voltage regulator
+											output
+```
+, **V_OEL** is an input of the **Take-over Logic 1** subsystem.
+
+*   If you select 
+```
+Take-over at output of inner
+											loop regulator
+```
+, **V_OEL** is an input of the **Take-over Logic 2** subsystem.
+
+Location of the underexcitation limiter input:
+
+*   If you select 
+```
+Summation point at voltage
+											error
+```
+, **V_UEL** is an input of the **Summation Point Logic** subsystem.
+
+*   If you select 
+```
+Take-over at voltage
+											error
+```
+, **V_UEL** is an input of the **Take-over Logic** subsystem.
+
+*   If you select 
+```
+Take-over at voltage regulator
+											output
+```
+, **V_UEL** is an input of the **Take-over Logic 1** subsystem.
+
+Loction of the stator current limiter input:
+
+*   If you select `Summation point`, use the **V_SCLsum** input port.
+
+*   If you select any of the `Take-over` options, use the **V_OELscl** and **V_UELscl** input ports.
+
+### Exciter
+
+Proportional constant for the exciter field.
+
+Time constant for the exciter field.
+
+Rectifier loading factor proportional to the commutating reactance.
+
+Demagnetization factor related to the exciter alternator reactances.
+
+Exciter output voltage for the first saturation factor.
+
+Saturation factor for the first exciter.
+
+Exciter output voltage for the second saturation factor.
+
+Saturation factor for the second exciter.
+
+Maximum per-unit field current limit reference.
+
+Minimum per-unit exciter voltage output.
+
+Per-unit potential circuit gain coefficient.
+
+#### Dependencies
+
+This parameter is visible only when you set the **Power source selector SW1** parameter to 
+```
+Position A: power source derived from terminal
+									voltage
+```
+ and the **Power source selector SW2** parameter to 
+```
+Position A: use
+									variable V_B
+```
+.
+
+Potential circuit phase angle, in degrees.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW1** to 
+```
+Position A: power source derived from terminal
+									voltage
+```
+ and **Power source selector SW2** to 
+```
+Position A: use variable
+									V_B
+```
+.
+
+Per-unit potential circuit current gain coefficient.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW1** to 
+```
+Position A: power source derived
+									from terminal voltage
+```
+ and **Power source selector SW2** to 
+```
+Position A: use variable
+									V_B
+```
+.
+
+Per-unit reactance associated with the potential source.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW1** to 
+```
+Position A: power source derived
+									from terminal voltage
+```
+ and **Power source selector SW2** to 
+```
+Position A: use variable
+									V_B
+```
+.
+
+Per-unit gain related to the regulator and alternator field power supply.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW2** to 
+```
+Position B: do not use variable
+								V_B
+```
+.
+
+Per-unit gain related to the negative exciter field current capability.
+
+_Since R2024b_
+
+Per-unit loading factor of the rectifier, proportional to the commutating reactance.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW2** to 
+```
+Position A: use variable
+									V_B
+```
+.
+
+_Since R2024b_
+
+Maximum per-unit available field voltage of the exciter.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW2** to 
+```
+Position A: use variable
+									V_B
+```
+.
+
+Position of the power source selector SW1.
+
+#### Dependencies
+
+To enable this parameter, set **Power source selector SW2** to `Position A: use variable V_B`.
+
+Position of the power source selector SW2.
+
+## References
+
+[1] “IEEE Recommended Practice for Excitation System Models for Power System Stability Studies.” _IEEE Std 421.5-2016 (Revision of IEEE Std 421.5-2005)_, August 2016, 1–207. [https://doi.org/10.1109/IEEESTD.2016.7553421](https://doi.org/10.1109/IEEESTD.2016.7553421).
+
+[2] “IEEE Recommended Practice for Excitation System Models for Power System Stability Studies.” _IEEE Std 421.5-2005 (Revision of IEEE Std 421.5-1992)_, April 2006, 1–93. [https://doi.org/10.1109/IEEESTD.2006.99499](https://doi.org/10.1109/IEEESTD.2006.99499).
+
+## Version History
+
+**Introduced in R2020a**
+
+How useful was this information?
+
+Unrated
+
+1 star
+
+2 stars
+
+3 stars
+
+4 stars
+
+5 stars

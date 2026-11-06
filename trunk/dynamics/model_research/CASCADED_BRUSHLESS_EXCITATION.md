@@ -7,7 +7,7 @@ The common schema preserves the exact order; 34 inherits and 36 is provisional.
 Independent physical evidence is archived as the [primary diagram](sources/powerworld_ac7b_diagram.svg),
 [parameter page](sources/powerworld_ac7b_reference.html) and
 [diagram PDF](sources/powerworld_ac7b_reference.pdf). No implementation code was copied.
-The adjacent [AC7C description](https://uk.mathworks.com/help/simscape-electrical/ref/smac7c.html)
+The adjacent [AC7C description](sources/mathworks_ac7c_reference.html)
 independently identifies the cascaded loops and negative forcing capability.
 
 A bounded voltage PID feeds a separately bounded field PI after subtracting

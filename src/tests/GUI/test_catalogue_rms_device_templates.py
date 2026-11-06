@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 import copy
 from pathlib import Path
 
@@ -24,7 +25,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import HvdcVscGflRmsTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
 from VeraGridEngine.enumerations import BlockType, ConverterControlType, DeviceType, DynamicSimulationMode
+
+from tests.symbolic_block_roundtrip import parse_saved_block, roundtrip_block, save_block_fixture
 
 
 def test_rms_catalogue_matches_library_devices(qt_app: QtWidgets.QApplication) -> None:
@@ -95,11 +99,23 @@ def test_catalogue_hvdc_controls_survive_save_reload_and_insertion(
     copied_block = copy.deepcopy(template.block)
     assert copied_block.modal_template_config == expected_config
     assert copied_block.modal_template_config is not template.block.modal_template_config
-    assert Block.parse(template.block.to_dict()).modal_template_config == expected_config
-    legacy_data = template.block.to_dict()
-    legacy_data.pop("modal_template_kind")
-    legacy_data.pop("modal_template_config")
-    legacy_block = Block.parse(legacy_data)
+    assert roundtrip_block(template.block).modal_template_config == expected_config
+    # A real version-6 record has no modal metadata anywhere, so the controls
+    # must be recovered from the block structure.
+    legacy_records: dict[int, dict[str, object]]
+    legacy_data: dict[str, object]
+    legacy_saver: BlockSaver
+    legacy_records, legacy_saver = save_block_fixture(template.block)
+    legacy_data = legacy_records[template.block.uid]
+    legacy_contract: object = legacy_data["dynamic_model_contract"]
+    assert isinstance(legacy_contract, dict)
+    legacy_contract["version"] = 6
+    legacy_contract.pop("modal_template_kind")
+    legacy_contract.pop("modal_template_config")
+    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid", None)
+    assert "modal_template_kind" not in legacy_data
+    assert "modal_template_config" not in legacy_data
+    legacy_block = parse_saved_block(legacy_records, legacy_saver)
     legacy_builder = create_default_template_builder(
         circuit.var_factory,
         BlockType.GFL_VSC_HVDC_RMS,

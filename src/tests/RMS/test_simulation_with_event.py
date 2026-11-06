@@ -17,13 +17,13 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 # from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import get_complete_generator_template_rms
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicIntegrationMethod, RmsInitializationMethod, SparseSolver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import get_sparse_lu_provider_status
+from VeraGridEngine.Utils.Sparse.sparse_solve import get_sparse_lu_provider_status
 import VeraGridEngine.api as gce
 from tests.RMS.test_rms_sparse_lu_selection import CountingProvider
 
@@ -213,9 +213,10 @@ def test_simulation_with_event(sparse_solver: SparseSolver) -> None:
     t, y, well_initialized, converged = solver.simulate()
 
     if counter is not None:
-        # Every native factorization is solved exactly once by its Newton correction.
+        # Chord Newton keeps the native factors across corrections and substeps, so one
+        # factorization may serve several solves.
         assert counter.factorizations > 0
-        assert counter.solves == counter.factorizations
+        assert counter.solves > counter.factorizations
         print(f"Native KLU factorizations: {counter.factorizations}")
     else:
         pass

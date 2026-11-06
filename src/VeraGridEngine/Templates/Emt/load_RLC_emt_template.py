@@ -381,9 +381,6 @@ def get_grounding_link_emt_template(
     templ.tpe = DeviceType.LoadDevice
     templ.name = name
     templ.block.name = name
-    # Runtime topology reads this typed declaration from the canonical block;
-    # the diagram remains a removable editor projection.
-    templ.block.dynamic_model_contract.emt_internal_grounding_link = True
 
     # Internal grounding ports must not declare a public bus-neutral terminal.
     voltage_reference: VarPowerFlowReferenceType | None = None if nested else VarPowerFlowReferenceType.v_N
@@ -746,6 +743,9 @@ def wrap_ground_referenced_load_emt_template(
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
+
+        # Initialize the external neutral from the same phase currents as its KCL.
+        wrapped_template.block.init_eqs[neutral_current_var] = -sum(total_current_vars.values(), vf.add_const(0.0))
 
         neutral_kcl: Expr = neutral_current_var
         for phase_label in active_phases:
@@ -1950,6 +1950,9 @@ def get_shunt_rlc_combo_emt_template(
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
+
+        # Initialize the external neutral from the same phase currents as its KCL.
+        templ.block.init_eqs[neutral_current_var] = -sum(total_current_vars.values(), vf.add_const(0.0))
 
         neutral_kcl = neutral_current_var
         for phase_label in active_phases:

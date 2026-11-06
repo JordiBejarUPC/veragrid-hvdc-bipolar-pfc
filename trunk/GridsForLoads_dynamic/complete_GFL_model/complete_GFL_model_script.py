@@ -36,7 +36,7 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_t
 from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
@@ -50,7 +50,6 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     SolverType,
     WindingType,
-    WindingsConnection,
 )
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.external_grid import (
@@ -375,7 +374,8 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         no_load_current=100.0 * np.sqrt(2.0) / 500.0,
         short_circuit_voltage=transformer_short_circuit_pct,
         r=transformer_resistance_pu, x=transformer_reactance_pu,
-        rate=system_base_mva, conn=WindingsConnection.GG,
+        rate=system_base_mva,
+        conn_f=WindingType.GroundedStar, conn_t=WindingType.GroundedStar,
     )
     transformer_breaker: gce.Switch = gce.Switch(
         name="S1 transformer energization breaker",
@@ -518,7 +518,7 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         open_conductance=lv_impedance_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
         algebraic_branch=True, zero_current_opening=True,
-        zero_current_threshold=1.0e-3, name="S4_resistive_load_breaker_EMT",
+        zero_current_threshold=1.0e-9, name="S4_resistive_load_breaker_EMT",
     ).block
     resistive_load_model: Block = get_shunt_r_emt_template(
         vf=grid.var_factory, name="Resistive_load_EMT",
@@ -531,7 +531,7 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         open_conductance=lv_impedance_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
         algebraic_branch=True, zero_current_opening=True,
-        zero_current_threshold=1.0e-3, name="S5_rectifier_breaker_EMT",
+        zero_current_threshold=1.0e-9, name="S5_rectifier_breaker_EMT",
     ).block
     rectifier_model: Block = get_complete_diode_rectifier(vf=grid.var_factory).block
     transformer_hv_shunt_model: Block = get_shunt_r_emt_template(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 from pathlib import Path
 from typing import Iterator
 
@@ -137,7 +138,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates i
     build_lookup_matrix_linear_runtime_template,
 )
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
@@ -151,6 +152,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     get_dynamic_library_device_specs,
     get_dynamic_library_procedural_descriptors,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def get_qt_application() -> QtWidgets.QApplication:
@@ -3380,7 +3383,15 @@ def test_procedural_menu_inserts_selected_logic_into_active_owner() -> None:
         else:
             pass
 
-    assert set(concrete_types) == set(ProceduralLogicType) - set((ProceduralLogicType.Base, ProceduralLogicType.ManufacturerNativeController))
+    # Controller-specific sampled stages require fixed constructor parameters.
+    internal_types: set[ProceduralLogicType] = set((
+        ProceduralLogicType.Base,
+        ProceduralLogicType.ManufacturerNativeController,
+        ProceduralLogicType.PeriodicSample,
+        ProceduralLogicType.SampledPiLimiter,
+        ProceduralLogicType.PssPTIST3SampledOutput,
+    ))
+    assert set(concrete_types) == set(ProceduralLogicType) - internal_types
     assert time_delay_action is not None
     time_delay_action.trigger()
 
@@ -3663,14 +3674,16 @@ def test_runtime_reference_mapping_survives_uid_roundtrip(reference: VarPowerFlo
         external_mapping=dict(((reference, runtime), (VarPowerFlowReferenceType.NOTHING, None))),
         api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, static), (ParamPowerFlowReferenceType.Ql0, None))),
     )
-    restored: Block = Block.parse(original.to_dict())
+    restored: Block = roundtrip_block(original)
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(restored, "GENERIC", VarFactory())
     dialogue.apply_changes()
     assert restored.external_mapping[reference].uid == runtime.uid
     assert restored.api_obj_mapping[ParamPowerFlowReferenceType.Pl0].uid == static.uid
-    assert len(restored.external_mapping) == 2 and len(restored.api_obj_mapping) == 2
+    # The archive parser preserves optional external slots and omits empty API
+    # mappings; neither represents a lost non-null runtime/static binding.
+    assert len(restored.external_mapping) == 2 and len(restored.api_obj_mapping) == 1
     assert restored.external_mapping[VarPowerFlowReferenceType.NOTHING] is None
-    assert restored.api_obj_mapping[ParamPowerFlowReferenceType.Ql0] is None
+    assert ParamPowerFlowReferenceType.Ql0 not in restored.api_obj_mapping
     assert QtWidgets.QApplication.instance() is application
     dialogue.close()
 
@@ -4440,10 +4453,7 @@ def test_fault_builder_recovers_all_settings_after_block_roundtrip() -> None:
     source_builder.params_dict["command_threshold"].value = 0.61
     source_builder.params_dict["name"].value = "persisted_fault"
     generated_template: EmtModelTemplate = source_builder.eval()
-    restored_block: Block = Block.parse(
-        data=generated_template.block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    restored_block: Block = roundtrip_block(generated_template.block, procedural_logic_codec=ProceduralLogicCodec())
 
     restored_builder: TemplateDefinition | None = create_default_template_builder(
         var_factory=VarFactory(),

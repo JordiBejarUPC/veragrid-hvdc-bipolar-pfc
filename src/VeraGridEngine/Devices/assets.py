@@ -14,7 +14,6 @@ import datetime as dateslib
 
 from VeraGridEngine.basic_structures import IntVec, StrVec, Vec, Mat, ObjVec, BoolVec
 import VeraGridEngine.Devices as dev
-import VeraGridEngine.Templates as tem
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, BRANCH_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import GCPROP_TYPES
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
@@ -5921,12 +5920,13 @@ class Assets:
         """
         return len(self._facilities)
 
-    def add_facility(self, obj: dev.Facility):
+    def add_facility(self, obj: dev.Facility) -> dev.Facility:
         """
         Add facility
         :param obj: Facility object
         """
         self._facilities.append(obj)
+        return obj
 
     def delete_facility(self, obj: dev.Facility):
         """
@@ -9954,8 +9954,8 @@ class Assets:
                                all_elements_dict: Dict[str, ALL_DEV_TYPES] | None = None) -> None:
         """
         Find the device types of pointer objects
-        :param logger:
-        :param all_elements_dict:
+        :param logger: Logger object
+        :param all_elements_dict: Dictionary of all devices by idtag to search references
         :return:
         """
         if all_elements_dict is None:

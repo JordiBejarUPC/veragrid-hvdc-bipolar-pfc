@@ -11,10 +11,9 @@ from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButto
 from PySide6.QtGui import (QDropEvent, QDragEnterEvent, QDragMoveEvent)
 from PySide6.QtCore import Qt, QPointF, Signal
 
-from VeraGridEngine import BlockType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
@@ -41,7 +40,7 @@ from VeraGridEngine.enumerations import (
     PlotSimulationType,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
+from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -55,11 +54,11 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     build_exact_mathematical_block_template,
     load_basic_block_catalog_template,
 )
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
@@ -135,7 +134,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ProceduralLogicBase,
 )
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
     connect_models_by_reference,
@@ -150,7 +149,6 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
-from VeraGridEngine.Utils.SugiyamaLayered.engine import EngineResult
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
@@ -313,7 +311,7 @@ def build_integrator_port_keys(block: Block, is_input: bool) -> List[tuple[str, 
     reset_mode: IntegratorResetMode = IntegratorResetMode.NONE
     saturation_mode: IntegratorSaturationMode = IntegratorSaturationMode.NONE
     bound_source: IntegratorBoundSource = IntegratorBoundSource.PARAMETER
-    configuration: Dict[str, object] | None = block.modal_template_config
+    configuration: Dict[str, str | int | float | bool | None] | None = block.modal_template_config
     if configuration is None:
         pass
     else:

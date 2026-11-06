@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import csv
+import math
 from enum import Enum, IntEnum
 from typing import Dict, List
 
@@ -663,6 +664,8 @@ class BlkRef(DGSElement):
         "OP",
         "typ_id",
         "cdisName",
+        "upper_limit_params",
+        "lower_limit_params",
         "params",
         "states",
         "internals",
@@ -680,6 +683,8 @@ class BlkRef(DGSElement):
         self.OP: str = ''
         self.typ_id: str = ''
         self.cdisName: str = ''
+        self.upper_limit_params: List[str] = list()
+        self.lower_limit_params: List[str] = list()
         self.params: List[str] = list()
         self.states: List[str] = list()
         self.internals: List[str] = list()
@@ -688,6 +693,28 @@ class BlkRef(DGSElement):
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
         obj = super().parse_line(";".join(parts), header_map)
+
+        raw_upper_limit_params = _dgs_get(parts, header_map, 'sUpLimPar:0')
+        if (
+                raw_upper_limit_params is not None
+                and raw_upper_limit_params.strip() not in {'', '*'}
+        ):
+            obj.upper_limit_params = [
+                item.strip()
+                for item in raw_upper_limit_params.split(',')
+                if item.strip()
+            ]
+
+        raw_lower_limit_params = _dgs_get(parts, header_map, 'sLowLimPar:0')
+        if (
+                raw_lower_limit_params is not None
+                and raw_lower_limit_params.strip() not in {'', '*'}
+        ):
+            obj.lower_limit_params = [
+                item.strip()
+                for item in raw_lower_limit_params.split(',')
+                if item.strip()
+            ]
 
         raw_params = _dgs_get(parts, header_map, 'sParams:0')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
@@ -2295,6 +2322,11 @@ class ElmSym(DGSElement):
         "resy",
         "xesy",
         "bus1n",
+        "excitation_base_mode",
+        "excitation_current_base",
+        "excitation_voltage_base_ratio",
+        "constant_field_voltage",
+        "rated_field_voltage",
     )
     element_type = 'ElmSym'
     properties_list = [
@@ -2330,6 +2362,11 @@ class ElmSym(DGSElement):
         DgsProperty('resy', 'r', 'Internal Grounding Resistance in Ohm', py_name='resy', optional=True),
         DgsProperty('xesy', 'r', 'Internal Grounding Reactance in Ohm', py_name='xesy', optional=True),
         DgsProperty('bus1n', 'p', 'Separate Neutral Cubicle', py_name='bus1n', optional=True),
+        DgsProperty('ifdBaseType', 'a:10', 'Field-current base selector', py_name='excitation_base_mode', optional=True),
+        DgsProperty('ifdBaseValue', 'r', 'Field-current base value', py_name='excitation_current_base', optional=True),
+        DgsProperty('efdBaseRatio', 'r', 'Field-voltage base ratio', py_name='excitation_voltage_base_ratio', optional=True),
+        DgsProperty('ve_const', 'r', 'Constant field voltage', py_name='constant_field_voltage', optional=True),
+        DgsProperty('ve_rated', 'r', 'Rated field voltage', py_name='rated_field_voltage', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2364,6 +2401,11 @@ class ElmSym(DGSElement):
         self.resy: float | None = None
         self.xesy: float | None = None
         self.bus1n: str | None = None
+        self.excitation_base_mode: str | None = None
+        self.excitation_current_base: float | None = None
+        self.excitation_voltage_base_ratio: float | None = None
+        self.constant_field_voltage: float | None = None
+        self.rated_field_voltage: float | None = None
 
 
 class ElmTerm(DGSElement):
@@ -3182,6 +3224,8 @@ class BlkDef(DGSElement):
         "params",
         "upper_limit_params",
         "lower_limit_params",
+        "upper_limit_inputs",
+        "lower_limit_inputs",
         "internals",
         "equations_raw",
     )
@@ -3207,6 +3251,8 @@ class BlkDef(DGSElement):
         self.params: List[str] = list()
         self.upper_limit_params: List[str] = list()
         self.lower_limit_params: List[str] = list()
+        self.upper_limit_inputs: List[str] = list()
+        self.lower_limit_inputs: List[str] = list()
         self.internals: List[str] = list()
         self.equations_raw: List[str] = list()
 
@@ -3272,6 +3318,8 @@ class BlkDef(DGSElement):
         # PowerFactory exports limiter parameters separately from cParams through upper/lower limit fields.
         cls._append_unique_symbols(obj.upper_limit_params, _dgs_get(parts, header_map, 'sUpLimPar:0'))
         cls._append_unique_symbols(obj.lower_limit_params, _dgs_get(parts, header_map, 'sLowLimPar:0'))
+        cls._append_unique_symbols(obj.upper_limit_inputs, _dgs_get(parts, header_map, 'sUpLimInp:0'))
+        cls._append_unique_symbols(obj.lower_limit_inputs, _dgs_get(parts, header_map, 'sLowLimInp:0'))
         for param_name in obj.upper_limit_params:
             if param_name not in obj.params:
                 obj.params.append(param_name)
@@ -4510,41 +4558,16 @@ class TypLod(DGSElement):
 
 class TypSym(DGSElement):
     __slots__ = (
-        "ID",
-        "loc_name",
-        "fold_id",
-        "sgn",
-        "ugn",
-        "cosn",
-        "xd",
-        "xq",
-        "xdsss",
-        "rstr",
-        "xstr",
-        "xdsat",
-        "satur",
-        "Q_min",
-        "Q_max",
-        "q_min",
-        "q_max",
-        "for_name",
-        "nphase",
-        "nslty",
-        "x0sy",
-        "r0sy",
-        "x2sy",
-        "r2sy",
-        "iopt_data",
-        "xds",
-        "xqs",
-        "xl",
-        "xdss",
-        "xqss",
-        "xrlq",
-        "tds",
-        "tqs",
-        "tdss",
-        "tqss",
+        "ID", "loc_name", "fold_id", "sgn", "ugn", "cosn", "xd", "xq",
+        "xdsss", "xstr", "rstr", "xdsat", "satur", "sg10", "sg12",
+        "sg10q", "sg12q", "isat", "isat_salient", "iusesat",
+        "speed_variation_mode", "saturation_smoothing_factor",
+        "saturation_voltage_points", "saturation_excitation_points",
+        "saturation_q_voltage_points", "saturation_q_excitation_points",
+        "Q_min", "Q_max", "q_min", "q_max", "for_name", "nphase",
+        "nslty", "x0sy", "r0sy", "x2sy", "r2sy", "iopt_data", "xds",
+        "xqs", "xl", "xdss", "xqss", "xrl", "xrlq", "tds", "tqs",
+        "tdss", "tqss", "tag", "calculated_tag", "dpu", "dkd", "dpe",
     )
     element_type = 'TypSym'
 
@@ -4559,10 +4582,31 @@ class TypSym(DGSElement):
         DgsProperty('xd', 'r', 'Synchronous d-Axis Reactance in p.u.', py_name='xd'),
         DgsProperty('xq', 'r', 'Synchronous q-Axis Reactance in p.u.', py_name='xq'),
         DgsProperty('xdsss', 'r', 'Subtransient d-Axis Reactance in p.u.', py_name='xdsss'),
+        DgsProperty('xstr', 'r', 'PowerFactory short-circuit reactance in p.u.', py_name='xstr', optional=True),
         DgsProperty('rstr', 'r', 'Stator Resistance in p.u.', py_name='rstr'),
-        DgsProperty('xstr', 'r', 'Stator Reactance in p.u.', py_name='xstr'),
         DgsProperty('xdsat', 'r', 'Saturated d-Axis Reactance in p.u.', py_name='xdsat'),
         DgsProperty('satur', 'i', 'Magnetic Saturation Enabled', py_name='satur'),
+        DgsProperty('sg10', 'r', 'd-axis saturation at 1.0 p.u. flux', py_name='sg10', optional=True),
+        DgsProperty('sg12', 'r', 'd-axis saturation at 1.2 p.u. flux', py_name='sg12', optional=True),
+        DgsProperty('sg10q', 'r', 'q-axis saturation at 1.0 p.u. flux', py_name='sg10q', optional=True),
+        DgsProperty('sg12q', 'r', 'q-axis saturation at 1.2 p.u. flux', py_name='sg12q', optional=True),
+        DgsProperty('isat', 'i', 'Main-flux saturation axis mode', py_name='isat', optional=True),
+        DgsProperty('isatSalient', 'i', 'Salient-pole saturation axis mode', py_name='isat_salient', optional=True),
+        DgsProperty('iusesat', 'i', 'Use saturated reactance value selector', py_name='iusesat', optional=True),
+        DgsProperty(
+            'i_speedVar',
+            'i',
+            'Rotor-speed treatment in stator-voltage equations',
+            py_name='speed_variation_mode',
+            optional=True,
+        ),
+        DgsProperty(
+            'smoothFac',
+            'r',
+            'Main-flux saturation table smoothing factor',
+            py_name='saturation_smoothing_factor',
+            optional=True,
+        ),
         DgsProperty('Q_min', 'r', 'Minimum Reactive Power Capability in MVAr', py_name='Q_min'),
         DgsProperty('Q_max', 'r', 'Maximum Reactive Power Capability in MVAr', py_name='Q_max'),
         DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in pu on machine nominal MVA', py_name='q_min'),
@@ -4580,11 +4624,53 @@ class TypSym(DGSElement):
         DgsProperty('xl', 'r', 'Leakage Reactance in p.u.', py_name='xl'),
         DgsProperty('xdss', 'r', 'Subtransient d-Axis Reactance in p.u.', py_name='xdss'),
         DgsProperty('xqss', 'r', 'Subtransient q-Axis Reactance in p.u.', py_name='xqss'),
+        DgsProperty(
+            'xrl',
+            'r',
+            'Coupling reactance between field and d-axis damper windings in p.u.',
+            py_name='xrl',
+            optional=True,
+        ),
         DgsProperty('xrlq', 'r', 'q-Axis Damper Leakage Reactance in p.u.', py_name='xrlq'),
-        DgsProperty('tds', 'r', 'Transient Open-Circuit Time Constant Tdo\' in s', py_name='tds'),
-        DgsProperty('tqs', 'r', 'Transient Open-Circuit Time Constant Tqo\' in s', py_name='tqs'),
-        DgsProperty('tdss', 'r', 'Subtransient Open-Circuit Time Constant Tdo\'\' in s', py_name='tdss'),
-        DgsProperty('tqss', 'r', 'Subtransient Open-Circuit Time Constant Tqo\'\' in s', py_name='tqss'),
+        DgsProperty('tds', 'r', 'Short-circuit transient time constant d-axis in s', py_name='tds'),
+        DgsProperty('tqs', 'r', 'Short-circuit transient time constant q-axis in s', py_name='tqs'),
+        DgsProperty('tdss', 'r', 'Short-circuit subtransient time constant d-axis in s', py_name='tdss'),
+        DgsProperty('tqss', 'r', 'Short-circuit subtransient time constant q-axis in s', py_name='tqss'),
+        DgsProperty(
+            'tag',
+            'r',
+            'Acceleration time constant rated to active power in s',
+            py_name='tag',
+            optional=True,
+        ),
+        DgsProperty(
+            'c:tag',
+            'r',
+            'Calculated acceleration time constant rated to active power in s',
+            py_name='calculated_tag',
+            optional=True,
+        ),
+        DgsProperty(
+            'dpu',
+            'r',
+            'Turbine shaft friction torque coefficient in p.u.',
+            py_name='dpu',
+            optional=True,
+        ),
+        DgsProperty(
+            'dkd',
+            'r',
+            'Damping torque coefficient in p.u.',
+            py_name='dkd',
+            optional=True,
+        ),
+        DgsProperty(
+            'dpe',
+            'r',
+            'Power-based damping coefficient in p.u.',
+            py_name='dpe',
+            optional=True,
+        ),
     ]
 
     def __init__(self) -> None:
@@ -4597,10 +4683,26 @@ class TypSym(DGSElement):
         self.xd: float = 0.0
         self.xq: float = 0.0
         self.xdsss: float = 0.0
+        # Preserve column presence separately from an explicit zero.  The
+        # conservative short-circuit mapping still prefers the documented
+        # saturated subtransient reactance ``xdsss``.
+        self.xstr: float | None = None
         self.rstr: float = 0.0
-        self.xstr: float = 0.0
         self.xdsat: float = 0.0
         self.satur: int = 0
+        self.sg10: float | None = None
+        self.sg12: float | None = None
+        self.sg10q: float | None = None
+        self.sg12q: float | None = None
+        self.isat: int | None = None
+        self.isat_salient: int | None = None
+        self.iusesat: int | None = None
+        self.speed_variation_mode: int | None = None
+        self.saturation_smoothing_factor: float | None = None
+        self.saturation_voltage_points: List[float | None] = list()
+        self.saturation_excitation_points: List[float | None] = list()
+        self.saturation_q_voltage_points: List[float | None] = list()
+        self.saturation_q_excitation_points: List[float | None] = list()
         self.Q_min: float = 0.0
         self.Q_max: float = 0.0
         self.q_min: float = 0.0
@@ -4618,11 +4720,35 @@ class TypSym(DGSElement):
         self.xl: float = 0.0
         self.xdss: float = 0.0
         self.xqss: float = 0.0
+        self.xrl: float | None = None
         self.xrlq: float = 0.0
         self.tds: float = 0.0
         self.tqs: float = 0.0
         self.tdss: float = 0.0
         self.tqss: float = 0.0
+        self.tag: float | None = None
+        self.calculated_tag: float | None = None
+        self.dpu: float | None = None
+        self.dkd: float | None = None
+        self.dpe: float | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "TypSym":
+        """Parse scalar machine data and variable-size saturation curves.
+
+        :param line: Raw DGS row.
+        :param header_map: DGS field-to-column mapping.
+        :return: Parsed synchronous-machine type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypSym = super().parse_line(line, header_map)
+        # Retain aligned flux/excitation point pairs.  Empty vector positions
+        # are significant because compacting one side corrupts the curve.
+        obj.saturation_voltage_points = _parse_dgs_float_vector(parts, header_map, 'satv')
+        obj.saturation_excitation_points = _parse_dgs_float_vector(parts, header_map, 'satse')
+        obj.saturation_q_voltage_points = _parse_dgs_float_vector(parts, header_map, 'satvq')
+        obj.saturation_q_excitation_points = _parse_dgs_float_vector(parts, header_map, 'satseq')
+        return obj
 
 
 class TypTr2(DGSElement):
@@ -5326,6 +5452,63 @@ def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | No
     if 0 <= idx < len(parts):
         return parts[idx]
     return None
+
+
+def _infer_dgs_vector_size(header_map: Dict[str, int], vector_name: str) -> int:
+    """Infer positional vector width from numbered DGS header columns."""
+    maximum_index: int = -1
+    prefix: str = f"{vector_name}:"
+    header_key: str
+    for header_key in header_map:
+        if header_key.startswith(prefix):
+            raw_index: str = header_key[len(prefix):]
+            if raw_index.isdigit():
+                maximum_index = max(maximum_index, int(raw_index))
+            else:
+                pass
+        else:
+            pass
+    return maximum_index + 1
+
+
+def _parse_dgs_float_vector(
+        parts: List[str],
+        header_map: Dict[str, int],
+        vector_name: str,
+) -> List[float | None]:
+    """Parse one positional numeric vector while retaining empty slots."""
+    raw_size: str | None = _dgs_get(
+        parts,
+        header_map,
+        f"{vector_name}:SIZEROW",
+    )
+    if raw_size is None or raw_size.strip() in {"", "*"}:
+        vector_size: int = _infer_dgs_vector_size(header_map, vector_name)
+    else:
+        try:
+            vector_size = max(0, int(float(raw_size.replace(",", "."))))
+        except (OverflowError, ValueError):
+            vector_size = _infer_dgs_vector_size(header_map, vector_name)
+    values: List[float | None] = [None] * vector_size
+    vector_index: int
+    for vector_index in range(vector_size):
+        raw_value: str | None = _dgs_get(
+            parts,
+            header_map,
+            f"{vector_name}:{vector_index}",
+        )
+        if raw_value is None or raw_value.strip() in {"", "*"}:
+            pass
+        else:
+            try:
+                parsed_value: float = float(raw_value.replace(",", "."))
+                if math.isfinite(parsed_value):
+                    values[vector_index] = parsed_value
+                else:
+                    pass
+            except ValueError:
+                pass
+    return values
 
 
 class TypCon(DGSElement):
