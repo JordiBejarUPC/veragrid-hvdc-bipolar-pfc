@@ -1,0 +1,34 @@
+"""Statically typed Sienna SeriesCompensatorControlMode schema object."""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Any
+
+from VeraGridEngine.IO.sienna.devices.common import get_required_value
+
+class SiennaSeriesCompensatorControlMode(Enum):
+    """Values declared by the Sienna SeriesCompensatorControlMode schema."""
+
+    FIXED = 'FIXED'
+    BYPASSED = 'BYPASSED'
+    DISPATCHABLE = 'DISPATCHABLE'
+    ACTIVE_POWER_FLOW = 'ACTIVE_POWER_FLOW'
+
+
+def parse_sienna_series_compensator_control_mode(data: str) -> SiennaSeriesCompensatorControlMode:
+    """Parse one SeriesCompensatorControlMode enum value.
+
+    :param data: Declared enum wire value.
+    :return: Typed enum value.
+    """
+    return SiennaSeriesCompensatorControlMode(data)
+
+
+def sienna_series_compensator_control_mode_to_json(value: SiennaSeriesCompensatorControlMode) -> str:
+    """Write one SeriesCompensatorControlMode enum value to its wire representation.
+
+    :param value: Typed enum value.
+    :return: Declared enum wire value.
+    """
+    return value.value

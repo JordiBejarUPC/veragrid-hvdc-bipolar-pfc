@@ -1,0 +1,33 @@
+"""Statically typed Sienna ReserveDirection schema object."""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Any
+
+from VeraGridEngine.IO.sienna.devices.common import get_required_value
+
+class SiennaReserveDirection(Enum):
+    """Values declared by the Sienna ReserveDirection schema."""
+
+    UP = 'UP'
+    DOWN = 'DOWN'
+    SYMMETRIC = 'SYMMETRIC'
+
+
+def parse_sienna_reserve_direction(data: str) -> SiennaReserveDirection:
+    """Parse one ReserveDirection enum value.
+
+    :param data: Declared enum wire value.
+    :return: Typed enum value.
+    """
+    return SiennaReserveDirection(data)
+
+
+def sienna_reserve_direction_to_json(value: SiennaReserveDirection) -> str:
+    """Write one ReserveDirection enum value to its wire representation.
+
+    :param value: Typed enum value.
+    :return: Declared enum wire value.
+    """
+    return value.value

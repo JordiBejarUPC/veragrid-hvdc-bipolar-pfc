@@ -1,0 +1,38 @@
+"""Statically typed Sienna TimeSeriesFeatureValue schema object."""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Any
+
+from VeraGridEngine.IO.sienna.devices.common import get_required_value
+
+class SiennaTimeSeriesFeatureValue:
+    """Expose every declared TimeSeriesFeatureValue property through fixed slots."""
+
+    __slots__ = ('value',)
+
+    def __init__(self, value: str | int | float | bool | None) -> None:
+        """Store schema properties without a dynamic payload dictionary.
+
+        :return: None.
+        """
+        self.value: str | int | float | bool | None = value
+
+
+def parse_sienna_time_series_feature_value(data: dict[str, Any]) -> SiennaTimeSeriesFeatureValue:
+    """Parse declared TimeSeriesFeatureValue properties into fixed slots.
+
+    :param data: Schema-validated JSON object.
+    :return: Typed TimeSeriesFeatureValue object.
+    """
+    return SiennaTimeSeriesFeatureValue(value=data.get('value', None))
+
+
+def sienna_time_series_feature_value_to_json(value: SiennaTimeSeriesFeatureValue) -> dict[str, Any]:
+    """Write every TimeSeriesFeatureValue slot to explicit schema property names.
+
+    :param value: Typed TimeSeriesFeatureValue object.
+    :return: JSON object with declared schema properties.
+    """
+    return {'value': value.value}
