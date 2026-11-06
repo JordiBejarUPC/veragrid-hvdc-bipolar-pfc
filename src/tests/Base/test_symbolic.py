@@ -28,7 +28,11 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     BlockParser,
 )
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
+from VeraGridEngine.Devices.Diagrams.block_diagram import (
+    BlockDiagram,
+    BlockDiagramConnection,
+    BlockDiagramNode,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, ProceduralLogicCodec, aflipflop
@@ -747,6 +751,105 @@ def test_duplicate_block_across_factories_copies_only_internal_graph() -> None:
     assert duplicated_connections[0].non_mutable_uid == duplicated_target.non_mutable_uid
     assert external_var.non_mutable_uid not in target_vf.get_vars_dict()
     assert len(source_vf.get_connections_dict()[source_var.non_mutable_uid]) == 2
+
+
+def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
+    """Copy user-template layout while replacing freshly allocated block UIDs.
+
+    :return: None.
+    """
+    source_vf: VarFactory = VarFactory()
+    target_vf: VarFactory = VarFactory()
+    grandchild: Block = Block(name="grandchild")
+    child: Block = Block(name="child", children=list((grandchild,)))
+    source_block: Block = Block(name="root", children=list((child,)))
+
+    # The child diagram is also the subdiagram referenced by its parent node.
+    # This pointer relationship must survive the independent materialization.
+    child.diagram.add_node(
+        name=grandchild.name,
+        x=11.0,
+        y=12.0,
+        tpe="CUSTOM",
+        device_uid=grandchild.uid,
+    )
+    source_block.diagram.add_node(
+        name=child.name,
+        x=21.0,
+        y=22.0,
+        tpe="CUSTOM",
+        device_uid=child.uid,
+        subdiagram=child.diagram,
+    )
+    source_block.diagram.add_branch(
+        connectionitem_uid=501,
+        device_uid_from=child.uid,
+        device_uid_to=source_block.uid,
+        port_number_from=0,
+        port_number_to=1,
+    )
+    source_block.diagram.set_projection_node_position(
+        layout_uid=701,
+        x=31.0,
+        y=32.0,
+    )
+
+    duplicated_block: Block = duplicate_block_across_factories(
+        block=source_block,
+        source_var_factory=source_vf,
+        target_var_factory=target_vf,
+        copy_diagram=True,
+    )
+    duplicated_child: Block = duplicated_block.children[0]
+    duplicated_grandchild: Block = duplicated_child.children[0]
+    catalogue_duplicate: Block = duplicate_block_across_factories(
+        block=source_block,
+        source_var_factory=source_vf,
+        target_var_factory=VarFactory(),
+    )
+    runtime_duplicate: Block = duplicate_block(
+        block=source_block,
+        var_factory=VarFactory(),
+    )
+    same_factory_user_duplicate: Block = duplicate_block(
+        block=source_block,
+        var_factory=VarFactory(),
+        copy_diagram=True,
+    )
+
+    assert duplicated_block.diagram is not source_block.diagram
+    assert duplicated_child.diagram is not child.diagram
+    assert child.uid not in duplicated_block.diagram.node_data
+    assert duplicated_child.uid in duplicated_block.diagram.node_data
+    duplicated_child_node: BlockDiagramNode = duplicated_block.diagram.node_data[
+        duplicated_child.uid
+    ]
+    assert duplicated_child_node.device_uid == duplicated_child.uid
+    assert duplicated_child_node.sub_diagram is duplicated_child.diagram
+    assert duplicated_grandchild.uid in duplicated_child.diagram.node_data
+    assert duplicated_child.diagram.node_data[
+        duplicated_grandchild.uid
+    ].device_uid == duplicated_grandchild.uid
+
+    # Graphical wire and projection identities remain stable; only block
+    # identities used by the wire endpoints are translated.
+    assert 501 in duplicated_block.diagram.con_data
+    duplicated_connection: BlockDiagramConnection = duplicated_block.diagram.con_data[501]
+    assert duplicated_connection.from_uid == duplicated_child.uid
+    assert duplicated_connection.to_uid == duplicated_block.uid
+    assert 701 in duplicated_block.diagram.projection_node_data
+    assert duplicated_block.diagram.projection_node_data[
+        701
+    ] is not source_block.diagram.projection_node_data[701]
+
+    # Catalogue and runtime duplications remain free of editor-only layout.
+    assert catalogue_duplicate.diagram.empty()
+    assert runtime_duplicate.diagram.empty()
+    assert runtime_duplicate.children[0].diagram.empty()
+    assert child.uid not in same_factory_user_duplicate.diagram.node_data
+    assert same_factory_user_duplicate.children[0].uid in (
+        same_factory_user_duplicate.diagram.node_data
+    )
 
 
 def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -> None:

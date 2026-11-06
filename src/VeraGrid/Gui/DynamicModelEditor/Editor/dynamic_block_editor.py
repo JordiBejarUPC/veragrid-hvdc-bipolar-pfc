@@ -5561,6 +5561,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: Created graphics item, or ``None`` when no item can be created.
         """
         duplicated_block: Block
+        copy_template_diagram: bool
+
+        # Only imported user templates retain their authored internal layout.
+        # Catalogue and FMU templates keep the established duplication behavior.
+        if isinstance(template, (RmsModelTemplate, EmtModelTemplate)):
+            copy_template_diagram = template.is_user_defined
+        else:
+            copy_template_diagram = False
 
         # Standalone editors use one shared factory, whereas workspace editors
         # copy persistent templates into their private working factory.
@@ -5568,12 +5576,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             duplicated_block = duplicate_block(
                 block=template.block,
                 var_factory=self.var_factory,
+                copy_diagram=copy_template_diagram,
             )
         else:
             duplicated_block = duplicate_block_across_factories(
                 block=template.block,
                 source_var_factory=source_var_factory,
                 target_var_factory=self.var_factory,
+                copy_diagram=copy_template_diagram,
             )
 
         return self.create_owned_block_item(
