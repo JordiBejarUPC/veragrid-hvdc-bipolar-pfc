@@ -992,7 +992,7 @@ def power_flow_post_process_nonlinear(Sbus: CxVec,
 def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
                                    active: IntVec, X: Vec, tap_module: Vec, tap_angle: Vec,
                                    F: IntVec, T: IntVec,
-                                   branch_rates: Vec, Sbase: float):
+                                   branch_rates: Vec, Sbase: float, theta: Vec | None = None):
     """
 
     :param Sbus:
@@ -1005,11 +1005,13 @@ def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
     :param T:
     :param branch_rates:
     :param Sbase:
+    :param theta: Solved unwrapped bus angles, when available from the linear model.
     :return:
     """
 
     # DC power flow
-    theta = np.angle(V, deg=False)
+    if theta is None:
+        theta = np.angle(V, deg=False)
     theta_f = theta[F]
     theta_t = theta[T]
 

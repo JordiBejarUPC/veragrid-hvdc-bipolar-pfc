@@ -200,6 +200,17 @@ class Winding(Transformer2W):
         else:
             return self.conn_f, self.conn_t
 
+    def get_clock_phase(self) -> float:
+        """Return the winding terminal lag relative to its internal reference.
+
+        :return: Oriented from-to clock angle in radians.
+        """
+        internal_from = self.bus_from is not None and self.bus_from.internal
+        internal_to = self.bus_to is not None and self.bus_to.internal
+        if internal_from or internal_to:
+            return np.deg2rad(self.vector_group_number * 30.0) * (1 if internal_from else -1)
+        return super().get_clock_phase()
+
     def transformer_admittance(self, vtap_f: float, vtap_t: float,
                                logger: Logger) -> tuple[Mat, Mat, Mat, Mat]:
         """Build NABC blocks for one branch of a multi-winding star equivalent.
@@ -240,7 +251,7 @@ class Winding(Transformer2W):
 
         # A winding clock is its terminal lag relative to the common internal
         # reference, the opposite orientation to a conventional HV-to-LV branch.
-        clock_phase: float = np.deg2rad(self.vector_group_number * 30.0) * (1 if internal_from else -1)
+        clock_phase: float = self.get_clock_phase()
         yff: Mat
         yft: Mat
         ytf: Mat

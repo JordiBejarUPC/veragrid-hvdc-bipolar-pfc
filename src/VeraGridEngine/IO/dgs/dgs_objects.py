@@ -1137,6 +1137,8 @@ class ElmVsc(DGSElement):
         "i_acdc",
         "m_p_busac",
         "m_q_busac",
+        "p_pctrl",
+        "iQorient",
     )
 
     element_type = "ElmVsc"
@@ -1147,7 +1149,7 @@ class ElmVsc(DGSElement):
         DgsProperty("for_name", "a:100", "Foreign key", py_name="for_name"),
         DgsProperty("fold_id", "p", "Parent folder", py_name="fold_id"),
         DgsProperty("outserv", "i", "Out-of-service flag", py_name="outserv"),
-        DgsProperty("Unom", "r", "Nominal DC voltage in kV", py_name="Unom"),
+        DgsProperty("Unom", "r", "Nominal AC voltage in kV", py_name="Unom"),
         DgsProperty("usetp", "r", "AC voltage setpoint in p.u.", py_name="usetp"),
         DgsProperty("psetp", "r", "Active-power setpoint in MW", py_name="psetp"),
         DgsProperty("qsetp", "r", "Reactive-power setpoint in MVAr", py_name="qsetp"),
@@ -1169,6 +1171,8 @@ class ElmVsc(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("p_pctrl", "p", "Cubicle measuring the controlled AC flow", py_name="p_pctrl", optional=True),
+        DgsProperty("iQorient", "i", "Native reactive-flow orientation", py_name="iQorient", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1214,6 +1218,8 @@ class ElmVsc(DGSElement):
         self.i_acdc: int = 5
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
+        self.p_pctrl: str | None = None
+        self.iQorient: int | None = None
 
 
 # Alex review required: minimal source schema used to build the final monopolar VSC.
@@ -1358,6 +1364,7 @@ class ElmLne(DGSElement):
         "GPScoords_SIZECOL",
         "nlnum",
         "inAir",
+        "i_dist",
     )
     element_type = 'ElmLne'
     properties_list = [
@@ -1375,6 +1382,7 @@ class ElmLne(DGSElement):
         DgsProperty('GPScoords:SIZECOL', 'i', 'Number of Stored GPS Coordinate Columns', py_name='GPScoords_SIZECOL'),
         DgsProperty('nlnum', 'i', 'Number of Parallel Line Systems', py_name='nlnum'),
         DgsProperty('inAir', 'i', 'Installation Flag: In Air: Underground/Other', py_name='inAir'),
+        DgsProperty('i_dist', 'i', 'Distributed-parameter line model enabled', py_name='i_dist', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -1392,6 +1400,7 @@ class ElmLne(DGSElement):
         self.GPScoords_SIZECOL: int = 0
         self.nlnum: int = 1
         self.inAir: int = 0
+        self.i_dist: int | None = None
 
 
 class ElmZpu(DGSElement):
@@ -1465,6 +1474,9 @@ class ElmScap(DGSElement):
         "ucn",
         "Curn",
         "xcap",
+        "ccap",
+        "gcap",
+        "nphases",
         "outserv",
     )
     element_type = 'ElmScap'
@@ -1478,6 +1490,9 @@ class ElmScap(DGSElement):
         DgsProperty('ucn', 'r', 'Rated Voltage in kV', py_name='ucn'),
         DgsProperty('Curn', 'r', 'Rated Current in kA', py_name='Curn'),
         DgsProperty('xcap', 'r', 'Reactance 1/B in Ohm', py_name='xcap'),
+        DgsProperty('ccap', 'r', 'Capacitance in F', py_name='ccap', optional=True),
+        DgsProperty('gcap', 'r', 'Parallel conductance in S', py_name='gcap', optional=True),
+        DgsProperty('nphases', 'i', 'Number of phases', py_name='nphases', optional=True),
 
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
     ]
@@ -1492,6 +1507,9 @@ class ElmScap(DGSElement):
         self.ucn: float = 0.0
         self.Curn: float = 0.0
         self.xcap: float = 0.0
+        self.ccap: float | None = None
+        self.gcap: float | None = None
+        self.nphases: int | None = None
 
         self.outserv: int = 0
 
@@ -1508,6 +1526,8 @@ class ElmSind(DGSElement):
         "Sn",
         "uk",
         "Pcu",
+        "rrea",
+        "xrea",
         "Rin",
         "initial_resistance_column_declared",
         "outserv",
@@ -1528,6 +1548,8 @@ class ElmSind(DGSElement):
         DgsProperty('Sn', 'r', 'Rated Power in MVA', py_name='Sn'),
         DgsProperty('uk', 'r', 'Short-Circuit Voltage uk in %', py_name='uk'),
         DgsProperty('Pcu', 'r', 'Copper Losses in kW', py_name='Pcu'),
+        DgsProperty('rrea', 'r', 'Series resistance in Ohm', py_name='rrea', optional=True),
+        DgsProperty('xrea', 'r', 'Series reactance in Ohm', py_name='xrea', optional=True),
         DgsProperty(
             's:Rin',
             'r',
@@ -1551,6 +1573,8 @@ class ElmSind(DGSElement):
         self.Sn: float = 0.0
         self.uk: float = 0.0
         self.Pcu: float = 0.0
+        self.rrea: float | None = None
+        self.xrea: float | None = None
         self.Rin: float | None = None
         self.initial_resistance_column_declared: bool = False
 
@@ -1656,6 +1680,12 @@ class ElmVac(DGSElement):
         "Qgen",
         "Pzload",
         "Qzload",
+        "usetp",
+        "phisetp",
+        "Unom",
+        "R1",
+        "X1",
+        "nphase",
     )
     element_type = 'ElmVac'
     properties_list = [
@@ -1676,6 +1706,12 @@ class ElmVac(DGSElement):
         DgsProperty('Qgen', 'r', 'Generated Reactive Power in Mvar', py_name='Qgen'),
         DgsProperty('Pzload', 'r', 'Constant Z Load - Active Power in MW', py_name='Pzload'),
         DgsProperty('Qzload', 'r', 'Constant Z Load - Reactive Power in Mvar', py_name='Qzload'),
+        DgsProperty('usetp', 'r', 'Positive-sequence voltage setpoint in pu', py_name='usetp', optional=True),
+        DgsProperty('phisetp', 'r', 'Positive-sequence voltage angle in degrees', py_name='phisetp', optional=True),
+        DgsProperty('Unom', 'r', 'Nominal line-to-line voltage in kV', py_name='Unom', optional=True),
+        DgsProperty('R1', 'r', 'Positive-sequence source resistance in Ohm', py_name='R1', optional=True),
+        DgsProperty('X1', 'r', 'Positive-sequence source reactance in Ohm', py_name='X1', optional=True),
+        DgsProperty('nphase', 'i', 'Number of phases', py_name='nphase', optional=True),
     ]
 
     def __init__(self):
@@ -1694,6 +1730,99 @@ class ElmVac(DGSElement):
         self.Qgen: float = 0.0
         self.Pzload: float = 0.0
         self.Qzload: float = 0.0
+        self.usetp: float | None = None
+        self.phisetp: float | None = None
+        self.Unom: float | None = None
+        self.R1: float | None = None
+        self.X1: float | None = None
+        self.nphase: int | None = None
+
+
+class ElmDcibi(DGSElement):
+    """Retain a two-terminal native DC current source without solved targets."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'Inom', 'isetp', 'Gi', 'Ci')
+    element_type = 'ElmDcibi'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('Inom', 'r', 'Nominal current in A', py_name='Inom', optional=True),
+        DgsProperty('isetp', 'r', 'Configured current in pu', py_name='isetp', optional=True),
+        DgsProperty('Gi', 'r', 'Internal conductance in S', py_name='Gi', optional=True),
+        DgsProperty('Ci', 'r', 'Internal capacitance in uF', py_name='Ci', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize empty source data, preserving absent physical values.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.Inom: float | None = None
+        self.isetp: float | None = None
+        self.Gi: float | None = None
+        self.Ci: float | None = None
+
+
+class ElmValve(DGSElement):
+    """Retain the physical state needed to recognize an open DC IGBT."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'swtch', 'iblock', 'igate', 'iopt_apdiode', 'iopt_snubber',
+                 'Ron', 'Uf', 'Goff', 'Cp', 'Gp', 'inom')
+    element_type = 'ElmValve'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('swtch', 'i', 'Native valve topology', py_name='swtch', optional=True),
+        DgsProperty('iblock', 'i', 'Initial blocked state', py_name='iblock', optional=True),
+        DgsProperty('igate', 'i', 'Initial gate signal', py_name='igate', optional=True),
+        DgsProperty('iopt_apdiode', 'i', 'Antiparallel diode enabled', py_name='iopt_apdiode', optional=True),
+        DgsProperty('iopt_snubber', 'i', 'Snubber enabled', py_name='iopt_snubber', optional=True),
+        DgsProperty('Ron', 'r', 'On resistance in Ohm', py_name='Ron', optional=True),
+        DgsProperty('Uf', 'r', 'Forward voltage in V', py_name='Uf', optional=True),
+        DgsProperty('Goff', 'r', 'Off conductance in S', py_name='Goff', optional=True),
+        DgsProperty('Cp', 'r', 'Snubber capacitance in uF', py_name='Cp', optional=True),
+        DgsProperty('Gp', 'r', 'Snubber conductance in S', py_name='Gp', optional=True),
+        DgsProperty('inom', 'r', 'Rated current in A', py_name='inom', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize an unclassified valve without assuming its state.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.swtch: int | None = None
+        self.iblock: int | None = None
+        self.igate: int | None = None
+        self.iopt_apdiode: int | None = None
+        self.iopt_snubber: int | None = None
+        self.Ron: float | None = None
+        self.Uf: float | None = None
+        self.Goff: float | None = None
+        self.Cp: float | None = None
+        self.Gp: float | None = None
+        self.inom: float | None = None
 
 
 class ElmLod(DGSElement):

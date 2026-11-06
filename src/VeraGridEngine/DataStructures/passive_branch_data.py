@@ -35,6 +35,7 @@ class PassiveBranchData(BranchParentData):
         "m_taps",
         "virtual_tap_f",
         "virtual_tap_t",
+        "clock_phase",
         "phA",
         "phB",
         "phC",
@@ -81,6 +82,8 @@ class PassiveBranchData(BranchParentData):
 
         self.virtual_tap_t: Vec = np.ones(self.nelm, dtype=float)
         self.virtual_tap_f: Vec = np.ones(self.nelm, dtype=float)
+        # Derived from the device clock; the active tap angle remains its control variable.
+        self.clock_phase: Vec = np.zeros(self.nelm, dtype=float)
 
         self.Yff3 = np.zeros((self.nelm * 4, 4), dtype=complex)
         self.Yft3 = np.zeros((self.nelm * 4, 4), dtype=complex)
@@ -139,6 +142,7 @@ class PassiveBranchData(BranchParentData):
 
         data.virtual_tap_f = self.virtual_tap_f[elm_idx]
         data.virtual_tap_t = self.virtual_tap_t[elm_idx]
+        data.clock_phase = self.clock_phase[elm_idx]
 
         elm_idx_4 = ((elm_idx * 4)[:, np.newaxis] + np.arange(4)).flatten()
 
@@ -187,6 +191,7 @@ class PassiveBranchData(BranchParentData):
 
         data.virtual_tap_f = self.virtual_tap_f.copy()
         data.virtual_tap_t = self.virtual_tap_t.copy()
+        data.clock_phase = self.clock_phase.copy()
 
         data.Yff3 = self.Yff3.copy()
         data.Yft3 = self.Yft3.copy()
@@ -230,3 +235,4 @@ class PassiveBranchData(BranchParentData):
         compare_arr(self.G0, other.G0, tol, 'BranchData', 'g0', logger)
         compare_arr(self.virtual_tap_f, other.virtual_tap_f, tol, 'BranchData', 'vtap_f', logger)
         compare_arr(self.virtual_tap_t, other.virtual_tap_t, tol, 'BranchData', 'vtap_t', logger)
+        compare_arr(self.clock_phase, other.clock_phase, tol, 'BranchData', 'clock_phase', logger)

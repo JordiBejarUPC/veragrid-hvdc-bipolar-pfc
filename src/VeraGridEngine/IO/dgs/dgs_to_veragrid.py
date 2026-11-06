@@ -26,6 +26,7 @@ from VeraGridEngine.enumerations import (
 )
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Branches.wire import Wire
+from VeraGridEngine.Devices.types import BRANCH_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType, WireInTower
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -692,7 +693,15 @@ def convert_dgs_to_bus(elmterm: ElmTerm,
     # configured voltage target independent from optional measured results.
     measured_voltage_magnitude: float = float(elmterm.m_u)
     measured_voltage_angle_radians: float = math.radians(float(elmterm.m_phiu))
-    if measured_voltage_magnitude > 0.0 and math.isfinite(measured_voltage_magnitude):
+    if int(elmterm.systype or 0) == 1:
+        # DC voltage has a signed axis; the negative pole must not become +1 pu.
+        if math.isfinite(measured_voltage_magnitude) and measured_voltage_magnitude != 0.0:
+            initial_voltage_magnitude: float = abs(measured_voltage_magnitude)
+            initial_voltage_angle: float = math.pi if measured_voltage_magnitude < 0.0 else 0.0
+        else:
+            initial_voltage_magnitude = 1.0
+            initial_voltage_angle = math.pi if elmterm.iminus == 1 else 0.0
+    elif measured_voltage_magnitude > 0.0 and math.isfinite(measured_voltage_magnitude):
         initial_voltage_magnitude: float = measured_voltage_magnitude
         initial_voltage_angle: float = measured_voltage_angle_radians
     else:
@@ -719,7 +728,9 @@ def convert_dgs_to_bus(elmterm: ElmTerm,
         ),
     )
 
-    if measured_voltage_magnitude > 0.0 and math.isfinite(measured_voltage_magnitude):
+    if int(elmterm.systype or 0) == 1:
+        pass
+    elif measured_voltage_magnitude > 0.0 and math.isfinite(measured_voltage_magnitude):
         pass
     elif float(elmterm.vtarget) > 0.0:
         bus.Vm0 = float(elmterm.vtarget)
@@ -3122,6 +3133,41 @@ def convert_dgs_to_switch(stasw: StaSwitch,
     return sw
 
 
+def _get_dgs_distributed_pi_sequence(
+        resistance_pu: float,
+        reactance_pu: float,
+        conductance_pu: float,
+        susceptance_pu: float,
+) -> Tuple[float, float, float, float]:
+    """Reduce one uniform distributed sequence to its exact terminal pi.
+
+    The hyperbolic factors depend on ZY, which is invariant under the existing
+    voltage and power base conversion. The resulting charging conductance is
+    retained even when the source line had only capacitive charging.
+
+    :param resistance_pu: Total uncorrected series resistance.
+    :param reactance_pu: Total uncorrected series reactance.
+    :param conductance_pu: Total uncorrected shunt conductance.
+    :param susceptance_pu: Total uncorrected shunt susceptance.
+    :return: Equivalent series R/X and total parallel G/B in per unit.
+    """
+    impedance: complex = complex(resistance_pu, reactance_pu)
+    admittance: complex = complex(conductance_pu, susceptance_pu)
+    propagation: complex = complex(np.sqrt(impedance * admittance))
+    if propagation == 0.0:
+        # The analytic zero-product limit also covers ideal zero-length links.
+        return resistance_pu, reactance_pu, conductance_pu, susceptance_pu
+    else:
+        equivalent_impedance: complex = complex(impedance * np.sinh(propagation) / propagation)
+        half_propagation: complex = propagation / 2.0
+        equivalent_admittance: complex = complex(admittance * np.tanh(half_propagation) / half_propagation)
+        if not np.isfinite(equivalent_impedance) or not np.isfinite(equivalent_admittance):
+            raise ValueError('Distributed line has nonfinite terminal pi parameters')
+        else:
+            return (equivalent_impedance.real, equivalent_impedance.imag,
+                    equivalent_admittance.real, equivalent_admittance.imag)
+
+
 def convert_dgs_to_line(
         lne: ElmLne,
         buses: List[dev.Bus],
@@ -3488,6 +3534,26 @@ def convert_dgs_to_line(
     else:
         pass
 
+    if lne.i_dist == 1:
+        # Only a uniform scalar sequence declaration authorizes this reduction;
+        # matrix/coupled geometry and cascaded sections need their own models.
+        if len(owned_sections) != 0 or not isinstance(line.template, dev.SequenceLineType):
+            raise ValueError(f"{line.name}: distributed line requires one uniform sequence type")
+        else:
+            line.R, line.X, line.G, line.B = _get_dgs_distributed_pi_sequence(
+                line.R, line.X, line.G, line.B,
+            )
+            line.R0, line.X0, line.G0, line.B0 = _get_dgs_distributed_pi_sequence(
+                line.R0, line.X0, line.G0, line.B0,
+            )
+            line.fill_3_phase_from_sequence()
+    elif lne.i_dist in (None, 0):
+        # Legacy exports did not declare a distributed model and retain their
+        # existing ordinary-pi interpretation.
+        pass
+    else:
+        raise ValueError(f"{line.name}: unsupported native distributed-line selector")
+
     phases = _get_element_phases(
         element_id=lne.ID,
         cubics_by_objid=cubics_by_objid,
@@ -3604,7 +3670,7 @@ def convert_dgs_series_capacitor_to_reactance(
         cubics_by_obj_id: Dict[str, List[StaCubic]],
         logger: Logger,
         sbase_mva: float = 100.0
-) -> dev.SeriesReactance:
+) -> dev.SeriesReactance | dev.Switch:
     """
     Convert dgs series capacitor to reactance.
 
@@ -3633,6 +3699,26 @@ def convert_dgs_series_capacitor_to_reactance(
     )
 
     name: str = element.loc_name
+
+    if bus_from.is_dc and bus_to.is_dc:
+        # A configured DC capacitor carries no stationary current. Preserve
+        # the open topology instead of interpreting its zero xcap as a short.
+        if (element.ccap is None or not math.isfinite(element.ccap)
+                or element.ccap <= 0.0 or element.gcap != 0.0
+                or element.nphases != 1):
+            raise ValueError(f"{name}: DC capacitor requires positive C and explicitly zero conductance")
+        else:
+            return dev.Switch(
+                bus_from=bus_from, bus_to=bus_to, name=name,
+                idtag=_ref_id(element.ID), code=element.for_name,
+                active=False, normal_open=True, r=0.0, x=0.0,
+                rated_current=element.Curn,
+                rate=element.ucn * element.Curn,
+            )
+    elif bus_from.is_dc or bus_to.is_dc:
+        raise ValueError(f"{name}: capacitor cannot connect AC and DC domains")
+    else:
+        pass
 
     # Rated power calculation [MVA]
     Ur = element.ucn
@@ -3666,7 +3752,7 @@ def convert_dgs_to_series_reactance(
         typsind_dict: Dict[str, TypSind],
         logger: Logger,
         sbase_mva: float = 100.0
-) -> dev.SeriesReactance:
+) -> dev.SeriesReactance | dev.DcLine:
     """
     Convert dgs to series reactance.
 
@@ -3696,6 +3782,41 @@ def convert_dgs_to_series_reactance(
     )
 
     name: str = element.loc_name
+
+    if bus_from.is_dc and bus_to.is_dc:
+        # DC resistors use their configured Ohm value; AC uk/Pcu may be zero
+        # and must not erase the chopper resistance or change its voltage base.
+        if (element.rrea is None and element.xrea is None
+                and element.initial_resistance_column_declared
+                and element.Rin is not None and math.isfinite(element.Rin)
+                and element.Rin > 0.0 and element.ucn > 0.0):
+            # Legacy enriched RMS exports declare the initialized resistance
+            # as s:Rin. Keep their SeriesReactance shell: the existing logical
+            # actuator completion resolves the omitted valve-side terminals.
+            return dev.SeriesReactance(
+                bus_from=bus_from, bus_to=bus_to, name=name,
+                idtag=_ref_id(element.ID), code=element.for_name,
+                active=not bool(element.outserv),
+                r=element.Rin * sbase_mva / (element.ucn * element.ucn),
+                x=0.0, rate=element.Sn,
+            )
+        elif (element.rrea is None or not math.isfinite(element.rrea)
+                or element.rrea <= 0.0 or element.xrea is None
+                or not math.isfinite(element.xrea) or element.xrea < 0.0
+                or bus_from.Vnom <= 0.0 or bus_from.Vnom != bus_to.Vnom):
+            raise ValueError(f"{name}: DC reactor requires explicit resistance and compatible DC bases")
+        else:
+            resistance_pu: float = element.rrea * sbase_mva / (bus_from.Vnom * bus_from.Vnom)
+            return dev.DcLine(
+                bus_from=bus_from, bus_to=bus_to, name=name,
+                idtag=_ref_id(element.ID), code=element.for_name,
+                active=not bool(element.outserv), r=resistance_pu,
+                rate=element.Sn,
+            )
+    elif bus_from.is_dc or bus_to.is_dc:
+        raise ValueError(f"{name}: reactor cannot connect AC and DC domains")
+    else:
+        pass
 
     # Initialize sequence impedances (p.u.)
     r_pu: float = 1e-20
@@ -5628,6 +5749,127 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_load(bus=bus, api_obj=load)
+        elif elmvac.itype == 0:
+            # A native load-flow voltage source fixes the terminal phasor.
+            # Its stored SC/RMS impedance is not another steady-state branch.
+            if (elmvac.nphase != 3 or elmvac.usetp is None
+                    or elmvac.phisetp is None or elmvac.Unom is None
+                    or not all(math.isfinite(value) for value in
+                               (elmvac.usetp, elmvac.phisetp, elmvac.Unom))
+                    or elmvac.usetp <= 0.0 or elmvac.Unom <= 0.0):
+                raise ValueError(f"{elmvac.loc_name}: voltage source requires complete three-phase voltage data")
+            else:
+                bus: dev.Bus = get_injection_bus(
+                    elm_id=elmvac.ID, stacubic_dict=stacubic_dict,
+                    buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                )
+                if bus.is_dc or bus.Vnom <= 0.0:
+                    raise ValueError(f"{elmvac.loc_name}: AC voltage source requires a positive AC bus base")
+                else:
+                    voltage_target: float = elmvac.usetp * elmvac.Unom / bus.Vnom
+                    angle_target: float = math.radians(elmvac.phisetp)
+                    source: dev.ExternalGrid = dev.ExternalGrid(
+                        name=elmvac.loc_name, idtag=_ref_id(elmvac.ID),
+                        code=elmvac.for_name, active=not bool(elmvac.outserv),
+                        mode=ExternalGridMode.VD, Vm=voltage_target, Va=angle_target,
+                    )
+                    grid.add_external_grid(bus=bus, api_obj=source)
+                    if source.active:
+                        bus.Vm0 = voltage_target
+                        bus.Va0 = angle_target
+                    else:
+                        pass
+        else:
+            pass
+
+
+def _add_dgs_dc_sources_and_valves(
+        dgs_grid: DgsCircuit,
+        grid: dev.MultiCircuit,
+        stacubic_dict: Dict[str, List[int]],
+        cubics_by_objid: Dict[str, List[StaCubic]],
+        bus_by_term_id: Dict[str, dev.Bus],
+) -> None:
+    """Reuse fixed current injections and open switches for exact DC cases.
+
+    :param dgs_grid: Typed native source declarations.
+    :param grid: Destination circuit owning the canonical devices.
+    :param stacubic_dict: Legacy terminal index lookup.
+    :param cubics_by_objid: Cubicles grouped by source FID.
+    :param bus_by_term_id: Canonical buses indexed by terminal FID.
+    :return: None.
+    """
+    current_source: ElmDcibi
+    for current_source in dgs_grid.elmdcibis:
+        # Two opposite fixed-axis currents preserve the two-terminal source;
+        # no solved power or fixed-power approximation enters this mapping.
+        if (current_source.Inom is None or current_source.isetp is None
+                or current_source.Gi != 0.0 or current_source.Ci != 0.0
+                or not math.isfinite(current_source.Inom)
+                or not math.isfinite(current_source.isetp)
+                or current_source.Inom <= 0.0):
+            raise ValueError(f"{current_source.loc_name}: only complete ideal DC current sources are supported")
+        else:
+            source_bus1: dev.Bus
+            source_bus2: dev.Bus
+            source_bus1, source_bus2 = get_branch_buses(
+                elm_id=current_source.ID, stacubic_dict=stacubic_dict,
+                buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                bus_by_term_id=bus_by_term_id,
+            )
+            if (not source_bus1.is_dc or not source_bus2.is_dc
+                    or source_bus1.Vnom <= 0.0 or source_bus2.Vnom <= 0.0):
+                raise ValueError(f"{current_source.loc_name}: current source requires two DC voltage bases")
+            else:
+                configured_current_ka: float = current_source.Inom * current_source.isetp / 1000.0
+                injection1: dev.CurrentInjection = dev.CurrentInjection(
+                    name=current_source.loc_name + ' / terminal 1',
+                    idtag=str(_ref_id(current_source.ID)) + ':1',
+                    code=current_source.for_name,
+                    active=not bool(current_source.outserv),
+                    Ir=configured_current_ka * source_bus1.Vnom,
+                )
+                injection2: dev.CurrentInjection = dev.CurrentInjection(
+                    name=current_source.loc_name + ' / terminal 2',
+                    idtag=str(_ref_id(current_source.ID)) + ':2',
+                    code=current_source.for_name,
+                    active=not bool(current_source.outserv),
+                    Ir=-configured_current_ka * source_bus2.Vnom,
+                )
+                grid.add_current_injection(bus=source_bus1, api_obj=injection1)
+                grid.add_current_injection(bus=source_bus2, api_obj=injection2)
+
+    valve: ElmValve
+    for valve in dgs_grid.elmvalves:
+        # The supported state is an explicitly blocked IGBT without a DC
+        # leakage path. Conducting devices require a separate physical proof.
+        if (valve.swtch != 2 or valve.iblock != 1 or valve.igate != 0
+                or valve.iopt_apdiode != 0 or valve.Goff != 0.0
+                or valve.iopt_snubber not in (0, 1)
+                or (valve.iopt_snubber == 1 and valve.Gp != 0.0)
+                or valve.inom is None or not math.isfinite(valve.inom)
+                or valve.inom <= 0.0):
+            raise ValueError(f"{valve.loc_name}: valve is not an explicitly ideal blocked IGBT")
+        else:
+            valve_bus1: dev.Bus
+            valve_bus2: dev.Bus
+            valve_bus1, valve_bus2 = get_branch_buses(
+                elm_id=valve.ID, stacubic_dict=stacubic_dict,
+                buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                bus_by_term_id=bus_by_term_id,
+            )
+            if not valve_bus1.is_dc or not valve_bus2.is_dc:
+                raise ValueError(f"{valve.loc_name}: blocked valve requires two DC terminals")
+            else:
+                open_valve: dev.Switch = dev.Switch(
+                    bus_from=valve_bus1, bus_to=valve_bus2,
+                    name=valve.loc_name, idtag=_ref_id(valve.ID), code=valve.for_name,
+                    active=False, normal_open=True, r=0.0, x=0.0,
+                    rated_current=valve.inom / 1000.0,
+                    rate=valve.inom * max(valve_bus1.Vnom, valve_bus2.Vnom) / 1000.0,
+                )
+                grid.add_switch(obj=open_valve)
 
 
 def _add_elmlod_loads(dgs_grid: DgsCircuit,
@@ -5731,6 +5973,7 @@ def _get_powerfactory_vsc_loss_coefficients(
     )
     if (
             isinstance(source, ElmVsc)
+            and source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
             and nominal_voltage_kv > 0.0
             and system_base_mva > 0.0
             and arm_resistance_ohm > 0.0
@@ -5785,6 +6028,7 @@ def _get_powerfactory_vsc_series_impedance(
     nominal_voltage_kv: float = abs(float(source.Unom))
     if (
             isinstance(source, ElmVsc)
+            and source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
             and rated_power_mva > 0.0
             and nominal_voltage_kv > 0.0
             and frequency_hz > 0.0
@@ -5834,7 +6078,8 @@ def _get_powerfactory_mmc_arm_capacitance_uf(
     else:
         submodules_per_arm = max(int(source.NmmcSM), 0)
     # Reduce the pair only when both native values establish a physical capacitance.
-    if submodule_capacitance_uf > 0.0 and submodules_per_arm > 0:
+    if (source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+            and submodule_capacitance_uf > 0.0 and submodules_per_arm > 0):
         arm_capacitance_uf: float = (
                 submodule_capacitance_uf / float(submodules_per_arm)
         )
@@ -6033,6 +6278,26 @@ def convert_dgs_to_vsc(
         control1, control1_value, control2, control2_value, control_is_exact = (
             _get_native_vsc_controls(source=elmvsc, logger=logger)
         )
+        # Native DC targets use the converter pole-to-pole rating. Canonical
+        # Vm_dc equations use the DC bus voltage base, including both poles.
+        if control1 == ConverterControlType.Vm_dc or control2 == ConverterControlType.Vm_dc:
+            if elmvsc.Unomdc is not None:
+                if (not math.isfinite(elmvsc.Unomdc) or elmvsc.Unomdc <= 0.0
+                        or dc_positive_bus.Vnom <= 0.0
+                        or dc_positive_bus.Vnom != dc_negative_bus.Vnom):
+                    raise ValueError(f"{elmvsc.loc_name}: bipolar voltage control requires compatible DC bases")
+                else:
+                    dc_voltage_scale: float = elmvsc.Unomdc / dc_positive_bus.Vnom
+                    if control1 == ConverterControlType.Vm_dc:
+                        control1_value *= dc_voltage_scale
+                    else:
+                        control2_value *= dc_voltage_scale
+            else:
+                # Older exports lacked the native DC rating and retain their
+                # historical interpretation on the already canonical bus base.
+                pass
+        else:
+            pass
         converter_active: bool = bool(
             not bool(elmvsc.outserv)
             and control_is_exact
@@ -6092,7 +6357,8 @@ def convert_dgs_to_vsc(
                 _get_powerfactory_mmc_arm_capacitance_uf(source=elmvsc)
             ),
             mmc_consider_arm_reactor_dc=(
-                False if elmvsc.iZarmDCside is None else bool(elmvsc.iZarmDCside)
+                elmvsc.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+                and elmvsc.iZarmDCside is not None and bool(elmvsc.iZarmDCside)
             ),
             control1=control1,
             control1_val=control1_value,
@@ -6239,7 +6505,8 @@ def convert_dgs_to_monopolar_vsc(
                 _get_powerfactory_mmc_arm_capacitance_uf(source=source)
             ),
             mmc_consider_arm_reactor_dc=(
-                False if source.iZarmDCside is None else bool(source.iZarmDCside)
+                source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+                and source.iZarmDCside is not None and bool(source.iZarmDCside)
             ),
             control1=control1,
             control1_val=control1_value,
@@ -6688,7 +6955,10 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
             branch_group = branch_group_by_id.get(fold_id)
             if branch_group is not None:
                 reactance.group = branch_group
-        grid.add_series_reactance(obj=reactance)
+        if isinstance(reactance, dev.Switch):
+            grid.add_switch(obj=reactance)
+        else:
+            grid.add_series_reactance(obj=reactance)
 
 
 def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
@@ -6730,7 +7000,10 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
             branch_group = branch_group_by_id.get(fold_id)
             if branch_group is not None:
                 reactance.group = branch_group
-        grid.add_series_reactance(obj=reactance)
+        if isinstance(reactance, dev.DcLine):
+            grid.add_dc_line(obj=reactance)
+        else:
+            grid.add_series_reactance(obj=reactance)
 
 
 def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
@@ -8139,6 +8412,75 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                     )
 
 
+def _bind_dgs_vsc_remote_reactive_control(
+        dgs_grid: DgsCircuit,
+        grid: dev.MultiCircuit,
+        bus_by_term_id: Dict[str, dev.Bus],
+) -> None:
+    """Resolve a switch flow by KCL at a unique passive-branch boundary.
+
+    :param dgs_grid: Native converter and cubicle declarations.
+    :param grid: Complete canonical topology, including transformers.
+    :param bus_by_term_id: Canonical buses keyed by native terminal FID.
+    :return: None.
+    """
+    cubic_by_id: Dict[str, StaCubic] = dict((str(_ref_id(cubic.ID)), cubic)
+                                          for cubic in dgs_grid.stacubics)
+    converter_by_id: Dict[str, dev.VSC] = dict((converter.idtag, converter)
+                                              for converter in grid.vsc_devices)
+    switch_by_id: Dict[str, dev.Switch] = dict((switch.idtag, switch)
+                                              for switch in grid.get_switches())
+    source: ElmVsc
+    for source in dgs_grid.elmvscs:
+        if source.p_pctrl is not None and _ref_id(source.p_pctrl) not in (None, ''):
+            # The measured cubicle fixes both the flow device and its side;
+            # names and solved Q outputs never determine the control target.
+            if source.iQorient != 0:
+                raise ValueError(f"{source.loc_name}: unsupported native reactive-flow orientation")
+            else:
+                pass
+            converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
+            cubic: StaCubic | None = cubic_by_id.get(str(_ref_id(source.p_pctrl)), None)
+            if converter is None or cubic is None or converter.control2 != ConverterControlType.Qac:
+                raise ValueError(f"{source.loc_name}: unresolved native reactive-flow control")
+            else:
+                measured_bus: dev.Bus | None = bus_by_term_id.get(str(_ref_id(cubic.fold_id)), None)
+                measured_switch: dev.Switch | None = switch_by_id.get(str(_ref_id(cubic.obj_id)), None)
+                if (measured_bus is None or measured_switch is None or not measured_switch.active
+                        or measured_bus not in (measured_switch.bus_from, measured_switch.bus_to)):
+                    raise ValueError(f"{source.loc_name}: controlled flow requires a closed, resolved switch")
+                else:
+                    passive_candidates: List[dev.Transformer2W] = list()
+                    connected_branch_count: int = 0
+                    branch: BRANCH_TYPES
+                    for branch in grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
+                        if (branch.active and branch is not measured_switch
+                                and measured_bus in (branch.bus_from, branch.bus_to)):
+                            connected_branch_count += 1
+                            if isinstance(branch, dev.Transformer2W) and branch.bus_from is measured_bus:
+                                passive_candidates.append(branch)
+                            else:
+                                pass
+                        else:
+                            pass
+                    has_injection: bool = False
+                    injection: INJECTION_DEVICE_TYPES
+                    for injection in grid.get_injection_devices_iter():
+                        if injection.active and injection.bus is measured_bus:
+                            has_injection = True
+                        else:
+                            pass
+                    if connected_branch_count != 1 or len(passive_candidates) != 1 or has_injection:
+                        raise ValueError(f"{source.loc_name}: remote Q flow lacks a unique passive KCL boundary")
+                    else:
+                        # At the otherwise empty POI, Q_switch + Q_transformer=0.
+                        converter.control2_dev = passive_candidates[0]
+                        converter.control2_dev_prof.fill(passive_candidates[0])
+                        converter.control2_val = -float(source.qsetp)
+        else:
+            pass
+
+
 def dgs_to_circuit(path: str,
                    use_vsc_for_injections: bool = False,
                    use_dynamic_information: bool = False,
@@ -8172,6 +8514,7 @@ def dgs_to_circuit(path: str,
             frequency = float(frnom)
     else:
         frequency = 50.0
+    grid.fBase = frequency
 
     # StaCubic dictionaries
     sta_cubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
@@ -8205,6 +8548,10 @@ def dgs_to_circuit(path: str,
         typ_switch_dict=typ_switch_dict,
         baseMVA=baseMVA,
         logger=logger,
+    )
+    _add_dgs_dc_sources_and_valves(
+        dgs_grid=dgs_grid, grid=grid, stacubic_dict=sta_cubic_dict,
+        cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id,
     )
 
     _add_elmsym_generators(
@@ -8463,6 +8810,9 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         switch_by_cubic_id=switch_by_cubic_id,
         branch_group_by_id=branch_group_by_id,
+    )
+    _bind_dgs_vsc_remote_reactive_control(
+        dgs_grid=dgs_grid, grid=grid, bus_by_term_id=bus_by_term_id,
     )
 
     if use_dynamic_information:

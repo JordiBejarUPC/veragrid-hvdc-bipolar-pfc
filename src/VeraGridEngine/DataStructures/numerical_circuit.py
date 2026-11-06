@@ -11,6 +11,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from VeraGridEngine.Devices import RemedialAction
+from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Topology.topology import find_islands
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Mat, CxMat, StrVec, Logger
@@ -487,7 +488,7 @@ class NumericalCircuit:
         # used during contingency analysis to modify the structures active, etc...
         # based on the device idtag
         self.structs_idtag_dict: Dict[str, Tuple[DataStructType, int]] = dict()
-        self.bus_dict: Dict[Any, int] | None = None
+        self.bus_dict: Dict[Bus, int] | None = None
 
     def propagate_bus_result(self, bus_magnitude: Vec | CxVec):
         """
@@ -970,7 +971,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + self.passive_branch_data.clock_phase,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),
@@ -992,7 +993,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + self.passive_branch_data.clock_phase,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),

@@ -288,6 +288,37 @@ Typical assumptions are:
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
 
+For balanced AC/DC power flow, native `ElmVsc` converters retain their AC,
+positive DC and negative DC terminals. DC voltage targets are converted from
+the converter's pole-to-pole voltage base to the connected bus base. Two-level
+converters do not use stored MMC arm parameters. A supported remote Q reference
+uses the existing converter control and the measured passive-branch flow;
+solved PowerFactory powers are not substituted for configured targets.
+The current native `.veragrid` loader does not restore VSC control references
+to transformers. For these remote Q cases, import the DGS again before solving;
+reopening a saved native file loses the measurement reference. At an empty
+two-branch boundary, a closed ideal AC switch's terminal powers and currents
+are recovered by KCL after topology reduction.
+
+Three-phase `ElmVac` voltage sources become terminal-voltage `ExternalGrid`
+references. Two-terminal `ElmDcibi` sources with zero internal conductance and
+capacitance become paired fixed-axis `CurrentInjection` devices. Their currents
+retain their signs on negative DC poles. Explicit DC `ElmSind` resistance data
+are converted from ohms to the existing `DcLine` representation. Blocked IGBT
+valves with no leakage or antiparallel conduction become open switches; DC
+capacitors with zero conductance also remain open in steady state. These static
+equivalents do not represent semiconductor switching or capacitor dynamics.
+
+An isolated floating DC pole pair receives a mathematical voltage reference
+when its current balance and absence of earth connections permit it. This does
+not change the buses' physical grounding. Unreferenced disconnected chopper
+nodes do not have uniquely determined absolute potentials.
+
+Scalar line records declaring `ElmLne.i_dist=1` are converted to their exact
+distributed-parameter equivalent pi circuit at the exported length. The existing
+line R/X/G/B parameters carry that equivalent; `i_dist=0` retains the ordinary
+pi circuit.
+
 Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
 become [ControllableShunt](devices/controllable_shunt.md) devices in Q-V droop mode.
 `Srated`, `ddroop` and `usetp` retain the existing VSC curve's rating, percentage
@@ -487,22 +518,28 @@ can hide an incorrect machine Q. The general ABC device-Q result partition remai
 unimplemented; its zero-filled per-generator tables are not machine Q measurements.
 
 For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
-`vector_group_number` (0 to 11). In ABC power flow it specifies the **total**
+`vector_group_number` (0 to 11). In ABC and positive-sequence power flow it specifies the **total**
 positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
 shift on top of the winding connection. Clock 0 therefore gives no structural
 shift, including for Y-D and D-Y connections; clock 1 gives a 30-degree lag and
-clock 11 a 30-degree lead. The negative sequence rotates in the opposite direction.
-The existing zero-sequence connection and neutral paths are preserved. The clock
+clock 11 a 30-degree lead. In ABC the negative sequence rotates in the opposite direction,
+preserving the zero-sequence connection and neutral paths. The clock
 direction is reversed when LV is the from terminal, and the existing `tap_phase`
 remains separate. Applying a transformer catalogue template also copies its clock.
-This corrects the previous ABC behaviour, which ignored the clock and imposed an
-implicit winding shift. Single-phase transformer primitives and the balanced
-power-flow equations are unchanged.
+The shared `get_clock_phase()` derives the oriented angle from this existing field.
+Positive-sequence compilation stores that derived fixed angle in passive branch data;
+the electrical tap angle is its sum with the existing changer angle. Changer profiles,
+limits, discrete positions, OPF results supplied to a power flow and reported changer angles retain their own
+reference. The full control formulation reuses this same sum for admittances and
+derivative inputs, including branches with fixed changer settings. Single-phase
+transformer primitives retain their existing winding representation.
+The current Linear AC (`LACPF`) approximation does not represent fixed clock
+displacements and rejects active transformers with a nonzero clock explicitly;
+use Newton-Raphson or Linear (DC) power flow for these models.
 
 On a fresh ABC solve, the solver propagates initial angles from the slack buses
 using the positive-sequence projections of the existing NABC terminal admittance
-blocks. This accounts for transformer clocks and taps, including the 3W arms,
-without adding stored clock arrays or work to positive-sequence studies.
+blocks. This accounts for transformer clocks and taps, including the 3W arms.
 It supplies only an initial guess: network equations and Jacobians are unchanged.
 Explicit voltage guesses and `use_stored_guess=True` bypass this initialization.
 
@@ -512,7 +549,8 @@ branches in ABC power flow. Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl` and
 The pairwise percentages are converted on the smaller rating of each pair before
 forming the star equivalent. Negative-sequence leakage uses `Z2 = Z1` for this
 passive PF model. Each winding clock is its terminal lag relative to the common
-internal reference, so terminal-to-terminal shifts are clock differences.
+internal reference, so terminal-to-terminal shifts are clock differences in both
+ABC and positive-sequence power flow.
 The existing winding fields retain these values when saving a native model;
 DGS export reconstructs the zero-sequence pairwise tests and connections.
 See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.

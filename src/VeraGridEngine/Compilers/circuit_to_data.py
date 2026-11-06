@@ -1877,6 +1877,7 @@ def get_branch_data(
         data.conn[ii] = elm.conn.idx()
         data.conn_f[ii] = elm.conn_f.idx()
         data.conn_t[ii] = elm.conn_t.idx()
+        data.clock_phase[ii] = elm.get_clock_phase()
         data.m_taps[ii] = elm.tap_changer.tap_modules_array
         data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
@@ -1944,6 +1945,7 @@ def get_branch_data(
             winding_conn_f, winding_conn_t = elm.get_winding_connections()
             data.conn_f[ii] = winding_conn_f.idx()
             data.conn_t[ii] = winding_conn_t.idx()
+            data.clock_phase[ii] = elm.get_clock_phase()
             data.m_taps[ii] = elm.tap_changer.tap_modules_array
             data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
@@ -2407,6 +2409,24 @@ def get_vsc_data(
                 control2_dev = None
         else:
             pass  # keep the converter controls of the grid
+
+        # Keep the measured passive branch separate from the VSC's own index.
+        # Resolve after OPF overrides so their deliberately local targets stay local.
+        remote_q_requested: bool = False
+        if (data.control1_int[ii] == ConverterControlType.Qac.idx()
+                and control1_dev is not None and not isinstance(control1_dev, Bus)):
+            remote_q_requested = True
+            data.remote_q_branch_original_idx[ii] = branch_dict.get(control1_dev, -1)
+        elif (data.control2_int[ii] == ConverterControlType.Qac.idx()
+                and control2_dev is not None and not isinstance(control2_dev, Bus)):
+            remote_q_requested = True
+            data.remote_q_branch_original_idx[ii] = branch_dict.get(control2_dev, -1)
+        else:
+            data.remote_q_branch_original_idx[ii] = -1
+        if remote_q_requested and data.remote_q_branch_original_idx[ii] < 0:
+            raise ValueError(f"{elm.name}: remote Qac branch is not in the circuit")
+        else:
+            pass
 
         # Using DC_positive to set the controls, may need to also pass DC_negative
         set_control_dev(k=ii, f=f, t=t,
