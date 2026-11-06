@@ -129,6 +129,7 @@ from VeraGridEngine.enumerations import (
 )
 
 from VeraGridEngine.IO.dgs.dgs_import_metadata import (
+    assign_import_template,
     DgsImportMetadata,
     set_import_field,
 )
@@ -1411,11 +1412,6 @@ def _get_dgs_direct_runtime_adapter_kind(
         adapter_kind: _DgsRuntimeAdapterKind | None = None
     else:
         equipment_entry: ElmCompInstanceEntry = matching_entries[0]
-        host_matches_declared_equipment: bool = (
-            equipment_entry.accepts_element_kind(
-                element_kind=host_source_class,
-            )
-        )
         output_components: List[str] = equipment_entry.get_slot_signal_components(
             direction=DgsSlotSignalDirection.Output,
         )
@@ -1440,7 +1436,6 @@ def _get_dgs_direct_runtime_adapter_kind(
             len(output_names) == len(output_components)
             and len(input_names) == len(input_components)
             and output_names.isdisjoint(input_names)
-            and host_matches_declared_equipment
         )
         if not contract_is_unique_and_directional:
             adapter_kind = None
@@ -2545,12 +2540,25 @@ class DynamicModelImport:
                     )
                     activated = False
                 else:
-                    if isinstance(template_obj, RmsModelTemplate):
-                        host_device.rms_template = template_obj
+                    try:
+                        assign_import_template(host_device, template_obj)
+                        activated = True
+                    except (TypeError, ValueError, KeyError) as error:
+                        # A rejected template stays inspectable, but it must not
+                        # appear in the assignable device-template catalogue.
+                        template_obj.tpe = DeviceType.DynamicModelHostDevice
+                        self._logger.add_warning(
+                            msg="DGS dynamic host rejected its template",
+                            device=source_element_name,
+                            device_class=source_element_class,
+                            value=str(error),
+                        )
+                        activated = False
+
+                    if activated and isinstance(template_obj, RmsModelTemplate):
                         self.register_imported_rms_model_metadata(host_device, source_element_class)
                     else:
-                        host_device.emt_template = template_obj
-                    activated = True
+                        pass
         return activated
 
     def _get_unique_dgs_dynamic_roots_by_id(self,

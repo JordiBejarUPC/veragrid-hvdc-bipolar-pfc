@@ -194,55 +194,74 @@ def is_dgs_elmgenstat_direct_slot_contract(
 def _find_direct_elmgenstat_current_reference_pair(
         direct_result: DgsDirectRootBuildResult,
 ) -> Tuple[Var | None, Var | None]:
-    """Resolve current commands from one exact transient controller slot.
+    """Resolve the current commands cabled to the ElmGenstat slot ports.
 
-    :param direct_result: Direct root with slot-to-child lookup.
+    The frame wires the equipment ports by ``BlkSig`` ordinal, so each port
+    holds the exact controller output whatever its label. Only the current
+    source model is supported: any other cabled TechRef input selects a model
+    this adapter does not build. With the Model attribute left "According to
+    connected input signals", an open ``simModel`` input is zero and selects
+    the current source even when the voltage references are also cabled
+    (TechRef Static Generator, section 6). A slot that feeds signals back has
+    no ports, so its root is not wrapped.
+
+    :param direct_result: Direct root with slot-to-port lookup.
     :return: Active and reactive command variables, or two ``None`` values.
     """
     direct_entry: ElmCompInstanceEntry
-    child_block: Block | None
-    active_reference: Var | None = None
-    reactive_reference: Var | None = None
+    port_block: Block | None
+    child_block: Block
     child_output: Var
+    produced_uids: Set[int] = set()
+    cabled_inputs: Dict[str, Var] = dict()
+
+    for child_block in direct_result.child_block_by_slot_id.values():
+        for child_output in child_block.out_vars:
+            produced_uids.add(child_output.uid)
+        else:
+            pass
+    else:
+        pass
 
     for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.element_kind == "ElmGenstat"
-                or direct_entry.slot_id is None
-                or not set(["id_ref", "iq_ref"]).issubset(
-                    set(direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    ))
-                )
-        ):
+        if direct_entry.element_kind != "ElmGenstat" or direct_entry.slot_id is None:
             pass
         else:
-            child_block = direct_result.child_block_by_slot_id.get(
+            port_block = direct_result.equipment_block_by_slot_id.get(
                 direct_entry.slot_id,
                 None,
             )
-            if child_block is None:
-                pass
+            port_names: List[str] = direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+            if port_block is None or len(port_block.in_vars) != len(port_names):
+                return None, None
             else:
-                for child_output in child_block.out_vars:
-                    if child_output.name in ("id_ref", "idref"):
-                        if active_reference is None:
-                            active_reference = child_output
-                        else:
-                            return None, None
+                port_index: int
+                port_name: str
+                for port_index, port_name in enumerate(port_names):
+                    if port_block.in_vars[port_index].uid not in produced_uids:
+                        pass
+                    elif port_name in cabled_inputs:
+                        # Two generator slots of one root cannot both command it.
+                        return None, None
                     else:
-                        if child_output.name in ("iq_ref", "iqref"):
-                            if reactive_reference is None:
-                                reactive_reference = child_output
-                            else:
-                                return None, None
-                        else:
-                            pass
+                        cabled_inputs[port_name] = port_block.in_vars[port_index]
                 else:
                     pass
     else:
         pass
-    return active_reference, reactive_reference
+
+    if (
+            "id_ref" not in cabled_inputs
+            or "iq_ref" not in cabled_inputs
+            or not set(cabled_inputs.keys()).issubset(
+                set(["id_ref", "iq_ref", "u1r_in", "u1i_in"])
+            )
+    ):
+        return None, None
+    else:
+        return cabled_inputs["id_ref"], cabled_inputs["iq_ref"]
 
 
 def _is_dgs_elmgenstat_runtime_adapter_contract(
@@ -649,7 +668,13 @@ def _collect_unowned_named_references(
         ])
         for equation_group in equation_groups:
             for equation in equation_group:
-                for equation_var in equation.get_vars():
+                # ``limfix`` and other inequalities are comparisons, which
+                # expose their variables through their scalar expression.
+                if isinstance(equation, Comparison):
+                    equation_expr: Expr = equation.to_expression()
+                else:
+                    equation_expr = equation
+                for equation_var in equation_expr.get_vars():
                     if (
                             _variable_matches_local_signal(
                                 variable=equation_var,

@@ -6259,6 +6259,20 @@ def _add_elmvscmono_devices(
             grid.add_vsc(obj=converter)
 
 
+def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) -> None:
+    """
+    Give every imported machine the nominal frequency of the DGS network.
+
+    :param grid: Circuit holding the imported generators and batteries.
+    :param frequency: Nominal frequency of the source ElmNet in Hz.
+    :return: None.
+    """
+    for generator in grid.generators:
+        generator.freq = frequency
+    for battery in grid.batteries:
+        battery.freq = frequency
+
+
 def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             stacubic_dict: Dict[str, List[int]],
@@ -8181,12 +8195,13 @@ def dgs_to_circuit(path: str,
     # --- frequency ---
     if len(dgs_grid.elmnets) > 0:
         frnom = dgs_grid.elmnets[0].frnom
-        if frnom is None:
+        if frnom is None or float(frnom) <= 0.0:
             frequency = 50.0
         else:
             frequency = float(frnom)
     else:
         frequency = 50.0
+    grid.fBase = frequency
 
     # StaCubic dictionaries
     sta_cubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
@@ -8485,6 +8500,8 @@ def dgs_to_circuit(path: str,
         switch_by_cubic_id=switch_by_cubic_id,
         branch_group_by_id=branch_group_by_id,
     )
+
+    _set_generators_nominal_frequency(grid=grid, frequency=frequency)
 
     # until here all static devices and info is parsed and we have a complete static grid
 

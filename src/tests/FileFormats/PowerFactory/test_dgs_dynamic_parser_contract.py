@@ -67,8 +67,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
     _resolve_direct_slot_runtime_output_indices,
-    _slot_contract_accepts_element_kind,
-    _slot_contract_requires_dynamic_instance,
+    _slot_filter_names_a_registered_class,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
     build_graphical_arithmetic_block,
@@ -102,28 +101,17 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     TypLne,
 )
-import VeraGridEngine.Devices.Parents.dynamic_parent as dynamic_parent_module
-import VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import as dgs_dynamic_model_import
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
     DynamicModelImport,
     _DgsRuntimeAdapterKind,
-    _activate_dgs_direct_template,
-    _add_required_dgs_rms_measurements,
-    _assign_dgs_dynamic_template_to_host,
     _assign_dgs_external_input_references,
-    _DgsElementRuntimeContract,
-    _get_dgs_element_runtime_contracts,
     _get_dgs_direct_runtime_adapter_kind,
-    activate_unambiguous_dgs_dynamic_models_in_circuit,
-    add_all_dynamic_import_bundle_to_circuit_with_report,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
-    build_dgs_dynamic_association_records,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
     convert_and_add_dgs_dynamic_templates_to_circuit,
-    export_user_dynamic_template_json_from_block,
     get_dgs_dynamic_host_device_tpe,
 )
 
@@ -133,13 +121,10 @@ from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     assemble_rms_mapped_power_references,
 )
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_dynamic_association import DgsDynamicAssociationRecord
 from VeraGridEngine.IO.dynamic_model_import_types import (
-    DgsDynamicModelActivationReport,
     DynamicModelImportBundle,
     DynamicModelImportEntry,
     DynamicModelImportEntryAvailability,
-    DynamicModelImportReport,
     DynamicModelImportSelectionRequest,
     DynamicModelImportSource,
 )
@@ -5444,68 +5429,6 @@ def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
     assert adapter_kind == expected_kind
 
 
-def test_dgs_element_runtime_contracts_are_unique_per_class_and_adapter() -> None:
-    """Keep one contract per PowerFactory class and one owner per runtime adapter.
-
-    :return: None.
-    """
-    source_classes: list[str] = list()
-    adapter_kinds: list[_DgsRuntimeAdapterKind] = list()
-    for contract in _get_dgs_element_runtime_contracts():
-        source_classes.extend(contract.source_classes)
-        if contract.adapter_kind is None:
-            assert contract.build_runtime_template is None
-            assert len(contract.signal_requirements) == 0
-        else:
-            adapter_kinds.append(contract.adapter_kind)
-            assert contract.build_runtime_template is not None
-            assert len(contract.signal_requirements) > 0
-
-    assert len(source_classes) == len(set(source_classes))
-    assert len(adapter_kinds) == len(set(adapter_kinds))
-    assert set(adapter_kinds) == set(_DgsRuntimeAdapterKind) - set([_DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE])
-
-
-@pytest.mark.parametrize(
-    ("already_configured", "pending", "expected"),
-    (
-        (True, False, True),
-        (False, True, False),
-        (False, False, False),
-    ),
-)
-def test_dgs_elmsym_contract_configuration_accepts_only_parameterised_machines(
-        already_configured: bool,
-        pending: bool,
-        expected: bool,
-) -> None:
-    """Re-check an ElmSym template on its Generator host during activation.
-
-    The exact TypSym parameters are applied at build time, so the activation
-    configuration accepts an already parameterised machine and rejects a
-    pending one. A host that is not a Generator is not configured.
-
-    :param already_configured: Whether the template already carries the machine.
-    :param pending: Whether the template still waits for its machine parameters.
-    :param expected: Configuration result on a Generator host.
-    :return: None.
-    """
-    contract: _DgsElementRuntimeContract | None = None
-    candidate: _DgsElementRuntimeContract
-    for candidate in _get_dgs_element_runtime_contracts():
-        if "ElmSym" in candidate.source_classes:
-            contract = candidate
-        else:
-            pass
-    assert contract is not None
-    template: RmsModelTemplate = RmsModelTemplate(name="ElmSym controller")
-    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter = already_configured
-    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = pending
-
-    assert contract.configure_for_device(template=template, device=Generator(), system_base_mva=100.0) is expected
-    assert contract.configure_for_device(template=template, device=None, system_base_mva=100.0) is True
-
-
 @pytest.mark.parametrize(
     ("file_name", "reactance_var_name", "uses_system_base"),
     (
@@ -5547,79 +5470,6 @@ def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
         logger=logger,
     )
 
-    assert len(circuit.vsc_devices) == 2
-    converter: VSC
-    for converter in circuit.vsc_devices:
-        template: RmsModelTemplate | None = converter.rms_template
-        assert template is not None
-        configured_values: list[float] = [
-            float(value.value)
-            for var, value in template.block.event_dict.items()
-            if var.name == reactance_var_name and isinstance(value, Const)
-        ]
-        if uses_system_base:
-            expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
-        else:
-            expected = float(converter.x_series)
-        assert configured_values == [pytest.approx(expected)]
-
-
-@pytest.mark.parametrize(
-    ("file_name", "reactance_var_name", "uses_system_base"),
-    (
-        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
-        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
-        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
-    ),
-)
-def test_hvdc_vsc_unambiguous_activation_configures_templates_from_their_host_converter(
-        tmp_path: Path,
-        file_name: str,
-        reactance_var_name: str,
-        uses_system_base: bool,
-) -> None:
-    """Activate exact single-host roots through the bundle association records.
-
-    The bundle import provides the root-slot-pElm association records and the
-    direct conversion provides one host-typed template per root, so the
-    unambiguous activation must assign and configure each converter template.
-
-    :param tmp_path: Isolated VeraGrid user root for the bundle import.
-    :param file_name: Exact tracked fixture name.
-    :param reactance_var_name: Adapter parameter holding the converter reactance.
-    :param uses_system_base: Whether the parameter is expressed on the system base.
-    :return: None.
-    """
-    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
-    bundle: DynamicModelImportBundle
-    bundle, _ = build_dgs_dynamic_model_import_bundle(dgs_path=str(dgs_path))
-    bundle_report: DynamicModelImportReport = add_all_dynamic_import_bundle_to_circuit_with_report(
-        circuit=dgs_to_circuit(path=str(dgs_path)),
-        bundle=bundle,
-        logger=Logger(),
-        target_domain=DynamicSimulationMode.RMS,
-        user_root_folder=str(tmp_path),
-    )
-    records: Sequence[DgsDynamicAssociationRecord] = build_dgs_dynamic_association_records(report=bundle_report)
-
-    logger: Logger = Logger()
-    dgs_circuit: DgsCircuit = DgsCircuit()
-    dgs_circuit.parse_dgs(path=str(dgs_path))
-    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
-    conversion_result: DgsDynamicTemplateConversionResult = convert_and_add_dgs_dynamic_templates_to_circuit(
-        dgs_circuit=dgs_circuit,
-        circuit=circuit,
-        target_domain=DynamicSimulationMode.RMS,
-        logger=logger,
-    )
-    activation_report: DgsDynamicModelActivationReport = activate_unambiguous_dgs_dynamic_models_in_circuit(
-        circuit=circuit,
-        records=records,
-        template_by_root_dgs_id=dict(conversion_result.templates_by_root_dgs_id),
-        logger=logger,
-    )
-
-    assert activation_report.get_activated_count() == 2
     assert len(circuit.vsc_devices) == 2
     converter: VSC
     for converter in circuit.vsc_devices:
@@ -5984,99 +5834,6 @@ def test_unresolved_dynamic_slot_element_is_still_rejected() -> None:
         _build_v2_slave_root(empty_ffs=True, ffs_element_id="MISSING_FID")
 
 
-def test_rejected_dgs_template_is_not_left_assigned_to_its_host(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Restore the empty host when the template setter rejects the runtime model.
-
-    The setter stores the template before it validates the model, so the import
-    must undo the assignment when validation fails. The pre-assignment contract
-    check is bypassed so the template reaches the setter, as the GB REGC roots do.
-
-    :param monkeypatch: Pytest monkeypatch fixture.
-    :return: None.
-    """
-    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
-                        lambda block, device_tpe, adapter_kind: True)
-    circuit: MultiCircuit = MultiCircuit()
-    bus: Bus = Bus(name="B1")
-    circuit.add_bus(bus)
-    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
-    circuit.add_generator(bus, generator)
-    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
-    template.block = Block(name="Incomplete REGC")
-    template.tpe = DeviceType.GeneratorDevice
-    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
-
-    activated: bool = _activate_dgs_direct_template(
-        circuit=circuit,
-        template_obj=template,
-        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
-        adapter_kind=None,
-        logger=Logger(),
-    )
-
-    assert not activated
-    assert generator.rms_template is None
-
-
-def test_rejected_dgs_emt_template_restores_the_previous_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Restore both the empty template and the previous EMT model when attaching fails.
-
-    The EMT setter publishes the new model before it attaches it to the buses,
-    so a failure there must also bring the previous model back.
-
-    :param monkeypatch: Pytest monkeypatch fixture.
-    :return: None.
-    """
-    def _reject_attachment(*args, **kwargs) -> None:
-        raise ValueError("EMT bus attachment rejected")
-
-    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
-                        lambda block, device_tpe, adapter_kind: True)
-    monkeypatch.setattr(dynamic_parent_module, "connect_bus_variables_emt", _reject_attachment)
-    circuit: MultiCircuit = MultiCircuit()
-    bus: Bus = Bus(name="B1")
-    circuit.add_bus(bus)
-    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
-    circuit.add_generator(bus, generator)
-    previous_model: Block = generator.emt_model
-    template: EmtModelTemplate = EmtModelTemplate(name="Unattachable EMT")
-    template.block = Block(name="Unattachable EMT")
-    template.tpe = DeviceType.GeneratorDevice
-
-    activated: bool = _activate_dgs_direct_template(
-        circuit=circuit,
-        template_obj=template,
-        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
-        adapter_kind=None,
-        logger=Logger(),
-    )
-
-    assert not activated
-    assert generator.emt_template is None
-    assert generator.emt_model is previous_model
-
-
-def test_bundle_assignment_does_not_leave_a_rejected_template_on_its_host() -> None:
-    """Restore the empty host in the bundle activation path when the setter rejects the model.
-
-    :return: None.
-    """
-    circuit: MultiCircuit = MultiCircuit()
-    bus: Bus = Bus(name="B1")
-    circuit.add_bus(bus)
-    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
-    circuit.add_generator(bus, generator)
-    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
-    template.block = Block(name="Incomplete REGC")
-    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
-    report: DgsDynamicModelActivationReport = DgsDynamicModelActivationReport()
-
-    _assign_dgs_dynamic_template_to_host(host_device=generator, template_obj=template, activation_report=report)
-
-    assert report.get_failed_count() == 1
-    assert generator.rms_template is None
-
-
 def _build_internal_binding_fixture(
         parent_equations: list[str],
         child_equations: list[str],
@@ -6309,20 +6066,6 @@ def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -
     selector: Block = next(child for child in graphical_tree.view_block.children
                            if child.name == child_reference.cdisName)
     assert held.uid in _uids_read_by(selector)
-
-
-def test_dgs_slot_named_by_an_unparsed_equipment_class_accepts_its_registered_equivalent() -> None:
-    """Accept a static generator in a PV system slot, which the DGS registry does not parse.
-
-    GB WECC Large-scale PV Plant frames filter their Generator slot with
-    ``ElmPvsys*`` and hold an ``ElmGenstat`` of category Solar.
-
-    :return: None.
-    """
-    assert _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmGenstat")
-    assert not _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmPvsys*"])
-    assert not _slot_contract_accepts_element_kind(element_kind_patterns=["ElmPvsys*"], element_kind="ElmSym")
-    assert _slot_contract_requires_dynamic_instance(element_kind_patterns=["ElmRee*"])
 
 
 def _build_labelled_root_input_tree(port: int, label: str) -> tuple[DgsGraphicTreeResult | None, str]:
@@ -7217,3 +6960,23 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     unwired: Block = children[unwired_reference.cdisName]
     assert unwired.in_vars[1] is not producer.out_vars[1]
     assert unwired.in_vars[1] in unwired.event_dict
+
+
+@pytest.mark.parametrize(
+    ("patterns", "expected"),
+    (
+        (list(("ElmVsc*",)), True),
+        (list(("ElmComp*",)), True),
+        (list(("ElmPvsys*",)), False),
+        (list(("ElmCom*",)), False),
+        (list(), False),
+    ),
+)
+def test_slot_filter_is_checked_only_against_registered_classes(patterns: list[str], expected: bool) -> None:
+    """Verify a filter only when it names a class the DGS registry knows.
+
+    :param patterns: Declared slot class patterns.
+    :param expected: Whether the importer can verify the filter.
+    :return: None.
+    """
+    assert _slot_filter_names_a_registered_class(element_kind_patterns=patterns) is expected

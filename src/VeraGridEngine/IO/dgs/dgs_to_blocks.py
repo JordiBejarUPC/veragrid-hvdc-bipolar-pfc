@@ -5384,20 +5384,6 @@ def build_dgs_root_block_from_circuit(
 
 
 # Dynamic validation: BlkSlot filters match exact classes, never substrings.
-def _slot_class_equivalents(slot_element_kind: str) -> Tuple[str, ...]:
-    """
-    Registered DGS classes that stand in for a slot class the registry does not parse.
-    A WECC PV plant frame filters its Generator slot with ElmPvsys*, while GB models
-    the plant as a static generator (ElmGenstat, category Solar).
-    :param slot_element_kind: slot class without the trailing wildcard
-    :return: registered equivalent classes, empty when the slot class has none
-    """
-    if slot_element_kind == "ElmPvsys":
-        return ("ElmGenstat",)
-    else:
-        return tuple()
-
-
 def _extract_slot_contract_element_kinds(
         entry: ElmCompInstanceEntry,
 ) -> List[str]:
@@ -5454,10 +5440,6 @@ def _slot_contract_accepts_element_kind(
                 accepts_element_kind = True
             else:
                 pass
-        if element_kind in _slot_class_equivalents(slot_element_kind=element_kind_pattern.rstrip("*")):
-            accepts_element_kind = True
-        else:
-            pass
 
     if (
             not accepts_element_kind
@@ -5485,6 +5467,29 @@ def _slot_contract_accepts_element_kind(
     return accepts_element_kind
 
 
+def _slot_filter_names_a_registered_class(
+        element_kind_patterns: List[str],
+) -> bool:
+    """Check whether a slot filter can be verified against the DGS registry.
+
+    PowerFactory already applied the filter when the component was assigned
+    (User Manual, chapter 30.2). The importer can only repeat that check for
+    classes it knows: an unparsed class, a filter built from a model name or an
+    empty filter leave nothing to compare.
+
+    :param element_kind_patterns: Declared class names or prefix wildcards.
+    :return: Whether one pattern is exactly a registered class.
+    """
+    names_registered_class: bool = False
+    element_kind_pattern: str
+    for element_kind_pattern in element_kind_patterns:
+        if element_kind_pattern.rstrip("*") in DgsCircuit.ELEMENT_CLASS_BY_KIND:
+            names_registered_class = True
+        else:
+            pass
+    return names_registered_class
+
+
 def _slot_pattern_targets_registered_element_kind(
         element_kind_pattern: str,
 ) -> bool:
@@ -5495,7 +5500,7 @@ def _slot_pattern_targets_registered_element_kind(
     """
     normalized_kind: str = element_kind_pattern.rstrip("*")
     pattern_has_wildcard: bool = element_kind_pattern.endswith("*")
-    targets_registered_kind: bool = len(_slot_class_equivalents(slot_element_kind=normalized_kind)) > 0
+    targets_registered_kind: bool = False
     registered_element_kind: str
     for registered_element_kind in DgsCircuit.ELEMENT_CLASS_BY_KIND.keys():
         if pattern_has_wildcard:
@@ -5594,15 +5599,12 @@ def build_direct_root_elmcomp_block(
     circuit: DgsCircuit,
     result: DgsRootBlockResult,
     graphical_indexes: DgsGraphicalIndexes | None = None,
-    equipment_slot_contracts: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]] | None = None,
 ) -> DgsDirectRootBuildResult:
     """Build a root ElmComp block using only its direct DGS child instances.
 
     :param circuit: Parsed DGS circuit.
     :param result: Root selection result.
     :param graphical_indexes: Optional shared graphical indexes.
-    :param equipment_slot_contracts: Built-in element classes whose slots get
-        a port block, mapped to their ordered TechRef input and output signals.
     :return: Root runtime block and exact reusable slot materializations.
     """
     shared_signals: Dict[str, Var] = dict()
@@ -5682,7 +5684,12 @@ def build_direct_root_elmcomp_block(
             continue
         elif slot_requires_dynamic_instance and (
                 not entry.element_reference_is_resolved
-                or not entry_is_dynamic_instance
+                or (
+                    not entry_is_dynamic_instance
+                    and _slot_filter_names_a_registered_class(
+                        element_kind_patterns=slot_contract_element_kinds,
+                    )
+                )
         ):
             raise ValueError(
                 "Direct dynamic BlkSlot has no resolved ElmDsl or ElmComp instance"
@@ -5692,6 +5699,9 @@ def build_direct_root_elmcomp_block(
         if (
                 entry.element_reference_is_resolved
                 and not entry_matches_slot_contract
+                and _slot_filter_names_a_registered_class(
+                    element_kind_patterns=slot_contract_element_kinds,
+                )
         ):
             raise ValueError(
                 "Direct instance does not satisfy its typed BlkSlot filter"
@@ -5701,9 +5711,7 @@ def build_direct_root_elmcomp_block(
 
         if not entry_is_dynamic_instance:
             if (
-                    equipment_slot_contracts is None
-                    or entry.element_kind not in equipment_slot_contracts
-                    or not entry.element_reference_is_resolved
+                    not entry.element_reference_is_resolved
                     or entry.slot_id is None
             ):
                 pass
@@ -5712,7 +5720,6 @@ def build_direct_root_elmcomp_block(
                 # BlkSig ordinals wire it regardless of the cable labels.
                 port_block: Block | None = _build_dgs_equipment_slot_port_block(
                     entry=entry,
-                    contract=equipment_slot_contracts[entry.element_kind],
                 )
                 if port_block is None:
                     pass
@@ -5851,46 +5858,33 @@ def build_direct_root_elmcomp_block(
 
 def _build_dgs_equipment_slot_port_block(
         entry: ElmCompInstanceEntry,
-        contract: Tuple[Tuple[str, ...], Tuple[str, ...]],
 ) -> Block | None:
     """Materialize the ports of one built-in element slot.
 
-    The ports carry no equations: the element adapter owns the physics. A port
+    The ports are the signals the BlkSlot declares, so no element class is named
+    here. They carry no equations: the element adapter owns the physics. A port
     left without a cable keeps its own variable, so the adapter can tell an
-    open TechRef input from one fed by a controller. A slot declaring a signal
-    outside the element contract, or the same signal twice, gets no ports: it
-    stays unwired as before and its adapter does not apply.
+    open input from one fed by a controller. Only a slot that just receives
+    commands gets ports: signals an element feeds back keep the controller
+    names, and a repeated signal has ambiguous ordinals.
 
     :param entry: Direct relation of a resolved built-in element slot.
-    :param contract: Ordered TechRef input and output signals of the element.
-    :return: Port block whose interfaces follow the slot connector order, or
-        ``None`` when the slot does not match the contract.
+    :return: Port block whose inputs follow the slot connector order, or
+        ``None`` when the slot feeds signals back or repeats one.
     """
-    port_vars: List[List[Var]] = list()
-    direction: DgsSlotSignalDirection
-    contract_signals: Tuple[str, ...]
-    for direction, contract_signals in (
-            (DgsSlotSignalDirection.Input, contract[0]),
-            (DgsSlotSignalDirection.Output, contract[1]),
+    signal_names: List[str] = entry.get_slot_signal_components(direction=DgsSlotSignalDirection.Input)
+    if (
+            len(signal_names) == 0
+            or len(set(signal_names)) != len(signal_names)
+            or len(entry.get_slot_signal_components(direction=DgsSlotSignalDirection.Output)) > 0
     ):
-        side_vars: List[Var] = list()
-        signal_names: List[str] = entry.get_slot_signal_components(direction=direction)
-        signal_name: str
-        if len(set(signal_names)) != len(signal_names):
-            return None
-        else:
-            pass
-        for signal_name in signal_names:
-            if signal_name not in contract_signals:
-                return None
-            else:
-                side_vars.append(Var(name=signal_name))
-        port_vars.append(side_vars)
+        return None
+    else:
+        pass
 
     return Block(
         name=str(entry.slot_name or entry.element_kind or ""),
-        in_vars=port_vars[0],
-        out_vars=port_vars[1],
+        in_vars=list([Var(name=signal_name) for signal_name in signal_names]),
     )
 
 
