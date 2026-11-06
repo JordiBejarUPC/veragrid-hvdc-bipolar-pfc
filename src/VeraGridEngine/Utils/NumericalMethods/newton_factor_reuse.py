@@ -9,7 +9,7 @@ import numba as nb
 from VeraGridEngine.basic_structures import Vec
 
 
-def _get_adaptive_recompute_threshold(last_macro_newton_iterations: int) -> float:
+def get_adaptive_recompute_threshold(last_macro_newton_iterations: int) -> float:
     """
     Return the Newton contraction ratio above which a retained Jacobian factorization is refreshed.
 
@@ -28,8 +28,8 @@ def _get_adaptive_recompute_threshold(last_macro_newton_iterations: int) -> floa
     return threshold
 
 
-def _needs_confirming_correction(use_dense_solver: bool, confirming_correction_done: bool, newton_index: int,
-                                 newton_max_iter: int) -> bool:
+def needs_confirming_correction(use_dense_solver: bool, confirming_correction_done: bool, newton_index: int,
+                                newton_max_iter: int) -> bool:
     """
     Return whether a substep whose residual just passed must take one confirming correction before acceptance.
 
@@ -49,7 +49,7 @@ def _needs_confirming_correction(use_dense_solver: bool, confirming_correction_d
     return result
 
 
-def _confirms_with_fresh_factors(res_norm: float, last_res_norm: float) -> bool:
+def confirms_with_fresh_factors(res_norm: float, last_res_norm: float) -> bool:
     """
     Return whether the confirming correction must use a freshly evaluated Jacobian.
 
@@ -65,8 +65,8 @@ def _confirms_with_fresh_factors(res_norm: float, last_res_norm: float) -> bool:
     return result
 
 
-def _factorization_inputs_changed(has_snapshot: bool, compare_parameters: bool, full_params: Vec, parameter_snapshot: Vec,
-                                  step: float, factorization_step: float) -> bool:
+def factorization_inputs_changed(has_snapshot: bool, compare_parameters: bool, full_params: Vec, parameter_snapshot: Vec,
+                                 step: float, factorization_step: float) -> bool:
     """
     Return whether the step size, or on aligned substeps the parameters, moved since the retained factors were computed.
 
@@ -94,8 +94,8 @@ def _factorization_inputs_changed(has_snapshot: bool, compare_parameters: bool, 
     return result
 
 
-def _needs_factor_refresh(newton_index: int, res_norm: float, last_res_norm: float, refresh_threshold: float,
-                          newton_tolerance: float, remaining_corrections: int) -> bool:
+def needs_factor_refresh(newton_index: int, res_norm: float, last_res_norm: float, refresh_threshold: float,
+                         newton_tolerance: float, remaining_corrections: int) -> bool:
     """
     Return whether the retained factors must be refreshed before the next correction.
 

@@ -7,8 +7,8 @@ from scipy.sparse import csc_matrix
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import _get_adaptive_recompute_threshold, _needs_factor_refresh
-from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import _needs_factor_refresh as structural_refresh
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import get_adaptive_recompute_threshold, needs_factor_refresh
+from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import needs_factor_refresh as structural_refresh
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, get_sparse_lu_provider_status
 
 
@@ -17,7 +17,7 @@ def test_shared_policy_preserves_structural_decisions() -> None:
 
     :return: None; identity rules out a copied policy implementation.
     """
-    assert structural_refresh is _needs_factor_refresh
+    assert structural_refresh is needs_factor_refresh
 
 
 def test_adaptive_recompute_threshold_keeps_the_structural_policy() -> None:
@@ -25,11 +25,11 @@ def test_adaptive_recompute_threshold_keeps_the_structural_policy() -> None:
 
     :return: None.
     """
-    assert _get_adaptive_recompute_threshold(1) == 0.8
-    assert _get_adaptive_recompute_threshold(2) == 0.8
-    assert _get_adaptive_recompute_threshold(3) == 0.6
-    assert _get_adaptive_recompute_threshold(4) == 0.6
-    assert _get_adaptive_recompute_threshold(5) == 0.5
+    assert get_adaptive_recompute_threshold(1) == 0.8
+    assert get_adaptive_recompute_threshold(2) == 0.8
+    assert get_adaptive_recompute_threshold(3) == 0.6
+    assert get_adaptive_recompute_threshold(4) == 0.6
+    assert get_adaptive_recompute_threshold(5) == 0.5
 
 @pytest.mark.parametrize("solver_type", (SparseSolver.SuperLU, SparseSolver.KLU, SparseSolver.CLU, SparseSolver.Pardiso))
 def test_retained_solve_requires_eligible_factors(solver_type: SparseSolver) -> None:
