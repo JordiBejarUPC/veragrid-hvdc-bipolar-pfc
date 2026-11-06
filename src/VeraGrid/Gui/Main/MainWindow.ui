@@ -11308,6 +11308,7 @@ QProgressBar::chunk{
     <addaction name="actionEnable_all_results_tags"/>
     <addaction name="actionSet_schematic_positions_from_GPS_coordinates"/>
     <addaction name="actionColor_buses_by"/>
+    <addaction name="actionColor_lines_by"/>
     <addaction name="actionSelect_buses_by"/>
     <addaction name="actionClear_highlights"/>
     <addaction name="separator"/>
@@ -12771,6 +12772,18 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Color buses by...</string>
+   </property>
+   <property name="font">
+    <font/>
+   </property>
+  </action>
+  <action name="actionColor_lines_by">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
+   </property>
+   <property name="text">
+    <string>Color lines by...</string>
    </property>
    <property name="font">
     <font/>
