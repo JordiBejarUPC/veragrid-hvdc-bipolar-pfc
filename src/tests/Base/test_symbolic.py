@@ -969,6 +969,127 @@ def test_duplicate_block_across_factories_isolates_expression_only_variables() -
     ) is external_bus_voltage
 
 
+def test_duplicate_block_across_factories_builds_isolated_temporary_factory() -> None:
+    """Verify that an exported block graph shares no mutable symbolic objects.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    source_var: sym.Var = source_factory.add_var("source")
+    target_var: sym.Var = source_factory.add_var(
+        "target",
+        shared_reference="isolated_reference",
+    )
+    expression_external_var: sym.Var = source_factory.add_var("expression_external")
+    parameter_var: sym.Var = source_factory.add_var("parameter")
+    unrelated_var: sym.Var = source_factory.add_var("unrelated")
+    parameter_const: sym.Const = source_factory.add_const(3.0, name="parameter_value")
+    source_factory.add_connection(
+        var_to_subs=target_var,
+        incoming_var=source_var,
+    )
+    source_factory.add_connection(
+        var_to_subs=unrelated_var,
+        incoming_var=source_var,
+    )
+
+    child_block: Block = Block(
+        algebraic_vars=list((target_var,)),
+        algebraic_eqs=list((target_var - expression_external_var,)),
+        parameters=dict(((parameter_var, parameter_const),)),
+        in_vars=list((target_var,)),
+        name="child",
+    )
+    source_block: Block = Block(
+        algebraic_vars=list((source_var,)),
+        algebraic_eqs=list((source_var,)),
+        children=list((child_block,)),
+        out_vars=list((source_var,)),
+        is_decomposable=False,
+        name="exported root",
+    )
+    temporary_factory: VarFactory = VarFactory()
+
+    duplicated_block: Block = duplicate_block_across_factories(
+        block=source_block,
+        source_var_factory=source_factory,
+        target_var_factory=temporary_factory,
+    )
+    duplicated_child: Block = duplicated_block.children[0]
+    duplicated_source_var: sym.Var = duplicated_block.algebraic_vars[0]
+    duplicated_target_var: sym.Var = duplicated_child.algebraic_vars[0]
+    duplicated_parameter_var: sym.Var = next(iter(duplicated_child.parameters.keys()))
+    duplicated_parameter_const: sym.Const = duplicated_child.parameters[
+        duplicated_parameter_var
+    ]
+    duplicated_expression: sym.Expr | sym.Comparison = duplicated_child.algebraic_eqs[0]
+    assert isinstance(duplicated_expression, sym.BinOp)
+    assert isinstance(duplicated_expression.right, sym.Var)
+    duplicated_external_var: sym.Var = duplicated_expression.right
+
+    # The temporary registry contains exactly the selected block's reachable
+    # variables. The unrelated endpoint from the source graph is not imported.
+    temporary_vars: Dict[int, sym.Var] = temporary_factory.get_vars_dict()
+    temporary_var_object_ids: set[int] = set(
+        id(temporary_var) for temporary_var in temporary_vars.values()
+    )
+    source_var_object_ids: set[int] = set((
+        id(source_var),
+        id(target_var),
+        id(expression_external_var),
+        id(parameter_var),
+        id(unrelated_var),
+    ))
+    duplicated_expression_var_object_ids: set[int] = set(
+        id(expression_var) for expression_var in duplicated_expression.get_vars()
+    )
+
+    assert len(temporary_vars) == 4
+    assert temporary_var_object_ids.isdisjoint(source_var_object_ids)
+    assert duplicated_expression_var_object_ids.issubset(temporary_var_object_ids)
+    assert id(duplicated_external_var) in temporary_var_object_ids
+    assert id(unrelated_var) not in temporary_var_object_ids
+
+    # Constants and shared references are factory-owned objects as well, so the
+    # isolated graph must not retain their source instances.
+    assert len(temporary_factory.get_const_dict()) == 1
+    assert duplicated_parameter_const is not parameter_const
+    assert temporary_factory.get_const(
+        duplicated_parameter_const.uid
+    ) is duplicated_parameter_const
+    assert target_var.shared_ref is not None
+    assert duplicated_target_var.shared_ref is not None
+    assert duplicated_target_var.shared_ref is not target_var.shared_ref
+    assert duplicated_target_var.shared_ref is temporary_factory.get_references_dict()[
+        target_var.shared_ref.name
+    ]
+
+    # Only the edge whose two endpoints belong to the selected block is replayed.
+    temporary_connections: Dict[int, list[Connection]] = (
+        temporary_factory.get_connections_dict()
+    )
+    assert set(temporary_connections.keys()) == set((
+        duplicated_source_var.non_mutable_uid,
+    ))
+    assert len(temporary_connections[duplicated_source_var.non_mutable_uid]) == 1
+    assert temporary_connections[
+        duplicated_source_var.non_mutable_uid
+    ][0].non_mutable_uid == duplicated_target_var.non_mutable_uid
+
+    # Duplication allocates only in the temporary factory and leaves every
+    # source registry and source connection untouched.
+    assert source_factory.get_var(source_var.non_mutable_uid) is source_var
+    assert source_factory.get_var(target_var.non_mutable_uid) is target_var
+    assert source_factory.get_var(
+        expression_external_var.non_mutable_uid
+    ) is expression_external_var
+    assert source_factory.get_var(parameter_var.non_mutable_uid) is parameter_var
+    assert source_factory.get_var(unrelated_var.non_mutable_uid) is unrelated_var
+    assert source_factory.get_const(parameter_const.uid) is parameter_const
+    assert len(source_factory.get_connections_dict()[source_var.non_mutable_uid]) == 2
+    assert duplicated_block.is_decomposable is False
+
+
 def test_runtime_duplication_retains_only_explicit_external_network_edges() -> None:
     """Runtime copies may keep remote measurements while editor copies stay isolated.
 
