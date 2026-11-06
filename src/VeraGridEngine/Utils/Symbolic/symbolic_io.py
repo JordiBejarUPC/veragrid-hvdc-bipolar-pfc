@@ -17,7 +17,6 @@ from VeraGridEngine.Utils.Symbolic import SharedVarReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const, BinOp, UnOp, Func, Func2, CmpOp, Comparison
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    PersistedBlockReader,
     read_nullable_modal_template_config,
     DynamicModelContract,
     dynamic_model_contract_from_data,
@@ -676,12 +675,15 @@ class BlockSaver:
         else:
             pass
 
-    def save_block(self, blk: Block) -> Dict[str, Any]:
-        """
-        Get a dictionary representing the block
-        All global constant, variable, and differential-variable references are retained for later serialization.
-        :param blk: Block
-        :return: Dictionary representing the block
+    def save_block(self, blk: Block) -> None:
+        """Serialize a block tree into this saver's symbolic registries.
+
+        Global constants, variables and differential variables are retained in
+        their corresponding registries, while serialized blocks are available
+        through :meth:`get_blocks` after this operation.
+
+        :param blk: Root block whose complete child tree must be serialized.
+        :return: None.
         """
         # Deleted internal blocks cannot be restored by replaying an intent, so
         # remove those historical records at the canonical persistence boundary.
@@ -984,8 +986,6 @@ class BlockSaver:
         }
 
         self.blocks[blk.uid] = d
-
-        return d
 
 
 def migrate_legacy_thevenin_mode_reference(block: Block, mode_uid: int) -> None:
@@ -2346,67 +2346,28 @@ class BlockParser:
         """
         references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
         if references_data is not None:
-            self.parse_references(data=references_data)
+            self.var_factory.parse_references_dict(datalist=references_data)
         else:
             pass
 
-        self.parse_consts(data=data["consts"])
-        self.parse_vars(data=data["vars"])
-        self.parse_diff_vars(data=data["diff_vars"])
+        self.var_factory.parse_const_dict(data_list=data["consts"])
+        self.var_factory.parse_var_dict(data_list=data["vars"])
+        self.var_factory.parse_diff_var_dict(data_list=data["diff_vars"])
 
         connections_data: Dict[int, List[Any]] | None = data.get("connections", None)
         if connections_data is not None:
-            self.parse_connections(data=connections_data)
+            self.var_factory.parse_connections_dict(datalist=connections_data)
         else:
             pass
 
+        # Block expressions consume stable-identity lookups only after all
+        # variables and connection aliases have reached their final state.
+        self._rebuild_persisted_identity_lookups()
+
         blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
-        return self.parse_blocks(blocks_data=blocks_data)
+        return self._parse_blocks(blocks_data=blocks_data)
 
-    def parse_consts(self, data: List[Dict[str, Any]]) -> None:
-        """Restore constants into this parser's variable factory.
-
-        :param data: Serialized constant records.
-        :return: None.
-        """
-        self.var_factory.parse_const_dict(data_list=data)
-
-    def parse_vars(self, data: List[Dict[str, Any]]) -> None:
-        """Restore algebraic variables and refresh stable-identity lookups.
-
-        :param data: Serialized algebraic-variable records.
-        :return: None.
-        """
-        self.var_factory.parse_var_dict(data_list=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_diff_vars(self, data: List[Dict[str, Any]]) -> None:
-        """Restore differential variables and refresh identity lookups.
-
-        :param data: Serialized differential-variable records.
-        :return: None.
-        """
-        self.var_factory.parse_diff_var_dict(data_list=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_references(self, data: List[Dict[str, Any]]) -> None:
-        """Restore shared symbolic references into the variable factory.
-
-        :param data: Serialized shared-reference records.
-        :return: None.
-        """
-        self.var_factory.parse_references_dict(datalist=data)
-
-    def parse_connections(self, data: Dict[int, List[Any]]) -> None:
-        """Restore symbolic connection aliases and refresh identity lookups.
-
-        :param data: Serialized connection records grouped by source identity.
-        :return: None.
-        """
-        self.var_factory.parse_connections_dict(datalist=data)
-        self._rebuild_persisted_identity_lookups()
-
-    def parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
+    def _parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2965,7 +2926,7 @@ class BlockParser:
         normalize_dynamic_connection_intents(block=block)
         normalize_event_parameter_initialization(block=block)
 
-        diagram_data = data.get("diagram", None)
+        diagram_data: Dict[str, Any] | None = data.get("diagram", None)
         if diagram_data is not None:
             block.diagram.parse(diagram_data)
 
@@ -4078,7 +4039,7 @@ def _duplicate_block_uid(
     return duplicated_block
 
 
-def duplicate_block(block: Block, var_factory: VarFactory | None,
+def duplicate_block(block: Block, var_factory: VarFactory,
                     preserve_external_network_connections: bool = False) -> Block:
     """
     Create a duplicate of this block with new variable UIDs.
@@ -4093,100 +4054,92 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
         Editor/isolated copies leave this disabled.
     :return: A new Block with duplicated variables and equations.
     """
-    if var_factory is None:
-        raise TypeError("duplicate_block: var_factory cannot be None")
-    else:
-        # Freeze the existing connection graph before allocating cloned variables.
-        # Reconnecting the duplicated variables modifies this same registry, so the
-        # traversal must use an immutable view of the original directed edges.
-        original_connections: List[tuple[int, int]] = list()
-        incoming_non_mutable_uid: int
-        connections: List[Connection]
-        connection: Connection
-        for incoming_non_mutable_uid, connections in var_factory.get_connections_dict().items():
-            for connection in connections:
-                original_connections.append((
-                    incoming_non_mutable_uid,
-                    connection.non_mutable_uid,
-                ))
+    # Freeze the existing connection graph before allocating cloned variables.
+    # Reconnecting the duplicated variables modifies this same registry, so the
+    # traversal must use an immutable view of the original directed edges.
+    original_connections: List[tuple[int, int]] = list()
+    incoming_non_mutable_uid: int
+    connections: List[Connection]
+    connection: Connection
+    for incoming_non_mutable_uid, connections in var_factory.get_connections_dict().items():
+        for connection in connections:
+            original_connections.append((
+                incoming_non_mutable_uid,
+                connection.non_mutable_uid,
+            ))
 
-        # Only structurally owned variables have a real homologue in the new block.
-        # Expression-only external references can occur in the shared duplication map,
-        # but must never cause a clone to reconnect to an object from the source model.
-        owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
-        external_source_vars: Dict[int, Var] = dict()
-        if preserve_external_network_connections:
-            external_source_vars = dict((variable.non_mutable_uid, variable)
-                                        for variable in var_factory.get_vars_dict().values()
-                                        if variable.non_mutable_uid not in owned_source_vars)
+    # Only structurally owned variables have a real homologue in the new block.
+    # Expression-only external references can occur in the shared duplication map,
+    # but must never cause a clone to reconnect to an object from the source model.
+    owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
+    external_source_vars: Dict[int, Var] = dict()
+    if preserve_external_network_connections:
+        external_source_vars = dict((variable.non_mutable_uid, variable)
+                                    for variable in var_factory.get_vars_dict().values()
+                                    if variable.non_mutable_uid not in owned_source_vars)
+    else:
+        pass
+
+    source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+    old_to_new_const: Dict[int, Const] = dict()
+    old_to_new_block_uid: Dict[int, int] = dict()
+    duplicated_block: Block = _duplicate_block(
+        block=block,
+        var_factory=var_factory,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        old_to_new_const=old_to_new_const,
+        old_to_new_block_uid=old_to_new_block_uid,
+
+    )
+
+    # Restore every connection whose source and substituted target both belong
+    # to the duplicated tree. The registry key is the incoming variable that
+    # remains intact; each Connection identifies the variable whose UID changes.
+    substituted_non_mutable_uid: int
+    cloned_incoming_var: Var | None
+    cloned_var_to_substitute: Var | None
+    for incoming_non_mutable_uid, substituted_non_mutable_uid in original_connections:
+        if (incoming_non_mutable_uid in owned_source_vars
+                and substituted_non_mutable_uid in owned_source_vars):
+            cloned_incoming_var = source_non_mutable_uid_to_new_var.get(
+                incoming_non_mutable_uid,
+                None,
+            )
+            cloned_var_to_substitute = source_non_mutable_uid_to_new_var.get(
+                substituted_non_mutable_uid,
+                None,
+            )
+            if cloned_incoming_var is not None and cloned_var_to_substitute is not None:
+                if cloned_incoming_var.network_conn:
+                    var_factory.add_network_connection(
+                        var_to_subs=cloned_var_to_substitute,
+                        incoming_var=cloned_incoming_var,
+                    )
+                else:
+                    var_factory.add_connection(
+                        var_to_subs=cloned_var_to_substitute,
+                        incoming_var=cloned_incoming_var,
+                    )
+            else:
+                pass
+        elif preserve_external_network_connections and substituted_non_mutable_uid in owned_source_vars:
+            external_source: Var | None = external_source_vars.get(incoming_non_mutable_uid, None)
+            cloned_external_target: Var | None = source_non_mutable_uid_to_new_var.get(substituted_non_mutable_uid,
+                                                                                       None)
+            # Only explicit network edges may cross a runtime instance's
+            # structural boundary. Ordinary expression references stay isolated.
+            if (external_source is not None and cloned_external_target is not None
+                    and owned_source_vars[substituted_non_mutable_uid].network_conn):
+                var_factory.add_network_connection(cloned_external_target, external_source)
+            else:
+                pass
         else:
             pass
 
-        # Every child owns an independent typed contract. Validate each local
-        # owner before cloning so an invalid descendant cannot be hidden by a
-        # structurally valid root contract.
-        source_block: Block
+    # Remapped declarations must remain local to the duplicated owner;
+    # checking the root alone would not inspect meter children.
 
-        source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
-        old_to_new_const: Dict[int, Const] = dict()
-        old_to_new_block_uid: Dict[int, int] = dict()
-        duplicated_block: Block = _duplicate_block(
-            block=block,
-            var_factory=var_factory,
-            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-            old_to_new_const=old_to_new_const,
-            old_to_new_block_uid=old_to_new_block_uid,
-
-        )
-
-        # Restore every connection whose source and substituted target both belong
-        # to the duplicated tree. The registry key is the incoming variable that
-        # remains intact; each Connection identifies the variable whose UID changes.
-        substituted_non_mutable_uid: int
-        cloned_incoming_var: Var | None
-        cloned_var_to_substitute: Var | None
-        for incoming_non_mutable_uid, substituted_non_mutable_uid in original_connections:
-            if (incoming_non_mutable_uid in owned_source_vars
-                    and substituted_non_mutable_uid in owned_source_vars):
-                cloned_incoming_var = source_non_mutable_uid_to_new_var.get(
-                    incoming_non_mutable_uid,
-                    None,
-                )
-                cloned_var_to_substitute = source_non_mutable_uid_to_new_var.get(
-                    substituted_non_mutable_uid,
-                    None,
-                )
-                if cloned_incoming_var is not None and cloned_var_to_substitute is not None:
-                    if cloned_incoming_var.network_conn:
-                        var_factory.add_network_connection(
-                            var_to_subs=cloned_var_to_substitute,
-                            incoming_var=cloned_incoming_var,
-                        )
-                    else:
-                        var_factory.add_connection(
-                            var_to_subs=cloned_var_to_substitute,
-                            incoming_var=cloned_incoming_var,
-                        )
-                else:
-                    pass
-            elif preserve_external_network_connections and substituted_non_mutable_uid in owned_source_vars:
-                external_source: Var | None = external_source_vars.get(incoming_non_mutable_uid, None)
-                cloned_external_target: Var | None = source_non_mutable_uid_to_new_var.get(substituted_non_mutable_uid,
-                                                                                           None)
-                # Only explicit network edges may cross a runtime instance's
-                # structural boundary. Ordinary expression references stay isolated.
-                if (external_source is not None and cloned_external_target is not None
-                        and owned_source_vars[substituted_non_mutable_uid].network_conn):
-                    var_factory.add_network_connection(cloned_external_target, external_source)
-                else:
-                    pass
-            else:
-                pass
-
-        # Remapped declarations must remain local to the duplicated owner;
-        # checking the root alone would not inspect meter children.
-
-        return duplicated_block
+    return duplicated_block
 
 
 def duplicate_block_across_factories(

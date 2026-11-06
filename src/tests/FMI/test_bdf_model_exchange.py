@@ -10,6 +10,7 @@ from VeraGridEngine.IO.fmu.model_exchange import FmuMeDeviceAdapter, FmuMeSolver
 from VeraGridEngine.IO.fmu.host import FmiTwoEventUpdate
 from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15 import AdaptiveBdf15Integration
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, FmiVersion
 
 
@@ -85,6 +86,8 @@ class Problem:
     def get_dx0(self): return np.empty(0)
     def rhs_state(self, y, dx): return np.array([y[1] - .2*y[0] if self.host.decay is None else 0.])
     def rhs_algebraic(self, y, dx): return np.array([y[1] - self._variable_parameters_values[0]])
+    def evaluate_equations(self, y, dx):
+        return np.r_[self.rhs_state(y, dx), self.rhs_algebraic(y, dx)]
     def get_j22(self, *args): return sp.eye(1, format='csc')
     def get_small_signal_reference_indices(self): return None
     def update_variable_params(self, *args, **kwargs): pass
@@ -102,7 +105,9 @@ class Problem:
 def solve(problem, tolerance=1e-6, end=1., **kwargs):
     solver = AdaptiveBdf15Integration(problem, 0., end, .01, 20,
                                       tolerance=1e-10, absolute_tolerance=tolerance,
-                                      relative_tolerance=tolerance, **kwargs)
+                                      relative_tolerance=tolerance,
+                                      sparse_solver_backend_provider=SuperLUSparseBackendProvider(),
+                                      **kwargs)
     t, y, initialized, converged = solver.simulate()
     return solver, t, y, initialized, converged
 
