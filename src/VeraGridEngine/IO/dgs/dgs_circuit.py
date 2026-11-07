@@ -51,6 +51,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmTerm,
     ElmTow,
     ElmTr2,
+    IntQlim,
     ElmTr3,
     ElmTr4,
     ElmVac,
@@ -209,6 +210,7 @@ class DgsCircuit:
         "elmsyms",
         "elmterms",
         "elmtr2s",
+        "intqlims",
         "elmtr3s",
         "elmtr4s",
         "elmxnets",
@@ -296,6 +298,7 @@ class DgsCircuit:
         ElmSym,
         ElmTerm,
         ElmTr2,
+        IntQlim,
         ElmTr3,
         ElmTr4,
         ElmXnet,
@@ -391,6 +394,7 @@ class DgsCircuit:
         self.elmsyms: List[ElmSym] = list()
         self.elmterms: List[ElmTerm] = list()
         self.elmtr2s: List[ElmTr2] = list()
+        self.intqlims: List[IntQlim] = list()
         self.elmtr3s: List[ElmTr3] = list()
         self.elmtr4s: List[ElmTr4] = list()
         self.elmxnets: List[ElmXnet] = list()
@@ -475,6 +479,7 @@ class DgsCircuit:
             ElmSym: self.elmsyms,
             ElmTerm: self.elmterms,
             ElmTr2: self.elmtr2s,
+            IntQlim: self.intqlims,
             ElmTr3: self.elmtr3s,
             ElmTr4: self.elmtr4s,
             ElmXnet: self.elmxnets,

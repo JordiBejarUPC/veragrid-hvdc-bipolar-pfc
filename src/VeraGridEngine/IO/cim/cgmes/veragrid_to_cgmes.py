@@ -310,16 +310,16 @@ def get_transformer_tap_values_for_cgmes_export(mc_elm: gcdev.Transformer2W | gc
     Return TapChanger values for CGMES export while preserving fixed tap modules.
 
     For fixed non-regulating transformers with off-nominal tap modules, this
-    temporarily computes tap position using VoltageRegulation mode so exported
-    RatioTapChanger step encodes the actual ratio.
+    computes tap position on a copy in VoltageRegulation mode so exported
+    RatioTapChanger step encodes the actual ratio, and the exported device
+    keeps its tables and position.
 
     :param mc_elm: Transformer2W or Winding
     :param logger: DataLogger
     :return: lowStep, highStep, normalStep, neutralStep, stepVoltageIncrement, step
     """
-    tap_changer = mc_elm.tap_changer
+    tap_changer = mc_elm.tap_changer.copy()
     original_type = tap_changer.tc_type
-    original_position = tap_changer.tap_position
 
     low, high, normal, neutral, step_voltage_increment, step = tap_changer.get_cgmes_values()
 
@@ -376,10 +376,6 @@ def get_transformer_tap_values_for_cgmes_export(mc_elm: gcdev.Transformer2W | gc
                 value=exported_tap_module,
                 expected_value=target_tap_module
             )
-
-    # Restore original object state.
-    tap_changer.tc_type = original_type
-    tap_changer.tap_position = original_position
 
     return low, high, normal, neutral, step_voltage_increment, step
 

@@ -1,6 +1,10 @@
 from pathlib import Path
 from typing import Dict, List
 
+import numpy as np
+import pytest
+
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -9,16 +13,21 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSym, IntQlim
 from VeraGridEngine.IO.dgs.dgs_import_metadata import assign_import_template
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _set_generators_nominal_frequency
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
+    _get_capability_points,
+    _get_parallel_device_idtag,
+    _set_generator_capability_curves,
+    _set_generators_nominal_frequency,
+)
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, FileType, VarPowerFlowReferenceType
-
-import pytest
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, FileType, TapModuleControl, VarPowerFlowReferenceType
+import VeraGridEngine.api as gce
 
 DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
 
@@ -42,6 +51,7 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
         if generator.rms_template is not None:
             name: str = generator.rms_template.name.split(" [")[0]
             counts[name] = counts.get(name, 0) + 1
+            assert not generator.rms_model.empty()
         else:
             pass
     assert counts.get("WECC BESS Control System", 0) == 28
@@ -50,6 +60,189 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert sum(count for name, count in counts.items() if name.startswith("WECC HVDC")) == 7
     assert grid.fBase == 50.0
     assert all(generator.freq == 50.0 for generator in grid.generators)
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 242
+    transformers: Dict[str, float] = {branch.idtag: branch.tap_module for branch in grid.transformers2w}
+    assert transformers["5817"] == pytest.approx(0.988888, abs=1e-6)
+    assert all(branch.tap_module_control_mode != TapModuleControl.Vm for branch in grid.transformers2w)
+    assert all(abs(branch.tap_module - branch.tap_changer.get_tap_module()) < 1e-9 for branch in grid.transformers2w)
+    moved: Transformer2W = [branch for branch in grid.transformers2w if branch.idtag == "5817"][0]
+    moved.tap_up()
+    assert moved.tap_module == pytest.approx(0.977778, abs=1e-6)
+    moved.tap_down()
+    assert moved.tap_module == pytest.approx(0.988888, abs=1e-6)
+    assert gce.power_flow(grid).converged
+
+
+def test_capability_curve_reads_the_units_it_declares() -> None:
+    """Read the p.u. columns of a curve in per-unit input mode.
+
+    :return: None.
+    """
+    header_map: Dict[str, int] = {"ID": 0, "inputmod": 1, "cap_Ppu:SIZEROW": 2, "cap_Ppu:0": 3, "cap_Ppu:1": 4,
+                                  "cap_Qmnpu:SIZEROW": 5, "cap_Qmnpu:0": 6, "cap_Qmnpu:1": 7,
+                                  "cap_Qmxpu:SIZEROW": 8, "cap_Qmxpu:0": 9, "cap_Qmxpu:1": 10}
+    curve: IntQlim = IntQlim.parse_line("1;1;2;1;0;2;-0.2;-0.5;2;0.2;0.5", header_map)
+    assert curve.active_power == [1.0, 0.0]
+    machine: ElmSym = ElmSym()
+    machine.scaleQmin = 50.0
+    machine.scaleQmax = 200.0
+    points: np.ndarray = _get_capability_points(curve=curve, source=machine, snom=10.0)
+    assert points.tolist() == [[0.0, -2.5, 10.0], [10.0, -1.0, 4.0]]
+
+
+@pytest.mark.parametrize("row, expected", [
+    ("1;1;2;0,5;1;2;-0,2;-0,5;2;0,2;0,5", [0.5, 1.0]),
+    ("1;1;2;;1;2;-0.2;-0.5;2;0.2;0.5", []),
+    ("1;1;3;0;1;2;-0.2;-0.5;2;0.2;0.5", []),
+])
+def test_capability_curve_survives_what_the_export_writes(row: str, expected: List[float]) -> None:
+    """Read decimal commas, and drop a curve with a missing point without failing.
+
+    :param row: Raw DGS row.
+    :param expected: Expected active power points.
+    :return: None.
+    """
+    header_map: Dict[str, int] = {"ID": 0, "inputmod": 1, "cap_Ppu:SIZEROW": 2, "cap_Ppu:0": 3, "cap_Ppu:1": 4,
+                                  "cap_Qmnpu:SIZEROW": 5, "cap_Qmnpu:0": 6, "cap_Qmnpu:1": 7,
+                                  "cap_Qmxpu:SIZEROW": 8, "cap_Qmxpu:0": 9, "cap_Qmxpu:1": 10}
+    assert IntQlim.parse_line(row, header_map).active_power == expected
+
+
+@pytest.mark.parametrize("row, expected", [("1;;", (None, None)), ("1;50;200", (50.0, 200.0))])
+def test_blank_capability_scale_means_no_scaling(row: str, expected: tuple[float | None, float | None]) -> None:
+    """Keep a blank scale cell apart from a scale of zero.
+
+    :param row: Raw DGS row.
+    :param expected: Expected lower and upper scale.
+    :return: None.
+    """
+    machine: ElmSym = ElmSym.parse_line(row, {"ID": 0, "scaleQmin": 1, "scaleQmax": 2})
+    assert (machine.scaleQmin, machine.scaleQmax) == expected
+
+
+def test_curves_warn_only_when_they_cannot_be_applied_as_declared() -> None:
+    """Warn on a voltage-dependent curve, and stay silent on a machine without a curve.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Bus")
+    grid.add_bus(bus)
+    dgs_grid: DgsCircuit = DgsCircuit()
+    curve: IntQlim = IntQlim()
+    curve.ID = "9"
+    curve.voltagedep = 1
+    curve.active_power = [0.0]
+    curve.reactive_power_min = [-1.0]
+    curve.reactive_power_max = [1.0]
+    dgs_grid.intqlims.append(curve)
+    dependent: ElmSym = ElmSym()
+    dependent.ID = "1"
+    dependent.pQlimType = "9"
+    plain: ElmSym = ElmSym()
+    plain.ID = "2"
+    dgs_grid.elmsyms.extend([dependent, plain])
+    grid.add_generator(bus=bus, api_obj=Generator(name="A", idtag="1"))
+    grid.add_generator(bus=bus, api_obj=Generator(name="B", idtag="2"))
+    logger: Logger = Logger()
+    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+    assert [entry.device for entry in logger.entries] == ["A"]
+    assert "voltage dependency" in logger.entries[0].msg
+
+
+def test_every_parallel_machine_and_battery_takes_its_curve() -> None:
+    """Assign the curve across parallel machines and batteries, and warn on a dangling pointer.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Bus")
+    grid.add_bus(bus)
+    dgs_grid: DgsCircuit = DgsCircuit()
+    curve: IntQlim = IntQlim()
+    curve.ID = "9"
+    curve.inputmod = 1
+    curve.active_power = [0.0, 1.0]
+    curve.reactive_power_min = [-0.5, -0.1]
+    curve.reactive_power_max = [0.5, 0.1]
+    dgs_grid.intqlims.append(curve)
+    parallel: ElmSym = ElmSym()
+    parallel.ID = "1"
+    parallel.ngnum = 2
+    parallel.pQlimType = "9"
+    storage: ElmGenstat = ElmGenstat()
+    storage.ID = "2"
+    storage.pQlimType = "9"
+    dangling: ElmGenstat = ElmGenstat()
+    dangling.ID = "3"
+    dangling.pQlimType = "8"
+    dgs_grid.elmsyms.append(parallel)
+    dgs_grid.elmgenstats.extend([storage, dangling])
+    first: Generator = Generator(name="A", idtag=_get_parallel_device_idtag("1", 0, 2), Snom=10.0)
+    second: Generator = Generator(name="B", idtag=_get_parallel_device_idtag("1", 1, 2), Snom=10.0)
+    lost: Generator = Generator(name="C", idtag="3", Snom=10.0)
+    battery: Battery = Battery(name="D", idtag="2", Snom=10.0)
+    for generator in (first, second, lost):
+        grid.add_generator(bus=bus, api_obj=generator)
+    grid.add_battery(bus=bus, api_obj=battery)
+    logger: Logger = Logger()
+    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+    for machine in (first, second, battery):
+        assert machine.use_reactive_power_curve
+        assert (machine.Qmin, machine.Qmax) == (-5.0, 5.0)
+    assert not lost.use_reactive_power_curve
+    assert any("capability curve unavailable" in entry.msg for entry in logger.entries)
+
+
+def test_rejected_tap_table_is_reported(tmp_path: Path) -> None:
+    """Warn when a tap law reaches a module the changer cannot hold.
+
+    :param tmp_path: Temporary folder fixture.
+    :return: None.
+    """
+    source: Path = DGS_FOLDER / "hvdc_vsc_v3_complete_static_dynamic.dgs"
+    lines: List[str] = source.read_bytes().decode("utf-8").split("\n")
+    header: int = [index for index, line in enumerate(lines) if line.startswith("$$TypTr2;")][0]
+    dutap: int = [column.split("(")[0] for column in lines[header].strip().split(";")[1:]].index("dutap")
+    index: int = header + 1
+    while lines[index].strip() != "":
+        fields: List[str] = lines[index].split(";")
+        fields[dutap] = "200"
+        lines[index] = ";".join(fields)
+        index += 1
+    path: Path = tmp_path / "steep.dgs"
+    path.write_bytes("\n".join(lines).encode("utf-8"))
+    opened: FileOpen = FileOpen(file_name=str(path), options=FileOpenOptions(file_type=FileType.DGS))
+    opened.open()
+    assert any("tap table rejected" in entry.msg for entry in opened.logger.entries)
+
+
+def test_tap_control_stays_without_a_solved_position(tmp_path: Path) -> None:
+    """Keep the Vm control of a DGS that has no solved tap position, and freeze it otherwise.
+
+    :param tmp_path: Temporary folder fixture.
+    :return: None.
+    """
+    source: Path = DGS_FOLDER / "hvdc_vsc_v3_complete_static_dynamic.dgs"
+    solved: MultiCircuit = FileOpen(file_name=str(source), options=FileOpenOptions(file_type=FileType.DGS)).open()
+    assert all(branch.tap_module_control_mode != TapModuleControl.Vm for branch in solved.transformers2w)
+    unsolved_path: Path = tmp_path / "unsolved.dgs"
+    unsolved_path.write_bytes(source.read_bytes().replace(b"c:nntap", b"c:unused"))
+    unsolved: MultiCircuit = FileOpen(file_name=str(unsolved_path), options=FileOpenOptions(file_type=FileType.DGS)).open()
+    assert all(branch.tap_module_control_mode == TapModuleControl.Vm for branch in unsolved.transformers2w)
+
+
+def test_absolute_capability_curve_ignores_the_machine_rating() -> None:
+    """Take MW and Mvar as they are when the curve is not in per unit.
+
+    :return: None.
+    """
+    curve: IntQlim = IntQlim()
+    curve.active_power = [0.0]
+    curve.reactive_power_min = [-1.0]
+    curve.reactive_power_max = [1.0]
+    points: np.ndarray = _get_capability_points(curve=curve, source=ElmSym(), snom=10.0)
+    assert points.tolist() == [[0.0, -1.0, 1.0]]
 
 
 def _open_with_nominal_frequency(frequency: str, folder: Path) -> MultiCircuit:

@@ -2291,7 +2291,14 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     trafo.phases = np.array(phases, dtype=int)
 
     if int(typtr2_raw.itapch) != 0 and trafo.tap_changer.total_positions > 0:
-        tap_position = int(tr2.nntap) - int(typtr2_raw.ntpmn)
+        # A solved load flow holds the position PowerFactory reached with its
+        # discrete band, which is the operating point to reproduce.
+        operating_position: int
+        if tr2.c_nntap is None:
+            operating_position = int(tr2.nntap)
+        else:
+            operating_position = int(tr2.c_nntap)
+        tap_position = operating_position - int(typtr2_raw.ntpmn)
         if tap_position < 0:
             tap_position = 0
         else:
@@ -2309,9 +2316,10 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
 
         tc_type = _get_transformer_tap_changer_type(typtr2=typtr2_raw)
         if tc_type == TapChangerTypes.VoltageRegulation:
-            step: float = float(typtr2_raw.dutap) / 100.0
+            # A voltage tap has phitr 0 or 180 degrees, and 180 inverts its sign.
+            step: float = float(typtr2_raw.dutap) / 100.0 * math.cos(math.radians(float(typtr2_raw.phitr)))
             neutral_position: int = int(typtr2_raw.nntap0)
-            current_position: int = int(tr2.nntap)
+            current_position: int = operating_position
 
             tap: float = 1.0 + (current_position - neutral_position) * step
             tap_min: float = 1.0 + (int(typtr2_raw.ntpmn) - neutral_position) * step
@@ -2338,14 +2346,30 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
             else:
                 tap_on_bus = lv_bus
 
+            position_modules: np.ndarray = 1.0 + (
+                    int(typtr2_raw.ntpmn) + np.arange(trafo.tap_changer.total_positions) - neutral_position
+            ) * step
             if tap_on_bus is not bus_vg_from:
                 tap = 1.0 / tap
                 tap_min_inverted = 1.0 / tap_min
                 tap_max_inverted = 1.0 / tap_max
                 tap_min = min(tap_min_inverted, tap_max_inverted)
                 tap_max = max(tap_min_inverted, tap_max_inverted)
+                position_modules = 1.0 / position_modules
             else:
                 pass
+
+            # The generic tap law has no sign, so the changer needs the exact table
+            # to stay on the same module when a user moves the tap.
+            table_accepted: bool = trafo.tap_changer.set_tap_module_phase_values(
+                tap_modules=position_modules,
+                tap_phases=np.zeros(trafo.tap_changer.total_positions),
+            )
+            if table_accepted:
+                pass
+            else:
+                logger.add_warning(msg="DGS tap table rejected, moving this tap follows the generic law",
+                                   device=trafo.name, value=str(position_modules.min()))
 
             tap, tap_min, tap_max = _sanitize_tap_window(
                 tap_value=tap,
@@ -2387,7 +2411,9 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     else:
         pass
 
-    if int(tr2.ntrcn) != 0:
+    # A solved position is frozen: VeraGrid has no discrete band to reach it, and
+    # its continuous control would move the transformer off the operating point.
+    if int(tr2.ntrcn) != 0 and tr2.c_nntap is None:
         trafo.tap_module_control_mode = TapModuleControl.Vm
         if float(tr2.usetp) > 0.0:
             trafo.vset = float(tr2.usetp)
@@ -6259,6 +6285,78 @@ def _add_elmvscmono_devices(
             grid.add_vsc(obj=converter)
 
 
+def _get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: float) -> np.ndarray:
+    """
+    Get the capability points of one machine in MW and Mvar.
+
+    :param curve: Capability curve the machine points to.
+    :param source: Machine that scales the reactive limits in percent.
+    :param snom: Nominal power of the machine in MVA.
+    :return: Points (P, Qmin, Qmax) ordered by active power.
+    """
+    base: float
+    if curve.inputmod == 1:
+        base = snom
+    else:
+        base = 1.0
+    points: np.ndarray = base * np.column_stack((curve.active_power, curve.reactive_power_min, curve.reactive_power_max))
+    if source.scaleQmin is None:
+        pass
+    else:
+        points[:, 1] *= source.scaleQmin / 100.0
+    if source.scaleQmax is None:
+        pass
+    else:
+        points[:, 2] *= source.scaleQmax / 100.0
+    return points[np.argsort(points[:, 0], kind="stable")]
+
+
+def _set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircuit, logger: Logger) -> None:
+    """
+    Give every imported machine the capability curve its source element points to.
+
+    :param grid: Circuit holding the imported generators and batteries.
+    :param dgs_grid: Parsed DGS circuit.
+    :param logger: Logger receiving the curves that cannot be applied as declared.
+    :return: None.
+    """
+    curves: Dict[str, IntQlim] = {_ref_id(curve.ID): curve for curve in dgs_grid.intqlims}
+    sources: Dict[str, ElmSym | ElmGenstat] = dict()
+    source: ElmSym | ElmGenstat
+    for source in dgs_grid.elmsyms + dgs_grid.elmgenstats:
+        parallel_count: int = _get_parallel_device_count(count=int(source.ngnum))
+        parallel_index: int
+        for parallel_index in range(parallel_count):
+            sources[_get_parallel_device_idtag(_ref_id(source.ID), parallel_index, parallel_count)] = source
+
+    generator: dev.Generator | dev.Battery
+    for generator in grid.generators + grid.batteries:
+        source_element: ElmSym | ElmGenstat | None = sources.get(generator.idtag, None)
+        if source_element is None or not source_element.pQlimType:
+            curve: IntQlim | None = None
+        else:
+            curve = curves.get(_ref_id(source_element.pQlimType), None)
+            if curve is None or len(curve.active_power) == 0:
+                curve = None
+                logger.add_warning(msg="DGS capability curve unavailable, the declared limits stay",
+                                   device=generator.name, value=source_element.pQlimType)
+            else:
+                pass
+
+        if curve is None:
+            pass
+        else:
+            if curve.voltagedep != 0:
+                logger.add_warning(msg="DGS capability curve read without its voltage dependency",
+                                   device=generator.name, value=curve.loc_name)
+            else:
+                pass
+            generator.q_curve.set(_get_capability_points(curve=curve, source=source_element, snom=float(generator.Snom)))
+            generator.Qmin = generator.q_curve.get_Qmin()
+            generator.Qmax = generator.q_curve.get_Qmax()
+            generator.use_reactive_power_curve = True
+
+
 def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) -> None:
     """
     Give every imported machine the nominal frequency of the DGS network.
@@ -8502,6 +8600,7 @@ def dgs_to_circuit(path: str,
     )
 
     _set_generators_nominal_frequency(grid=grid, frequency=frequency)
+    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
 
     # until here all static devices and info is parsed and we have a complete static grid
 

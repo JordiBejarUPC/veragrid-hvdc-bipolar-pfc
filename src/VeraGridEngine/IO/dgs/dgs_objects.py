@@ -325,6 +325,68 @@ class ChaVec(DGSElement):
         self.vector_2: float = 0.0
 
 
+class IntQlim(DGSElement):
+    """Capability curve. Read only: its points are not written back to DGS."""
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "inputmod",
+        "voltagedep",
+        "active_power",
+        "reactive_power_min",
+        "reactive_power_max",
+    )
+    element_type = 'IntQlim'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
+        DgsProperty('inputmod', 'i', 'Input mode: 1 in p.u. of the machine, 0 in MW and Mvar', py_name='inputmod'),
+        DgsProperty('voltagedep', 'i', 'Voltage-dependent capability', py_name='voltagedep'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.inputmod: int = 0
+        self.voltagedep: int = 0
+        self.active_power: List[float] = list()
+        self.reactive_power_min: List[float] = list()
+        self.reactive_power_max: List[float] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntQlim":
+        """Read the capability points in the units the curve declares.
+
+        A curve with a missing point is left empty, so its machines keep their
+        declared limits instead of the import failing on an optional table.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed capability curve.
+        """
+        obj: IntQlim = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        suffix: str
+        if obj.inputmod == 1:
+            suffix = "pu"
+        else:
+            suffix = ""
+        active_power: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_P{suffix}")
+        reactive_power_min: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmn{suffix}")
+        reactive_power_max: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmx{suffix}")
+        if (len(active_power) == len(reactive_power_min) == len(reactive_power_max)
+                and None not in active_power + reactive_power_min + reactive_power_max):
+            obj.active_power = active_power
+            obj.reactive_power_min = reactive_power_min
+            obj.reactive_power_max = reactive_power_max
+        else:
+            pass
+        return obj
+
+
 class ElmComp(DGSElement):
     __slots__ = (
         "ID",
@@ -1096,6 +1158,9 @@ class ElmGenstat(DGSElement):
         "ip_ctrl",
         "cCategory",
         "c_pmod",
+        "pQlimType",
+        "scaleQmin",
+        "scaleQmax",
         "ddroop",
         "usp_max",
         "usp_min",
@@ -1126,6 +1191,11 @@ class ElmGenstat(DGSElement):
         DgsProperty('ip_ctrl', 'i', 'Reference Machine Flag', py_name='ip_ctrl'),
         DgsProperty('cCategory', 'a:40', 'plant types', py_name='cCategory'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
+        DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
+                    optional=True),
+        DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
+                    optional=True),
         DgsProperty('ddroop', 'r', 'Voltage droop value [%]', py_name='ddroop'),
         DgsProperty('usp_max', 'r', 'Maximum voltage setpoint [pu]', py_name='usp_max'),
         DgsProperty('usp_min', 'r', 'Minimum voltage setpoint [pu]', py_name='usp_min'),
@@ -1156,6 +1226,9 @@ class ElmGenstat(DGSElement):
         self.ip_ctrl: int = 0
         self.cCategory: str = ""
         self.c_pmod: str = ""
+        self.pQlimType: str | None = None
+        self.scaleQmin: float | None = None
+        self.scaleQmax: float | None = None
         self.ddroop: float = 0.0
         self.usp_max: float = 0.0
         self.usp_min: float = 0.0
@@ -2233,6 +2306,9 @@ class ElmSym(DGSElement):
         "phtech",
         "ip_ctrl",
         "c_pmod",
+        "pQlimType",
+        "scaleQmin",
+        "scaleQmax",
         "excitation_base_mode",
         "excitation_current_base",
         "excitation_voltage_base_ratio",
@@ -2266,6 +2342,11 @@ class ElmSym(DGSElement):
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
         DgsProperty('ip_ctrl', 'i', 'Reference machine', py_name='ip_ctrl'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
+        DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
+                    optional=True),
+        DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
+                    optional=True),
         DgsProperty('ifdBaseType', 'a:10', 'Field-current base selector', py_name='excitation_base_mode', optional=True),
         DgsProperty('ifdBaseValue', 'r', 'Field-current base value', py_name='excitation_current_base', optional=True),
         DgsProperty('efdBaseRatio', 'r', 'Field-voltage base ratio', py_name='excitation_voltage_base_ratio', optional=True),
@@ -2299,6 +2380,9 @@ class ElmSym(DGSElement):
         self.phtech: int = 0
         self.ip_ctrl: int = 0
         self.c_pmod: str = ""
+        self.pQlimType: str | None = None
+        self.scaleQmin: float | None = None
+        self.scaleQmax: float | None = None
         self.excitation_base_mode: str | None = None
         self.excitation_current_base: float | None = None
         self.excitation_voltage_base_ratio: float | None = None
@@ -2431,6 +2515,7 @@ class ElmTr2(DGSElement):
         "mTaps_SIZECOL",
         "i_eahv",
         "i_ealv",
+        "c_nntap",
     )
     element_type = 'ElmTr2'
     properties_list = [
@@ -2460,6 +2545,8 @@ class ElmTr2(DGSElement):
         DgsProperty('mTaps_SIZECOL', 'i', 'Number of Stored Tap Table Columns', py_name='mTaps_SIZECOL'),
         DgsProperty('i_eahv', 'i', 'HV-side, phase 2 internally grounded.', py_name='i_eahv'),
         DgsProperty('i_ealv', 'i', 'LV-side, phase 2 internally grounded.', py_name='i_ealv'),
+        DgsProperty('c:nntap', 'i', 'Optional tap position solved by the exported load flow', py_name='c_nntap',
+                    optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2468,6 +2555,7 @@ class ElmTr2(DGSElement):
         self.fold_id: str = ""
         self.typ_id: str = ""
         self.outserv: int = 0
+        self.c_nntap: int | None = None
         self.nntap: int = 0
         self.sernum: str = ""
         self.constr: int = 0

@@ -1,12 +1,14 @@
 """Profile-aware CGMES export tests."""
 
 import numpy as np
+import pytest
 
 import VeraGridEngine.Devices as dev
+from VeraGridEngine.Devices.Branches.tap_changer import TapChanger
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit
-from VeraGridEngine.IO.cim.cgmes.veragrid_to_cgmes import veragrid_to_cgmes
+from VeraGridEngine.IO.cim.cgmes.veragrid_to_cgmes import get_transformer_tap_values_for_cgmes_export, veragrid_to_cgmes
 from VeraGridEngine.data_logger import DataLogger
-from VeraGridEngine.enumerations import CGMESVersions
+from VeraGridEngine.enumerations import CGMESVersions, TapChangerTypes
 
 
 def test_veragrid_to_cgmes_uses_profile_values_when_t_idx_is_provided() -> None:
@@ -83,3 +85,26 @@ def test_veragrid_to_cgmes_uses_profile_values_when_t_idx_is_provided() -> None:
 
     assert len(current_limits) == 6
     assert current_limit_values == expected_values
+
+
+@pytest.mark.parametrize("tc_type", [TapChangerTypes.NoRegulation, TapChangerTypes.VoltageRegulation])
+def test_exporting_the_tap_values_leaves_the_tap_changer_as_it_was(tc_type: TapChangerTypes) -> None:
+    """Export an off-nominal fixed tap without touching the table or the position of the device."""
+
+    transformer: dev.Transformer2W = dev.Transformer2W(name="T1")
+    tap_changer: TapChanger = transformer.tap_changer
+    tap_changer.total_positions = 11
+    tap_changer.neutral_position = 5
+    tap_changer.dV = 0.01
+    tap_changer.tc_type = tc_type
+    table: np.ndarray = 1.0 + 0.01 * (np.arange(11) - 5)
+    assert tap_changer.set_tap_module_phase_values(tap_modules=table, tap_phases=np.zeros(11))
+    tap_changer.tap_position = 7
+    transformer.tap_module = table[8]
+
+    get_transformer_tap_values_for_cgmes_export(mc_elm=transformer, logger=DataLogger())
+
+    assert tap_changer.tc_type == tc_type
+    assert tap_changer.tap_position == 7
+    assert tap_changer.uses_explicit_table
+    assert np.array_equal(tap_changer.tap_modules_array, table)
