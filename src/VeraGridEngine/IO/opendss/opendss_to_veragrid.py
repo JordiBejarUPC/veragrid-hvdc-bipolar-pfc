@@ -11,6 +11,7 @@ VeraGrid ``MultiCircuit`` and sends import diagnostics to a VeraGrid ``Logger``.
 from __future__ import annotations
 
 import math
+import json
 from typing import Any
 
 import numpy as np
@@ -376,6 +377,18 @@ def _positive_sequence(matrix: Any, n: int) -> complex:
     return complex(self_avg - mutual_avg)
 
 
+def _zero_sequence(matrix: Any, n: int) -> complex:
+    """Reduce a conductor matrix to its zero-sequence value.
+
+    :param matrix: Conductor matrix in row-major form.
+    :param n: Number of conductors represented by the matrix.
+    :return: Zero-sequence matrix value.
+    """
+    values = np.asarray(matrix, dtype=complex).reshape(n, n)
+    phase = _kron_neutral(matrix=values, n=n)
+    return complex(phase.sum() / phase.shape[0])
+
+
 def _record_matrix(line: dev.Line, zabc_pu: np.ndarray, yabc_pu: np.ndarray) -> None:
     """Store complete imported ABC series and shunt matrices in VeraGrid NABC form.
 
@@ -452,12 +465,190 @@ def _convert_wire_data(dss_api: Any, grid: dev.MultiCircuit) -> dict[str, dev.Wi
             max_current=max(_read_float(interface, "NormAmps") / 1000.0, 0.0),
             diameter=max(diameter_mm, 0.01),
             gmr=max(gmr_mm, 0.0),
-            stranding="OpenDSS WireData",
         )
         grid.add_wire(obj=wire)
         wires[name.lower()] = wire
         idx = interface.Next()
     return wires
+
+
+def _convert_line_codes(dss_api: Any, grid: dev.MultiCircuit,
+                        logger: Logger) -> dict[str, dev.SequenceLineType]:
+    """Import reusable OpenDSS LineCode definitions as sequence line types.
+
+    :param dss_api: OpenDSSDirect API module.
+    :param grid: VeraGrid circuit receiving sequence line types.
+    :param logger: Logger receiving conversion warnings.
+    :return: Imported templates indexed by normalized LineCode name.
+    """
+    templates: dict[str, dev.SequenceLineType] = {}
+    interface = getattr(dss_api, "LineCodes", None)
+    if interface is None:
+        return templates
+    idx = interface.First()
+    while idx:
+        name = str(interface.Name())
+        units = int(_read_float(interface, "Units", 0.0))
+        km_per_unit = _length_unit_to_km(units=units)
+        phases = max(int(_read_float(interface, "Phases", 3.0)), 1)
+        try:
+            is_sequence = bool(interface.IsZ1Z0())
+            if is_sequence:
+                r1 = float(interface.R1()) / km_per_unit
+                x1 = float(interface.X1()) / km_per_unit
+                r0 = float(interface.R0()) / km_per_unit
+                x0 = float(interface.X0()) / km_per_unit
+                c1 = _read_float(interface, "C1") / km_per_unit
+                c0 = _read_float(interface, "C0") / km_per_unit
+            else:
+                r_matrix = np.asarray(interface.Rmatrix(), dtype=float).reshape(phases, phases)
+                x_matrix = np.asarray(interface.Xmatrix(), dtype=float).reshape(phases, phases)
+                c_matrix = np.asarray(interface.Cmatrix(), dtype=float).reshape(phases, phases)
+                z1 = _positive_sequence(matrix=r_matrix + 1j * x_matrix, n=phases) / km_per_unit
+                z0 = _zero_sequence(matrix=r_matrix + 1j * x_matrix, n=phases) / km_per_unit
+                r1, x1, r0, x0 = z1.real, z1.imag, z0.real, z0.imag
+                c1 = _positive_sequence(matrix=c_matrix.astype(complex), n=phases).real / km_per_unit
+                c0 = _zero_sequence(matrix=c_matrix.astype(complex), n=phases).real / km_per_unit
+        except (AttributeError, TypeError, ValueError, RuntimeError) as error:
+            logger.add_warning(
+                msg=f"LineCode {name!r} could not be imported: {error}",
+                device_class="OpenDSS import",
+            )
+            idx = interface.Next()
+            continue
+        template = dev.SequenceLineType(
+            name=name,
+            Imax=max(_read_float(interface, "NormAmps") / 1000.0, 0.001),
+            R=float(r1),
+            X=float(x1),
+            R0=float(r0),
+            X0=float(x0),
+            B=max(float(c1), 0.0) * 2.0 * math.pi * 50.0 * 1e-3,
+            B0=max(float(c0), 0.0) * 2.0 * math.pi * 50.0 * 1e-3,
+            use_conductance=False,
+        )
+        grid.add_sequence_line(obj=template)
+        templates[name.lower()] = template
+        idx = interface.Next()
+    return templates
+
+
+def _read_active_class_properties(dss_api: Any, class_name: str) -> dict[str, dict[str, Any]]:
+    """Read OpenDSS properties for every object in a class using its JSON API.
+
+    :param dss_api: OpenDSSDirect API module.
+    :param class_name: OpenDSS object class to activate and serialize.
+    :return: Object properties indexed by lowercase full object name.
+    """
+    active_class = getattr(dss_api, "ActiveClass", None)
+    if active_class is None or not hasattr(active_class, "ToJSON"):
+        return {}
+    try:
+        dss_api.Text.Command(f"Set ActiveClass={class_name}")
+        payload = json.loads(active_class.ToJSON())
+    except (AttributeError, TypeError, ValueError, RuntimeError):
+        return {}
+    if isinstance(payload, dict):
+        elements = payload.get("DSSObject", payload.get("objects", []))
+    else:
+        elements = payload
+    if isinstance(elements, dict):
+        if "DSSObject" in elements or "objects" in elements:
+            elements = elements.get("DSSObject", elements.get("objects", []))
+        else:
+            elements = [elements]
+    if isinstance(elements, dict):
+        elements = [elements]
+    properties: dict[str, dict[str, Any]] = {}
+    for element in elements if isinstance(elements, list) else []:
+        if not isinstance(element, dict):
+            continue
+        full_name = str(element.get("Name", element.get("name", ""))).lower()
+        if not full_name:
+            obj_class = str(element.get("DSSClass", "")).lower()
+            obj_name = str(element.get("DSSObj", "")).lower()
+            if obj_class and obj_name:
+                full_name = f"{obj_class}.{obj_name}"
+        if not full_name and isinstance(element.get("DSSObject"), dict):
+            nested_element = element["DSSObject"]
+            full_name = str(nested_element.get("Name", nested_element.get("name", ""))).lower()
+            element = nested_element
+        if full_name:
+            properties[full_name] = element
+    return properties
+
+
+def _convert_direct_line_spacings(dss_api: Any, grid: dev.MultiCircuit,
+                                  wires: dict[str, dev.Wire],
+                                  logger: Logger) -> dict[str, Any]:
+    """Create physical overhead templates for lines using Spacing and Wires directly.
+
+    :param dss_api: OpenDSSDirect API module.
+    :param grid: VeraGrid circuit receiving physical line templates.
+    :param wires: Imported wires indexed by normalized name.
+    :param logger: Logger receiving conversion warnings.
+    :return: Imported templates indexed by lowercase line name.
+    """
+    templates: dict[str, Any] = {}
+    line_properties = _read_active_class_properties(dss_api=dss_api, class_name="Line")
+    spacing_properties = _read_active_class_properties(dss_api=dss_api, class_name="LineSpacing")
+    for line_name, properties in line_properties.items():
+        spacing_name = str(properties.get("Spacing", "")).strip().lower()
+        if not spacing_name:
+            continue
+        conductor_names = properties.get("Wires", [])
+        if isinstance(conductor_names, str):
+            conductor_names = conductor_names.strip("[](){}").replace(",", " ").split()
+        conductor_names = [str(value).strip("'\" ").lower() for value in conductor_names]
+        spacing = spacing_properties.get(f"linespacing.{spacing_name}",
+                                         spacing_properties.get(spacing_name, {}))
+        spacing_name_from_json = str(spacing.get("Name", spacing.get("name", ""))).lower()
+        if not spacing and spacing_name_from_json == f"linespacing.{spacing_name}":
+            spacing = spacing_properties.get(spacing_name_from_json, {})
+        x_values = np.asarray(spacing.get("X", spacing.get("Xcoords", [])), dtype=float).reshape(-1)
+        y_values = np.asarray(spacing.get("H", spacing.get("Y", spacing.get("Ycoords", []))), dtype=float).reshape(-1)
+        if not conductor_names or len(conductor_names) != len(x_values) or len(x_values) != len(y_values):
+            logger.add_warning(
+                msg=f"Line {line_name!r} uses LineSpacing {spacing_name!r}, but OpenDSSDirect did not expose matching wires and positions",
+                device_class="OpenDSS import",
+            )
+            continue
+        count = len(conductor_names)
+        template = dev.OverheadLineType(
+            name=f"{line_name} (LineSpacing)",
+            earth_resistivity=max(float(spacing.get("Rho", properties.get("Rho", 100.0))), 1e-6),
+            frequency=max(_read_float(dss_api.Solution, "Frequency", 50.0), 1e-6),
+        )
+        units_value = spacing.get("Units", properties.get("Units", 0))
+        try:
+            units = int(units_value)
+        except (TypeError, ValueError):
+            units_by_name = {"none": 0, "mi": 1, "kft": 2, "km": 3,
+                             "m": 4, "ft": 5, "in": 6, "cm": 7}
+            units = units_by_name.get(str(units_value).strip().lower(), 0)
+        coordinate_scale = _length_unit_to_km(units=units) * 1000.0
+        phases = max(int(properties.get("Phases", 3)), 1)
+        missing_wire = False
+        for conductor_idx in range(count):
+            wire = wires.get(conductor_names[conductor_idx])
+            if wire is None:
+                logger.add_warning(
+                    msg=f"Line {line_name!r} LineSpacing references unavailable WireData {conductor_names[conductor_idx]!r}",
+                    device_class="OpenDSS import",
+                )
+                missing_wire = True
+                break
+            template.add_wire_relationship(
+                wire=wire,
+                xpos=float(x_values[conductor_idx]) * coordinate_scale,
+                ypos=float(y_values[conductor_idx]) * coordinate_scale,
+                phase=conductor_idx + 1 if conductor_idx < phases else 0,
+            )
+        if missing_wire:
+            continue
+        grid.add_overhead_line(obj=template)
+        templates[line_name.removeprefix("line.")] = template
+    return templates
 
 
 def _convert_cable_data(dss_api: Any, grid: dev.MultiCircuit, logger: Logger) -> dict[str, dev.UndergroundCableType]:
@@ -640,7 +831,9 @@ def _convert_buses(dss_api: Any, grid: dev.MultiCircuit,
 
 def _convert_lines(dss_api: Any, grid: dev.MultiCircuit, buses: dict[str, dev.Bus],
                    logger: Logger, branches: dict[str, Any],
-                   line_templates: dict[str, Any]) -> None:
+                   line_templates: dict[str, Any],
+                   line_code_templates: dict[str, dev.SequenceLineType],
+                   direct_spacing_templates: dict[str, Any]) -> None:
     """Convert OpenDSS Lines to VeraGrid Lines or switches.
 
     :param dss_api: OpenDSSDirect API module.
@@ -649,6 +842,8 @@ def _convert_lines(dss_api: Any, grid: dev.MultiCircuit, buses: dict[str, dev.Bu
     :param logger: Logger receiving conversion warnings.
     :param branches: Mutable branch lookup populated for sensor linking.
     :param line_templates: Imported physical templates indexed by LineGeometry name.
+    :param line_code_templates: Imported sequence templates indexed by LineCode name.
+    :param direct_spacing_templates: Physical templates indexed by line name.
     :return: None.
     """
     template_vnom: dict[str, float] = {}
@@ -721,9 +916,28 @@ def _convert_lines(dss_api: Any, grid: dev.MultiCircuit, buses: dict[str, dev.Bu
                     device_class="OpenDSS import",
                 )
             branch.template = template
-        elif getattr(dss_api.Lines, "Spacing", None) is not None and str(dss_api.Lines.Spacing()).strip():
+        else:
+            line_code_getter = getattr(dss_api.Lines, "LineCode", None)
+            line_code_name = str(line_code_getter()).strip().lower() if line_code_getter is not None else ""
+            template = line_code_templates.get(line_code_name)
+            if template is not None:
+                if template.Vnom <= 1e-9:
+                    template.Vnom = max(bus_from.Vnom, bus_to.Vnom)
+                elif not math.isclose(template.Vnom, max(bus_from.Vnom, bus_to.Vnom), rel_tol=1e-6):
+                    logger.add_warning(
+                        msg=f"LineCode {line_code_name!r} is used at multiple voltage levels; its template retains the first line voltage",
+                        device_class="OpenDSS import",
+                    )
+                branch.template = template
+            else:
+                template = direct_spacing_templates.get(line_name.lower())
+                if template is not None:
+                    template.Vnom = max(bus_from.Vnom, bus_to.Vnom)
+                    branch.template = template
+        if (template is None and getattr(dss_api.Lines, "Spacing", None) is not None
+                and str(dss_api.Lines.Spacing()).strip()):
             logger.add_warning(
-                msg=f"Line {line_name!r} uses LineSpacing directly; its physical template could not be linked",
+                msg=f"Line {line_name!r} uses LineSpacing directly, but its physical template could not be reconstructed",
                 device_class="OpenDSS import",
             )
         grid.add_line(obj=branch)
@@ -944,11 +1158,18 @@ def opendss_to_veragrid(path: str, solve: bool = True, name: str | None = None,
     grid = dev.MultiCircuit(name=circuit_name)
     wires = _convert_wire_data(dss_api=dss_api, grid=grid)
     cables = _convert_cable_data(dss_api=dss_api, grid=grid, logger=import_logger)
+    line_code_templates = _convert_line_codes(dss_api=dss_api, grid=grid, logger=import_logger)
     line_templates = _convert_line_geometries(
         dss_api=dss_api,
         grid=grid,
         wires=wires,
         cables=cables,
+        logger=import_logger,
+    )
+    direct_spacing_templates = _convert_direct_line_spacings(
+        dss_api=dss_api,
+        grid=grid,
+        wires=wires,
         logger=import_logger,
     )
     buses = _convert_buses(dss_api=dss_api, grid=grid, logger=import_logger)
@@ -961,6 +1182,8 @@ def opendss_to_veragrid(path: str, solve: bool = True, name: str | None = None,
         logger=import_logger,
         branches=branches,
         line_templates=line_templates,
+        line_code_templates=line_code_templates,
+        direct_spacing_templates=direct_spacing_templates,
     )
     _convert_reactors(dss_api=dss_api, grid=grid, buses=buses, logger=import_logger, branches=branches)
     _convert_transformers(dss_api=dss_api, grid=grid, buses=buses, logger=import_logger, branches=branches)
@@ -981,7 +1204,8 @@ def opendss_to_veragrid(path: str, solve: bool = True, name: str | None = None,
 
     import_logger.add_info(
         f"Imported {len(wires)} OpenDSS WireData definitions, {len(cables)} cable definitions, "
-        f"and {len(line_templates)} physical line geometries",
+        f"{len(line_code_templates)} LineCodes, {len(line_templates)} physical line geometries "
+        f"and {len(direct_spacing_templates)} direct LineSpacing templates",
         device_class="OpenDSS import",
     )
     import_logger.add_info(

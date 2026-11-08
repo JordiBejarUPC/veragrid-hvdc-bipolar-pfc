@@ -26,8 +26,9 @@ controls inside VeraGrid.
 | `Line` | `Line` or `Switch` | Zero-length and switch lines become switches, preserving open/closed state. Other lines use their R/X/C conductor matrices, line length and units, normal current rating, and sequence R0/X0 fields. Neutral conductors are Kron-reduced when present. The positive-sequence model cannot preserve single-phase or two-phase topology; those lines are represented by a balanced equivalent and warned. The imported ABC series and shunt matrices are stored in VeraGrid's `ys` and `ysh` fields. |
 | `WireData` | `Wire` | Imports resistance, GMR, diameter, and normal ampacity with unit conversion. OpenDSS material/stranding metadata not exposed by the API is not inferred. |
 | `CNData`, `TSData` | `UndergroundCableType` | Imports cable dimensions and conductor resistance. The VeraGrid core/sheath cable model approximates OpenDSS concentric-neutral and tape-shield construction; TSData tape-layer details are not retained and are warned. |
-| `LineGeometry` | `OverheadLineType` or `UndergroundLineType` | Imports conductor/cable references, phase positions, and earth resistivity into VeraGrid physical line systems. Lines that reference a geometry are linked to that template while retaining the compiled line matrices in `ys` and `ysh`. |
-| `LineSpacing` | folded into `LineGeometry` | Spacing used by a LineGeometry is represented by the resulting conductor positions. A line that uses `Spacing` directly without a LineGeometry keeps its electrical matrices but cannot be linked to a physical VeraGrid template. |
+| `LineCode` | `SequenceLineType` | Imports sequence-defined and matrix-defined resistance, reactance, capacitance, and normal current rating. Lines that reference a LineCode link to the reusable template; the complete compiled matrices remain stored in the line's `ys` and `ysh`. |
+| `LineGeometry` | `OverheadLineType` or `UndergroundLineType` | Imports conductor/cable references, phase positions, and earth resistivity into VeraGrid physical line systems. Lines that reference a geometry are linked to that template while retaining the compiled line matrices in `ys` and `ysh`. Cable neutrals and mixed bare conductors in cable geometry are logged and omitted because VeraGrid's cable system has no separate neutral-conductor relationship. |
+| `LineSpacing` | `OverheadLineType` | Imports direct `Spacing` + `Wires` line definitions using the OpenDSSDirect active-class JSON interface. It creates a per-line physical template. If the installed OpenDSSDirect version does not expose the needed JSON properties, the importer logs the limitation and leaves the electrical line import intact. |
 | Series `Reactor` | `SeriesReactance` | Imports R and X in per-unit on the VeraGrid system base. |
 | Shunt `Reactor` | `Shunt` | Approximates the reactor as fixed susceptance from bus voltage and X. Losses and phase detail are omitted and a warning is emitted. |
 | Two-winding `Transformer` | `Transformer2W` | Imports nominal rating, leakage R/X, bus voltage ratings, and the solved tap ratio. Regulator controls are not recreated; solved taps are baked into a fixed ratio and logged. Winding connection, phase shift, core-loss, and detailed phase data are not represented by this mapping. |
@@ -50,8 +51,9 @@ of invalid topology or missing buses are also logged as warnings.
 Examples of behavior not imported as executable VeraGrid controls include
 `RegControl`, `CapControl`, `Relay`, `Recloser`, `Fuse`, and `SwtControl`.
 `Monitor` and `EnergyMeter` reporting/zone behavior is also not reproduced.
-OpenDSS line codes, curves, spectra, and load shapes are not imported as
-reusable VeraGrid templates or profiles.
+OpenDSS curves, spectra, and load shapes are not imported as reusable VeraGrid
+profiles. OpenDSS wire and cable construction models remain approximate where
+their geometry does not match VeraGrid's physical asset models.
 
 ## Import diagnostics
 
