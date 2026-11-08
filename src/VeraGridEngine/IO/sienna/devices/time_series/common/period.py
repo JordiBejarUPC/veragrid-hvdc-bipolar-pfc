@@ -1,13 +1,14 @@
 """Statically typed Sienna Period schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPeriod:
+class SiennaPeriod(SiennaSchemaModel):
     """Expose every declared Period property through fixed slots."""
 
     __slots__ = ('value',)

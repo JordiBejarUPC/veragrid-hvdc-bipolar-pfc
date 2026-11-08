@@ -1,13 +1,14 @@
 """Statically typed Sienna GasTG schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaGasTG:
+class SiennaGasTG(SiennaSchemaModel):
     """Expose every declared GasTG property through fixed slots."""
 
     __slots__ = ('id', 'R', 'T1', 'T2', 'T3', 'AT', 'Kt', 'V_lim', 'D_turb', 'P_ref',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna TwoTerminalLCCLine schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTwoTerminalLCCLine:
+class SiennaTwoTerminalLCCLine(SiennaSchemaModel):
     """Expose every declared TwoTerminalLCCLine property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'arc', 'active_power_flow', 'r', 'power_transfer_setpoint', 'current_transfer_setpoint', 'scheduled_dc_voltage', 'rectifier_bridges', 'rectifier_delay_angle_limits', 'rectifier_rc', 'rectifier_xc', 'rectifier_base_voltage', 'inverter_bridges', 'inverter_extinction_angle_limits', 'inverter_rc', 'inverter_xc', 'inverter_base_voltage', 'control_mode', 'switch_mode_voltage', 'compounding_resistance', 'min_compounding_voltage', 'rectifier_transformer_ratio', 'rectifier_tap_setting', 'rectifier_tap_limits', 'rectifier_tap_step', 'rectifier_delay_angle', 'rectifier_capacitor_reactance', 'inverter_transformer_ratio', 'inverter_tap_setting', 'inverter_tap_limits', 'inverter_tap_step', 'inverter_extinction_angle', 'inverter_capacitor_reactance', 'rating', 'rating_from', 'rating_to', 'operational_flow_limit', 'reactive_power_limits_from', 'reactive_power_limits_to', 'loss', 'base_power', 'power_units',)

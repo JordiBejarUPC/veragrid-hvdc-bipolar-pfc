@@ -1,6 +1,7 @@
 """Statically typed Sienna ESST4B schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaESST4B:
+class SiennaESST4B(SiennaSchemaModel):
     """Expose every declared ESST4B property through fixed slots."""
 
     __slots__ = ('Tr', 'id', 'K_pr', 'K_ir', 'Vr_lim', 'Ta', 'K_pm', 'K_im', 'Vm_lim', 'Kg', 'Kp', 'Ki', 'VB_max', 'Kc', 'Xl', 'thetap', 'V_ref',)

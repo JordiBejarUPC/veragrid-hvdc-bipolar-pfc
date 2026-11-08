@@ -1,6 +1,7 @@
 """Statically typed Sienna FuelCurve schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaFuelCurve:
+class SiennaFuelCurve(SiennaSchemaModel):
     """Expose every declared FuelCurve property through fixed slots."""
 
     __slots__ = ('fuel_cost', 'fuel_cost_time_series', 'fuel_units', 'power_units', 'startup_fuel_offtake', 'value_curve', 'variable_cost_type', 'vom_cost',)

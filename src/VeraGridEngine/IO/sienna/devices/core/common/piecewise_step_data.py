@@ -1,13 +1,14 @@
 """Statically typed Sienna PiecewiseStepData schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPiecewiseStepData:
+class SiennaPiecewiseStepData(SiennaSchemaModel):
     """Expose every declared PiecewiseStepData property through fixed slots."""
 
     __slots__ = ('function_type', 'x_coords', 'y_coords',)

@@ -1,13 +1,14 @@
 """Statically typed Sienna HydroReservoirCost schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaHydroReservoirCost:
+class SiennaHydroReservoirCost(SiennaSchemaModel):
     """Expose every declared HydroReservoirCost property through fixed slots."""
 
     __slots__ = ('cost_type', 'level_shortage_cost', 'level_surplus_cost', 'spillage_cost',)

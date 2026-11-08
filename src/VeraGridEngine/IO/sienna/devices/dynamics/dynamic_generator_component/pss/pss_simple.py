@@ -1,13 +1,14 @@
 """Statically typed Sienna PSSSimple schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPSSSimple:
+class SiennaPSSSimple(SiennaSchemaModel):
     """Expose every declared PSSSimple property through fixed slots."""
 
     __slots__ = ('id', 'K_omega', 'K_p',)

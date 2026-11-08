@@ -1,6 +1,7 @@
 """Statically typed Sienna NonSequentialTimeSeries schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaNonSequentialTimeSeries:
+class SiennaNonSequentialTimeSeries(SiennaSchemaModel):
     """Expose every declared NonSequentialTimeSeries property through fixed slots."""
 
     __slots__ = ('association_id', 'owner_id', 'owner_type', 'owner_category', 'time_series_type', 'name', 'features', 'uri', 'timestamps_uri', 'data_hash', 'element_type', 'element_shape', 'array_shape', 'units', 'quantity_kind', 'unit_system', 'time_reference', 'component_field', 'application_data', 'length',)

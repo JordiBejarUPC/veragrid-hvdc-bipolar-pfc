@@ -1,6 +1,7 @@
 """Statically typed Sienna VirtualParticipant schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaVirtualParticipant:
+class SiennaVirtualParticipant(SiennaSchemaModel):
     """Expose every declared VirtualParticipant property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'settlement_point_id', 'max_supply', 'max_demand', 'operation_cost',)

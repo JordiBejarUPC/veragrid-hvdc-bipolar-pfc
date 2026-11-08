@@ -1,13 +1,14 @@
 """Statically typed Sienna PSS2C schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPSS2C:
+class SiennaPSS2C(SiennaSchemaModel):
     """Expose every declared PSS2C property through fixed slots."""
 
     __slots__ = ('id', 'input_code_1', 'remote_bus_control_1', 'input_code_2', 'remote_bus_control_2', 'M_rtf', 'N_rtf', 'Tw1', 'Tw2', 'T6', 'Tw3', 'Tw4', 'T7', 'Ks2', 'Ks3', 'T8', 'T9', 'Ks1', 'T1', 'T2', 'T3', 'T4', 'T10', 'T11', 'Vs1_lim', 'Vs2_lim', 'Vst_lim', 'T12', 'T13', 'PSS_Hysteresis_param', 'Xcomp', 'Tcomp', 'hysteresis_binary_logic',)

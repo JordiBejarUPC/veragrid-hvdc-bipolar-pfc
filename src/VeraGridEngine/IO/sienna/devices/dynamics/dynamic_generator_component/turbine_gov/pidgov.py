@@ -1,6 +1,7 @@
 """Statically typed Sienna PIDGOV schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPIDGOV:
+class SiennaPIDGOV(SiennaSchemaModel):
     """Expose every declared PIDGOV property through fixed slots."""
 
     __slots__ = ('id', 'feedback_flag', 'Rperm', 'T_reg', 'Kp', 'Ki', 'Kd', 'Ta', 'Tb', 'D_turb', 'gate_openings', 'power_gate_openings', 'G_lim', 'A_tw', 'Tw', 'V_lim', 'P_ref',)

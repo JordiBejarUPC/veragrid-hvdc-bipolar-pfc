@@ -1,6 +1,7 @@
 """Statically typed Sienna SupplyTechnology schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSupplyTechnology:
+class SiennaSupplyTechnology(SiennaSchemaModel):
     """Expose every declared SupplyTechnology property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'power_systems_type', 'region', 'prime_mover_type', 'fuel', 'cofire_start_limits', 'cofire_level_limits', 'capital_costs', 'operation_costs', 'unit_size', 'capacity_limits', 'outage_factor', 'min_generation_fraction', 'ramp_limits', 'time_limits', 'start_fuel_mmbtu_per_mw', 'lifetime', 'financial_data',)

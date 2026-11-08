@@ -1,6 +1,7 @@
 """Statically typed Sienna InterconnectingConverter schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaInterconnectingConverter:
+class SiennaInterconnectingConverter(SiennaSchemaModel):
     """Expose every declared InterconnectingConverter property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'dc_bus', 'active_power', 'rating', 'active_power_limits', 'base_power', 'power_units', 'reactive_power_limits', 'dc_current', 'max_dc_current', 'loss_function', 'dc_control', 'ac_control', 'dc_power_setpoint', 'dc_voltage_setpoint', 'rated_dc_voltage', 'power_factor_setpoint', 'ac_voltage_setpoint', 'rated_ac_voltage', 'dc_voltage_droop', 'remote_bus_control', 'power_factor_weighting_fraction', 'voltage_limits', 'dynamic_injector',)

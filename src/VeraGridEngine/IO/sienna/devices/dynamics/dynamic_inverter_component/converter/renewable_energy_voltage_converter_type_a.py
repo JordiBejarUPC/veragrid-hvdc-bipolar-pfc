@@ -1,6 +1,7 @@
 """Statically typed Sienna RenewableEnergyVoltageConverterTypeA schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaRenewableEnergyVoltageConverterTypeA:
+class SiennaRenewableEnergyVoltageConverterTypeA(SiennaSchemaModel):
     """Expose every declared RenewableEnergyVoltageConverterTypeA property through fixed slots."""
 
     __slots__ = ('T_g', 'Rrpwr', 'Brkpt', 'Zerox', 'Lvpl1', 'Vo_lim', 'Lv_pnts', 'Io_lim', 'T_fltr', 'K_hv', 'Iqr_lims', 'Accel', 'Lvpl_sw', 'Q_ref',)

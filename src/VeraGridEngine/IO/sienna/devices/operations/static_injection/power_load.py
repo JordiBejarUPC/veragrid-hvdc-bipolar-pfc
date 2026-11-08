@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Sienna ``PowerLoad`` device object."""
 
 from typing import TYPE_CHECKING, Any
@@ -9,7 +10,7 @@ from VeraGridEngine.IO.sienna.devices.common import get_required_value
 from VeraGridEngine.IO.sienna.devices.enums import SiennaUnitSystem
 
 
-class SiennaPowerLoad:
+class SiennaPowerLoad(SiennaSchemaModel):
     """Represent one Sienna ``PowerLoad`` component in natural power units."""
 
     __slots__ = ("identifier", "name", "available", "bus", "active_power", "reactive_power", "base_power",

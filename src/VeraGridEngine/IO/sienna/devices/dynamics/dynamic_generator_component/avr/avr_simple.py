@@ -1,13 +1,14 @@
 """Statically typed Sienna AVRSimple schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaAVRSimple:
+class SiennaAVRSimple(SiennaSchemaModel):
     """Expose every declared AVRSimple property through fixed slots."""
 
     __slots__ = ('id', 'Kv', 'V_ref',)

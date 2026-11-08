@@ -1,6 +1,7 @@
 """Statically typed Sienna GenericArcImpedance schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaGenericArcImpedance:
+class SiennaGenericArcImpedance(SiennaSchemaModel):
     """Expose every declared GenericArcImpedance property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'active_power_flow', 'reactive_power_flow', 'operational_flow_limit', 'arc', 'base_power', 'power_units', 'parameter_units', 'r', 'x',)

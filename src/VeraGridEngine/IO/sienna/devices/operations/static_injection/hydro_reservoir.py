@@ -1,6 +1,7 @@
 """Statically typed Sienna HydroReservoir schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaHydroReservoir:
+class SiennaHydroReservoir(SiennaSchemaModel):
     """Expose every declared HydroReservoir property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'storage_level_limits', 'initial_level', 'spillage_limits', 'inflow', 'outflow', 'level_targets', 'intake_elevation', 'head_to_volume_factor', 'upstream_turbines', 'downstream_turbines', 'upstream_reservoirs', 'operation_cost', 'evaporative_loss', 'level_data_type',)

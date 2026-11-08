@@ -1,13 +1,14 @@
 """Statically typed Sienna PortfolioFinancialData schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaPortfolioFinancialData:
+class SiennaPortfolioFinancialData(SiennaSchemaModel):
     """Expose every declared PortfolioFinancialData property through fixed slots."""
 
     __slots__ = ('id', 'discount_rate', 'inflation_rate', 'interest_rate', 'base_year',)

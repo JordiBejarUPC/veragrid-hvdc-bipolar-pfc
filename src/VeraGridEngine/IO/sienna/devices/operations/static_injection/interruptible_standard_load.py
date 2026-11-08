@@ -1,6 +1,7 @@
 """Statically typed Sienna InterruptibleStandardLoad schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaInterruptibleStandardLoad:
+class SiennaInterruptibleStandardLoad(SiennaSchemaModel):
     """Expose every declared InterruptibleStandardLoad property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'base_power', 'power_units', 'operation_cost', 'conformity', 'constant_active_power', 'constant_reactive_power', 'impedance_active_power', 'impedance_reactive_power', 'current_active_power', 'current_reactive_power', 'max_constant_active_power', 'max_constant_reactive_power', 'max_impedance_active_power', 'max_impedance_reactive_power', 'max_current_active_power', 'max_current_reactive_power', 'dynamic_injector',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna TwoWindingTransformer schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTwoWindingTransformer:
+class SiennaTwoWindingTransformer(SiennaSchemaModel):
     """Expose every declared TwoWindingTransformer property through fixed slots."""
 
     __slots__ = ('id', 'name', 'circuit', 'admittance_units', 'magnetizing_shunt', 'shunt_location',)

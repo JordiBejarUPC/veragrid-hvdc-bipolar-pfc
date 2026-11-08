@@ -1,13 +1,14 @@
 """Statically typed Sienna FiveMassShaft schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaFiveMassShaft:
+class SiennaFiveMassShaft(SiennaSchemaModel):
     """Expose every declared FiveMassShaft property through fixed slots."""
 
     __slots__ = ('id', 'H', 'H_hp', 'H_ip', 'H_lp', 'H_ex', 'D', 'D_hp', 'D_ip', 'D_lp', 'D_ex', 'D_12', 'D_23', 'D_34', 'D_45', 'K_hp', 'K_ip', 'K_lp', 'K_ex',)

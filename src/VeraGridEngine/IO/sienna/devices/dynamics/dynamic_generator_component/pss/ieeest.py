@@ -1,13 +1,14 @@
 """Statically typed Sienna IEEEST schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaIEEEST:
+class SiennaIEEEST(SiennaSchemaModel):
     """Expose every declared IEEEST property through fixed slots."""
 
     __slots__ = ('id', 'input_code', 'remote_bus_control', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'Ks', 'Ls_lim', 'Vcu', 'Vcl',)

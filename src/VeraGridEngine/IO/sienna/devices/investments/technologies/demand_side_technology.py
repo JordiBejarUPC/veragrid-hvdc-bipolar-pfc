@@ -1,6 +1,7 @@
 """Statically typed Sienna DemandSideTechnology schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaDemandSideTechnology:
+class SiennaDemandSideTechnology(SiennaSchemaModel):
     """Expose every declared DemandSideTechnology property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'region', 'power_systems_type', 'technology_efficiency', 'price_per_unit', 'min_power', 'peak_demand_mw', 'max_demand_delay', 'max_demand_advance', 'demand_energy_efficiency', 'shift_variable_cost', 'curtailment_cost', 'max_demand_curtailment',)

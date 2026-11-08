@@ -1,6 +1,7 @@
 """Statically typed Sienna ImpedanceCorrectionData schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaImpedanceCorrectionData:
+class SiennaImpedanceCorrectionData(SiennaSchemaModel):
     """Expose every declared ImpedanceCorrectionData property through fixed slots."""
 
     __slots__ = ('id', 'table_number', 'tap_ratio_correction_curve', 'phase_angle_correction_curve', 'transformer_winding', 'transformer_control_mode',)

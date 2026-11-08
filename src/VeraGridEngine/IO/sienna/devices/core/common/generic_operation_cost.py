@@ -1,6 +1,7 @@
 """Statically typed Sienna GenericOperationCost schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaGenericOperationCost:
+class SiennaGenericOperationCost(SiennaSchemaModel):
     """Expose every declared GenericOperationCost property through fixed slots."""
 
     __slots__ = ('value',)

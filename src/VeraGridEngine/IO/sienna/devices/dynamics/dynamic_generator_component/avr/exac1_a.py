@@ -1,6 +1,7 @@
 """Statically typed Sienna EXAC1A schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaEXAC1A:
+class SiennaEXAC1A(SiennaSchemaModel):
     """Expose every declared EXAC1A property through fixed slots."""
 
     __slots__ = ('id', 'Tr', 'Tb', 'Tc', 'Ka', 'Ta', 'Va_lim', 'Te', 'Kf', 'Tf', 'Kc', 'Kd', 'Ke', 'E_sat', 'Se', 'Vr_lim', 'V_ref',)

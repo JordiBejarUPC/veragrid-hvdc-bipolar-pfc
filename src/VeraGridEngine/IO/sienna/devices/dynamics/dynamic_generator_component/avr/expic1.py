@@ -1,6 +1,7 @@
 """Statically typed Sienna EXPIC1 schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaEXPIC1:
+class SiennaEXPIC1(SiennaSchemaModel):
     """Expose every declared EXPIC1 property through fixed slots."""
 
     __slots__ = ('id', 'Tr', 'Ka', 'Ta', 'Va_lim', 'Ta_2', 'Ta_3', 'Ta_4', 'Vr_lim', 'Kf', 'Tf_1', 'Tf_2', 'Efd_lim', 'Ke', 'Te', 'E_sat', 'Se', 'Kp', 'Ki', 'Kc', 'V_ref',)

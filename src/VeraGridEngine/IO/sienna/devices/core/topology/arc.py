@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Sienna ``Arc`` device object."""
 
 from typing import Any
@@ -5,7 +6,7 @@ from typing import Any
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
 
-class SiennaArc:
+class SiennaArc(SiennaSchemaModel):
     """Represent one directed Sienna ``Arc`` between two buses."""
 
     __slots__ = ("identifier", "from_id", "to_id")

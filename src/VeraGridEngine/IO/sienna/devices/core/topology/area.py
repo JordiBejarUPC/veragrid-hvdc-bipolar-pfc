@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Sienna ``Area`` device object."""
 
 from typing import TYPE_CHECKING, Any
@@ -9,7 +10,7 @@ from VeraGridEngine.IO.sienna.devices.common import get_required_value
 from VeraGridEngine.IO.sienna.devices.enums import SiennaUnitSystem
 
 
-class SiennaArea:
+class SiennaArea(SiennaSchemaModel):
     """Represent one Sienna ``Area`` component."""
 
     __slots__ = ("identifier", "name", "peak_active_power", "peak_reactive_power", "load_response",

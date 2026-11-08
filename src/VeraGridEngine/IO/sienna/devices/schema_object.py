@@ -3,6 +3,12 @@
 from enum import Enum
 
 
+class SiennaSchemaModel:
+    """Mark one fixed-slot object generated from the pinned Sienna schema."""
+
+    __slots__ = ()
+
+
 class SiennaObjectKind(Enum):
     """All named schema types published by SiennaSchemas v0.4 selectors."""
 
@@ -288,12 +294,12 @@ class SiennaObjectKind(Enum):
     ZeroOrderBESS = "ZeroOrderBESS"
 
 
-def parse_sienna_schema_object(kind: SiennaObjectKind, data: object) -> object:
+def parse_sienna_schema_object(kind: SiennaObjectKind, data: dict[str, object]) -> SiennaSchemaModel:
     """Parse one object through its fixed-slot registered model.
 
     :param kind: Declared Sienna schema type.
     :param data: Raw schema-validated JSON object.
-    :return: Concrete typed Sienna object.
+    :return: Concrete typed Sienna schema model.
     """
     from VeraGridEngine.IO.sienna.devices.schema_registry import get_sienna_object_parser
     parser = get_sienna_object_parser(kind)

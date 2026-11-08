@@ -1,13 +1,14 @@
 """Statically typed Sienna SupplementalAttributeAssociation schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSupplementalAttributeAssociation:
+class SiennaSupplementalAttributeAssociation(SiennaSchemaModel):
     """Expose every declared SupplementalAttributeAssociation property through fixed slots."""
 
     __slots__ = ('component_id', 'component_type', 'attribute_id', 'attribute_type',)

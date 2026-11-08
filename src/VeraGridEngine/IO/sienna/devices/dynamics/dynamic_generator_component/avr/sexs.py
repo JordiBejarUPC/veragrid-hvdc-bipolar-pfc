@@ -1,6 +1,7 @@
 """Statically typed Sienna SEXS schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSEXS:
+class SiennaSEXS(SiennaSchemaModel):
     """Expose every declared SEXS property through fixed slots."""
 
     __slots__ = ('id', 'Ta_Tb', 'Tb', 'K', 'Te', 'V_lim', 'V_ref',)

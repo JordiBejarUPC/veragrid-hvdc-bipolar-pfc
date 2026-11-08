@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Sienna ``Line`` device object."""
 
 from typing import TYPE_CHECKING, Any
@@ -20,7 +21,7 @@ from VeraGridEngine.IO.sienna.devices.core.common.operational_flow_limit import 
 from VeraGridEngine.IO.sienna.devices.enums import SiennaImpedanceUnitBasis, SiennaUnitSystem
 
 
-class SiennaLine:
+class SiennaLine(SiennaSchemaModel):
     """Represent one Sienna ``Line`` component in the supported pu subset."""
 
     __slots__ = ("identifier", "name", "available", "arc", "resistance", "reactance", "susceptance",

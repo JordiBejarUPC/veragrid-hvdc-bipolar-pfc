@@ -1,13 +1,14 @@
 """Statically typed Sienna ActivePowerPI schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaActivePowerPI:
+class SiennaActivePowerPI(SiennaSchemaModel):
     """Expose every declared ActivePowerPI property through fixed slots."""
 
     __slots__ = ('Kp_p', 'Ki_p', 'omegaz', 'P_ref',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna ESDC2A schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaESDC2A:
+class SiennaESDC2A(SiennaSchemaModel):
     """Expose every declared ESDC2A property through fixed slots."""
 
     __slots__ = ('id', 'Tr', 'Ka', 'Ta', 'Tb', 'Tc', 'Vr_lim', 'Ke', 'Te', 'Kf', 'Tf', 'switch', 'E_sat', 'Se', 'V_ref',)

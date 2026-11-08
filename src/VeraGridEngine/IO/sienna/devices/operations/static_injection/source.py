@@ -1,6 +1,7 @@
 """Statically typed Sienna Source schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSource:
+class SiennaSource(SiennaSchemaModel):
     """Expose every declared Source property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'active_power', 'reactive_power', 'active_power_limits', 'reactive_power_limits', 'parameter_units', 'R_th', 'X_th', 'internal_voltage', 'internal_angle', 'base_voltage', 'base_power', 'power_units', 'operation_cost', 'dynamic_injector',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna StorageTechnology schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaStorageTechnology:
+class SiennaStorageTechnology(SiennaSchemaModel):
     """Expose every declared StorageTechnology property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'region', 'power_systems_type', 'min_discharge_fraction', 'prime_mover_type', 'storage_tech', 'capital_costs', 'operation_costs', 'unit_size_discharge', 'unit_size_charge', 'unit_size_energy', 'capacity_limits_charge', 'capacity_limits_discharge', 'capacity_limits_energy', 'duration_limits', 'efficiency', 'losses', 'lifetime', 'financial_data',)

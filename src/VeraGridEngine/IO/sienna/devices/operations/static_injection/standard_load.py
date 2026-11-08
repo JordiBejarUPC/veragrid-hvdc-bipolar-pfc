@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Statically typed Sienna StandardLoad schema object."""
 
 from typing import Any
@@ -5,7 +6,7 @@ from typing import Any
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
 
-class SiennaStandardLoad:
+class SiennaStandardLoad(SiennaSchemaModel):
     """Represent declared ZIP-load fields without a dynamic property bag."""
 
     __slots__ = ("identifier", "name", "available", "bus", "base_power", "power_units",

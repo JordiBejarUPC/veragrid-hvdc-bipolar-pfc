@@ -1,6 +1,7 @@
 """Statically typed Sienna FACTSControlDevice schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaFACTSControlDevice:
+class SiennaFACTSControlDevice(SiennaSchemaModel):
     """Expose every declared FACTSControlDevice property through fixed slots."""
 
     __slots__ = ('name', 'id', 'available', 'bus', 'control_mode', 'voltage_setpoint_units', 'voltage_setpoint', 'max_shunt_current', 'reactive_power_required', 'max_reactive_power', 'shunt_control_type', 'regulated_bus_number', 'base_power', 'power_units', 'dynamic_injector',)

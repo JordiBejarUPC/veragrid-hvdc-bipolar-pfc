@@ -1,6 +1,7 @@
 """Statically typed Sienna SCRX schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSCRX:
+class SiennaSCRX(SiennaSchemaModel):
     """Expose every declared SCRX property through fixed slots."""
 
     __slots__ = ('id', 'Ta_Tb', 'Tb', 'K', 'Te', 'Efd_lim', 'switch', 'rc_rfd', 'V_ref',)

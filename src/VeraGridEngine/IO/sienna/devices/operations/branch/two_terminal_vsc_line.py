@@ -1,6 +1,7 @@
 """Statically typed Sienna TwoTerminalVSCLine schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTwoTerminalVSCLine:
+class SiennaTwoTerminalVSCLine(SiennaSchemaModel):
     """Expose every declared TwoTerminalVSCLine property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'arc', 'active_power_flow', 'rating', 'g', 'dc_current', 'reactive_power_from', 'dc_control_from', 'ac_control_from', 'dc_power_setpoint_from', 'dc_voltage_setpoint_from', 'power_factor_setpoint_from', 'ac_voltage_setpoint_from', 'rated_ac_voltage_from', 'converter_loss_from', 'max_dc_current_from', 'rating_from', 'reactive_power_limits_from', 'power_factor_weighting_fraction_from', 'voltage_limits_from', 'dc_voltage_droop_from', 'reactive_power_to', 'dc_control_to', 'ac_control_to', 'dc_power_setpoint_to', 'dc_voltage_setpoint_to', 'power_factor_setpoint_to', 'ac_voltage_setpoint_to', 'rated_ac_voltage_to', 'converter_loss_to', 'max_dc_current_to', 'rating_to', 'operational_flow_limit', 'reactive_power_limits_to', 'power_factor_weighting_fraction_to', 'voltage_limits_to', 'dc_voltage_droop_to', 'rated_dc_voltage', 'remote_bus_control_from', 'remote_bus_control_to', 'base_power', 'power_units',)

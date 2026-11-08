@@ -1,13 +1,14 @@
 """Statically typed Sienna StartUpShutDown schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaStartUpShutDown:
+class SiennaStartUpShutDown(SiennaSchemaModel):
     """Expose every declared StartUpShutDown property through fixed slots."""
 
     __slots__ = ('startup', 'shutdown',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna EnergyReservoirStorage schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaEnergyReservoirStorage:
+class SiennaEnergyReservoirStorage(SiennaSchemaModel):
     """Expose every declared EnergyReservoirStorage property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'prime_mover_type', 'storage_technology_type', 'storage_capacity', 'energy_units', 'storage_level_limits', 'initial_storage_capacity_level', 'rating', 'active_power', 'input_active_power_limits', 'output_active_power_limits', 'efficiency', 'reactive_power', 'reactive_power_limits', 'base_power', 'power_units', 'operation_cost', 'conversion_factor', 'storage_target', 'cycle_limits', 'ramp_limits', 'self_discharge', 'standing_loss', 'dynamic_injector',)

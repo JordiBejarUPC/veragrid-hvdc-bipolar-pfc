@@ -1,9 +1,10 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Statically typed Sienna MinMax schema object."""
 
 from typing import Any
 
 
-class SiennaMinMax:
+class SiennaMinMax(SiennaSchemaModel):
     """Represent declared lower and upper scalar bounds."""
 
     __slots__ = ("min", "max")

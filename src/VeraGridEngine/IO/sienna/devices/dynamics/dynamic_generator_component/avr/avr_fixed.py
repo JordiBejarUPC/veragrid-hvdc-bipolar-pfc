@@ -1,13 +1,14 @@
 """Statically typed Sienna AVRFixed schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaAVRFixed:
+class SiennaAVRFixed(SiennaSchemaModel):
     """Expose every declared AVRFixed property through fixed slots."""
 
     __slots__ = ('id', 'Vf', 'V_ref',)

@@ -1,13 +1,14 @@
 """Statically typed Sienna GeometricDistributionForcedOutage schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaGeometricDistributionForcedOutage:
+class SiennaGeometricDistributionForcedOutage(SiennaSchemaModel):
     """Expose every declared GeometricDistributionForcedOutage property through fixed slots."""
 
     __slots__ = ('id', 'mean_time_to_recovery', 'outage_transition_probability', 'monitored_components', 'identifier',)

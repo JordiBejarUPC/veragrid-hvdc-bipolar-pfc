@@ -1,13 +1,14 @@
 """Statically typed Sienna ActiveVirtualOscillator schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaActiveVirtualOscillator:
+class SiennaActiveVirtualOscillator(SiennaSchemaModel):
     """Expose every declared ActiveVirtualOscillator property through fixed slots."""
 
     __slots__ = ('k1', 'psi', 'P_ref',)

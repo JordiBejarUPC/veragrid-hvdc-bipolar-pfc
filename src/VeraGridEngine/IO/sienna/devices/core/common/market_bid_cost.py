@@ -1,6 +1,7 @@
 """Statically typed Sienna MarketBidCost schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaMarketBidCost:
+class SiennaMarketBidCost(SiennaSchemaModel):
     """Expose every declared MarketBidCost property through fixed slots."""
 
     __slots__ = ('cost_type', 'minimum_energy_offer', 'start_up', 'shut_down', 'incremental_offer_curves', 'decremental_offer_curves', 'ancillary_service_offers', 'incremental_slope', 'decremental_slope', 'curve_style', 'curve_multistep',)

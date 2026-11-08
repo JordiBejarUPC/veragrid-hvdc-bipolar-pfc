@@ -1,13 +1,14 @@
 """Statically typed Sienna TradingHubAssociation schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTradingHubAssociation:
+class SiennaTradingHubAssociation(SiennaSchemaModel):
     """Expose every declared TradingHubAssociation property through fixed slots."""
 
     __slots__ = ('trading_hub_id', 'entity_id',)

@@ -1,6 +1,7 @@
 """Statically typed Sienna ThermalMultiStart schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -24,7 +25,7 @@ from VeraGridEngine.IO.sienna.devices.common import get_required_value
 from VeraGridEngine.IO.sienna.devices.schema_object import (SiennaObjectKind, parse_sienna_schema_object,
                                                             parse_sienna_schema_union)
 
-class SiennaThermalMultiStart:
+class SiennaThermalMultiStart(SiennaSchemaModel):
     """Expose every declared ThermalMultiStart property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'status', 'commitment_mode', 'bus', 'active_power', 'reactive_power', 'rating', 'prime_mover_type', 'fuel', 'active_power_limits', 'reactive_power_limits', 'ramp_limits', 'power_trajectory', 'time_limits', 'start_time_limits', 'start_types', 'operation_cost', 'base_power', 'power_units', 'time_at_status', 'dynamic_injector', 'switching_times',)

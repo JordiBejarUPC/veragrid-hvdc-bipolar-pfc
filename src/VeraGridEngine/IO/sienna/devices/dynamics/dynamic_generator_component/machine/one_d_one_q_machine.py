@@ -1,13 +1,14 @@
 """Statically typed Sienna OneDOneQMachine schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaOneDOneQMachine:
+class SiennaOneDOneQMachine(SiennaSchemaModel):
     """Expose every declared OneDOneQMachine property through fixed slots."""
 
     __slots__ = ('id', 'R', 'Xd', 'Xq', 'Xd_p', 'Xq_p', 'Td0_p', 'Tq0_p',)

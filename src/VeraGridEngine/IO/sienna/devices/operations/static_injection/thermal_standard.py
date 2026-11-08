@@ -1,6 +1,7 @@
 """Statically typed Sienna ThermalStandard schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaThermalStandard:
+class SiennaThermalStandard(SiennaSchemaModel):
     """Expose every declared ThermalStandard property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'status', 'commitment_mode', 'bus', 'active_power', 'reactive_power', 'rating', 'active_power_limits', 'reactive_power_limits', 'ramp_limits', 'operation_cost', 'base_power', 'power_units', 'time_limits', 'prime_mover_type', 'fuel', 'time_at_status', 'dynamic_injector', 'switching_times',)

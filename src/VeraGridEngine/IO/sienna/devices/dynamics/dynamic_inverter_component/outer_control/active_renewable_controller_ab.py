@@ -1,6 +1,7 @@
 """Statically typed Sienna ActiveRenewableControllerAB schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaActiveRenewableControllerAB:
+class SiennaActiveRenewableControllerAB(SiennaSchemaModel):
     """Expose every declared ActiveRenewableControllerAB property through fixed slots."""
 
     __slots__ = ('bus_control', 'from_branch_control', 'to_branch_control', 'branch_id_control', 'Freq_Flag', 'K_pg', 'K_ig', 'T_p', 'fdbd_pnts', 'fe_lim', 'P_lim', 'T_g', 'D_dn', 'D_up', 'dP_lim', 'P_lim_inner', 'T_pord', 'P_ref',)

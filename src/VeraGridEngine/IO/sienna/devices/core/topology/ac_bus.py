@@ -1,13 +1,14 @@
 """Sienna ``ACBus`` device object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
 
-class SiennaACBus:
+class SiennaACBus(SiennaSchemaModel):
     """Represent one Sienna ``ACBus`` component."""
 
     __slots__ = ("identifier", "name", "available", "number", "base_voltage", "magnitude", "angle",

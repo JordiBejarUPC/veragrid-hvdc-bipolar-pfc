@@ -1,6 +1,7 @@
 """Statically typed Sienna AverageRateCurve schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -17,7 +18,7 @@ from VeraGridEngine.IO.sienna.devices.core.common.piecewise_step_data import (Si
                                                                                parse_sienna_piecewise_step_data,
                                                                                sienna_piecewise_step_data_to_json)
 
-class SiennaAverageRateCurve:
+class SiennaAverageRateCurve(SiennaSchemaModel):
     """Expose every declared AverageRateCurve property through fixed slots."""
 
     __slots__ = ('curve_type', 'function_data', 'initial_input', 'input_at_zero',)

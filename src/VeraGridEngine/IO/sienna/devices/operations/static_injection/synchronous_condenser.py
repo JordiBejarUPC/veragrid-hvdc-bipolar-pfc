@@ -1,6 +1,7 @@
 """Statically typed Sienna SynchronousCondenser schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSynchronousCondenser:
+class SiennaSynchronousCondenser(SiennaSchemaModel):
     """Expose every declared SynchronousCondenser property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'reactive_power', 'rating', 'reactive_power_limits', 'base_power', 'power_units', 'active_power_losses', 'dynamic_injector',)

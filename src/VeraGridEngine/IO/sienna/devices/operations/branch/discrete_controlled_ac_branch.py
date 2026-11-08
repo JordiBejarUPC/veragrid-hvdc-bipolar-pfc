@@ -1,6 +1,7 @@
 """Statically typed Sienna DiscreteControlledACBranch schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaDiscreteControlledACBranch:
+class SiennaDiscreteControlledACBranch(SiennaSchemaModel):
     """Expose every declared DiscreteControlledACBranch property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'active_power_flow', 'reactive_power_flow', 'arc', 'base_power', 'power_units', 'r', 'x', 'rating', 'rating_b', 'rating_c', 'operational_flow_limit', 'discrete_branch_type', 'branch_status', 'normal_branch_status',)

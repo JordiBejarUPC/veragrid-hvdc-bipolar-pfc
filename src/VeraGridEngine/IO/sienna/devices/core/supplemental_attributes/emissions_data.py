@@ -1,6 +1,7 @@
 """Statically typed Sienna EmissionsData schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaEmissionsData:
+class SiennaEmissionsData(SiennaSchemaModel):
     """Expose every declared EmissionsData property through fixed slots."""
 
     __slots__ = ('id', 'name', 'pollutant', 'emission_rate', 'basis', 'start_up_adder', 'mass_unit', 'energy_unit', 'gwp', 'available',)

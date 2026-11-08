@@ -1,13 +1,14 @@
 """Statically typed Sienna SimpleFullMachine schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSimpleFullMachine:
+class SiennaSimpleFullMachine(SiennaSchemaModel):
     """Expose every declared SimpleFullMachine property through fixed slots."""
 
     __slots__ = ('id', 'R', 'R_f', 'R_1d', 'R_1q', 'L_d', 'L_q', 'L_ad', 'L_aq', 'L_f1d', 'L_ff', 'L_1d', 'L_1q',)

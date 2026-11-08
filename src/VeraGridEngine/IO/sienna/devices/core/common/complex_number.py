@@ -1,9 +1,10 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Statically typed Sienna ComplexNumber schema object."""
 
 from typing import Any
 
 
-class SiennaComplexNumber:
+class SiennaComplexNumber(SiennaSchemaModel):
     """Represent the real and imaginary parts of one Sienna complex number."""
 
     __slots__ = ("real", "imag")

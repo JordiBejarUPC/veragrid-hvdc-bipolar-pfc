@@ -1,13 +1,14 @@
 """Statically typed Sienna AGC schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaAGC:
+class SiennaAGC(SiennaSchemaModel):
     """Expose every declared AGC property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bias', 'K_p', 'K_i', 'K_d', 'delta_t', 'area', 'initial_ace',)

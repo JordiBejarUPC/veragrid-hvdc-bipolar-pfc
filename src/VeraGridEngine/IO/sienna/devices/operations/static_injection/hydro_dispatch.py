@@ -1,6 +1,7 @@
 """Statically typed Sienna HydroDispatch schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaHydroDispatch:
+class SiennaHydroDispatch(SiennaSchemaModel):
     """Expose every declared HydroDispatch property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'active_power', 'reactive_power', 'rating', 'prime_mover_type', 'active_power_limits', 'reactive_power_limits', 'ramp_limits', 'time_limits', 'base_power', 'power_units', 'status', 'time_at_status', 'operation_cost', 'dynamic_injector',)

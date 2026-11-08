@@ -1,6 +1,7 @@
 """Statically typed Sienna MotorLoad schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaMotorLoad:
+class SiennaMotorLoad(SiennaSchemaModel):
     """Expose every declared MotorLoad property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'bus', 'active_power', 'reactive_power', 'base_power', 'power_units', 'rating', 'max_active_power', 'reactive_power_limits', 'motor_technology', 'dynamic_injector',)

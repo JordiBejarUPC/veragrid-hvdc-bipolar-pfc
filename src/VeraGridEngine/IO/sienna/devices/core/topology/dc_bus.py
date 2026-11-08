@@ -1,3 +1,4 @@
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 """Sienna ``DCBus`` device object."""
 
 from typing import Any
@@ -5,7 +6,7 @@ from typing import Any
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
 
-class SiennaDCBus:
+class SiennaDCBus(SiennaSchemaModel):
     """Represent one Sienna ``DCBus`` component."""
 
     __slots__ = ("identifier", "name", "available", "number", "area", "load_zone", "base_voltage",

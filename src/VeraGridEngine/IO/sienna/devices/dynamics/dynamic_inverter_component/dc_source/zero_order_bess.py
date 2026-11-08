@@ -1,13 +1,14 @@
 """Statically typed Sienna ZeroOrderBESS schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaZeroOrderBESS:
+class SiennaZeroOrderBESS(SiennaSchemaModel):
     """Expose every declared ZeroOrderBESS property through fixed slots."""
 
     __slots__ = ('rated_voltage', 'rated_current', 'battery_voltage', 'battery_resistance', 'dc_dc_inductor', 'dc_link_capacitance', 'fs', 'kpv', 'kiv', 'kpi', 'kii', 'Vdc_ref',)

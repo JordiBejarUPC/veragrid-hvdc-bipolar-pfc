@@ -1,6 +1,7 @@
 """Statically typed Sienna TwoTerminalGenericHVDCLine schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTwoTerminalGenericHVDCLine:
+class SiennaTwoTerminalGenericHVDCLine(SiennaSchemaModel):
     """Expose every declared TwoTerminalGenericHVDCLine property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'active_power_flow', 'arc', 'rating', 'rating_from', 'rating_to', 'operational_flow_limit', 'reactive_power_limits_from', 'reactive_power_limits_to', 'loss', 'base_power', 'power_units',)

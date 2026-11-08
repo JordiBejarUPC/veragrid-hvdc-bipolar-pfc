@@ -20,7 +20,7 @@ from VeraGridEngine.IO.sienna.devices.operations.associations.trading_hub_associ
 from VeraGridEngine.IO.sienna.devices.operations.associations.voltage_control_association import SiennaVoltageControlAssociation
 from VeraGridEngine.IO.sienna.devices.time_series.time_series_association import SiennaTimeSeriesAssociation
 from VeraGridEngine.IO.sienna.devices.enums import SiennaSchemaVersion
-from VeraGridEngine.IO.sienna.devices.schema_object import SiennaObjectKind
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaObjectKind, SiennaSchemaModel
 from VeraGridEngine.IO.sienna.devices.writer_registry import write_sienna_schema_object, write_sienna_schema_union
 from VeraGridEngine.IO.sienna.devices.core.associations.supplemental_attribute_association import sienna_supplemental_attribute_association_to_json
 from VeraGridEngine.IO.sienna.devices.operations.associations.plant_association import sienna_plant_association_to_json
@@ -44,8 +44,8 @@ class SiennaSystemDocument:
                  areas: list[SiennaArea], load_zones: list[SiennaLoadZone], buses: list[SiennaACBus],
                  dc_buses: list[SiennaDCBus], arcs: list[SiennaArc], lines: list[SiennaLine],
                  power_loads: list[SiennaPowerLoad], fixed_admittances: list[SiennaFixedAdmittance],
-                 unmapped_components: dict[SiennaObjectKind, list[object]], description: str | None = None,
-                 supplemental_attributes: list[object] | None = None,
+                 unmapped_components: dict[SiennaObjectKind, list[SiennaSchemaModel]], description: str | None = None,
+                 supplemental_attributes: list[SiennaSchemaModel] | None = None,
                  supplemental_attribute_associations: list[SiennaSupplementalAttributeAssociation] | None = None,
                  plant_associations: list[SiennaPlantAssociation] | None = None,
                  combined_cycle_associations: list[SiennaCombinedCycleAssociation] | None = None,
@@ -75,7 +75,7 @@ class SiennaSystemDocument:
         self.name: str | None = name
         self.description: str | None = description
         self.frequency: float | None = frequency
-        self.components: dict[str, list[object]] = dict()
+        self.components: dict[str, list[SiennaSchemaModel]] = dict()
         self.components["ACBus"] = list(buses)
         self.components["Arc"] = list(arcs)
         self.components["Area"] = list(areas)
@@ -94,7 +94,7 @@ class SiennaSystemDocument:
         self.lines: list[SiennaLine] = lines
         self.power_loads: list[SiennaPowerLoad] = power_loads
         self.fixed_admittances: list[SiennaFixedAdmittance] = fixed_admittances
-        self.supplemental_attributes: list[object] = list() if supplemental_attributes is None else supplemental_attributes
+        self.supplemental_attributes: list[SiennaSchemaModel] = list() if supplemental_attributes is None else supplemental_attributes
         self.supplemental_attribute_associations: list[SiennaSupplementalAttributeAssociation] = (list() if supplemental_attribute_associations is None else supplemental_attribute_associations)
         self.plant_associations: list[SiennaPlantAssociation] = list() if plant_associations is None else plant_associations
         self.combined_cycle_associations: list[SiennaCombinedCycleAssociation] = (list() if combined_cycle_associations is None else combined_cycle_associations)
@@ -104,7 +104,7 @@ class SiennaSystemDocument:
         self.time_series_associations: list[SiennaTimeSeriesAssociation] = (list() if time_series_associations is None else time_series_associations)
         self.ext: dict[str, dict[str, object]] = dict() if ext is None else ext
         self.time_series_storage_file: str | None = time_series_storage_file
-        self.unmapped_components: dict[SiennaObjectKind, list[object]] = unmapped_components
+        self.unmapped_components: dict[SiennaObjectKind, list[SiennaSchemaModel]] = unmapped_components
 
 
 def create_empty_document_components() -> dict[str, list[dict[str, Any]]]:
@@ -122,10 +122,10 @@ def sienna_system_document_to_json(value: SiennaSystemDocument) -> dict[str, Any
     :param value: Typed Sienna SystemDocument.
     :return: JSON-ready v0.4 SystemDocument object.
     """
-    components: dict[str, list[object]] = dict()
+    components: dict[str, list[dict[str, Any]]] = dict()
     for kind_name, component_values in value.components.items():
         kind: SiennaObjectKind = SiennaObjectKind(kind_name)
-        encoded_values: list[object] = list()
+        encoded_values: list[dict[str, Any]] = list()
         for component_value in component_values:
             encoded_values.append(write_sienna_schema_object(kind=kind, value=component_value))
         components[kind_name] = encoded_values
@@ -136,7 +136,7 @@ def sienna_system_document_to_json(value: SiennaSystemDocument) -> dict[str, Any
             supplemental_kinds.append(kind)
         else:
             pass
-    encoded_supplemental_attributes: list[object] = list()
+    encoded_supplemental_attributes: list[dict[str, Any]] = list()
     for attribute in value.supplemental_attributes:
         encoded_supplemental_attributes.append(write_sienna_schema_union(tuple(supplemental_kinds), attribute))
     return {"schema_version": value.schema_version.value, "name": value.name, "description": value.description,

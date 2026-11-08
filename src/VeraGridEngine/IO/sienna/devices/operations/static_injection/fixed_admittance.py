@@ -1,13 +1,14 @@
 """Sienna ``FixedAdmittance`` device object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
 
-class SiennaFixedAdmittance:
+class SiennaFixedAdmittance(SiennaSchemaModel):
     """Represent one fixed shunt admittance connected to an AC bus."""
 
     __slots__ = ("identifier", "name", "available", "bus", "Y", "conductance", "susceptance", "base_power",

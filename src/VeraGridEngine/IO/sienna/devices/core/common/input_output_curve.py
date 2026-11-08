@@ -1,6 +1,7 @@
 """Statically typed Sienna InputOutputCurve schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -21,7 +22,7 @@ from VeraGridEngine.IO.sienna.devices.core.common.quadratic_function_data import
                                                                                    parse_sienna_quadratic_function_data,
                                                                                    sienna_quadratic_function_data_to_json)
 
-class SiennaInputOutputCurve:
+class SiennaInputOutputCurve(SiennaSchemaModel):
     """Expose every declared InputOutputCurve property through fixed slots."""
 
     __slots__ = ('curve_type', 'function_data', 'input_at_zero',)

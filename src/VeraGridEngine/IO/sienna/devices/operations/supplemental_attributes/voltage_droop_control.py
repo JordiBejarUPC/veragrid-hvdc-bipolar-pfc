@@ -1,6 +1,7 @@
 """Statically typed Sienna VoltageDroopControl schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaVoltageDroopControl:
+class SiennaVoltageDroopControl(SiennaSchemaModel):
     """Expose every declared VoltageDroopControl property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'regulated_bus_id', 'reactive_power_limits', 'deadband_reactive_power', 'voltage_units', 'deadband_voltage_limits', 'voltage_limits',)

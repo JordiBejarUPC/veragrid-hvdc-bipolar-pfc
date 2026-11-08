@@ -1,13 +1,14 @@
 """Statically typed Sienna MaximumCapacityRequirements schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaMaximumCapacityRequirements:
+class SiennaMaximumCapacityRequirements(SiennaSchemaModel):
     """Expose every declared MaximumCapacityRequirements property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'target_year', 'max_capacity_mw',)

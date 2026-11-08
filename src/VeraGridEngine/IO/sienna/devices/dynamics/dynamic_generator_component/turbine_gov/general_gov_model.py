@@ -1,6 +1,7 @@
 """Statically typed Sienna GeneralGovModel schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaGeneralGovModel:
+class SiennaGeneralGovModel(SiennaSchemaModel):
     """Expose every declared GeneralGovModel property through fixed slots."""
 
     __slots__ = ('id', 'Rselect', 'fuel_flag', 'R', 'Tpelec', 'speed_error_signal', 'Kp_gov', 'Ki_gov', 'Kd_gov', 'Td_gov', 'valve_position_limits', 'T_act', 'K_turb', 'Wf_nl', 'Tb', 'Tc', 'T_eng', 'Tf_load', 'Kp_load', 'Ki_load', 'Ld_ref', 'Dm', 'R_open', 'R_close', 'Ki_mw', 'A_set', 'Ka', 'Ta', 'T_rate', 'db', 'Tsa', 'Tsb', 'R_lim', 'P_ref',)

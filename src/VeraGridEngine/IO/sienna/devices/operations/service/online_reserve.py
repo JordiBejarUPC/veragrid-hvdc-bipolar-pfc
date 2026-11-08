@@ -1,6 +1,7 @@
 """Statically typed Sienna OnlineReserve schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaOnlineReserve:
+class SiennaOnlineReserve(SiennaSchemaModel):
     """Expose every declared OnlineReserve property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'time_frame', 'requirement', 'variable', 'sustained_time', 'max_output_fraction', 'max_participation_factor', 'deployed_fraction', 'reserve_direction',)

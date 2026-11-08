@@ -1,6 +1,7 @@
 """Statically typed Sienna SeriesCompensator schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaSeriesCompensator:
+class SiennaSeriesCompensator(SiennaSchemaModel):
     """Expose every declared SeriesCompensator property through fixed slots."""
 
     __slots__ = ('id', 'name', 'available', 'active_power_flow', 'reactive_power_flow', 'arc', 'r', 'x', 'rating', 'control_mode', 'reactance_limits', 'active_power_flow_setpoint', 'rating_b', 'rating_c', 'operational_flow_limit', 'base_power', 'power_units', 'parameter_units',)

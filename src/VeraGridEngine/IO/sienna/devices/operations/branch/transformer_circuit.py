@@ -1,6 +1,7 @@
 """Statically typed Sienna TransformerCircuit schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaTransformerCircuit:
+class SiennaTransformerCircuit(SiennaSchemaModel):
     """Expose every declared TransformerCircuit property through fixed slots."""
 
     __slots__ = ('id', 'available', 'arc', 'tap', 'alpha', 'parameter_units', 'r', 'x', 'control_objective', 'regulated_bus_number', 'tap_ratio_limits', 'phase_angle_limits', 'controlled_voltage_limits', 'controlled_reactive_power_flow_limits', 'controlled_active_power_flow_limits', 'number_of_tap_positions', 'rating', 'rating_b', 'rating_c', 'operational_flow_limit', 'active_power_flow', 'reactive_power_flow', 'base_power', 'power_units', 'base_voltage_primary', 'base_voltage_secondary',)

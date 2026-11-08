@@ -1,6 +1,7 @@
 """Statically typed Sienna IEEETurbineGov1 schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaIEEETurbineGov1:
+class SiennaIEEETurbineGov1(SiennaSchemaModel):
     """Expose every declared IEEETurbineGov1 property through fixed slots."""
 
     __slots__ = ('id', 'K', 'T1', 'T2', 'T3', 'U0', 'U_c', 'valve_position_limits', 'T4', 'K1', 'K2', 'T5', 'K3', 'K4', 'T6', 'K5', 'K6', 'T7', 'K7', 'K8', 'P_ref',)

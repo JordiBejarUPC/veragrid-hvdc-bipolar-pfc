@@ -1,13 +1,14 @@
 """Statically typed Sienna DEGOV1 schema object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.sienna.devices.common import get_required_value
 
-class SiennaDEGOV1:
+class SiennaDEGOV1(SiennaSchemaModel):
     """Expose every declared DEGOV1 property through fixed slots."""
 
     __slots__ = ('id', 'droop_flag', 'T1', 'T2', 'T3', 'K', 'T4', 'T5', 'T6', 'Td', 'T_lim', 'R', 'Te', 'P_ref',)
