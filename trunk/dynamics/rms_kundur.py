@@ -620,7 +620,7 @@ def rms_kundur() -> None:
     grid.add_transformer2w(trafo_G3)
     grid.add_transformer2w(trafo_G4)
 
-    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_static_6_7_7.veragrid")
+    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_static_6_8_1.veragrid")
 
 
 
@@ -865,7 +865,7 @@ def rms_kundur() -> None:
     # grid.add_generator(bus=bus3, api_obj=gen3)
     # grid.add_generator(bus=bus4, api_obj=gen4)
 
-    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_rms_6_7_7.veragrid")
+    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_rms_6_8_1.veragrid")
 
     pf_options = PowerFlowOptions(
         solver_type=gce.SolverType.NR,
