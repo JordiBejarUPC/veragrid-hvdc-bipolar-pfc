@@ -1055,6 +1055,48 @@ def add_resolvable_direct_algebraic_initializers(
                         resolved_uids.add(target_var.uid)
                         assignment_added = True
 
+def restore_seeded_equipment_boundaries(
+        mdl: Block,
+        init_vars: Dict[Var, Union[Expr, Const]],
+        preserved_uids: set[int],
+) -> None:
+    """Use an explicit physical seed to break a seeded algebraic identity cycle.
+
+    Only a pair declared in ``post_init_seed_eqs`` qualifies: the seed depends
+    on a power-flow output, while that output's initializer depends on the
+    seeded variable. Unrelated cycles remain errors in the dependency graph.
+    """
+    for block in mdl.get_all_blocks():
+        for output_var in block.external_mapping.values():
+            if output_var.uid not in preserved_uids or output_var not in block.algebraic_vars:
+                continue
+            output_init = next(
+                (expr for var, expr in init_vars.items() if var.uid == output_var.uid),
+                None,
+            )
+            if output_init is None:
+                continue
+            output_dependencies = get_expression_vars(output_init)
+            for seed_var, seed_expr in block.post_init_seed_eqs.items():
+                if not any(
+                    initialization_dependency_reaches_uid(
+                        start_var=dependency,
+                        target_uid=seed_var.uid,
+                        init_vars=init_vars,
+                        visited_uids=set(),
+                    )
+                    for dependency in output_dependencies
+                ):
+                    continue
+                if output_var.uid not in {var.uid for var in get_expression_vars(seed_expr)}:
+                    continue
+                for init_var in list(init_vars):
+                    if init_var.uid in (output_var.uid, seed_var.uid):
+                        init_vars.pop(init_var)
+                init_vars[seed_var] = seed_expr
+                break
+
+
 def build_explicit_init_graph(
         mdl: Block,
         preserved_var_uids: Optional[set[int]] = None,
@@ -1079,6 +1121,7 @@ def build_explicit_init_graph(
     else:
         preserved_uids = set(preserved_var_uids)
     build_init_dict(mdl, init_vars, init_event)
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
     apply_procedural_initializers(
         mdl=mdl,
         init_event=init_event,
@@ -1109,6 +1152,7 @@ def build_explicit_init_graph(
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
     )
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
 
     graph: Dict[Var, List[Var]] = defaultdict(list)
     in_degree: Dict[Var, int] = defaultdict(int)
