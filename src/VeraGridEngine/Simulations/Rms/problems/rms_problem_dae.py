@@ -1916,14 +1916,14 @@ class RmsProblemDae(RmsProblemTemplate):
         )
         self._block_boundary_updater = self._procedural_logic_updater
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
-        """Advance due manufacturer controllers after an accepted RMS step.
+        """Commit procedural assignments and native controllers after an accepted RMS step.
 
         :param t: Accepted RMS boundary time.
         :param x: Accepted state and algebraic vector.
         :return: None.
         """
         updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
-        if updater is not None and self._manufacturer_native_runtime_session is not None:
+        if updater is not None:
             if self._constant_params is None:
                 constant_params: Vec = np.zeros(0, dtype=float)
             else:

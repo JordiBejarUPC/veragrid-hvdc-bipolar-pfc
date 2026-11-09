@@ -2342,7 +2342,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
         """Commit manufacturer model outputs after an accepted RMS step."""
         updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
-        if updater is not None and self._manufacturer_native_runtime_session is not None:
+        if updater is not None:
             if self._constant_params is None:
                 constant_params: Vec = np.zeros(0, dtype=float)
             else:

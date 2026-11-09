@@ -1917,6 +1917,75 @@ class DgsExpressionParser(ast.NodeVisitor):
             )
         )
 
+    def parse_local_assignment_event(self, statement: str) -> bool:
+        """Translate a local DSL value event into the existing reset logic.
+
+        :param statement: Original event call, including its quoted command.
+        :return: Whether this is a supported local assignment event.
+        """
+        arguments: List[str] = _split_dgs_call_arguments(statement[statement.index("(") + 1:-1])
+        if len(arguments) != 3:
+            return False
+        else:
+            pass
+        command: object = ast.literal_eval(arguments[2])
+        if not isinstance(command, str):
+            return False
+        else:
+            pass
+        assignment: re.Match[str] | None = re.fullmatch(
+            r"name=this\s+value=(?P<value>.+?)\s+variable=(?P<target>[A-Za-z_][A-Za-z0-9_]*)",
+            command.strip(),
+        )
+        if assignment is None:
+            return False
+        else:
+            pass
+        if self.simulation_domain != DynamicSimulationMode.RMS:
+            raise UnsupportedDgsExpression("Accepted-boundary assignment events currently require RMS")
+        else:
+            pass
+        # Limit this translation to explicit constant enabling. Arbitrary guards
+        # need their own rearming semantics and must not be silently combined.
+        guard: Expr | Comparison = self.parse(arguments[0])
+        if not isinstance(guard, Const) or guard.value != 1:
+            raise UnsupportedDgsExpression("Local assignment events require constant enable 1")
+        else:
+            pass
+        target_name: str = assignment.group("target")
+        target: Var | None = self.symbol_table.get(target_name, None)
+        if target is None:
+            raise UnsupportedDgsExpression(f"Unknown local event destination '{target_name}'")
+        else:
+            pass
+        condition: Expr | Comparison = self.parse(arguments[1])
+        if isinstance(condition, Comparison):
+            pass
+        else:
+            condition = condition > Const(0.0)
+        source: Expr = _require_dgs_numeric_expression(self.parse(assignment.group("value")), "event value")
+        event_time: float | None = None
+        temporal_match: re.Match[str] | None = re.fullmatch(
+            r"time\(\)\s*>=\s*(?P<time>[+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)",
+            arguments[1].strip(),
+        )
+        if temporal_match is not None:
+            event_time = float(temporal_match.group("time"))
+            if not math.isfinite(event_time) or event_time <= 0.0:
+                raise UnsupportedDgsExpression("Local timed assignment requires a finite positive boundary")
+            else:
+                pass
+        elif "time()" in arguments[1].replace(" ", ""):
+            raise UnsupportedDgsExpression("Local timed assignments require time() >= a positive constant")
+        else:
+            pass
+        self._procedural_logic_entries.append(ResetOnRisingEdgeLogic(
+            target_var_name=target.name, reset_expr=condition, value_expr=source,
+            name=f"{target.name}_event", target_var_uid=target.uid,
+            accepted_boundary_only=True, forced_event_time=event_time,
+        ))
+        return True
+
     def parse_diagnostic_statement(
             self,
             statement: str,
@@ -3650,42 +3719,53 @@ def _parse_blkdef(
                     _comparison_to_expr(diagnostic.condition_expr)
                 )
         elif stmt_kind == 'discrete_event':
-            event_action: DgsDiscreteEventAction | None = (
-                parse_dgs_discrete_event_statement(statement=stmt)
-            )
-            if event_action is None:
-                unsupported_lines.append(stmt)
+            try:
+                local_assignment: bool = parser.parse_local_assignment_event(stmt)
+            except (UnsupportedDgsExpression, ValueError, SyntaxError):
+                local_assignment = False
             else:
-                try:
-                    event_guard: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_trigger_signal_name())
-                    )
-                    event_trigger: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_trigger_expression())
-                    )
-                    event_delay: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_delay_expression())
-                    )
-                except UnsupportedDgsExpression:
+                pass
+            if local_assignment:
+                local_logic: ResetOnRisingEdgeLogic = parser.procedural_logic_entries[-1]
+                signal_dependencies[stmt] = _build_expr_signal_name_set(_comparison_to_expr(local_logic.reset_expr))
+                signal_dependencies[stmt].update(_build_expr_signal_name_set(_comparison_to_expr(local_logic.value_expr)))
+            else:
+                event_action: DgsDiscreteEventAction | None = (
+                    parse_dgs_discrete_event_statement(statement=stmt)
+                )
+                if event_action is None:
                     unsupported_lines.append(stmt)
                 else:
-                    discrete_event_actions.append(
-                        event_action.with_symbolic_expressions(
-                            guard_expression=event_guard,
-                            trigger_expression=event_trigger,
-                            delay_expression=event_delay,
+                    try:
+                        event_guard: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_trigger_signal_name())
                         )
-                    )
-                    event_dependencies: Set[str] = _build_expr_signal_name_set(
-                        event_guard
-                    )
-                    event_dependencies.update(
-                        _build_expr_signal_name_set(event_trigger)
-                    )
-                    event_dependencies.update(
-                        _build_expr_signal_name_set(event_delay)
-                    )
-                    signal_dependencies[stmt] = event_dependencies
+                        event_trigger: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_trigger_expression())
+                        )
+                        event_delay: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_delay_expression())
+                        )
+                    except UnsupportedDgsExpression:
+                        unsupported_lines.append(stmt)
+                    else:
+                        discrete_event_actions.append(
+                            event_action.with_symbolic_expressions(
+                                guard_expression=event_guard,
+                                trigger_expression=event_trigger,
+                                delay_expression=event_delay,
+                            )
+                        )
+                        event_dependencies: Set[str] = _build_expr_signal_name_set(
+                            event_guard
+                        )
+                        event_dependencies.update(
+                            _build_expr_signal_name_set(event_trigger)
+                        )
+                        event_dependencies.update(
+                            _build_expr_signal_name_set(event_delay)
+                        )
+                        signal_dependencies[stmt] = event_dependencies
         elif stmt_kind == 'unit_metadata':
             try:
                 symbol_name: str
@@ -3746,6 +3826,29 @@ def _parse_blkdef(
                         signal_dependencies[lhs_name] = _build_expr_signal_name_set(rhs_expr)
                     else:
                         unsupported_lines.append(stmt)
+
+    # Imported assignments own retained modes only when no equation or state
+    # already owns the destination. Inc() remains authoritative for startup.
+    assignment_logic: ProceduralLogicBase
+    for assignment_logic in parser.procedural_logic_entries:
+        if isinstance(assignment_logic, ResetOnRisingEdgeLogic) and assignment_logic.accepted_boundary_only:
+            target_name: str = next(
+                source_name for source_name, source_variable in symbol_table.items()
+                if source_variable.uid == assignment_logic.target_var_uid
+            )
+            target_variable: Var = symbol_table[target_name]
+            if target_name in algebraic_rhs:
+                unsupported_lines.append(f"Local event destination '{target_name}' already has an algebraic producer")
+            elif target_name in blkdef.states:
+                pass
+            elif target_name in blkdef.params:
+                parser.procedural_mode_defaults[target_variable] = init_rhs.get(target_name, Const(None))
+            elif target_name in init_rhs:
+                parser.procedural_mode_defaults[target_variable] = init_rhs[target_name]
+            else:
+                unsupported_lines.append(f"Local event destination '{target_name}' has no initial value")
+        else:
+            pass
 
     return ParsedDgsBlockDefinition(
         blkdef=blkdef,
@@ -4255,7 +4358,12 @@ def _build_block_from_parsed(
         if not isinstance(mapped_var, Var):
             mapped_var = Var(name=mode_var.name)
             symbol_table[mode_var.name] = mapped_var
-        mode_dict[mapped_var] = rhs_expr.subs(var_mapping) if isinstance(rhs_expr, Expr) else rhs_expr
+        if isinstance(rhs_expr, Const) and rhs_expr.value is None and mapped_var in event_dict:
+            # A declared DSL parameter supplies its instance value through
+            # event_dict, but procedural ownership makes subsequent values latch.
+            mode_dict[mapped_var] = event_dict[mapped_var]
+        else:
+            mode_dict[mapped_var] = rhs_expr.subs(var_mapping) if isinstance(rhs_expr, Expr) else rhs_expr
 
     # ``inc()`` can initialize a private helper that is subsequently read by
     # a runtime equation without owning an algebraic equation of its own. Such
@@ -4464,8 +4572,11 @@ def _internalize_initialized_dgs_slot_inputs(
         ):
             # This value is sampled from the startup operating point and then
             # retained as an internal controller setpoint during simulation.
-            block.event_dict[input_var] = initial_expression
-            block.init_eqs.pop(input_var, None)
+            if input_var in block.mode_dict:
+                pass
+            else:
+                block.event_dict[input_var] = initial_expression
+                block.init_eqs.pop(input_var, None)
         else:
             # Public slot inputs and ambiguous omissions must remain visible
             # until an authoritative producer or outer interface owns them.
