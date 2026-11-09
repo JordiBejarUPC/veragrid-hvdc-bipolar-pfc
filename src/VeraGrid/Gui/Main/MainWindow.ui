@@ -2444,7 +2444,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>274</width>
+                 <width>276</width>
                  <height>520</height>
                 </rect>
                </property>
@@ -11308,6 +11308,7 @@ QProgressBar::chunk{
     <addaction name="actionEnable_all_results_tags"/>
     <addaction name="actionSet_schematic_positions_from_GPS_coordinates"/>
     <addaction name="actionColor_buses_by"/>
+    <addaction name="actionColor_lines_by"/>
     <addaction name="actionSelect_buses_by"/>
     <addaction name="actionClear_highlights"/>
     <addaction name="separator"/>
@@ -11412,6 +11413,7 @@ QProgressBar::chunk{
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
    <addaction name="actionai_chat"/>
+   <addaction name="actionOperator_View"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">
@@ -12775,6 +12777,18 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
+  <action name="actionColor_lines_by">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
+   </property>
+   <property name="text">
+    <string>Color lines by...</string>
+   </property>
+   <property name="font">
+    <font/>
+   </property>
+  </action>
   <action name="actionColor_substations_by">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -13281,6 +13295,24 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Community chat</string>
+   </property>
+  </action>
+  <action name="actionOperator_View">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/operator_view.png</normaloff>:/Icons/icons/operator_view.png</iconset>
+   </property>
+   <property name="text">
+    <string>Operator View</string>
+   </property>
+   <property name="toolTip">
+    <string>Window to see information in a way familiar for Grid Operators</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>
