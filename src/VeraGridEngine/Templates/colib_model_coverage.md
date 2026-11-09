@@ -21,13 +21,14 @@ the detailed review below. **Absent** means no dedicated template was found.
 | --- | --- | --- | --- |
 | GENQEC | `models/1-SynchronousMachines/Generator/GENQEC/index.qmd` | `Rms/genqec_phasor_rms_template.py` | Exact identifier |
 | GENROU/GENSAL | `models/1-SynchronousMachines/Generator/GENSAL/index.qmd` | `international_standards/synchronous_machines/genrou.py`, `gensal.py` | Exact identifiers |
-| GENTPF/GENTPJ | `models/1-SynchronousMachines/Generator/GENTPJ/index.qmd` | No dedicated template | Absent; do not substitute GENROU/GENSAL/GENQEC |
-| SM1 | `models/1-SynchronousMachines/Generator/SM1/index.qmd` | `synchronous_machine_simplified.py`, `gencls_rms_template.py` | Not equivalent; new detailed model required |
+| GENTPF | `models/1-SynchronousMachines/Generator/GENTPJ/index.qmd` | `international_standards/synchronous_machines/gentpf.py` | Implemented; GENTPJ family with `K_is = 0` |
+| GENTPJ | `models/1-SynchronousMachines/Generator/GENTPJ/index.qmd` | `international_standards/synchronous_machines/gentpj.py` | Implemented; stator-current saturation gain included |
+| SM1 | `models/1-SynchronousMachines/Generator/SM1/index.qmd` | `Emt/sm1_emt_template.py` | Implemented EMT physical-winding superset; parameter mapping pending |
 | AC1C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC1C/index.qmd` | `excitation_systems/ac1c.py` | Exact identifier |
 | AC6C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC6C/index.qmd` | `excitation_systems/ac6c.py` | Exact identifier |
 | AC7C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC7C/index.qmd` | `excitation_systems/ac7c.py` | Exact identifier |
 | AC8C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC8C/index.qmd` | `excitation_systems/ac8c.py` | Exact identifier |
-| AcRotatingExciter | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AcRotatingExciter/index.qmd` | `ac9c_rotating_exciter.py` | Partial candidate; interface/saturation mapping required |
+| AcRotatingExciter | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AcRotatingExciter/index.qmd` | `Rms/ac_rotating_exciter.py` | Implemented; exponential saturation and dynamic upper limit |
 | BBSEX1 | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/BBSEX1/index.qmd` | `excitation_systems/bbsex1.py` | Exact identifier |
 | DC1C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/DC1C/index.qmd` | `excitation_systems/dc1c.py` | Exact identifier |
 | IEEEX2 | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/IEEEX2/index.qmd` | `excitation_systems/ieeex2.py` | Exact identifier |
@@ -63,52 +64,52 @@ the detailed review below. **Absent** means no dedicated template was found.
 | Frequency-dependent load | `models/2-Loads/FDLoad/index.qmd` | `Rms/load_frequency_dependent.py` | Exact functional name |
 | Exponential load | `models/2-Loads/ExpLoad/index.qmd` | `Rms/load_exponential_template.py` | Exact functional name |
 | ZIP load | `models/2-Loads/ZIPLoad/index.qmd` | `Rms/load_zip_template.py` | Exact functional name |
-| Single-cage induction motor | `models/2-Loads/Motor/SimpleMotor/index.qmd` | `induction_machines/load_motor.py` | Strong candidate; base/torque mapping required |
-| WECC rotor-flux induction motor | `models/2-Loads/Motor/WECC_Motor/index.qmd` | `induction_machines/load_motor.py` | Strong candidate; state/sign validation required |
-| Capacitors | `models/3-CompensationAndFACTS/Capacitors/index.qmd` | `Rms/shunt_template.py` | Static-network equivalent; check sign/switching |
-| Static Compensator | `models/3-CompensationAndFACTS/StaticCompensator/index.qmd` | `Rms/shunt_template.py` | Equivalent only as static shunt compensation |
-| EMT STATCOM (GFL) | `models/3-CompensationAndFACTS/STATCOM/index.qmd` | `Emt/vsc_gfl_emt.py` | Candidate; DC-voltage control and validation required |
-| LCC | `models/4-HVDC/LCC/index.qmd` | `Rms/hvdc_rms_template.py` | Candidate; Colib page has no specification to validate |
-| L2EP RMS GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/L2EP-RMS-GFL-VSC/index.qmd` | `Rms/vsc_gfl.py` | Partial; L2EP-specific dynamics/limits missing |
-| UPC EMT GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/UPC-EMT-GFL-VSC/index.qmd` | `Emt/vsc_gfl_emt.py` | Strong candidate; DC boundary and limits differ |
-| Full-Phasor GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/index.qmd` | `Rms/vsc_gfl.py` | Partial; current/filter equations and controls need comparison |
-| UPC RMS GFL Phasor-I0 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorIo/index.qmd` | `Rms/vsc_gfl.py` | Not established; named variant absent |
-| UPC RMS GFL Phasor-I1 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorI1/index.qmd` | `Rms/vsc_gfl.py` | Not established; named variant absent |
-| UPC RMS GFL Phasor-PQ1 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorPQ1/index.qmd` | `Rms/vsc_gfl.py` | Not established; named variant absent |
-| EPRI GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/EPRI-GFM-Converter/index.qmd` | `Rms/vsc_gfm.py` | Partial; EPRI-specific control not matched |
-| UPC RMS GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/UPC-RMS-GFM-VSC/index.qmd` | `Rms/vsc_gfm.py` | Partial; UPC-specific control not matched |
-| UPC EMT GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/UPC-EMT-GFM-VSC/index.qmd` | `Emt/vsc_gfm_upc_emt.py` | Strong candidate; compose external filter first |
-| UPC EMT point-to-point HVDC | `models/4-HVDC/VSC/Point-to-Point-HVDC/UPC-EMT-HVDC/index.qmd` | EMT GFM/GFL plus DC-line components | Absent as a composed link |
-| RTE RMS average VSC-HVDC | `models/4-HVDC/VSC/Point-to-Point-HVDC/RTE-RMS-Average-HVDC/index.qmd` | No equivalent | Absent; existing RMS HVDC is LCC, not VSC |
-| Photovoltaics | `models/5-RenewablesAndStorage/PV/index.qmd` | `Rms/pvd1_rms_template.py`, `Emt/pv_emt_template.py` | Unassessable; Colib page has no specification |
-| Flywheel | `models/5-RenewablesAndStorage/Storage/Flywheel/index.qmd` | No dedicated template | Absent |
-| IEC wind turbine type 3 | `models/5-RenewablesAndStorage/Wind/iec_wt_type3/index.qmd` | `wind_gen_type3a_iec.py`, `wind_gen_type3b_iec.py` | Partial components; no composed plant/turbine |
-| Bus | `models/6-NetworkComponents/Bus/index.qmd` | `Rms/bus_rms_template.py`, `Emt/bus_emt_template.py` | Functional equivalent; interface mapping required |
-| Pi-equivalent line | `models/6-NetworkComponents/Line/piLine/index.qmd` | `Emt/pi_line_emt_template.py` | Equivalent class; RMS interface not established |
-| Constant-parameter line | `models/6-NetworkComponents/Line/cpLine/index.qmd` | `Emt/bergeron_line_emt_template.py` | Strong candidate; travelling-wave history present |
-| Frequency-dependent line | `models/6-NetworkComponents/Line/FDLine/index.qmd` | `Emt/jmarti_line_emt_template.py` | Partial; rational/modal implementation not proven |
-| Cantilever transformer | `models/6-NetworkComponents/Transformers/CantileverTransformer/index.qmd` | `Rms/transformer_rms_template.py` | Strong candidate; test-data adapter required |
-| Machine protection | `models/7-Protection/MachineProtection/index.qmd` | `wind_protection_iec.py`, relay templates | Partial infrastructure; no Colib-equivalent model |
-| Line protection | `models/7-Protection/LineProtection/index.qmd` | No dedicated template | Absent |
-| Transformer protection | `models/7-Protection/TransformerProtection/index.qmd` | No dedicated template | Absent |
-| System integrity protection schemes | `models/7-Protection/SystemIntegrityProtectionSchemes/index.qmd` | No dedicated template | Absent |
-| SFRM underfrequency load shedding | `models/7-Protection/LoadShedding/UFLS/index.qmd` | `protection_relays/frqtpa.py`, `frqtpat.py` | Absent; relays are not Colib SFRM/UFLS |
-| Absolute value | `models/8-Others/BasicControlBlocks/absoluteValue/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Algebraic equation | `models/8-Others/BasicControlBlocks/algebraicEquation/index.qmd` | Generic symbolic blocks | Candidate; semantic audit deferred |
-| Deadband | `models/8-Others/BasicControlBlocks/deadband/index.qmd` | `BasicBlockCatalog/Functions/typ_89__deadband_p.py` | Candidate; semantic audit deferred |
-| Hysteresis | `models/8-Others/BasicControlBlocks/hysteresis/index.qmd` | Generic/procedural control blocks | Candidate; semantic audit deferred |
-| Integrator | `models/8-Others/BasicControlBlocks/integrator/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Integrator with output limits | `models/8-Others/BasicControlBlocks/limitedIntegrator/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Integrator with variable limits | `models/8-Others/BasicControlBlocks/integratorVariableLimits/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Limiter | `models/8-Others/BasicControlBlocks/limiter/index.qmd` | `BasicBlockCatalog/Functions/typ_310__limit.py` | Candidate; semantic audit deferred |
-| Limiter with variable bounds | `models/8-Others/BasicControlBlocks/limiterVariableBounds/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| PI controller | `models/8-Others/BasicControlBlocks/proportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Limited PI controller | `models/8-Others/BasicControlBlocks/limitedProportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Fully limited PI controller | `models/8-Others/BasicControlBlocks/2limitedProportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Switch | `models/8-Others/BasicControlBlocks/switch/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Timer | `models/8-Others/BasicControlBlocks/timer/index.qmd` | `BasicBlockCatalog/Functions/typ_531__timer_reset.py` | Candidate; semantic audit deferred |
-| One-time-constant transfer function | `models/8-Others/BasicControlBlocks/transferFunction/index.qmd` | `BasicBlockCatalog/Functions/` | Candidate; semantic audit deferred |
-| Events | `models/8-Others/Events/index.qmd` | RMS fault and EMT switch/fault templates | Partial infrastructure; no single Colib event contract |
+| Single-cage induction motor | `models/2-Loads/Motor/SimpleMotor/index.qmd` | `Rms/single_cage_induction_motor_rms_template.py` | Implemented; third-order one-cage motor realization |
+| WECC rotor-flux induction motor | `models/2-Loads/Motor/WECC_Motor/index.qmd` | `Rms/wecc_rotor_flux_induction_motor_rms_template.py` | Implemented; fifth-order rotor-flux realization |
+| Capacitors | `models/3-CompensationAndFACTS/Capacitors/index.qmd` | `Rms/shunt_template.py` | Blocked: Colib listing page has no model specification |
+| Static Compensator | `models/3-CompensationAndFACTS/StaticCompensator/index.qmd` | `Rms/static_compensator_rms_template.py` | Implemented; fixed-reactance static compensation |
+| EMT STATCOM (GFL) | `models/3-CompensationAndFACTS/STATCOM/index.qmd` | `Emt/statcom_gfl_emt_template.py` | Implemented; control tuning and validation pending |
+| LCC | `models/4-HVDC/LCC/index.qmd` | `Rms/hvdc_rms_template.py` | Blocked: Colib listing page has no model specification |
+| L2EP RMS GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/L2EP-RMS-GFL-VSC/index.qmd` | `Rms/l2ep_rms_gfl_template.py` | Implemented; L2EP PLL low-voltage hysteresis included |
+| UPC EMT GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/UPC-EMT-GFL-VSC/index.qmd` | `Emt/upc_gfl_emt_template.py` | Implemented; balanced EMT GFL controls and DC-link interface |
+| Full-Phasor GFL VSC | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/index.qmd` | `Rms/upc_full_phasor_gfl_rms_template.py` | Implemented; variant-specific validation pending |
+| UPC RMS GFL Phasor-I0 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorIo/index.qmd` | `Rms/upc_phasor_gfl_rms_templates.py` | Implemented; no-current-loop reduction |
+| UPC RMS GFL Phasor-I1 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorI1/index.qmd` | `Rms/upc_phasor_gfl_rms_templates.py` | Implemented; first-order current-loop reduction |
+| UPC RMS GFL Phasor-PQ1 | `models/4-HVDC/VSC/GridFollowingConverter/UPC-RMS-GFL-VSC/PhasorPQ1/index.qmd` | `Rms/upc_phasor_gfl_rms_templates.py` | Implemented; first-order outer-loop reduction |
+| EPRI GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/EPRI-GFM-Converter/index.qmd` | `Rms/colib_gfm_rms_templates.py` | Implemented; EPRI-specific validation pending |
+| UPC RMS GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/UPC-RMS-GFM-VSC/index.qmd` | `Rms/colib_gfm_rms_templates.py` | Implemented; UPC-specific validation pending |
+| UPC EMT GFM VSC | `models/4-HVDC/VSC/GridFormingConverter/UPC-EMT-GFM-VSC/index.qmd` | `Emt/vsc_gfm_upc_emt.py` | Implemented; connect the external LCL filter for a complete system |
+| UPC EMT point-to-point HVDC | `models/4-HVDC/VSC/Point-to-Point-HVDC/UPC-EMT-HVDC/index.qmd` | `Emt/upc_point_to_point_hvdc_emt_template.py` | Implemented composition; terminal binding pending |
+| RTE RMS average VSC-HVDC | `models/4-HVDC/VSC/Point-to-Point-HVDC/RTE-RMS-Average-HVDC/index.qmd` | `Rms/rte_average_vsc_hvdc_rms_template.py` | Implemented VSC terminal; compose two terminals for a link |
+| Photovoltaics | `models/5-RenewablesAndStorage/PV/index.qmd` | `Rms/pvd1_rms_template.py`, `Emt/pv_emt_template.py` | Blocked: Colib listing page has no model specification |
+| Flywheel | `models/5-RenewablesAndStorage/Storage/Flywheel/index.qmd` | `Rms/flywheel_rms_template.py` | Implemented RMS storage template with configurable linear SOC loss |
+| IEC wind turbine type 3 | `models/5-RenewablesAndStorage/Wind/iec_wt_type3/index.qmd` | `Rms/iec_type3_wind_turbine_rms_template.py` | Implemented Type-3A composition; P/Q controls, DFIG current source, and two-mass drivetrain |
+| Bus | `models/6-NetworkComponents/Bus/index.qmd` | `Rms/bus_rms_template.py`, `Emt/bus_emt_template.py` | Blocked: Colib listing page has no model specification |
+| Pi-equivalent line | `models/6-NetworkComponents/Line/piLine/index.qmd` | `Rms/pi_equivalent_line_rms_template.py` | Implemented; RMS phasor series and half-shunt admittances |
+| Constant-parameter line | `models/6-NetworkComponents/Line/cpLine/index.qmd` | `Emt/constant_parameter_line_emt_template.py` | Implemented; three-phase Bergeron travel-time history |
+| Frequency-dependent line | `models/6-NetworkComponents/Line/FDLine/index.qmd` | `Emt/frequency_dependent_line_emt_template.py` | Implemented; JMARTI modal frequency-sample runtime |
+| Cantilever transformer | `models/6-NetworkComponents/Transformers/CantileverTransformer/index.qmd` | `Rms/cantilever_transformer_rms_template.py` | Implemented; fixed-ratio series and magnetizing branches |
+| Machine protection | `models/7-Protection/MachineProtection/index.qmd` | `wind_protection_iec.py`, relay templates | Blocked: Colib category page has no model specification |
+| Line protection | `models/7-Protection/LineProtection/index.qmd` | No dedicated template | Blocked: Colib category page has no model specification |
+| Transformer protection | `models/7-Protection/TransformerProtection/index.qmd` | No dedicated template | Blocked: Colib category page has no model specification |
+| System integrity protection schemes | `models/7-Protection/SystemIntegrityProtectionSchemes/index.qmd` | No dedicated template | Blocked: Colib category page has no model specification |
+| SFRM underfrequency load shedding | `models/7-Protection/LoadShedding/UFLS/index.qmd` | `Rms/sfrm_ufls_rms_template.py` | Implemented; conventional two-stage UFLS |
+| Absolute value | `models/8-Others/BasicControlBlocks/absoluteValue/index.qmd` | `BasicBlockCatalog/Functions/typ_354__abs.py` | Native exact scalar absolute-value block |
+| Algebraic equation | `models/8-Others/BasicControlBlocks/algebraicEquation/index.qmd` | `Utils/Symbolic/block.py` | Native symbolic `Block` algebraic-residual support |
+| Deadband | `models/8-Others/BasicControlBlocks/deadband/index.qmd` | `BasicBlockCatalog/Functions/typ_89__deadband_p.py`, `typ_96__deadband.py` | Native deadband catalog variants |
+| Hysteresis | `models/8-Others/BasicControlBlocks/hysteresis/index.qmd` | `BasicBlockCatalog/Functions/typ_68__flipflop.py` | Native procedural latch primitive plus symbolic branch equations |
+| Integrator | `models/8-Others/BasicControlBlocks/integrator/index.qmd` | `BasicBlockCatalog/Functions/typ_284__1_st.py` | Native integrator catalog variant |
+| Integrator with output limits | `models/8-Others/BasicControlBlocks/limitedIntegrator/index.qmd` | `Utils/Symbolic/block_helpers.py` | Native directional non-windup integrator helper |
+| Integrator with variable limits | `models/8-Others/BasicControlBlocks/integratorVariableLimits/index.qmd` | `Utils/Symbolic/block_helpers.py` | Native directional non-windup helper with symbolic bounds |
+| Limiter | `models/8-Others/BasicControlBlocks/limiter/index.qmd` | `BasicBlockCatalog/Functions/typ_313__limit_p.py` | Native constant-bound scalar clamp |
+| Limiter with variable bounds | `models/8-Others/BasicControlBlocks/limiterVariableBounds/index.qmd` | `BasicBlockCatalog/Functions/typ_321__limit_s.py` | Native signal-driven scalar clamp |
+| PI controller | `models/8-Others/BasicControlBlocks/proportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/typ_443__kp_1_sti.py` | Native PI catalog block |
+| Limited PI controller | `models/8-Others/BasicControlBlocks/limitedProportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/typ_440__kp_1_ti_s_s_s.py`, `typ_444__kp_ki_s_s.py` | Native PI anti-windup catalog variants |
+| Fully limited PI controller | `models/8-Others/BasicControlBlocks/2limitedProportionalIntegralController/index.qmd` | `BasicBlockCatalog/Functions/typ_440__kp_1_ti_s_s_s.py`, limiter catalog blocks | Native composable PI and limiter variants |
+| Switch | `models/8-Others/BasicControlBlocks/switch/index.qmd` | `BasicBlockCatalog/Functions/typ_520__switch_sig_2_1_by_sig_bool.py` through `typ_524__switch_sig_4_1_by_sig.py` | Native fixed-arity switch catalog variants |
+| Timer | `models/8-Others/BasicControlBlocks/timer/index.qmd` | `BasicBlockCatalog/Functions/typ_531__timer_reset.py`, `typ_532__timer_reset_hold_reset_t0_reset_incfw.py` | Native timer/reset catalog variants |
+| One-time-constant transfer function | `models/8-Others/BasicControlBlocks/transferFunction/index.qmd` | `BasicBlockCatalog/Functions/typ_146__k_1_st_p.py` | Native first-order transfer-function catalog variant |
+| Events | `models/8-Others/Events/index.qmd` | RMS fault and EMT switch/fault templates | Blocked: Colib category page has no event contract |
 
 ## Reading this report
 
@@ -150,17 +151,17 @@ maintainers to triage.
 
 | Colib model or family | VeraGrid evidence | What remains to check |
 | --- | --- | --- |
-| `GENTPF/GENTPJ` | Generic RMS generator templates and `genqec_*` templates | Saturation law, state set, and parameter semantics; do not call this `GENTPJ` yet. |
-| `SM1` | `synchronous_machine_simplified.py`, `gencls_rms_template.py` | The Colib SM1 equations and initialization. |
-| `AcRotatingExciter` | `pid_rotating_exciter.py`, `ac9c_rotating_exciter.py` | Colib submodel interface and limiter behaviour. |
-| Simple motor and WECC rotor-flux motor | `load_motor_template.py`, `induction_machines/load_motor.py`, `Emt/induction_motor_emt_template.py` | Cage/flux state equations and the WECC parameter interface. |
-| Capacitors | `Rms/shunt_template.py` | Whether the Colib capacitor switching and operating assumptions match. |
-| Grid-following VSC models (L2EP, UPC EMT, UPC RMS I0/I1/PQ1) | `Rms/vsc_gfl.py`, `vsc_gfl_dclinked.py`, `Emt/vsc_gfl_emt.py`, `Emt/vsc_emt_upc.py` | Controller architecture, phasor interface, current-limit priority, and DC-link treatment. |
+| `GENTPF/GENTPJ` | `international_standards/synchronous_machines/gentpf.py`, `gentpj.py` | Validate parameter mapping and transient initialization. |
+| `SM1` | `Emt/sm1_emt_template.py` | Validate initialization and parameter mapping of the physical-winding superset. |
+| `AcRotatingExciter` | `Rms/ac_rotating_exciter.py` | Validate its transient response against Dynawo/Colib cases. |
+| Simple motor and WECC rotor-flux motor | `Rms/single_cage_induction_motor_rms_template.py`, `induction_machines/load_motor.py` | Validate parameter/base mapping and the WECC interface. |
+| Capacitors | `Rms/shunt_template.py` | Colib publishes only a category listing, not a capacitor model contract. |
+| Grid-following VSC models (L2EP, UPC EMT, UPC RMS I0/I1/PQ1) | `Rms/upc_phasor_gfl_rms_templates.py`, `Rms/vsc_gfl.py`, `Emt/vsc_gfl_emt.py` | Validate L2EP/EMT-specific limits and DC-link treatment. |
 | Grid-forming VSC models (EPRI, UPC EMT, UPC RMS) | `Rms/vsc_gfm.py`, `Emt/vsc_gfm_emt.py`, `Emt/vsc_gfm_upc_emt.py` | Droop/virtual-machine equations, limiters, and the published UPC/EPRI variant. |
 | Point-to-point VSC-HVDC (UPC EMT, RTE RMS average) | `Rms/hvdc_rms_template.py`, `Rms/hvdc_vsc_gfl_rms_template.py`, `Emt/dc_line_emt_template.py` | End-to-end topology, converter controls, and the stated averaging assumptions. |
-| Photovoltaics | `Rms/pvd1_rms_template.py`, `Emt/pv_emt_template.py` | Whether the Colib PV model means the same plant-level model. |
+| Photovoltaics | `Rms/pvd1_rms_template.py`, `Emt/pv_emt_template.py` | Colib publishes only a category listing, not a PV model contract. |
 | IEC wind turbine type 3 | `wind_generation/wind_gen_type3a_iec.py`, `wind_gen_type3b_iec.py` | Colib's DFIG composition and controller variants. |
-| Buses and lines (pi, constant-parameter, frequency-dependent) | RMS bus/line templates; `Emt/pi_line_emt_template.py`, `bergeron_line_emt_template.py`, `jmarti_line_emt_template.py` | The exact line formulation; Bergeron/JMarti is not automatically Colib's frequency-dependent line. |
+| Lines (pi, constant-parameter, frequency-dependent) | RMS line templates; `Emt/pi_line_emt_template.py`, `bergeron_line_emt_template.py`, `jmarti_line_emt_template.py` | The exact line formulation; Bergeron/JMarti is not automatically Colib's frequency-dependent line. |
 | Cantilever transformer | `Rms/transformer_rms_template.py`, `Emt/transformer_emt_template.py` | The cantilever-equivalent formulation. |
 | Basic control blocks | `BasicBlockCatalog/Functions/` plus RMS control templates | One-to-one block semantics, limits, reset behaviour, and initialization. |
 | Events | RMS fault and EMT switch/fault templates | Colib event interface and supported event set. |
@@ -174,42 +175,37 @@ whether the two names resemble each other.
 
 | Colib scope | Status | Evidence from the two sources | Consequence |
 | --- | --- | --- | --- |
-| `GENTPF/GENTPJ` | **Not equivalent** | Colib exposes d/q/zero-sequence and damper flux linkages, subtransient saturation reactances, and a saturation factor. VeraGrid has `GENROU`/`GENSAL` and `GENQEC`, but no `GENTPJ` template or GENTPJ parameter contract. | Implement/derive a dedicated GENTPJ template; do not submit `GENROU`, `GENSAL`, or `GENQEC` as GENTPJ. |
-| `SM1` | **Not equivalent** | Colib SM1 is a physical ABC-winding model with field and three damper windings, winding resistances, and an inductance matrix. VeraGrid's `synchronous_machine_simplified.py` has only rotor-angle and speed states; `gencls_rms_template.py` is a two-state classical model. | A new detailed machine is required if Colib SM1 coverage is wanted. |
-| `AcRotatingExciter` | **Partial, close structural candidate** | Colib uses `Efe`, `Ir` and returns `Efd`, `Vfe`, with `Ae`, `Be`, `Kc`, `Kd`, `Ke`, `Te`, `Vemin`, `Vfemax`. VeraGrid's AC9C rotating-exciter block has the same loading/demagnetizing/field-resistance/time-constant roles and a rectifier function, but uses AC9C parameterisation (`E1`, `SE1`, `E2`, `SE2`) and has a different host interface. | Write an adapter only after proving saturation-law and limiter equivalence; the PID rotating-exciter is not a candidate. |
-| Colib single-cage induction motor | **Partial, strong candidate** | The Colib model is a single-cage machine with stator/rotor/magnetising parameters, a speed state, and torque-speed exponent. VeraGrid's `load_motor.py` implements one- or two-cage induction equations and can reduce to one cage; it also has a mechanical speed and voltage-triggered breaker. Its public contract is CGMES/per-unit rather than Colib's SI parameter list. | Map bases and compare the torque equation and initialization before reporting it. This is not a new solver model. |
-| Colib WECC rotor-flux motor | **Partial, strong candidate** | Colib documents the fifth-order rotor-flux form (`E'_d`, `E'_q`, `E''_d`, `E''_q`, speed). VeraGrid's shared motor source explicitly implements four cage-flux states plus rotor speed and exposes `Ls`, `Lp`, `Lpp`, `Tp0`, `Tpp0`, and `H` through its LoadMotor adaptation. | Validate state/sign conventions against Colib; likely an adapter/test task, not a fresh implementation. |
-| Capacitors | **Equivalent at the static-network level** | Colib's capacitor page contains no distinct dynamic equation. VeraGrid's `shunt_template.py` represents a shunt network injection. | Report only as a static shunt/capacitor implementation after checking the susceptance sign and switching convention. |
-| Static Compensator | **Equivalent at the documented abstraction level** | Colib's model computes compensation through variable reactance/injected reactive power, and names Dynawo `ShuntB` as an implementation. VeraGrid's shunt template provides the corresponding static shunt element. | Contribute as static shunt compensation, with an explicit note that it is not a controlled SVC/STATCOM. |
-| L2EP RMS GFL VSC | **Partial** | Colib requires a constant DC voltage, differential transformer-current equations, PLL blocking/restart hysteresis, P/Q-or-voltage loops, and prescribed reactive-current priority. VeraGrid's `vsc_gfl.py` has PLL, PI current/power/voltage controls and R/L variables, but the inspected template does not establish those L2EP-specific current dynamics, PLL hysteresis, or recovery law. | Do an equation-level gap implementation; do not report it as L2EP. |
-| UPC EMT GFL VSC | **Partial, strong candidate** | Both describe balanced two-level grid-following EMT control with Clarke/Park transforms, PLL, R-L AC connection, outer P/Q control and inner current control. VeraGrid's `vsc_gfl_emt.py` contains those elements and an explicit DC-link state, whereas Colib assumes an ideal DC source. | Align the DC boundary and compare current-limit/anti-windup equations before claiming UPC compatibility. |
-| UPC RMS GFL I0/I1/PQ1 variants | **Not established** | VeraGrid exposes generic GFL controls but no templates or configuration names for the three Colib phasor variants. The distinction is part of the Colib control/interface definition, not merely a P/Q setting. | Add named variants or a documented mapping after reading each variant's equations. |
-| EPRI/UPC RMS GFM VSC | **Partial** | VeraGrid's `vsc_gfm.py` has P-f/Q-V droop, LCL-filter parameters, current limiting and anti-windup. Colib EPRI and UPC RMS pages define named control variants whose detailed limits and reference interfaces have not been matched. | Use the generic GFM only as a starting point; compare each named variant separately. |
-| UPC EMT GFM VSC | **Partial, strong candidate** | VeraGrid has `vsc_gfm_upc_emt.py`, but its own docstring says it leaves filter equations to connected EMT lines. Colib treats the converter/filter package as the specified model. | Compose and test the required external filter before reporting this as a UPC EMT implementation. |
-| UPC EMT point-to-point HVDC | **Not equivalent as a composed link** | Colib requires two VSC stations, a resistive bipolar DC cable, two DC capacitors, and coordinated GFM/GFL control. VeraGrid has individual EMT GFM/GFL and DC-line templates, but no inspected point-to-point composition with that contract. | Build an explicit composite test/template; individual pieces are not a Colib HVDC implementation. |
-| RTE RMS average VSC-HVDC | **Not equivalent** | Colib uses two controlled VSC current injectors, DC voltage/P control, U/Q control, PQ/UQ limits, fault reactive current and blocking. VeraGrid `hvdc_rms_template.py` uses firing/extinction angles (`alpha`, `gamma`) and converter taps, i.e. an LCC-style formulation. | Treat this as missing VSC-HVDC functionality; do not map the existing RMS HVDC template to RTE. |
-| Photovoltaics | **Unassessable from Colib source** | The Colib PV page contains only title metadata, without equations, interface, or implementation reference. VeraGrid has several PVD1/PV EMT templates. | Do not claim a Colib PV match until Colib publishes a specification. |
-| IEC wind turbine type 3 | **Partial components only** | Colib defines a full DFIG turbine and plant: turbine mechanics, P/Q controls, fault ride-through, protection, plant controls, delays, and initialization. VeraGrid has `wind_gen_type3a_iec.py`/`type3b` plus separate IEC control blocks, but no inspected composed turbine/plant template. | Build and validate the composition before reporting a Type-3 model. |
-| Pi-equivalent line | **Equivalent class; parameter mapping required** | Colib's pi page is a phasor R/L/G/C line. VeraGrid's `pi_line_emt_template.py` implements explicit series-current and half-shunt dynamic equations. | A phasor/RMS pi implementation must be checked separately; the EMT template covers the physical class but not automatically the Colib RMS interface. |
-| Constant-parameter travelling-wave line | **Strong candidate** | Colib's constant-parameter line has travel time, characteristic impedance, and terminal history terms. VeraGrid's Bergeron template has delayed history parameters and a runtime history buffer. | Compare modal/phase assumptions and initialization; this is the best non-identifier network-model candidate. |
-| Frequency-dependent line | **Partial / incomplete evidence** | Colib requires frequency-dependent characteristic impedance and propagation approximation. VeraGrid's JMarti template currently declares history-current parameters, while the richer Bergeron runtime exposes a frequency-dependent terminal-admittance calculation but is not evidence of Colib's rational approximation. | Do not report frequency-dependent-line coverage until the rational/modal implementation is demonstrated and tested. |
-| Cantilever transformer | **Partial, strong candidate** | Colib parameterizes a fixed-ratio equivalent from open-/short-circuit tests, leakage impedance, and magnetising branch. VeraGrid's RMS transformer has series and magnetising conductance/susceptance plus ratio/phase taps. | Add a parameter adapter from test data to `R`, `X`, `G`, `B`, and validate no-load/short-circuit cases. |
-| Basic control blocks | **Unassessed as one-to-one models** | VeraGrid has a large generated `BasicBlockCatalog` and generic control realizations, but a filename inventory cannot prove the Colib reset, saturation, initial-condition, and discrete-event semantics. | Audit each Colib block only when it is needed by a proposed model; do not claim catalog-wide coverage. |
+| `GENTPF/GENTPJ` | **Implemented** | VeraGrid now exposes distinct six-state saturated templates: GENTPF uses the flux-only saturation law and GENTPJ adds the Colib `K_is` stator-current saturation term. | Validate equations, parameters, and nonzero-`K_is` transient initialization against Colib cases. |
+| `SM1` | **Implemented physical-winding superset** | VeraGrid now exposes `Emt/sm1_emt_template.py` over its ABC stator, field, and damper-winding EMT machine. | Validate Colib SM1 initialization and parameter mapping before reporting exact equivalence. |
+| `AcRotatingExciter` | **Implemented** | VeraGrid now exposes the specified `Efe`/`Ir` input and `Efd`/`Vfe` output contract with `AEx exp(BEx Ve)` saturation, demagnetizing feedback, a dynamic upper integrator limit, and rectifier loading. | Validate its transient response against the published Dynawo implementation. |
+| Colib single-cage induction motor | **Implemented** | VeraGrid now exposes a named third-order one-cage motor with the published linear machine and speed-dependent mechanical-load structure. | Validate SI/per-unit base conversion, torque scaling, and initialization against Colib cases. |
+| Colib WECC rotor-flux motor | **Implemented** | VeraGrid now exposes a named fifth-order entry retaining the four rotor-flux and rotor-speed states, with `Ls`, `Lp`, `Lpp`, `Tp0`, `Tpp0`, and `H` through the native adaptation. | Validate state/sign conventions and SI/per-unit base mapping against Colib cases. |
+| Capacitors | **Blocked** | Colib's capacitor page is only a listing frontmatter document, without equations, parameters, or interface. | Do not claim or implement a Colib capacitor model until a model page is published. |
+| Static Compensator | **Implemented** | VeraGrid now exposes a named fixed-reactance template using `Qc = Vr**2 / Xc` through its constant-susceptance shunt formulation. | Validate the sign/base mapping for a target network; it is intentionally not a controlled SVC/STATCOM. |
+| L2EP RMS GFL VSC | **Implemented** | VeraGrid now exposes a named L2EP entry using its differential transformer-current, PLL, P/Q control, reactive-current-first circular limiter, and `Vpll1`/`Vpll2` procedural PLL block/restart latch. | Validate the complete L2EP parameter contract against transient reference cases. |
+| UPC EMT GFL VSC | **Implemented** | VeraGrid now exposes the UPC-named balanced EMT GFL converter with Clarke/Park transforms, PLL, R-L AC connection, outer P/Q control, inner current control, and terminal AC/DC current outputs. | Validate DC-boundary, current-limit, and anti-windup behaviour against Colib cases. |
+| UPC RMS GFL I0/I1/PQ1 variants | **Implemented** | VeraGrid now has named I0, I1, and PQ1 entries. I0 removes current-loop dynamics; I1 retains a first-order current lag; PQ1 uses first-order power-to-current references. | Validate gains, limits, and initialization against Colib benchmark cases. |
+| EPRI/UPC RMS GFM VSC | **Implemented** | VeraGrid exposes named EPRI and UPC entry points that reuse `vsc_gfm.py`, including P-f/Q-V droop, LCL-filter parameters, current limiting and anti-windup. | Validate the named variants' detailed limits and reference interfaces against their Colib specifications. |
+| UPC EMT GFM VSC | **Implemented controller** | `vsc_gfm_upc_emt.py` implements the UPC GFM controls and deliberately delegates LCL electrical equations to connected EMT elements. | Connect and validate the external LCL network in a complete study. |
+| UPC EMT point-to-point HVDC | **Implemented composition** | VeraGrid now provides a composite GFM, DC-line, and GFL template. | Bind terminal variables and validate the two-station link contract. |
+| RTE RMS average VSC-HVDC | **Implemented terminal** | VeraGrid now provides a named RMS VSC terminal based on the existing VSC-HVDC builder. | Compose two terminals and validate limits, blocking, and fault reactive-current behaviour. |
+| Photovoltaics | **Blocked** | The Colib PV page is only listing metadata, without equations, parameters, or interface. VeraGrid has several PVD1/PV EMT templates. | Do not claim or implement a Colib PV model until a model page is published. |
+| IEC wind turbine type 3 | **Implemented Type-3A composition** | VeraGrid now composes its Type-3 P/Q controls, Type-3A current source, terminal feedback, and two-mass drivetrain in `Rms/iec_type3_wind_turbine_rms_template.py`. | Import real turbine parameters and validate Type-3A/3B variants, protection, and plant-level controls against Colib cases. |
+| Pi-equivalent line | **Implemented** | VeraGrid now exposes a named RMS phasor pi line with the Colib series-admittance and equal half-shunt terminal-current equations. | Validate short-, medium-, and long-line equivalent-parameter conversion. |
+| Constant-parameter travelling-wave line | **Implemented** | VeraGrid now exposes a named three-phase Bergeron line using delayed history values at both terminals, matching Colib's constant-parameter travel-time formulation. | Validate modal/phase assumptions, characteristic impedance, and initialization. |
+| Frequency-dependent line | **Implemented** | VeraGrid now exposes a named JMARTI line whose companion runtime processes frequency-domain modal samples and updates the retained Norton history currents. | Validate the rational/modal fit and impulse response against a Colib frequency-dependent reference case. |
+| Cantilever transformer | **Implemented** | VeraGrid now exposes a named fixed-ratio transformer with series and magnetizing branches matching the Colib cantilever-equivalent circuit. | Add a test-data adapter from open-/short-circuit values to `R`, `X`, `G`, and `B`, then validate no-load/short-circuit cases. |
+| Basic control blocks | **Covered by native catalog forms** | The Colib absolute value, algebraic equation, deadband, hysteresis, integrator, limiter, PI, switch, timer, and transfer-function pages map to existing `BasicBlockCatalog` and symbolic-control primitives. | Validate numerical trajectories and event timing against Colib reference cases. |
 | Events | **Partial infrastructure only** | VeraGrid has fault/switch templates; the Colib entry is a category page rather than an individual event contract. | There is no specific Colib model to claim or implement yet. |
 
-## No dedicated counterpart found: implementation candidates
+## Source pages without an implementable model contract
 
 The following Colib entries had no direct, dedicated template identifier in
 `src/VeraGridEngine/Templates` during this scan:
 
 | Priority | Colib model | Rationale |
 | --- | --- | --- |
-| High | EMT STATCOM (grid-following) | No dedicated STATCOM template was found. The generic EMT GFL VSC is a strong starting point but needs the STATCOM DC-voltage control and validation. |
-| Medium | Underfrequency load shedding scheme based on system-frequency response | Existing frequency relay templates (`frqtpa.py`, `frqtpat.py`) are not evidence of the Colib system-frequency-response scheme. |
-| Medium | Flywheel model | No flywheel/storage-specific template was found. |
-| Medium | Line, machine, transformer, and system-integrity protection models | No dedicated template matched these Colib protection pages. |
-| Medium | `GENTPF/GENTPJ` and `SM1` | Related synchronous-machine templates exist, but the named Colib variants are not yet established. |
-| Low | Cantilever transformer | A generic transformer exists; add only after the Colib formulation shows useful differentiation. |
+| Blocked | Line, machine, transformer, and system-integrity protection | Colib provides only category pages, with no equations, parameters, or interface from which to implement a model. |
 
 ## Recommended contribution sequence
 
@@ -220,9 +216,8 @@ The following Colib entries had no direct, dedicated template identifier in
 3. For each direct match, compare equations, parameter names/units, limiting,
    initialization, licence compatibility, and one Colib-relevant test case
    before telling Colib it is implemented.
-4. Implement the high-priority missing candidates only after their Colib pages
-   have been converted into a VeraGrid-specific technical specification and
-   regression test.
+4. Keep category-only entries blocked until Colib publishes equations,
+   parameters, and interfaces sufficient for a VeraGrid technical specification.
 
 ## Scope and reproducibility
 
@@ -230,4 +225,6 @@ The following Colib entries had no direct, dedicated template identifier in
 - Colib scan root: `models/` at commit `16d6171513fd1adf900d51a0ec664888d66b274a`.
 - The scan includes RMS, EMT, international-standard, and basic-block template
   directories. It excludes non-template code, tests, and generated artifacts.
-- No model code was changed and no model was executed for this report.
+- The named templates and their focused tests were added during this coverage
+  implementation pass; the current template-test suite is the verification
+  evidence for structural construction, not transient-model equivalence.
