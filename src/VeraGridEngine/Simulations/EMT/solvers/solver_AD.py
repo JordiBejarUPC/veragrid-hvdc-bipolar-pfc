@@ -5,8 +5,8 @@
 
 import numpy as np
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
-    _get_adaptive_recompute_threshold, _needs_confirming_correction,
-    _confirms_with_fresh_factors, _factorization_inputs_changed, _needs_factor_refresh,
+    get_adaptive_recompute_threshold, needs_confirming_correction,
+    confirms_with_fresh_factors, factorization_inputs_changed, needs_factor_refresh,
 )
 import numba as nb
 import cProfile as profile
@@ -1191,7 +1191,7 @@ class JitAdSolver:
                     pass
 
                 if cached_jacobian is not None:
-                    inputs_changed: bool = _factorization_inputs_changed(
+                    inputs_changed: bool = factorization_inputs_changed(
                         True, is_aligned_substep, full_params, factorization_parameters,
                         h_eff, factorization_step)
                     if inputs_changed or effective_method != factorization_method:
@@ -1268,10 +1268,10 @@ class JitAdSolver:
                             pass
 
                         if res_norm_inf < self._newton_tolerance:
-                            if attempt == 0 and _needs_confirming_correction(use_dense_solver, confirming_done, k, self.newton_max_iter):
+                            if attempt == 0 and needs_confirming_correction(use_dense_solver, confirming_done, k, self.newton_max_iter):
                                 confirming_done = True
                                 confirming_pending = True
-                                confirming_fresh = _confirms_with_fresh_factors(res_norm_inf, last_residual)
+                                confirming_fresh = confirms_with_fresh_factors(res_norm_inf, last_residual)
                                 confirming_state[:] = x_iter
                                 confirming_corrections += 1
                             else:
@@ -1293,11 +1293,11 @@ class JitAdSolver:
                             pass
 
                         refresh_factors: bool = (
-                            attempt > 0 or use_dense_solver or diagnostics_enabled or cached_jacobian is None
-                            or _needs_factor_refresh(k, res_norm_inf, last_residual,
-                                _get_adaptive_recompute_threshold(last_macro_iterations),
-                                self._newton_tolerance, self.newton_max_iter - k)
-                            or (confirming_pending and confirming_fresh))
+                                attempt > 0 or use_dense_solver or diagnostics_enabled or cached_jacobian is None
+                                or needs_factor_refresh(k, res_norm_inf, last_residual,
+                                                        get_adaptive_recompute_threshold(last_macro_iterations),
+                                                        self._newton_tolerance, self.newton_max_iter - k)
+                                or (confirming_pending and confirming_fresh))
                         J: csc_matrix
                         if refresh_factors:
                             # Evaluate AD Jacobian

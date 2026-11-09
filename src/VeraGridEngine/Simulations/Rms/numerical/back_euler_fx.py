@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import time
-import cProfile as profile
+from typing import Dict
 import scipy.sparse as sp
 from numba import njit
 from scipy.sparse import csc_matrix
@@ -12,13 +12,14 @@ from collections.abc import Callable
 
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
-    _get_adaptive_recompute_threshold, _needs_confirming_correction,
-    _confirms_with_fresh_factors, _factorization_inputs_changed, _needs_factor_refresh,
+    get_adaptive_recompute_threshold,
+    needs_confirming_correction,
+    confirms_with_fresh_factors,
+    factorization_inputs_changed,
+    needs_factor_refresh,
 )
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
-    RmsProblemTemplate,
-)
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
@@ -131,6 +132,21 @@ class BackEulerImplicitIntegration:
         # if not problem.is_initialized():
         #     raise Exception('Problem is not initialized')
 
+        self._timings: Dict[str, float] = {
+            "jacobian_time": 0.0,
+            "rhs_time": 0.0,
+            "lag_update_time": 0.0,
+            "linear_solver_time": 0.0,
+            "initial_step_time": 0.0,
+            "rhs_algeb_time": 0.0,
+            "rhs_state_time": 0.0,
+            "rhs_evaluation_time": 0.0,
+            "jacobian_blocks_time": 0.0,
+            "jac_j11_time": 0.0,
+            "jac_j12_time": 0.0,
+            "jac_j21_time": 0.0,
+            "jac_j22_time": 0.0,
+        }
         self.problem: RmsProblemTemplate = problem
         self.t0: float = t0
         self.h: float = h
@@ -146,27 +162,35 @@ class BackEulerImplicitIntegration:
         self._fixed_jacobian_pattern = problem.has_fixed_equation_jacobian_pattern()
         self._derivative_base_indices = None
         self._derivative_orders = None
-        if (self.problem.get_diff_var_number()
-                and self.problem.supports_derivative_jacobian_partials()):
+        if self.problem.get_diff_var_number() and self.problem.supports_derivative_jacobian_partials():
             self._derivative_base_indices = self.problem.get_diff_var_base_indices()
             self._derivative_orders = self.problem.get_diff_var_orders()
+
         # A direct constructor inherits the problem's already-resolved selection.
         if self._sparse_solver_backend_provider is None:
             self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
         else:
             pass
+
         resolved_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
-            else self._sparse_solver_backend_provider)
+            SuperLUSparseBackendProvider()
+            if self._sparse_solver_backend_provider is None
+            else self._sparse_solver_backend_provider
+        )
+
         # Each temporal integrator owns its own factors; projections own another phase.
         self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
         self._regularized_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
+
         # Work counters of the last simulate call (chord Newton reuse).
         self._last_jacobian_evaluations: int = 0
         self._last_factorization_reuse_hits: int = 0
         self._last_forced_factorization_invalidations: int = 0
         self._last_inherited_factor_retries: int = 0
         self._last_confirming_corrections: int = 0
+
+    def get_timings(self) -> Dict[str, float]:
+        return self._timings
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -203,10 +227,12 @@ class BackEulerImplicitIntegration:
             chain = sp.csc_matrix(
                 (h ** (-self._derivative_orders.astype(float)),
                  (positions, derivative_bases)),
-                shape=(positions.size, self.problem.get_all_vars_number()))
+                shape=(positions.size, self.problem.get_all_vars_number())
+            )
             matrix = assembler.assemble_jacobian_implicit_partials(
                 self.problem.get_states_number(), h,
-                j11, j12, j13, j21, j22, j23, chain)
+                j11, j12, j13, j21, j22, j23, chain
+            )
         else:
             j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
             n_states = self.problem.get_states_number()
@@ -448,7 +474,7 @@ class BackEulerImplicitIntegration:
                     else:
                         pass
                     if cached_jacobian is not None:
-                        inputs_changed: bool = _factorization_inputs_changed(
+                        inputs_changed: bool = factorization_inputs_changed(
                             True, forced_event_time is not None, full_parameters,
                             factorization_parameters, h_eff, factorization_step)
                         if not allow_reuse or inputs_changed or current_reference != factorization_reference:
@@ -532,12 +558,12 @@ class BackEulerImplicitIntegration:
                                 pass
                             residual = np.linalg.norm(rhs, np.inf)
                             substep_converged = residual < tol
-                            if substep_converged and allow_reuse and attempt == 0 and _needs_confirming_correction(
+                            if substep_converged and allow_reuse and attempt == 0 and needs_confirming_correction(
                                     False, confirming_done, n_iter, self.max_iter_0):
                                 # Chord acceptance on weakly scaled rows: take one confirming correction.
                                 confirming_done = True
                                 confirming_pending = True
-                                confirming_fresh = _confirms_with_fresh_factors(residual, last_residual)
+                                confirming_fresh = confirms_with_fresh_factors(residual, last_residual)
                                 confirming_state[:] = x_new
                                 confirming_derivatives[:] = dx
                                 substep_converged = False
@@ -571,11 +597,11 @@ class BackEulerImplicitIntegration:
                                 else:
                                     pass
                                 refresh_factors: bool = (
-                                    attempt > 0 or not allow_reuse or cached_jacobian is None
-                                    or _needs_factor_refresh(n_iter, residual, last_residual,
-                                                             _get_adaptive_recompute_threshold(last_macro_iterations),
-                                                             tol, self.max_iter_0 - n_iter)
-                                    or (confirming_pending and confirming_fresh))
+                                        attempt > 0 or not allow_reuse or cached_jacobian is None
+                                        or needs_factor_refresh(n_iter, residual, last_residual,
+                                                                get_adaptive_recompute_threshold(last_macro_iterations),
+                                                                tol, self.max_iter_0 - n_iter)
+                                        or (confirming_pending and confirming_fresh))
                                 Jf: sp.csc_matrix
                                 if refresh_factors:
                                     jac_start = time.time()
@@ -623,8 +649,9 @@ class BackEulerImplicitIntegration:
                                 else:
                                     pass
                                 direct_eligible: bool = (Jf.shape[0] == Jf.shape[1]
-                                    or (Jf.shape[0] + 1 == Jf.shape[1] and current_reference is not None
-                                        and 0 <= current_reference[1] < Jf.shape[1]))
+                                                         or (Jf.shape[0] + 1 == Jf.shape[
+                                            1] and current_reference is not None
+                                                             and 0 <= current_reference[1] < Jf.shape[1]))
                                 linear_start = time.time()
                                 delta: Vec
                                 # The direct solve owns the retained factors; try it first in both cases.
