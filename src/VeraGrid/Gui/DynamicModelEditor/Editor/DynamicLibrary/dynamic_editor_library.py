@@ -1035,16 +1035,37 @@ def _build_native_device_spec(
     :param compatible_device_types: Physical device types sharing this entry.
     :return: Complete device-template specification.
     """
+    if category_name == "Generators and sources":
+        category_path: tuple[str, ...] = get_generator_technology_category(label=label)
+    else:
+        category_path = (category_name,)
     return LibraryDeviceTemplateSpec(
         label=label,
         source=source,
         mode=mode,
         device_type=device_type,
-        category_path=("Native", category_name),
+        category_path=category_path,
         unique_key=unique_key,
         description=build_native_device_description(source=source, label=label),
         compatible_device_types=compatible_device_types,
     )
+
+
+def get_generator_technology_category(label: str) -> tuple[str, ...]:
+    """Classify one generator or source model by its known technology.
+
+    :param label: Registered user-facing device-model label.
+    :return: Technology category path for the shared Devices branch.
+    """
+    label_text: str = label.lower()
+    if "pvd" in label_text or "pv" in label_text:
+        return ("PV generators",)
+    elif "wind" in label_text or "turbine" in label_text:
+        return ("Wind generators",)
+    elif "source" in label_text:
+        return ("Sources",)
+    else:
+        return ("Synchronous and other generators",)
 
 
 def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
@@ -2063,6 +2084,27 @@ def build_emt_control_library_branch() -> Dict[str, object]:
     ))
 
 
+def get_international_standard_device_category(
+        descriptor: InternationalStandardTemplateDescriptor,
+) -> tuple[str, ...]:
+    """Map a complete international model to the shared device categories.
+
+    :param descriptor: International-standard model registration.
+    :return: Device branch category shared with native models.
+    """
+    if descriptor.device_type == DeviceType.GeneratorDevice:
+        return get_generator_technology_category(label=descriptor.display_label)
+    elif descriptor.device_type == DeviceType.BatteryDevice:
+        return ("Batteries",)
+    elif descriptor.device_type == DeviceType.LoadDevice:
+        if descriptor.category_path[0] == "Induction machines":
+            return ("Motors",)
+        else:
+            return ("Loads",)
+    else:
+        return ("Other devices",)
+
+
 def build_device_library_branch(
         mode: DynamicSimulationMode,
         device_type: DeviceType | None,
@@ -2100,7 +2142,7 @@ def build_device_library_branch(
                         source=descriptor,
                         mode=DynamicSimulationMode.RMS,
                         device_type=descriptor.device_type,
-                        category_path=("International standards", str(descriptor.category_path[0])),
+                        category_path=get_international_standard_device_category(descriptor=descriptor),
                         unique_key=f"rms:international:{descriptor.template_key}",
                         description=build_international_standard_description(model=descriptor.model),
                         search_text=descriptor.search_text,

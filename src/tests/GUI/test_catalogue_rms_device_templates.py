@@ -305,11 +305,15 @@ def test_catalogue_retains_dynamic_library_category_paths(
         else:
             emt_categories.add(category_item.text())
 
-    assert "Native" in rms_categories
-    assert "International standards" in rms_categories
+    assert "Native" not in rms_categories
+    assert "International standards" not in rms_categories
+    assert "PV generators" in rms_categories
+    assert "Wind generators" in rms_categories
+    assert "Synchronous and other generators" in rms_categories
     assert "Additional templates" not in rms_categories
     assert rms_categories.isdisjoint(set(("Controls", "Basic", "Procedural logic")))
-    assert emt_categories == set(("Native",))
+    assert "Native" not in emt_categories
+    assert "Sources" in emt_categories
 
     dialog.select_all()
     selected: dict[str, list[CatalogueAction]] = dialog.get_selected_elements()

@@ -87,8 +87,7 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         self._model.itemChanged.connect(self.on_item_changed)
         self.ui.selectAllButton.clicked.connect(self.select_all)
         self.ui.selectNoneButton.clicked.connect(self.select_none)
-        self.ui.buttonBox.accepted.connect(self.on_accept)
-        self.ui.buttonBox.rejected.connect(self.reject)
+        self.ui.acceptButton.clicked.connect(self.on_accept)
 
         # Populate.
         self.populate_from_dict()
@@ -288,22 +287,16 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
                         branch = child_data
                     else:
                         raise TypeError('Dynamic Library category path conflicts with a leaf list')
-        native_data: object | None = categories.get('Native', None)
-        if isinstance(native_data, dict):
-            native_categories: Dict[str, object] = native_data
-        else:
-            native_categories = dict()
-            categories['Native'] = native_categories
         discovered_action: CatalogueAction
         for discovered_action in self.build_discovered_template_actions(mode=mode):
             device_category: str = self.get_discovered_template_category(
                 module_name=discovered_action.description_text,
                 builder_name=discovered_action.name,
             )
-            category_data: object | None = native_categories.get(device_category, None)
+            category_data: object | None = categories.get(device_category, None)
             if category_data is None:
                 category_actions: List[CatalogueAction] = list()
-                native_categories[device_category] = category_actions
+                categories[device_category] = category_actions
             elif isinstance(category_data, list):
                 category_actions = category_data
             else:
@@ -319,8 +312,14 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         :return: Dynamic Library device category for the builder.
         """
         classification_text: str = f'{module_name} {builder_name}'.lower()
-        if any(token in classification_text for token in ('generator', 'gen', 'wind', 'source')):
-            return 'Generators and sources'
+        if 'pvd' in classification_text or 'pv' in classification_text:
+            return 'PV generators'
+        elif 'wind' in classification_text or 'turbine' in classification_text:
+            return 'Wind generators'
+        elif 'source' in classification_text:
+            return 'Sources'
+        elif 'generator' in classification_text or 'gen' in classification_text:
+            return 'Synchronous and other generators'
         elif 'motor' in classification_text:
             return 'Motors'
         elif any(token in classification_text for token in ('ground', 'resistor', 'shunt')):
@@ -547,7 +546,7 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         :param category_name: Catalogue or Dynamic Library category caption.
         :return: Device type whose established icon represents the branch.
         """
-        if category_name in ('Generators and sources',):
+        if category_name in ('PV generators', 'Wind generators', 'Synchronous and other generators', 'Sources'):
             return DeviceType.GeneratorDevice
         elif category_name in ('Batteries',):
             return DeviceType.BatteryDevice
