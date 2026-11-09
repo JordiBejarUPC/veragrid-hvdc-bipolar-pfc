@@ -2128,6 +2128,8 @@ class ElmSvs(DGSElement):
         "nncap",
         "tcrqact",
         "qsetp",
+        "uset_mode",
+        "cpCtrlNode",
     )
     element_type = 'ElmSvs'
     properties_list = [
@@ -2160,6 +2162,9 @@ class ElmSvs(DGSElement):
         DgsProperty('nncap', 'i', 'Actual number of capacitors', py_name='nncap'),
         DgsProperty('tcrqact', 'r', 'Actual value of TCR [Mvar]', py_name='tcrqact'),
         DgsProperty('qsetp', 'r', 'Reactive Power Setpoint [Mvar]', py_name='qsetp'),
+        DgsProperty('uset_mode', 'i', 'Voltage setpoint source: 0 usetp, 1 target of the controlled node',
+                    py_name='uset_mode', optional=True),
+        DgsProperty('cpCtrlNode', 'p', 'Controlled node', py_name='cpCtrlNode', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2194,6 +2199,8 @@ class ElmSvs(DGSElement):
         self.nncap: int = 0  # Actual number of capacitors
         self.tcrqact: float = 0.0  # Actual value of TCR [Mvar]
         self.qsetp: float = 0.0  # Reactive Power Setpoint [Mvar]
+        self.uset_mode: int | None = None  # Voltage setpoint source
+        self.cpCtrlNode: str | None = None  # Controlled node
 
 
 class ElmSite(DGSElement):

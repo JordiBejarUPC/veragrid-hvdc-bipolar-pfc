@@ -254,6 +254,12 @@ class PositiveSequenceControl:
 
         # Positive-sequence static injections use a separate fixed-power or
         # Q-V droop law and introduce no additional Newton coordinates.
+        if np.any(nc.shunt_data.active.astype(bool)
+                  & (nc.shunt_data.control_mode_int == ShuntControlMode.QVDroop.idx())):
+            # The droop shunt law is only implemented by the balanced power flow
+            raise ValueError('Shunt Q-V droop has no three-phase power flow model.')
+        else:
+            pass
         self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
         static_idx: IntVec = np.flatnonzero(
             nc.load_data.active

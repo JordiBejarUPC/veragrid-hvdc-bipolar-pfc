@@ -26,10 +26,79 @@ from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, FileType, TapModuleControl, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, FileType, ShuntControlMode,
+                                         TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
 DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
+
+
+def _read_dgs_rows(path: Path, element_class: str) -> Dict[str, Dict[str, str]]:
+    """Read the rows of one DGS class, results included, by FID.
+
+    :param path: DGS file
+    :param element_class: DGS class name
+    :return: Column-name dictionaries by FID
+    """
+    rows: Dict[str, Dict[str, str]] = dict()
+    columns: List[str] = list()
+    reading: bool = False
+    with open(path, "r", encoding="latin-1") as handle:
+        for raw in handle:
+            line: str = raw.rstrip("\r\n")
+            if line.startswith("$$"):
+                header: List[str] = line[2:].split(";")
+                reading = header[0] == element_class
+                columns = [column.split("(")[0] for column in header[1:]]
+            elif reading and line and not line.startswith("*"):
+                row: Dict[str, str] = dict(zip(columns, [value.strip() for value in line.split(";")]))
+                rows[row["FID"]] = row
+            else:
+                pass
+    return rows
+
+
+def test_gb_svs_follow_the_powerfactory_law() -> None:
+    """Each GB SVS is a Q-V droop shunt: at the PowerFactory voltages its law gives m:Q, and the load flow with
+    reactive limits converges within the default iterations with every SVS on its law.
+
+    :return: None.
+    """
+    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    svs_rows: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSvs")
+    terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
+    cubic_terms: Dict[str, str] = {row["obj_id"]: row["fold_id"] for row in _read_dgs_rows(path, "StaCubic").values()}
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(file_type=FileType.DGS, dgs_use_dynamic_information=False),
+    ).open()
+    shunts: List[gce.ControllableShunt] = [shunt for shunt in grid.controllable_shunts
+                                           if shunt.control_mode == ShuntControlMode.QVDroop]
+    assert len(shunts) == len(svs_rows) == 29
+    with_node: int = 0
+    for shunt in shunts:
+        row: Dict[str, str] = svs_rows[shunt.idtag]
+        if row["cpCtrlNode"]:
+            vm: float = float(terms[cubic_terms[shunt.idtag]]["m:u"])
+            vc: float = float(terms[shunt.control_bus.idtag]["m:u"])
+            law: float = float(np.clip(shunt.Qdroop * (shunt.Vset - vc), shunt.Bmin * vm ** 2, shunt.Bmax * vm ** 2))
+            assert law == pytest.approx(float(row["m:Q:bus1"]), abs=0.5)
+            with_node += 1
+        else:
+            pass
+    assert with_node == 27
+
+    results = gce.power_flow(grid, gce.PowerFlowOptions(control_q=True))
+    assert results.converged
+    buses: List[Bus] = list(grid.buses)
+    for k, shunt in enumerate(grid.controllable_shunts):
+        if shunt.control_mode == ShuntControlMode.QVDroop:
+            vm = float(abs(results.voltage[buses.index(shunt.bus)]))
+            vc = float(abs(results.voltage[buses.index(shunt.control_bus)]))
+            law = float(np.clip(shunt.Qdroop * (shunt.Vset - vc), shunt.Bmin * vm ** 2, shunt.Bmax * vm ** 2))
+            assert -results.shunt_q[len(grid.shunts) + k] == pytest.approx(law, abs=1e-6 * grid.Sbase)
+        else:
+            pass
 
 
 def test_gb_dgs_activates_its_controllers_when_opened() -> None:

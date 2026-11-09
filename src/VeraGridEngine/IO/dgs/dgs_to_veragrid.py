@@ -5139,6 +5139,67 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     return bus, cshunt
 
 
+def convert_dgs_svs_to_droop_shunt(elmsvs: ElmSvs,
+                                   bus: dev.Bus,
+                                   terms_by_id: Dict[str, ElmTerm],
+                                   bus_by_term_id: Dict[str, dev.Bus]) -> dev.ControllableShunt:
+    """
+    Convert a voltage-controlled ElmSvs with droop into a Q-V droop controllable shunt.
+
+    PowerFactory keeps the SVS susceptance within [ymin, ymax] (MVAr at 1 p.u., capacitive positive) and moves it
+    by Srated * 100 / ddroop MVAr per p.u. of control voltage below the setpoint. The setpoint is the target of the
+    controlled node when uset_mode is 1, and usetp otherwise (TechRef SVS, eq. 15-16).
+
+    :param elmsvs: Voltage-controlled ElmSvs with droop
+    :param bus: Bus of the SVS terminal
+    :param terms_by_id: DGS terminals by reference id
+    :param bus_by_term_id: VeraGrid buses by terminal reference id
+    :return: Controllable shunt in ShuntControlMode.QVDroop
+    """
+    fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
+    ymin: float = -(float(elmsvs.tcrmax) + fixed)
+    ymax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
+    ysvs: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
+
+    node_id: str | None = _ref_id(elmsvs.cpCtrlNode)
+    node: ElmTerm | None = terms_by_id.get(node_id, None) if node_id else None
+    control_bus: dev.Bus = bus
+    vset: float = float(elmsvs.usetp)
+    if node is not None and node_id in bus_by_term_id:
+        control_bus = bus_by_term_id[node_id]
+        if elmsvs.uset_mode == 1:
+            vset = float(node.vtarget)
+        else:
+            pass
+    else:
+        pass
+
+    cshunt: dev.ControllableShunt = dev.ControllableShunt(
+        name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
+        idtag=_ref_id(elmsvs.ID),
+        number_of_steps=1,
+        step=0,
+        Bmin=ymin,
+        Bmax=ymax,
+        Gmin=0.0,
+        Gmax=0.0,
+        active=(elmsvs.outserv == 0),
+        vset=vset,
+        qdroop=float(elmsvs.Srated) * 100.0 / float(elmsvs.ddroop) if float(elmsvs.ddroop) > 0.0 else 0.0,
+        control_mode=ShuntControlMode.QVDroop,
+        control_bus=control_bus
+    )
+    # The operating susceptance is what the studies without the droop law see
+    cshunt.b_steps = np.array([ysvs], dtype=float)
+    cshunt.g_steps = np.zeros(1, dtype=float)
+    cshunt.active_steps = np.ones(1, dtype=int)
+    cshunt.step = 0
+    # ElmSvs susceptances connect AB, BC and CA, including with balanced control.
+    cshunt.conn = ShuntConnectionType.Delta
+
+    return cshunt
+
+
 def _pf_from_pq(p_mw: float, q_mvar: float, default: float = 0.8) -> float:
     """
     Pf from pq.
@@ -6640,6 +6701,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
+    terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
         if use_vsc_for_injections:
             dc_bus, vsc = convert_dgs_svs_to_vsc(
@@ -6653,18 +6715,14 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             grid.add_bus(dc_bus)
             grid.add_vsc(vsc)
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
-            # Keep the established VSC droop parameters without inventing a DC terminal for ABC.
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
                                              buses=grid.buses, cubics_by_objid=cubics_by_objid,
                                              bus_by_term_id=bus_by_term_id)
-            static_gen: dev.StaticGenerator = dev.StaticGenerator(
-                name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
-                idtag=_ref_id(elmsvs.ID), active=not bool(elmsvs.outserv), P=0.0, Q=0.0,
-                Snom=float(elmsvs.Srated), control_mode=StaticGeneratorControlMode.QVDroop,
-                vset=float(elmsvs.usetp), droop=float(elmsvs.ddroop))
-            grid.add_static_generator(bus=bus, api_obj=static_gen)
+            droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
+                elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
+            grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
             if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(static_gen)
+                complete_injection_hosts.append(droop_shunt)
         else:
             bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
                 elmsvs=elmsvs,

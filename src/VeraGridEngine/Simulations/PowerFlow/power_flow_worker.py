@@ -29,6 +29,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import compute_slack_distribution
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.basic_structures import CxVec, Vec
@@ -1013,7 +1014,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 V0 = nc.bus_data.Vbus
 
     static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
-    has_static_droop: bool = len(static_droop.idx) > 0
+    shunt_droop: ShuntDroop = ShuntDroop(nc)
+    # Only the complete-support formulation carries the voltage-dependent droop injections
+    has_static_droop: bool = len(static_droop.idx) > 0 or len(shunt_droop.idx) > 0
     if has_static_droop or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
@@ -1048,7 +1051,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         V_for_q = results.voltage[nc.bus_data.original_idx] if nc.topology_performed else results.voltage
         q0_gen = _get_generator_q_for_split(nc=nc, V=V_for_q)
-        droop_q: Vec = static_droop.delta_q_bus(V_for_q) * nc.Sbase
+        droop_q: Vec = (static_droop.delta_q_bus(V_for_q) + shunt_droop.delta_q_bus(V_for_q)) * nc.Sbase
         if nc.topology_performed:
             droop_q = nc.propagate_bus_result(droop_q)
         else:
@@ -1079,6 +1082,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         # Reconstruct the fixed shunt-like device reactive power from the final
         # solved voltage so the reported device values remain in nodal balance.
         results.shunt_q = -(nc.shunt_data.Y.imag * np.power(vm_abs[nc.shunt_data.bus_idx], 2.0)) * nc.shunt_data.active
+        # A droop shunt has no compiled admittance; it reports the Q its law gives at the final voltage
+        results.shunt_q[shunt_droop.idx] = -shunt_droop.q(V_for_q) * nc.Sbase
 
         # Split only the remaining generator-like reactive power after removing
         # the fixed compiled bus contribution.

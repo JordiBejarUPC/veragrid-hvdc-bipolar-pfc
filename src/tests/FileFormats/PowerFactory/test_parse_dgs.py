@@ -14,9 +14,10 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec, TypTr2
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling, convert_dgs_to_line
-from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType,
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec, ElmSvs, ElmTerm, TypTr2
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _apply_elmtow_tower_coupling,
+                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line)
+from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
                                          StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
                                          TapModuleControl)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
@@ -941,3 +942,43 @@ def test_circuit_to_dgs_exports_static_generators_and_batteries(tmp_path: Path) 
     header: str = next(line for line in lines if line.startswith("$$ElmGenstat"))
     assert "scale0" in header
     assert ElmGenstat().scale0 == 1.0
+
+
+@pytest.mark.parametrize("uset_mode, node, expected_vset, controls_node", [
+    (1, "node", 1.0, True),
+    (0, "node", 1.03, True),
+    (1, "", 1.03, False),
+])
+def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expected_vset: float,
+                                                controls_node: bool) -> None:
+    """A voltage-controlled ElmSvs with droop keeps the PowerFactory band, slope and setpoint (TechRef SVS eq. 15-16).
+
+    :param uset_mode: PowerFactory setpoint source
+    :param node: Controlled node reference, empty for none
+    :param expected_vset: Setpoint the shunt must take
+    :param controls_node: Whether the shunt must control the node bus
+    """
+    elmsvs = ElmSvs()
+    elmsvs.ID, elmsvs.loc_name = "svs", "SVS"
+    elmsvs.i_ctrl, elmsvs.i_droop = 1, 1
+    elmsvs.qmin, elmsvs.nxcap, elmsvs.nncap = -100.0, 4, 2
+    elmsvs.tcrmax, elmsvs.tcrqact = 150.0, 30.0
+    elmsvs.Qfixcap, elmsvs.nfixcap = -10.0, 1
+    elmsvs.Srated, elmsvs.ddroop, elmsvs.usetp = 400.0, 4.0, 1.03
+    elmsvs.uset_mode, elmsvs.cpCtrlNode = uset_mode, node
+    terminal = ElmTerm()
+    terminal.ID, terminal.vtarget = "node", 1.0
+    own_bus, node_bus = dev.Bus(name="own"), dev.Bus(name="node")
+
+    shunt = convert_dgs_svs_to_droop_shunt(elmsvs=elmsvs, bus=own_bus, terms_by_id={"node": terminal},
+                                           bus_by_term_id={"node": node_bus})
+
+    assert shunt.control_mode == ShuntControlMode.QVDroop
+    assert shunt.Bmin == pytest.approx(-140.0)  # -(tcrmax + Qfixcap * nfixcap)
+    assert shunt.Bmax == pytest.approx(410.0)  # -(qmin * nxcap + Qfixcap * nfixcap)
+    assert shunt.B == pytest.approx(180.0)  # -(qmin * nncap + tcrqact + Qfixcap * nfixcap)
+    assert shunt.Qdroop == pytest.approx(10000.0)  # Srated * 100 / ddroop
+    assert shunt.Vset == pytest.approx(expected_vset)
+    assert shunt.control_bus is (node_bus if controls_node else own_bus)
+    assert shunt.conn == ShuntConnectionType.Delta
+
