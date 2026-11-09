@@ -823,7 +823,7 @@ def test_load_save_load_dynamic_versions() -> None:
         'kundur_static_6_5_22.veragrid',
         'kundur_static_6_5_29.veragrid',
         'kundur_static_6_7_7.veragrid',
-        'kundur_static_6_8_1.veragrid',
+        'kundur_from_gui_6_8_1.veragrid',
         'emt_syst_from_gui_6_0_22.veragrid',
         'emt_syst_from_gui_6_1_3.veragrid',
         'emt_syst_from_gui_6_1_4.veragrid',
@@ -872,7 +872,7 @@ def test_load_save_load_dynamic_versions() -> None:
         'emt_syst_static_6_5_22.veragrid',
         'emt_syst_static_6_5_37.veragrid',
         'emt_syst_static_6_7_7.veragrid',
-        'emt_syst_static_6_8_1.veragrid',
+        'emt_syst_from_gui_6_8_1.veragrid',
 
     ]:
 
