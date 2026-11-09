@@ -951,7 +951,7 @@ def test_nested_dc_line_editor_does_not_connect_the_rms_root_interface(
     qt_app.processEvents()
 
     assert [variable.name for variable in dc_line_block.out_vars] == ["Pf", "Pt"]
-    assert [variable.name for variable in root_block.out_vars] == ["net_conn_Pf", "net_conn_Pt"]
+    assert [variable.name for variable in root_block.out_vars] == ["Pf", "Pt"]
 
     nested_editor.prepare_to_delete()
     nested_editor.close()

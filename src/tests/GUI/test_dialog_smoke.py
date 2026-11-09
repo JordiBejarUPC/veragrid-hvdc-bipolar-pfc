@@ -118,6 +118,7 @@ from VeraGrid.Gui.gui_functions import SequenceEditorDialog
 from VeraGrid.Gui.object_column_filter_dialog import ObjectColumnFilterDialog
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
+from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
 from VeraGrid.Session.session import SimulationSession
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
@@ -320,7 +321,13 @@ class FakeMainUi:
     Minimal GUI namespace required by a few diagram dialogues.
     """
 
-    __slots__ = ("defaultBusVoltageSpinBox",)
+    __slots__ = (
+        "defaultBusVoltageSpinBox",
+        "actionPower_flow",
+        "actionShort_Circuit",
+        "actionRun_Dynamic_RMS_Simulation",
+        "actionOPF",
+    )
 
     def __init__(self) -> None:
         """
@@ -329,6 +336,10 @@ class FakeMainUi:
         :return: None.
         """
         self.defaultBusVoltageSpinBox: FakeSpinBox = FakeSpinBox()
+        self.actionPower_flow: QtGui.QAction = QtGui.QAction()
+        self.actionShort_Circuit: QtGui.QAction = QtGui.QAction()
+        self.actionRun_Dynamic_RMS_Simulation: QtGui.QAction = QtGui.QAction()
+        self.actionOPF: QtGui.QAction = QtGui.QAction()
 
 
 class FakeServerDriver:
@@ -391,6 +402,7 @@ class FakeIoApp:
         "server_driver",
         "session",
         "ui",
+        "operator_view_visible",
     )
 
     def __init__(self, circuit: vge.MultiCircuit) -> None:
@@ -412,6 +424,15 @@ class FakeIoApp:
         self.server_driver: FakeServerDriver = FakeServerDriver()
         self.session: SimulationSession = SimulationSession()
         self.ui: FakeMainUi = FakeMainUi()
+        self.operator_view_visible: bool = False
+
+    def set_operator_view_action_checked(self, is_checked: bool) -> None:
+        """Record the visibility state reported by the Operator View.
+
+        :param is_checked: Whether the Operator View is visible.
+        :return: None.
+        """
+        self.operator_view_visible = is_checked
 
     def get_selected_buses(self) -> Set[vge.Bus]:
         """
@@ -1193,6 +1214,10 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
         dialog = LookupMatrixEditorDialog()
     elif target == DialogSmokeTarget.OBJECT_COLUMN_FILTER:
         dialog = build_object_filter_dialog()
+    elif target == DialogSmokeTarget.OPERATOR_VIEW:
+        device_types: List[DeviceType] = list()
+        device_types.append(DeviceType.BusDevice)
+        dialog = OperatorView(device_types=device_types, main_gui=fake_app)
     else:
         raise AssertionError(f"Unhandled smoke target {target}")
 
