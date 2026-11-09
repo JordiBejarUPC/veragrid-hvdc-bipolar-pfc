@@ -49,7 +49,6 @@ class EmtModelTemplate(PointerDeviceParent):
         '_block',
         '_device_type',
         '_lazy_builder',
-        '_is_user_defined',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -69,14 +68,6 @@ class EmtModelTemplate(PointerDeviceParent):
             editable=True,
             display=True,
         ),
-        GCProp(
-            prop_name='is_user_defined',
-            units="",
-            tpe=bool,
-            definition='Whether the template was imported by the user',
-            editable=False,
-            display=False,
-        ),
     )
 
     def __init__(self, idtag="", name: str = ""):
@@ -93,8 +84,6 @@ class EmtModelTemplate(PointerDeviceParent):
         self._tpe: DeviceType = DeviceType.NoDevice
         self._block: Block = Block()
         self._lazy_builder: EmtLazyTemplateBuilder | None = None
-        # Template provenance controls its library group without changing the symbolic block.
-        self._is_user_defined: bool = False
 
     def __deepcopy__(self, memo):
         cls = self.__class__
@@ -123,7 +112,6 @@ class EmtModelTemplate(PointerDeviceParent):
 
         result._block = copy.deepcopy(self._block, memo)
         result._lazy_builder = copy.deepcopy(self._lazy_builder, memo)
-        result._is_user_defined = self._is_user_defined
 
         return result
 
@@ -162,20 +150,3 @@ class EmtModelTemplate(PointerDeviceParent):
         :return: None.
         """
         self._lazy_builder = builder
-
-    @property
-    def is_user_defined(self) -> bool:
-        """Return whether this EMT template was imported by the user.
-
-        :return: ``True`` for an imported user template; ``False`` for a catalogue template.
-        """
-        return self._is_user_defined
-
-    @is_user_defined.setter
-    def is_user_defined(self, value: bool) -> None:
-        """Set whether this EMT template was imported by the user.
-
-        :param value: User-template provenance flag.
-        :return: None.
-        """
-        self._is_user_defined = value
