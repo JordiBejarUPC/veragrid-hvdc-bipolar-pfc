@@ -4611,7 +4611,7 @@ def _extract_slot_contract_element_kinds(
     """Extract explicit DGS class patterns from one slot contract.
 
     :param entry: Direct relation carrying the source ``BlkSlot`` contract.
-    :return: Declared ``Elm*`` and ``Sta*`` patterns, retaining wildcards.
+    :return: Declared class patterns, including the unrestricted ``*`` filter.
     """
     element_kind_patterns: List[str] = list()
     contract_value: str | None
@@ -4619,10 +4619,16 @@ def _extract_slot_contract_element_kinds(
         if contract_value is None:
             pass
         else:
-            matched_kinds: List[str] = re.findall(
-                r"\b(?:Elm|Sta)[A-Za-z0-9_]+\*?",
-                contract_value,
-            )
+            # An unrestricted filter must survive extraction. The existing
+            # prefix matcher accepts '*' without inventing a list of classes.
+            matched_kinds: List[str]
+            if contract_value.strip() == "*":
+                matched_kinds = list(("*",))
+            else:
+                matched_kinds = re.findall(
+                    r"\b(?:Elm|Sta)[A-Za-z0-9_]+\*?",
+                    contract_value,
+                )
             matched_kind: str
             for matched_kind in matched_kinds:
                 if matched_kind not in element_kind_patterns:

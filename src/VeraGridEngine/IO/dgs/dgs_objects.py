@@ -803,6 +803,13 @@ class BlkSlot(DGSElement):
         # header column. Rejoining already-decoded fields would turn embedded
         # semicolons into false delimiters and shift ``element``/``filtmod``.
         obj: BlkSlot = super().parse_line(line, header_map)
+        # In a slot filter '*' permits every class; it is not a missing value.
+        # Keep this exception local so other DGS fields retain their defaults.
+        raw_filter: str | None = _dgs_get(parts, header_map, 'filtmod')
+        if raw_filter is not None:
+            obj.filtmod = raw_filter.strip()
+        else:
+            pass
         raw_outputs = _dgs_get(parts, header_map, 'sOutput:0')
         if raw_outputs is not None and raw_outputs.strip() not in {'', '*'}:
             obj.outputs = [item.strip() for item in raw_outputs.split(',') if item.strip()]
