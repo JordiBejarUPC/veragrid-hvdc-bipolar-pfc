@@ -58,7 +58,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import BlkSlot
 from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
 from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
@@ -1979,7 +1979,7 @@ class DynamicModelImport:
         :param direct_result: Root whose native requirements are being detected.
         :return: Physical boundary kind required for final host assignment.
         """
-        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result)
+        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result, self._dgs_circuit)
         if len(plans) == 0:
             return None
         elif len(plans) != 1:
@@ -2000,7 +2000,7 @@ class DynamicModelImport:
         :param measurement_specs: Existing measurements with exact source provenance.
         :return: Complete native template, or the unchanged controller-only root.
         """
-        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result)
+        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result, self._dgs_circuit)
         if len(plans) == 0:
             return template
         elif len(plans) != 1 or host_device is None:
@@ -2126,6 +2126,50 @@ class DynamicModelImport:
             else:
                 result = adapted_template
         return result
+
+    def _is_selected_dgs_root_for_host(
+            self, root_element: ElmComp,
+            host_identity: Tuple[str, DeviceType, str, str | None],
+    ) -> bool:
+        """Respect native model ownership and service state before assembly.
+
+        :param root_element: Candidate composite declaration.
+        :param host_identity: Exact physical host resolved through its native slot.
+        :return: Whether this is the unique active model selected for the host.
+        """
+        if root_element.outserv != 0:
+            return False
+        else:
+            pass
+        source_index: Dict[str, DGSElement] = _build_dgs_element_index(self._dgs_circuit)
+        source: DGSElement | None = source_index.get(host_identity[0], None)
+        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)):
+            if source.outserv != 0:
+                return False
+            else:
+                pass
+            selected_root: str = "" if source.c_pmod is None else str(source.c_pmod).strip().lstrip("#")
+            if selected_root != "":
+                return selected_root == str(root_element.ID).strip().lstrip("#")
+            else:
+                # Older exports omit c_pmod. Retain compatibility only when one
+                # active direct relation establishes an unambiguous owner.
+                candidates: List[str] = list()
+                candidate: ElmComp
+                for candidate in self._dgs_circuit.elmcomps:
+                    if candidate.outserv == 0:
+                        identity: Tuple[str, DeviceType, str, str | None] | None = self._resolve_dgs_direct_root_host_identity(candidate)
+                        if identity is not None and identity[:3] == host_identity[:3]:
+                            candidates.append(candidate.ID)
+                        else:
+                            pass
+                    else:
+                        pass
+                return len(candidates) == 1 and candidates[0] == root_element.ID
+        else:
+            # Other existing host families retain their direct typed binding;
+            # their native source contracts do not expose this selector here.
+            return True
 
     def _resolve_dgs_direct_root_host_identity(self,
                                                root_element: ElmComp,
@@ -2489,6 +2533,13 @@ class DynamicModelImport:
                     root_element=root_element,
                 )
             )
+            if host_identity is not None and not self._is_selected_dgs_root_for_host(root_element, host_identity):
+                self._logger.add_info(
+                    msg="DGS secondary or out-of-service root retained without physical assembly",
+                    device=root_element.loc_name, device_class="ElmComp", value=root_id)
+                host_identity = None
+            else:
+                pass
             source_block: Block | None
             direct_result: DgsDirectRootBuildResult | None = None
             try:
@@ -2524,91 +2575,98 @@ class DynamicModelImport:
             if source_block is None or direct_result is None:
                 pass
             else:
-                host_device_for_measurements: DynamicDevice | None = None
-                if host_identity is None:
-                    resolved_device_tpe: DeviceType = (
-                        DeviceType.DynamicModelHostDevice
-                    )
-                    native_kind: NativeDgsEquipmentKind | None = None
-                else:
-                    host_device_tpe: DeviceType = host_identity[1]
-                    native_kind = self._native_runtime_validation_kind(direct_result)
-                    native_runtime_ready: bool = (
-                        is_dgs_dynamic_block_runtime_assignable(
-                            block=source_block,
-                            device_tpe=host_device_tpe,
-                            native_kind=native_kind,
+                try:
+                    host_device_for_measurements: DynamicDevice | None = None
+                    if host_identity is None:
+                        resolved_device_tpe: DeviceType = (
+                            DeviceType.DynamicModelHostDevice
                         )
-                    )
-                    native_construction_supported: bool = (
-                            self._target_domain == DynamicSimulationMode.RMS
-                            and native_kind is not None
-                    )
-                    typed_vsc_contract_ready: bool = bool(
-                        host_device_tpe != DeviceType.VscDevice
-                        or native_kind is not None
-                    )
-                    if (
-                            typed_vsc_contract_ready
-                            and (native_runtime_ready or native_construction_supported)
-                    ):
-                        resolved_device_tpe = host_device_tpe
+                        native_kind: NativeDgsEquipmentKind | None = None
                     else:
-                        resolved_device_tpe = DeviceType.DynamicModelHostDevice
-                        self._logger.add_warning(
-                            msg=(
-                                "DGS dynamic root retained as a generic template "
-                                "because its physical runtime contract is unsupported"
-                            ),
-                            device=root_element.loc_name,
-                            device_class="ElmComp",
-                            value=root_id,
+                        host_device_tpe: DeviceType = host_identity[1]
+                        native_kind = self._native_runtime_validation_kind(direct_result)
+                        native_runtime_ready: bool = (
+                            is_dgs_dynamic_block_runtime_assignable(
+                                block=source_block,
+                                device_tpe=host_device_tpe,
+                                native_kind=native_kind,
+                            )
                         )
+                        native_construction_supported: bool = (
+                                self._target_domain == DynamicSimulationMode.RMS
+                                and native_kind is not None
+                        )
+                        typed_vsc_contract_ready: bool = bool(
+                            host_device_tpe != DeviceType.VscDevice
+                            or native_kind is not None
+                        )
+                        if (
+                                typed_vsc_contract_ready
+                                and (native_runtime_ready or native_construction_supported)
+                        ):
+                            resolved_device_tpe = host_device_tpe
+                        else:
+                            resolved_device_tpe = DeviceType.DynamicModelHostDevice
+                            self._logger.add_warning(
+                                msg=(
+                                    "DGS dynamic root retained as a generic template "
+                                    "because its physical runtime contract is unsupported"
+                                ),
+                                device=root_element.loc_name,
+                                device_class="ElmComp",
+                                value=root_id,
+                            )
 
-                    exact_host_devices_for_measurements: List[DynamicDevice] = (
-                        _find_exact_dgs_dynamic_host_devices(
-                            circuit=self._circuit,
-                            source_element_dgs_id=host_identity[0],
-                            device_tpe=host_identity[1],
-                            source_element_class=host_identity[2],
+                        exact_host_devices_for_measurements: List[DynamicDevice] = (
+                            _find_exact_dgs_dynamic_host_devices(
+                                circuit=self._circuit,
+                                source_element_dgs_id=host_identity[0],
+                                device_tpe=host_identity[1],
+                                source_element_class=host_identity[2],
+                            )
+                        )
+                        if len(exact_host_devices_for_measurements) == 1:
+                            host_device_for_measurements = (
+                                exact_host_devices_for_measurements[0]
+                            )
+                        else:
+                            pass
+
+                    native_measurement_specs: List[_DgsRmsMeasurementSpec] = (
+                        self._collect_native_dgs_rms_measurement_specs(
+                            root_element=root_element,
+                            direct_result=direct_result,
+                            host_device=host_device_for_measurements,
                         )
                     )
-                    if len(exact_host_devices_for_measurements) == 1:
-                        host_device_for_measurements = (
-                            exact_host_devices_for_measurements[0]
+                    template_obj: RmsModelTemplate | EmtModelTemplate = (
+                        self._build_dgs_direct_runtime_template(
+                            source_block=source_block,
+                            template_name=root_element.loc_name,
+                            device_tpe=resolved_device_tpe,
+                            direct_result=direct_result if host_identity is not None else None,
+                            host_device=host_device_for_measurements,
+                            native_measurement_specs=native_measurement_specs,
                         )
+                    )
+                    registered: bool = self._register_dgs_direct_template(
+                        template_obj=template_obj,
+                        root_dgs_id=root_id,
+                        existing_names=existing_names,
+                    )
+                    if registered:
+                        templates_by_root_dgs_id[root_id] = template_obj
+                        self._conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
+                            dict(direct_result.child_block_by_slot_id)
+                        )
+                        materialized_count += 1
                     else:
-                        pass
+                        failed_count += 1
 
-                native_measurement_specs: List[_DgsRmsMeasurementSpec] = (
-                    self._collect_native_dgs_rms_measurement_specs(
-                        root_element=root_element,
-                        direct_result=direct_result,
-                        host_device=host_device_for_measurements,
-                    )
-                )
-                template_obj: RmsModelTemplate | EmtModelTemplate = (
-                    self._build_dgs_direct_runtime_template(
-                        source_block=source_block,
-                        template_name=root_element.loc_name,
-                        device_tpe=resolved_device_tpe,
-                        direct_result=direct_result,
-                        host_device=host_device_for_measurements,
-                        native_measurement_specs=native_measurement_specs,
-                    )
-                )
-                registered: bool = self._register_dgs_direct_template(
-                    template_obj=template_obj,
-                    root_dgs_id=root_id,
-                    existing_names=existing_names,
-                )
-                if registered:
-                    templates_by_root_dgs_id[root_id] = template_obj
-                    self._conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
-                        dict(direct_result.child_block_by_slot_id)
-                    )
-                    materialized_count += 1
-                else:
+                except (DgsDynamicParserContractError, KeyError, TypeError, UnsupportedDgsExpression, ValueError) as error:
+                    self._logger.add_warning(
+                        msg="DGS dynamic root could not be assembled",
+                        device=root_element.loc_name, device_class="ElmComp", value=str(error))
                     failed_count += 1
 
         # Isolated BlkRef occurrences are valid reusable DGS definitions even when
@@ -2743,7 +2801,7 @@ class DynamicModelImport:
 
                     root_element=root_element,
                 )
-                if host_identity is None:
+                if host_identity is None or not self._is_selected_dgs_root_for_host(root_element, host_identity):
                     pass
                 else:
                     if (
@@ -2763,11 +2821,17 @@ class DynamicModelImport:
                             native_kind = NativeDgsEquipmentKind.BipolarVsc
                         else:
                             native_kind = None
-                    if self._activate_dgs_direct_template(
-                            template_obj=template_obj,
-                            host_identity=host_identity,
-                            native_kind=native_kind,
-                    ):
+                    try:
+                        activated: bool = self._activate_dgs_direct_template(
+                            template_obj=template_obj, host_identity=host_identity, native_kind=native_kind)
+                    except (DgsDynamicParserContractError, KeyError, TypeError, UnsupportedDgsExpression, ValueError) as error:
+                        activated = False
+                        self._logger.add_warning(
+                            msg="DGS dynamic root could not be activated",
+                            device=root_element.loc_name, device_class="ElmComp", value=str(error))
+                    else:
+                        pass
+                    if activated:
                         hosts: List[DynamicDevice] = _find_exact_dgs_dynamic_host_devices(
                             self._circuit, host_identity[0], host_identity[1], host_identity[2],
                         )

@@ -1146,6 +1146,7 @@ class ElmVsc(DGSElement):
         "loc_name",
         "for_name",
         "fold_id",
+        "c_pmod",
         "outserv",
         "Unom",
         "usetp",
@@ -1175,6 +1176,7 @@ class ElmVsc(DGSElement):
 
     element_type = "ElmVsc"
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -1214,6 +1216,7 @@ class ElmVsc(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         """Initialize one empty typed three-terminal converter row.
 
         :return: None.
@@ -1260,6 +1263,7 @@ class ElmVscmono(DGSElement):
         "loc_name",
         "for_name",
         "fold_id",
+        "c_pmod",
         "outserv",
         "Unom",
         "usetp",
@@ -1291,6 +1295,7 @@ class ElmVscmono(DGSElement):
 
     element_type = "ElmVscmono"
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -1338,6 +1343,7 @@ class ElmVscmono(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         """Initialize one empty typed monopolar converter row.
 
         :return: None.
@@ -1997,6 +2003,7 @@ class ElmSvs(DGSElement):
         "ID",
         "loc_name",
         "fold_id",
+        "c_pmod",
         "chr_name",
         "qmin",
         "qmax",
@@ -2016,6 +2023,7 @@ class ElmSvs(DGSElement):
     )
     element_type = 'ElmSvs'
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -2048,6 +2056,7 @@ class ElmSvs(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         # Identifiers
         self.ID: str = ""
         self.loc_name: str = ""

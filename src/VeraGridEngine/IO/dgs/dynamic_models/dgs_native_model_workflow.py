@@ -9,7 +9,7 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     _resolve_direct_slot_runtime_input_indices,
@@ -18,7 +18,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
     build_dgs_elmgenstat_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
-    build_dgs_elmvsc_block, build_dgs_elmvscmono_block,
+    build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -40,26 +40,32 @@ class NativeDgsEquipmentKind(Enum):
 class NativeDgsEquipmentPlan:
     """One construction requirement identified by an exact native slot and FID."""
 
-    __slots__ = ("kind", "entry")
+    __slots__ = ("kind", "entry", "converter_type")
 
-    def __init__(self, kind: NativeDgsEquipmentKind, entry: ElmCompInstanceEntry) -> None:
+    def __init__(self, kind: NativeDgsEquipmentKind, entry: ElmCompInstanceEntry,
+                 converter_type: PowerFactoryVscType | None = None) -> None:
         """Retain source evidence without allocating or mutating a symbolic block.
 
         :param kind: Physical equation family selected from the source class.
         :param entry: Resolved native equipment slot in the selected root.
+        :param converter_type: Exact converter topology when exported by the source.
         :return: None.
         """
         self.kind: NativeDgsEquipmentKind = kind
         self.entry: ElmCompInstanceEntry = entry
+        self.converter_type: PowerFactoryVscType | None = converter_type
 
 
-def detect_native_dgs_equipment(direct_result: DgsDirectRootBuildResult) -> tuple[NativeDgsEquipmentPlan, ...]:
+def detect_native_dgs_equipment(
+        direct_result: DgsDirectRootBuildResult, dgs_circuit: DgsCircuit | None = None,
+) -> tuple[NativeDgsEquipmentPlan, ...]:
     """Identify native equipment needs from source slot classes and identities.
 
     This phase deliberately does not infer physics from missing signal names.
     Measurement slots remain owned by the existing measurement workflow.
 
     :param direct_result: Controller graph plus exact source-slot relations.
+    :param dgs_circuit: Source rows supplying topology selectors when available.
     :return: All supported native equipment requirements in source order.
     """
     plans: list[NativeDgsEquipmentPlan] = list()
@@ -83,7 +89,19 @@ def detect_native_dgs_equipment(direct_result: DgsDirectRootBuildResult) -> tupl
                 raise ValueError(f"Ambiguous native equipment slot {entry.slot_id}")
             else:
                 seen_slots.add(entry.slot_id)
-                plans.append(NativeDgsEquipmentPlan(kind, entry))
+                converter_type: PowerFactoryVscType | None = None
+                if kind == NativeDgsEquipmentKind.BipolarVsc and dgs_circuit is not None:
+                    sources: list[ElmVsc] = list(source for source in dgs_circuit.elmvscs
+                                                if source.ID == entry.element_id)
+                    if len(sources) != 1:
+                        raise ValueError("Native ElmVsc requires one exact source row")
+                    elif sources[0].vsctype is None:
+                        raise ValueError("Native ElmVsc requires an explicit vsctype selector")
+                    else:
+                        converter_type = PowerFactoryVscType(sources[0].vsctype)
+                else:
+                    pass
+                plans.append(NativeDgsEquipmentPlan(kind, entry, converter_type))
     return tuple(plans)
 
 
@@ -213,13 +231,24 @@ def construct_native_dgs_equipment(
             system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
             float(host.dc_voltage_base), float(host.r_series), float(host.x_series))
     elif plan.kind == NativeDgsEquipmentKind.BipolarVsc and isinstance(host, VSC):
-        if host.bus_dc_n is None or host.mmc_consider_arm_reactor_dc:
-            raise ValueError("Native MMC requires two DC poles and the supported arm-reactor model")
-        else:
-            return build_dgs_elmvsc_block(
+        if host.bus_dc_n is None or float(host.rate) <= 0.0:
+            raise ValueError("Native three-terminal VSC requires two DC poles and a positive rating")
+        elif plan.converter_type == PowerFactoryVscType.TwoLevel:
+            return build_dgs_elmvsc_two_level_block(
                 system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
-                float(host.bus_dc_n.Vnom), float(host.dc_voltage_base), float(host.mmc_arm_capacitance_uf),
-                float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
+                float(host.bus_dc_n.Vnom), float(host.r_series), float(host.x_series),
+                float(host.alpha1), float(host.alpha2),
+                max(0.0, float(host.alpha3) - float(host.r_series) * system_base_mva / float(host.rate)))
+        elif plan.converter_type in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc):
+            if host.mmc_consider_arm_reactor_dc:
+                raise ValueError("Native MMC does not support the DC-side arm-reactor option")
+            else:
+                return build_dgs_elmvsc_block(
+                    system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
+                    float(host.bus_dc_n.Vnom), float(host.dc_voltage_base), float(host.mmc_arm_capacitance_uf),
+                    float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
+        else:
+            raise ValueError("Native ElmVsc construction requires its detected converter topology")
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, Generator):
         return build_dgs_elmgenstat_block(system_base_mva, float(host.Snom))
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(host, Generator):
@@ -268,19 +297,22 @@ def _equipment_signal_aliases(equipment: Block) -> dict[str, Var]:
     return signals
 
 
-def _required_command_names(kind: NativeDgsEquipmentKind) -> tuple[str, ...]:
+def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
     """Return physical command inputs which must have exact producers.
 
-    :param kind: Detected native equipment family.
+    :param plan: Native equipment family and source topology.
     :return: Required signal labels in the physical builder contract.
     """
-    if kind == NativeDgsEquipmentKind.MonopolarVsc:
+    if plan.kind == NativeDgsEquipmentKind.MonopolarVsc:
         return ("Pmd", "Pmq", "cosref", "sinref")
-    elif kind == NativeDgsEquipmentKind.BipolarVsc:
-        return ("Pmr", "Pmi", "mdc")
-    elif kind == NativeDgsEquipmentKind.SynchronousMachine:
+    elif plan.kind == NativeDgsEquipmentKind.BipolarVsc:
+        if plan.converter_type == PowerFactoryVscType.TwoLevel:
+            return ("Pmr", "Pmi")
+        else:
+            return ("Pmr", "Pmi", "mdc")
+    elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine:
         return ("pt", "ve")
-    elif kind == NativeDgsEquipmentKind.StaticGenerator:
+    elif plan.kind == NativeDgsEquipmentKind.StaticGenerator:
         return ("id_ref", "iq_ref")
     else:
         return ("bsvs",)
@@ -466,7 +498,7 @@ def assemble_native_dgs_model(
         else:
             pass
     # Older exports may declare a direct scalar relation without BlkSig records.
-    for command_name in _required_command_names(plan.kind):
+    for command_name in _required_command_names(plan):
         command: Var = signals[command_name]
         if command.uid in commands:
             pass

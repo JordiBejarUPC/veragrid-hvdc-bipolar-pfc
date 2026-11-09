@@ -5665,6 +5665,7 @@ def _get_powerfactory_vsc_loss_coefficients(
     )
     if (
             isinstance(source, ElmVsc)
+            and source.vsctype != int(PowerFactoryVscType.TwoLevel)
             and nominal_voltage_kv > 0.0
             and system_base_mva > 0.0
             and arm_resistance_ohm > 0.0
@@ -5719,6 +5720,7 @@ def _get_powerfactory_vsc_series_impedance(
     nominal_voltage_kv: float = abs(float(source.Unom))
     if (
             isinstance(source, ElmVsc)
+            and source.vsctype != int(PowerFactoryVscType.TwoLevel)
             and rated_power_mva > 0.0
             and nominal_voltage_kv > 0.0
             and frequency_hz > 0.0

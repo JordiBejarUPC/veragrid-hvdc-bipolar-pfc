@@ -57,6 +57,7 @@ from VeraGridEngine.Utils.procedural_logic import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     acos,
+    atan,
     CmpOp,
     Comparison,
     Const,
@@ -2514,6 +2515,10 @@ class DgsExpressionParser(ast.NodeVisitor):
             pass
         if name == 'acos' and len(args) == 1:
             return acos(args[0])
+        else:
+            pass
+        if name == 'atan' and len(args) == 1:
+            return atan(args[0])
         else:
             pass
         if name == 'tan' and len(args) == 1:

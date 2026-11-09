@@ -398,6 +398,97 @@ def build_dgs_elmvscmono_block(
     )
 
 
+def build_dgs_elmvsc_two_level_block(
+        system_base_mva: float,
+        equipment_base_mva: float,
+        ac_base_kv: float,
+        dc_positive_base_kv: float,
+        dc_negative_base_kv: float,
+        resistance_pu: float,
+        reactance_pu: float,
+        idle_loss_pu: float = 0.0,
+        linear_loss_pu: float = 0.0,
+        quadratic_loss_pu: float = 0.0,
+        name: str = "ElmVsc two-level",
+) -> Block:
+    """Build a two-level averaged PWM bridge between two DC poles and AC.
+
+    Modulation uses the same stationary real/imaginary coordinates as the MMC,
+    but its voltage source is the terminal DC span, with no arm-energy state.
+    Terminal capacitances belong to the network's DC bus models.
+
+    :param system_base_mva: Network power base.
+    :param equipment_base_mva: Converter power base for series impedance.
+    :param ac_base_kv: AC line-to-line voltage base.
+    :param dc_positive_base_kv: Positive-pole voltage base as a magnitude.
+    :param dc_negative_base_kv: Negative-pole voltage base as a magnitude.
+    :param resistance_pu: Series resistance on the equipment base.
+    :param reactance_pu: Series reactance on the equipment base.
+    :param idle_loss_pu: No-load loss on the system power base.
+    :param linear_loss_pu: Linear AC-current loss coefficient.
+    :param quadratic_loss_pu: Quadratic AC-current loss excluding the explicit series resistance.
+    :param name: Physical block display name.
+    :return: Algebraic bridge with Pmr/Pmi commands and physical terminal probes.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
+                                 dc_positive_base_kv, dc_negative_base_kv),
+                                (resistance_pu, reactance_pu, idle_loss_pu, linear_loss_pu, quadratic_loss_pu))
+    positive: Var = Var("Vdc_positive", reference=VarPowerFlowReferenceType.Vf_dc)
+    negative: Var = Var("Vdc_negative", reference=VarPowerFlowReferenceType.Vt_dc)
+    vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vmt)
+    va: Var = Var("Va", reference=VarPowerFlowReferenceType.Vat)
+    pmr: Var = Var("Pmr")
+    pmi: Var = Var("Pmi")
+    pac: Var = Var("Pac", reference=VarPowerFlowReferenceType.Pt)
+    qac: Var = Var("Qac", reference=VarPowerFlowReferenceType.Qt)
+    pdc: Var = Var("Pdc", reference=VarPowerFlowReferenceType.Pf)
+    iac: Var = Var("Iac", reference=VarPowerFlowReferenceType.Im)
+    idc: Var = Var("Idc_network", reference=VarPowerFlowReferenceType.Idc)
+    dc_span: Expr = positive * dc_positive_base_kv - negative * dc_negative_base_kv
+    dc_network_span: Expr = positive - negative
+    vr: Expr = vm * sym.cos(va)
+    vi: Expr = vm * sym.sin(va)
+    # AC current and terminal powers are positive into the converter, matching
+    # the existing equipment boundary and the RMS network injection convention.
+    ir: Expr = (pac * vr + qac * vi) / (vm * vm + 1e-9)
+    ii: Expr = (pac * vi - qac * vr) / (vm * vm + 1e-9)
+    resistance: float = resistance_pu * system_base_mva / equipment_base_mva
+    reactance: float = reactance_pu * system_base_mva / equipment_base_mva
+    er: Expr = vr - resistance * ir + reactance * ii
+    ei: Expr = vi - reactance * ir - resistance * ii
+    modulation_gain: float = math.sqrt(3.0 / 8.0) / ac_base_kv
+    # Pcu is represented by the series impedance, not by an MMC arm capacitor.
+    # Its dissipation must also appear in the bridge's steady energy balance.
+    copper: Expr = resistance * (ir * ir + ii * ii)
+    losses: Expr = idle_loss_pu + linear_loss_pu * iac + quadratic_loss_pu * iac * iac
+    current_magnitude: Expr = sym.sqrt(pac * pac + qac * qac + 1e-9) / (vm + 1e-9)
+    initial: dict[Var, Expr] = dict((
+        (pmr, er / (modulation_gain * dc_span + 1e-12)),
+        (pmi, ei / (modulation_gain * dc_span + 1e-12)),
+        (iac, current_magnitude), (pdc, losses + copper - pac),
+        (idc, pdc / (dc_network_span + 1e-9)),
+    ))
+    outputs: list[Var] = list((pac, qac, pdc, iac, idc))
+    return Block(
+        name=name, in_vars=list((positive, negative, vm, va, pmr, pmi)),
+        out_vars=outputs, algebraic_vars=list(outputs),
+        algebraic_eqs=list((
+            er - modulation_gain * dc_span * pmr,
+            ei - modulation_gain * dc_span * pmi,
+            pdc + pac - copper - losses,
+            iac - current_magnitude, idc - pdc / (dc_network_span + 1e-9),
+        )),
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict((
+            (VarPowerFlowReferenceType.Vf_dc, positive), (VarPowerFlowReferenceType.Vt_dc, negative),
+            (VarPowerFlowReferenceType.Vmt, vm), (VarPowerFlowReferenceType.Vat, va),
+            (VarPowerFlowReferenceType.Pf, pdc), (VarPowerFlowReferenceType.Pt, pac),
+            (VarPowerFlowReferenceType.Qt, qac), (VarPowerFlowReferenceType.Im, iac),
+            (VarPowerFlowReferenceType.Idc, idc),
+        )),
+    )
+
+
 def build_dgs_elmvsc_block(
         system_base_mva: float,
         equipment_base_mva: float,
