@@ -192,8 +192,10 @@ class RmsProblemPhasor(RmsProblemTemplate):
         "_derivative_fn",
         "_j11_fn",
         "_j12_fn",
+        "_j13_fn",
         "_j21_fn",
         "_j22_fn",
+        "_j23_fn",
         "_vars_info",
         "_fmu_cs_adapters",
         "_fmu_cs_initialized",
@@ -240,6 +242,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
         self._state_vars: List[Var] = list()
         self._state_eqs: List[Expr] = list()
         self._diff_vars: List[Var] = list()
+        self._j13_fn = None
+        self._j23_fn = None
         self._variable_parameters: List[Var] = list()
         self._event_parameters_eqs: List[Expr | Const] = list()
         self._constant_parameters: List[Var] = list()
@@ -1040,6 +1044,14 @@ class RmsProblemPhasor(RmsProblemTemplate):
             t0 = _tic()
             self._j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._algebraic_vars, "j22")
             timings["J22 only (no states)"] = _toc(t0)
+
+        if self._diff_vars:
+            t0 = _tic()
+            self._j13_fn = rms_compiler.compile_sparse_jacobian(
+                self._state_eqs, self._diff_vars, "j13", independent_partials=True)
+            self._j23_fn = rms_compiler.compile_sparse_jacobian(
+                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True)
+            timings["Derivative Jacobian partials"] = _toc(t0)
 
         if options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")

@@ -9970,8 +9970,8 @@ class Assets:
                                all_elements_dict: Dict[str, ALL_DEV_TYPES] | None = None) -> None:
         """
         Find the device types of pointer objects
-        :param logger:
-        :param all_elements_dict:
+        :param logger: Logger object
+        :param all_elements_dict: Dictionary of all devices by idtag to search references
         :return:
         """
         if all_elements_dict is None:

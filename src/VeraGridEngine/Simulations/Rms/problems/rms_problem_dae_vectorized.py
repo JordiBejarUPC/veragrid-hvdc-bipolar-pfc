@@ -380,8 +380,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_rhs_algeb_energy_balance_fn",
         "_j11_fn_by_types",
         "_j12_fn_by_types",
+        "_j13_fn_by_types",
         "_j21_fn_by_types",
         "_j22_fn_by_types",
+        "_j23_fn_by_types",
         "_jbalance_fn",
         "_jbalance_state_fn",
         "_balance_equations",
@@ -512,6 +514,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
         self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
         self._raw_partial_fns_by_type = {}
+        self._j13_fn_by_types = {}
+        self._j23_fn_by_types = {}
         self._raw_balance_fns = None
 
         # mapping from model uid â†’ global start index of its state equations
@@ -1447,6 +1451,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
                      "j21_raw", "j22_raw", "j23_raw")
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
+        self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
+        self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
         for model_type in self.equivalence_dict.keys():
             if (self._algebraic_eqs_equiv_class_dict.get(model_type)
                     or self._state_eqs_equiv_class_dict.get(model_type)):
@@ -1545,9 +1551,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         variable_parameters_init = np.ones(self.get_variable_parameter_number())
 
-        # TODO: think about this thing of calling twice here
         self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-        self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -2195,7 +2199,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             mode_snapshot = ev_param[runtime_mode_slice].copy()
 
         updated = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if runtime_mode_slice.start == runtime_mode_slice.stop:
             return updated
@@ -3292,7 +3295,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         )
 
         n_states = self.get_states_number()
-        n_diff = self.get_diff_var_number()
         vp = self._variable_parameters_values
         cp = self._constant_params
 
@@ -3300,7 +3302,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         E_value = np.zeros((n_vars, n_vars))
         E_partial = E_call(x, dx, vp, cp, h=0).toarray()
 
-        E_value[:, :n_diff] = E_partial
+        for j, dvar in enumerate(xdot):
+            col_idx = self._uid2idx_vars[dvar.base_var.uid]
+            E_value[:, col_idx] += E_partial[:, j]
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value
