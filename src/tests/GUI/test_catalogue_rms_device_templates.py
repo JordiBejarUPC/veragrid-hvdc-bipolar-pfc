@@ -61,6 +61,25 @@ def test_rms_catalogue_matches_library_devices(qt_app: QtWidgets.QApplication) -
     assert all("governor" not in action.unique_key.lower() for action in actions)
     assert all("exciter" not in action.unique_key.lower() for action in actions)
     assert all("stabilizer" not in action.unique_key.lower() for action in actions)
+    rms_colib_keys: set[str] = set((
+        "rms:get_cantilever_transformer_rms_template",
+        "rms:get_epri_gfm_rms_template",
+        "rms:get_upc_gfm_rms_template",
+        "rms:get_flywheel_rms_template",
+        "rms:get_iec_type3_wind_turbine_rms_template",
+        "rms:get_l2ep_rms_gfl_template",
+        "rms:get_pi_equivalent_line_rms_template",
+        "rms:get_rte_average_vsc_hvdc_rms_template",
+        "rms:get_sfrm_ufls_rms_template",
+        "rms:get_single_cage_induction_motor_rms_template",
+        "rms:get_static_compensator_rms_template",
+        "rms:get_upc_full_phasor_gfl_rms_template",
+        "rms:get_upc_phasor_i0_gfl_rms_template",
+        "rms:get_upc_phasor_i1_gfl_rms_template",
+        "rms:get_upc_phasor_pq1_gfl_rms_template",
+        "rms:get_wecc_rotor_flux_induction_motor_rms_template",
+    ))
+    assert rms_colib_keys.issubset(set(action.unique_key for action in actions))
 
     line_action: CatalogueAction | None = None
     action: CatalogueAction
@@ -214,6 +233,15 @@ def test_emt_catalogue_matches_library_devices(qt_app: QtWidgets.QApplication) -
     assert all("governor" not in action.unique_key.lower() for action in actions)
     assert all("exciter" not in action.unique_key.lower() for action in actions)
     assert all("stabilizer" not in action.unique_key.lower() for action in actions)
+    emt_colib_keys: set[str] = set((
+        "emt:get_constant_parameter_line_emt_template",
+        "emt:get_frequency_dependent_line_emt_template",
+        "emt:get_sm1_emt_template",
+        "emt:get_statcom_gfl_emt_template",
+        "emt:get_upc_gfl_emt_template",
+        "emt:get_upc_point_to_point_hvdc_emt_template",
+    ))
+    assert emt_colib_keys.issubset(set(action.unique_key for action in actions))
 
     load_action: CatalogueAction | None = None
     action: CatalogueAction
@@ -225,6 +253,74 @@ def test_emt_catalogue_matches_library_devices(qt_app: QtWidgets.QApplication) -
     assert load_action is not None
     load_action.execute(circuit=circuit)
     assert circuit.emt_models[-1].code == load_action.unique_key
+
+    dialog.close()
+    application.processEvents()
+
+
+def test_catalogue_retains_dynamic_library_category_paths(
+        qt_app: QtWidgets.QApplication,
+) -> None:
+    """Keep RMS and EMT catalogue entries grouped like the Dynamic Library.
+
+    :param qt_app: Shared Qt application required to construct the dialog.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = qt_app
+    circuit: MultiCircuit = MultiCircuit()
+    dialog: CatalogueElementsSelectionDialogue = CatalogueElementsSelectionDialogue(
+        parent=None,
+        circuit=circuit,
+    )
+    root = dialog._model.invisibleRootItem()
+    rms_item = None
+    emt_item = None
+    root_index: int
+    for root_index in range(root.rowCount()):
+        candidate_item = root.child(root_index, 0)
+        if candidate_item is None:
+            pass
+        elif candidate_item.text() == "RMS model templates":
+            rms_item = candidate_item
+        elif candidate_item.text() == "EMT model templates":
+            emt_item = candidate_item
+        else:
+            pass
+
+    assert rms_item is not None
+    assert emt_item is not None
+    rms_categories: set[str] = set()
+    emt_categories: set[str] = set()
+    category_index: int
+    for category_index in range(rms_item.rowCount()):
+        category_item = rms_item.child(category_index, 0)
+        if category_item is None:
+            pass
+        else:
+            rms_categories.add(category_item.text())
+    for category_index in range(emt_item.rowCount()):
+        category_item = emt_item.child(category_index, 0)
+        if category_item is None:
+            pass
+        else:
+            emt_categories.add(category_item.text())
+
+    assert "Native" in rms_categories
+    assert "International standards" in rms_categories
+    assert "Additional templates" not in rms_categories
+    assert rms_categories.isdisjoint(set(("Controls", "Basic", "Procedural logic")))
+    assert emt_categories == set(("Native",))
+
+    dialog.select_all()
+    selected: dict[str, list[CatalogueAction]] = dialog.get_selected_elements()
+    assert len(selected["RMS model templates"]) == (
+        len(get_dynamic_library_device_specs(DynamicSimulationMode.RMS))
+        + len(dialog.build_discovered_template_actions(DynamicSimulationMode.RMS))
+    )
+    assert len(selected["EMT model templates"]) == (
+        len(get_dynamic_library_device_specs(DynamicSimulationMode.EMT))
+        + len(dialog.build_discovered_template_actions(DynamicSimulationMode.EMT))
+    )
 
     dialog.close()
     application.processEvents()

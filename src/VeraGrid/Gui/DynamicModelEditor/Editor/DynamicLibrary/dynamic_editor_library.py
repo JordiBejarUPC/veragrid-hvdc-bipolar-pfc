@@ -41,33 +41,56 @@ from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
 )
 from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import get_bergeron_line_emt_template
 from VeraGridEngine.Templates.Emt.bess_avm_emt_template import get_bess_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.constant_parameter_line_emt_template import get_constant_parameter_line_emt_template
 from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter, get_full_pseudo_emt_converter
 from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
 from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_with_power_input_emt_template
 from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.frequency_dependent_line_emt_template import get_frequency_dependent_line_emt_template
 from VeraGridEngine.Templates.Emt.induction_motor_emt_template import get_induction_motor_double_cage_emt_template, get_induction_motor_single_cage_emt_template
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_c_emt_template, get_shunt_l_emt_template, get_shunt_r_emt_template
 from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.pv_emt_template import get_pv_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.sm1_emt_template import get_sm1_emt_template
+from VeraGridEngine.Templates.Emt.statcom_gfl_emt_template import get_statcom_gfl_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transformer_emt_template
+from VeraGridEngine.Templates.Emt.upc_gfl_emt_template import get_upc_gfl_emt_template
+from VeraGridEngine.Templates.Emt.upc_point_to_point_hvdc_emt_template import get_upc_point_to_point_hvdc_emt_template
 from VeraGridEngine.Templates.Emt.vsc_gfm_emt import get_gfm_emt_template
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.Templates.Rms.basic_devices import get_gfl_converter_rms
+from VeraGridEngine.Templates.Rms.cantilever_transformer_rms_template import get_cantilever_transformer_rms_template
+from VeraGridEngine.Templates.Rms.colib_gfm_rms_templates import get_epri_gfm_rms_template, get_upc_gfm_rms_template
 from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2, build_dc_line_rms_v2
 from VeraGridEngine.Templates.Rms.esd1_rms_template import get_esd1_rms_template
+from VeraGridEngine.Templates.Rms.flywheel_rms_template import get_flywheel_rms_template
 from VeraGridEngine.Templates.Rms.gencls_rms_template import get_gencls_rms_template
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
+from VeraGridEngine.Templates.Rms.iec_type3_wind_turbine_rms_template import get_iec_type3_wind_turbine_rms_template
+from VeraGridEngine.Templates.Rms.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.pi_equivalent_line_rms_template import get_pi_equivalent_line_rms_template
 from VeraGridEngine.Templates.Rms.pvd1_rms_template import get_pvd1_complete_rms_template, get_pvd1_dc_link_bess_rms_template, get_pvd1_dc_link_mppt_rms_template, get_pvd1_dc_mppt_rms_template, get_pvd1_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.rte_average_vsc_hvdc_rms_template import get_rte_average_vsc_hvdc_rms_template
+from VeraGridEngine.Templates.Rms.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
+from VeraGridEngine.Templates.Rms.single_cage_induction_motor_rms_template import get_single_cage_induction_motor_rms_template
+from VeraGridEngine.Templates.Rms.static_compensator_rms_template import get_static_compensator_rms_template
 from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.upc_full_phasor_gfl_rms_template import get_upc_full_phasor_gfl_rms_template
+from VeraGridEngine.Templates.Rms.upc_phasor_gfl_rms_templates import (
+    get_upc_phasor_i0_gfl_rms_template,
+    get_upc_phasor_i1_gfl_rms_template,
+    get_upc_phasor_pq1_gfl_rms_template,
+)
 from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.wecc_rotor_flux_induction_motor_rms_template import get_wecc_rotor_flux_induction_motor_rms_template
 from VeraGridEngine.enumerations import (
     BlockType,
     DerivativeInactiveBehavior,
@@ -1074,16 +1097,64 @@ def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
                                   "Transformers", DynamicDeviceTemplateType.RMS_TRANSFORMER_2W.value),
         _build_native_device_spec("Load", BlockType.LOAD_RMS,
                                   DynamicSimulationMode.RMS, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.RMS_LOAD.value),
+                                  "Loads", DynamicDeviceTemplateType.RMS_LOAD.value),
         _build_native_device_spec("Shunt", DynamicDeviceTemplateType.RMS_SHUNT,
                                   DynamicSimulationMode.RMS, DeviceType.ShuntDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.RMS_SHUNT.value),
+                                  "Shunts", DynamicDeviceTemplateType.RMS_SHUNT.value),
         _build_native_device_spec("GFL converter", BlockType.GFL_CONVERTER_RMS,
                                   DynamicSimulationMode.RMS, DeviceType.VscDevice,
                                   "Converters and VSC", DynamicDeviceTemplateType.RMS_GFL_CONVERTER.value),
         _build_native_device_spec("Complete GFL VSC HVDC", BlockType.GFL_VSC_HVDC_RMS,
                                   DynamicSimulationMode.RMS, DeviceType.VscDevice,
                                   "Converters and VSC", DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL.value),
+        _build_native_device_spec("Cantilever transformer", DynamicDeviceTemplateType.RMS_CANTILEVER_TRANSFORMER,
+                                  DynamicSimulationMode.RMS, DeviceType.Transformer2WDevice,
+                                  "Transformers", DynamicDeviceTemplateType.RMS_CANTILEVER_TRANSFORMER.value),
+        _build_native_device_spec("EPRI GFM VSC", DynamicDeviceTemplateType.RMS_EPRI_GFM,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_EPRI_GFM.value),
+        _build_native_device_spec("UPC GFM VSC", DynamicDeviceTemplateType.RMS_UPC_GFM,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_GFM.value),
+        _build_native_device_spec("Flywheel", DynamicDeviceTemplateType.RMS_FLYWHEEL,
+                                  DynamicSimulationMode.RMS, DeviceType.BatteryDevice,
+                                  "Batteries", DynamicDeviceTemplateType.RMS_FLYWHEEL.value),
+        _build_native_device_spec("IEC Type 3 wind turbine", DynamicDeviceTemplateType.RMS_IEC_TYPE3_WIND_TURBINE,
+                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
+                                  "Generators and sources", DynamicDeviceTemplateType.RMS_IEC_TYPE3_WIND_TURBINE.value),
+        _build_native_device_spec("L2EP GFL VSC", DynamicDeviceTemplateType.RMS_L2EP_GFL,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_L2EP_GFL.value),
+        _build_native_device_spec("Pi-equivalent line", DynamicDeviceTemplateType.RMS_PI_EQUIVALENT_LINE,
+                                  DynamicSimulationMode.RMS, DeviceType.LineDevice,
+                                  "Lines", DynamicDeviceTemplateType.RMS_PI_EQUIVALENT_LINE.value),
+        _build_native_device_spec("RTE average VSC-HVDC", DynamicDeviceTemplateType.RMS_RTE_AVERAGE_VSC_HVDC,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_RTE_AVERAGE_VSC_HVDC.value),
+        _build_native_device_spec("SFRM UFLS", DynamicDeviceTemplateType.RMS_SFRM_UFLS,
+                                  DynamicSimulationMode.RMS, DeviceType.LoadDevice,
+                                  "Loads", DynamicDeviceTemplateType.RMS_SFRM_UFLS.value),
+        _build_native_device_spec("Single-cage induction motor", DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR,
+                                  DynamicSimulationMode.RMS, DeviceType.LoadDevice,
+                                  "Motors", DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR.value),
+        _build_native_device_spec("Static compensator", DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR,
+                                  DynamicSimulationMode.RMS, DeviceType.ShuntDevice,
+                                  "Shunts", DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR.value),
+        _build_native_device_spec("UPC full-phasor GFL VSC", DynamicDeviceTemplateType.RMS_UPC_FULL_PHASOR_GFL,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_FULL_PHASOR_GFL.value),
+        _build_native_device_spec("UPC phasor-I0 GFL VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_I0_GFL,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_I0_GFL.value),
+        _build_native_device_spec("UPC phasor-I1 GFL VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_I1_GFL,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_I1_GFL.value),
+        _build_native_device_spec("UPC phasor-PQ1 GFL VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_PQ1_GFL,
+                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_PQ1_GFL.value),
+        _build_native_device_spec("WECC rotor-flux induction motor", DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR,
+                                  DynamicSimulationMode.RMS, DeviceType.LoadDevice,
+                                  "Motors", DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR.value),
     ))
 
 
@@ -1119,32 +1190,32 @@ def build_emt_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
                                   "Generators and sources", DynamicDeviceTemplateType.EMT_PV_GRID_FOLLOWING.value),
         _build_native_device_spec("DC load", BlockType.DC_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_DC_LOAD.value),
+                                  "Loads", DynamicDeviceTemplateType.EMT_DC_LOAD.value),
         _build_native_device_spec("Exponential load (ABC)", BlockType.EXP_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC.value),
+                                  "Loads", DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC.value),
         _build_native_device_spec("ZIP load (ABC)", BlockType.ZIP_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC.value),
+                                  "Loads", DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC.value),
         _build_native_device_spec("Single cage induction motor",
                                   DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors",
+                                  "Motors",
                                   DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR.value),
         _build_native_device_spec("Double cage induction motor",
                                   DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors",
+                                  "Motors",
                                   DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR.value),
         _build_native_device_spec("Shunt R (ABC)", BlockType.R_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_R_ABC.value),
+                                  "Shunts", DynamicDeviceTemplateType.EMT_SHUNT_R_ABC.value),
         _build_native_device_spec("Shunt L (ABC)", BlockType.L_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_L_ABC.value),
+                                  "Shunts", DynamicDeviceTemplateType.EMT_SHUNT_L_ABC.value),
         _build_native_device_spec("Shunt C (ABC)", BlockType.C_LOAD_EMT,
                                   DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_C_ABC.value),
+                                  "Shunts", DynamicDeviceTemplateType.EMT_SHUNT_C_ABC.value),
         _build_native_device_spec("PI line (ABC)", BlockType.EMT_PI_LINE,
                                   DynamicSimulationMode.EMT, DeviceType.LineDevice,
                                   "Lines", DynamicDeviceTemplateType.EMT_PI_LINE_ABC.value),
@@ -1164,6 +1235,24 @@ def build_emt_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
                                   "Transformers", DynamicDeviceTemplateType.EMT_XFMR.value,
                                   (DeviceType.Transformer2WDevice, DeviceType.Transformer3WDevice,
                                    DeviceType.TransformerTypeDevice)),
+        _build_native_device_spec("Constant-parameter line", DynamicDeviceTemplateType.EMT_CONSTANT_PARAMETER_LINE,
+                                  DynamicSimulationMode.EMT, DeviceType.LineDevice,
+                                  "Lines", DynamicDeviceTemplateType.EMT_CONSTANT_PARAMETER_LINE.value),
+        _build_native_device_spec("Frequency-dependent line", DynamicDeviceTemplateType.EMT_FREQUENCY_DEPENDENT_LINE,
+                                  DynamicSimulationMode.EMT, DeviceType.LineDevice,
+                                  "Lines", DynamicDeviceTemplateType.EMT_FREQUENCY_DEPENDENT_LINE.value),
+        _build_native_device_spec("SM1 synchronous machine", DynamicDeviceTemplateType.EMT_SM1,
+                                  DynamicSimulationMode.EMT, DeviceType.GeneratorDevice,
+                                  "Generators and sources", DynamicDeviceTemplateType.EMT_SM1.value),
+        _build_native_device_spec("STATCOM GFL", DynamicDeviceTemplateType.EMT_STATCOM_GFL,
+                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_STATCOM_GFL.value),
+        _build_native_device_spec("UPC GFL VSC", DynamicDeviceTemplateType.EMT_UPC_GFL,
+                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_UPC_GFL.value),
+        _build_native_device_spec("UPC point-to-point HVDC", DynamicDeviceTemplateType.EMT_UPC_POINT_TO_POINT_HVDC,
+                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
+                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_UPC_POINT_TO_POINT_HVDC.value),
     ))
 
     block_entries: tuple[tuple[str, BlockType, DeviceType, str], ...] = (
@@ -1205,10 +1294,10 @@ def build_emt_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
         ("Battery", BlockType.BATTERY_EMT, DeviceType.BatteryDevice, "Batteries"),
         ("JMarti line", BlockType.EMT_JMARTI_LINE, DeviceType.LineDevice, "Lines"),
         ("Switch EMT", BlockType.SWITCH_EMT, DeviceType.SwitchDevice, "Switches"),
-        ("Ground EMT", BlockType.GROUND_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("Grounding link EMT", BlockType.GROUNDING_LINK_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("Nonlinear resistor EMT", BlockType.NONLINEAR_RESISTOR_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("RLC combo", BlockType.RLC_COMBO_EMT, DeviceType.LoadDevice, "Loads and shunts"),
+        ("Ground EMT", BlockType.GROUND_EMT, DeviceType.LoadDevice, "Shunts"),
+        ("Grounding link EMT", BlockType.GROUNDING_LINK_EMT, DeviceType.LoadDevice, "Shunts"),
+        ("Nonlinear resistor EMT", BlockType.NONLINEAR_RESISTOR_EMT, DeviceType.LoadDevice, "Shunts"),
+        ("RLC combo", BlockType.RLC_COMBO_EMT, DeviceType.LoadDevice, "Shunts"),
         ("DC voltage source EMT", BlockType.DC_VOLTAGE_SOURCE_EMT,
          DeviceType.GeneratorDevice, "Generators and sources"),
         ("DC current source EMT", BlockType.DC_CURRENT_SOURCE_EMT,
@@ -2201,6 +2290,38 @@ def build_dynamic_library_device_template(
         template = get_gfl_converter_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL:
         template = build_hvdc_vsc_gfl_rms(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_CANTILEVER_TRANSFORMER:
+        template = get_cantilever_transformer_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_EPRI_GFM:
+        template = get_epri_gfm_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_UPC_GFM:
+        template = get_upc_gfm_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_FLYWHEEL:
+        template = get_flywheel_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_IEC_TYPE3_WIND_TURBINE:
+        template = get_iec_type3_wind_turbine_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_L2EP_GFL:
+        template = get_l2ep_rms_gfl_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_PI_EQUIVALENT_LINE:
+        template = get_pi_equivalent_line_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_RTE_AVERAGE_VSC_HVDC:
+        template = get_rte_average_vsc_hvdc_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_SFRM_UFLS:
+        template = get_sfrm_ufls_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR:
+        template = get_single_cage_induction_motor_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR:
+        template = get_static_compensator_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_UPC_FULL_PHASOR_GFL:
+        template = get_upc_full_phasor_gfl_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_I0_GFL:
+        template = get_upc_phasor_i0_gfl_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_I1_GFL:
+        template = get_upc_phasor_i1_gfl_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_PQ1_GFL:
+        template = get_upc_phasor_pq1_gfl_rms_template(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR:
+        template = get_wecc_rotor_flux_induction_motor_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
         template = get_complete_generator_template_emt(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_THEVENIN_GENERATOR:
@@ -2243,6 +2364,18 @@ def build_dynamic_library_device_template(
         template = get_pv_avm_grid_following_emt_template(var_factory)
     elif source == DynamicDeviceTemplateType.EMT_GFM:
         template = get_gfm_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_CONSTANT_PARAMETER_LINE:
+        template = get_constant_parameter_line_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_FREQUENCY_DEPENDENT_LINE:
+        template = get_frequency_dependent_line_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_SM1:
+        template = get_sm1_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_STATCOM_GFL:
+        template = get_statcom_gfl_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_UPC_GFL:
+        template = get_upc_gfl_emt_template(var_factory)
+    elif source == DynamicDeviceTemplateType.EMT_UPC_POINT_TO_POINT_HVDC:
+        template = get_upc_point_to_point_hvdc_emt_template(var_factory)
     else:
         template = None
 
