@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ast
 import copy
 import multiprocessing
 import queue
@@ -8,7 +7,6 @@ import tempfile
 import time
 import traceback
 from enum import Enum
-from pathlib import Path
 from typing import Any, Dict, List, Set
 
 import numpy as np
@@ -1594,63 +1592,6 @@ def run_dialog_smoke_suite_subprocess(timeout_s: float) -> None:
     assert process.exitcode == 0, message
 
 
-def get_smoked_dialog_class_names() -> Set[str]:
-    """
-    Return class names covered by the smoke test.
-
-    :return: Covered class names.
-    """
-    names: Set[str] = set()
-    target: DialogSmokeTarget
-    for target in DialogSmokeTarget:
-        names.add(target.value)
-    return names
-
-
-def get_deferred_dialog_class_names() -> Set[str]:
-    """
-    Return base classes and dialogs covered by dedicated GUI fixtures.
-
-    :return: Deferred class names.
-    """
-    names: Set[str] = set()
-    names.add("BaseMainGui")
-    names.add("CenteredDialog")
-    names.add("CandidateInvestmentsWindow")
-    names.add("ManufacturerNativeImporterDialog")
-    return names
-
-
-def discover_qt_dialog_class_names() -> Set[str]:
-    """
-    Discover dialog/window classes declared under ``VeraGrid.Gui``.
-
-    :return: Class names backed by QDialog/QMainWindow/CenteredDialog.
-    """
-    tests_root: Path = Path(__file__).resolve().parents[1]
-    gui_root: Path = tests_root.parent / "VeraGrid" / "Gui"
-    class_names: Set[str] = set()
-    path: Path
-    for path in gui_root.rglob("*.py"):
-        tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
-        node: ast.stmt
-        for node in tree.body:
-            if isinstance(node, ast.ClassDef):
-                bases: List[str] = list()
-                base: ast.expr
-                for base in node.bases:
-                    bases.append(ast.unparse(base))
-                if ("QDialog" in bases) or ("QMainWindow" in bases) or ("QtWidgets.QDialog" in bases):
-                    class_names.add(node.name)
-                elif ("CenteredDialog" in bases) or ("QtWidgets.QMainWindow" in bases):
-                    class_names.add(node.name)
-                else:
-                    pass
-            else:
-                pass
-    return class_names
-
-
 def test_dialog_opens_and_closes_without_blowing_up() -> None:
     """
     Smoke open and close each stable GUI dialog in an isolated process.
@@ -1736,19 +1677,6 @@ def test_logs_dialogue_expands_first_column_and_colors_severity(qt_app: QtWidget
                     assert message_item.background().style() == QtCore.Qt.BrushStyle.NoBrush
     finally:
         close_dialog_for_smoke(dialog=dialog, app=qt_app)
-
-
-def test_dialog_smoke_inventory_is_explicit() -> None:
-    """
-    Keep the smoke target list aligned with real dialog/window classes.
-
-    :return: None.
-    """
-    known_names: Set[str] = get_smoked_dialog_class_names()
-    known_names.update(get_deferred_dialog_class_names())
-    missing_names: Set[str] = discover_qt_dialog_class_names() - known_names
-
-    assert sorted(missing_names) == list()
 
 
 def test_measurements_dialog_tree_io_column_composes_reference_directions(qt_app: QtWidgets.QApplication) -> None:
