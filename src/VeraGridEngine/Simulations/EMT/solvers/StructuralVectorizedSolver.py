@@ -44,11 +44,11 @@ from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     _sparse_factor_manager_fallback,
 )
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
-    _get_adaptive_recompute_threshold,
-    _confirms_with_fresh_factors,
-    _factorization_inputs_changed,
-    _needs_confirming_correction,
-    _needs_factor_refresh,
+    get_adaptive_recompute_threshold,
+    confirms_with_fresh_factors,
+    factorization_inputs_changed,
+    needs_confirming_correction,
+    needs_factor_refresh,
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -1749,7 +1749,7 @@ class StructuralVectorizedSolver:
                     pass
                 else:
                     if sparse_factor_manager.has_factorization():
-                        params_changed: bool = _factorization_inputs_changed(
+                        params_changed: bool = factorization_inputs_changed(
                             self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
                             self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
@@ -1832,10 +1832,10 @@ class StructuralVectorizedSolver:
                             pass
 
                         if res_norm < self._newton_tolerance:
-                            if _needs_confirming_correction(use_dense, confirming_correction_done, k, self.newton_max_iter):
+                            if needs_confirming_correction(use_dense, confirming_correction_done, k, self.newton_max_iter):
                                 confirming_correction_done = True
                                 confirming_correction_pending = True
-                                confirming_with_fresh_factors = _confirms_with_fresh_factors(res_norm, last_res_norm)
+                                confirming_with_fresh_factors = confirms_with_fresh_factors(res_norm, last_res_norm)
                                 self._confirming_base_state[:] = x_iter
                             else:
                                 substep_converged = True
@@ -1867,10 +1867,10 @@ class StructuralVectorizedSolver:
                         else:
                             pass
 
-                        recompute_threshold: float = _get_adaptive_recompute_threshold(self._last_macro_newton_iterations)
+                        recompute_threshold: float = get_adaptive_recompute_threshold(self._last_macro_newton_iterations)
                         recompute: bool = (cached_lu_dense is None and (sparse_factor_manager is None or not sparse_factor_manager.has_factorization())) or \
-                                          _needs_factor_refresh(k, res_norm, last_res_norm, recompute_threshold,
-                                                                self._newton_tolerance, self.newton_max_iter - k) or \
+                                          needs_factor_refresh(k, res_norm, last_res_norm, recompute_threshold,
+                                                               self._newton_tolerance, self.newton_max_iter - k) or \
                                           (confirming_correction_pending and confirming_with_fresh_factors)
 
                         if recompute:
