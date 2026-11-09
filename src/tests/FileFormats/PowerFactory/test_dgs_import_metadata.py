@@ -24,10 +24,8 @@ from VeraGridEngine.IO.dgs.dgs_import_metadata import (
     set_import_field,
 )
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import build_dgs_elmsym_rms_runtime_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
@@ -73,32 +71,6 @@ def test_import_metadata_contains_only_fields_consumed_by_parser() -> None:
     set_import_field(block, DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID, None, metadata)
     assert "dgs_logical_actuator_root_id" in importer.block_metadata[block.uid]
     assert get_import_field(block, DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID, metadata) is None
-
-
-def test_pending_machine_adapter_does_not_register_metadata() -> None:
-    """Build a pending adapter without writing any import metadata.
-
-    :return: None.
-    """
-    block: Block = Block()
-    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
-        slot_id="machine-slot", slot_name="Machine", element_id="machine-fid", element_name="Machine",
-        element_kind="ElmSym", element_outserv=0, type_id=None, type_name=None, slot_filter="ElmSym*",
-        slot_outputs=list(("ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed",)),
-        slot_inputs=list(("pt;ve",)), slot_reference_is_resolved=True, element_reference_is_resolved=True,
-    )
-    direct: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
-        root_block=block, child_block_by_slot_id=dict(), graphical_tree_by_slot_id=dict(),
-        direct_entries=list((entry,)),
-    )
-    template: RmsModelTemplate = RmsModelTemplate(name="Pending machine")
-    template.block = block
-    importer: DynamicModelImport = DynamicModelImport(DgsCircuit(), MultiCircuit(), DynamicSimulationMode.RMS, Logger())
-    adapted: RmsModelTemplate | None = build_dgs_elmsym_rms_runtime_template(
-        template, clone_control_block=False, direct_result=direct,
-    )
-    assert adapted is not None
-    assert importer.block_metadata == dict()
 
 
 def test_duplication_leaves_import_metadata_unchanged() -> None:

@@ -1,25 +1,643 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+
+"""Controller-independent RMS blocks for native PowerFactory equipment.
+
+Builders consume physical values, never DGS tables or a controller hierarchy.
+Port order is documented by each builder. Construction parameters are symbolic
+constants; only genuinely time-dependent quantities are states or inputs.
+The importer remains responsible for matching slots and connecting identities.
+"""
+
 from __future__ import annotations
 
-import copy
 import math
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, Iterable, List, Tuple
 
-from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsDirectRootBuildResult,
-    DgsSlotSignalDirection,
-    ElmCompInstanceEntry,
-)
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, TypSym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import (
-    DeviceType,
     ParamPowerFlowReferenceType,
     SynchronousMachineSpeedVariationMode,
     VarPowerFlowReferenceType,
 )
+
+
+def _validate_native_parameters(
+        positive: tuple[float, ...],
+        nonnegative: tuple[float, ...] = tuple(),
+        finite: tuple[float, ...] = tuple(),
+) -> None:
+    """Reject undefined physical equations before allocating a symbolic graph.
+
+    :param positive: Strictly positive bases, time constants or capacitances.
+    :param nonnegative: Nonnegative losses, gains or delays.
+    :param finite: Signed parameters which must still be finite.
+    :return: None.
+    """
+    if all(math.isfinite(value) and value > 0.0 for value in positive):
+        pass
+    else:
+        raise ValueError("Native equipment requires finite positive bases and constants")
+    if all(math.isfinite(value) and value >= 0.0 for value in nonnegative):
+        pass
+    else:
+        raise ValueError("Native equipment requires finite nonnegative physical parameters")
+    if all(math.isfinite(value) for value in finite):
+        pass
+    else:
+        raise ValueError("Native equipment parameters must be finite")
+
+
+def build_dgs_regc_voltage_source_block(
+        delay_seconds: float,
+        resistance_pu: float,
+        reactance_pu: float,
+        name: str = "REGC voltage source",
+) -> Block:
+    """Build the protected REGC voltage-behind-impedance equations.
+
+    :param delay_seconds: Te; zero selects the exact algebraic realization.
+    :param resistance_pu: re on the converter base.
+    :param reactance_pu: xe on the converter base.
+    :param name: Block display name.
+    :return: Inputs (ur, ui, id_ref, iq_ref, is_blocked), outputs (ur_ref, ui_ref).
+    """
+    _validate_native_parameters(tuple(), (delay_seconds, resistance_pu, reactance_pu))
+    ur: Var = Var("ur")
+    ui: Var = Var("ui")
+    direct_current: Var = Var("id_ref")
+    quadrature_current: Var = Var("iq_ref")
+    blocked: Var = Var("is_blocked")
+    source_real: Var = Var("ur_ref")
+    source_imaginary: Var = Var("ui_ref")
+    filtered_real: Var = Var("x_lpf_d")
+    filtered_imaginary: Var = Var("x_lpf_q")
+    # E = V + ZI is evaluated before the optional lag and blocking selector.
+    command_real: Expr = ur + resistance_pu * direct_current - reactance_pu * quadrature_current
+    command_imaginary: Expr = ui + resistance_pu * quadrature_current + reactance_pu * direct_current
+    output_real: Expr = (1.0 - blocked) * filtered_real + blocked * ur
+    output_imaginary: Expr = (1.0 - blocked) * filtered_imaginary + blocked * ui
+    initial: dict[Var, Expr] = dict((
+        (filtered_real, command_real), (filtered_imaginary, command_imaginary),
+        (source_real, output_real), (source_imaginary, output_imaginary),
+    ))
+    block: Block = Block(
+        name=name,
+        in_vars=list((ur, ui, direct_current, quadrature_current, blocked)),
+        out_vars=list((source_real, source_imaginary)),
+        algebraic_vars=list((source_real, source_imaginary)),
+        algebraic_eqs=list((source_real - output_real, source_imaginary - output_imaginary)),
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+    )
+    if delay_seconds > 0.0:
+        block.state_vars = list((filtered_real, filtered_imaginary))
+        block.state_eqs = list(((command_real - filtered_real) / delay_seconds,
+                               (command_imaginary - filtered_imaginary) / delay_seconds))
+        block.diff_vars = list((Var("dx_lpf_d_dt", base_var=filtered_real),
+                                Var("dx_lpf_q_dt", base_var=filtered_imaginary)))
+    else:
+        # Te=0 must not leave a frozen state or divide by a zero time constant.
+        block.algebraic_vars.extend((filtered_real, filtered_imaginary))
+        block.algebraic_eqs.extend((filtered_real - command_real, filtered_imaginary - command_imaginary))
+    return block
+
+
+def build_dgs_regc_current_pll_block(
+        proportional_gain: float,
+        integral_gain: float,
+        freeze_voltage_pu: float,
+        minimum_speed: float,
+        maximum_speed: float,
+        name: str = "REGC current PLL",
+) -> Block:
+    """Build the protected current-frame PLL, including low-voltage freezing.
+
+    :param proportional_gain: Kppll, applied to quadrature voltage in p.u.
+    :param integral_gain: Kipll, applied to quadrature voltage in p.u.
+    :param freeze_voltage_pu: Vpllfrz on the terminal voltage base.
+    :param minimum_speed: wmin for the angle derivative in rad/s.
+    :param maximum_speed: wmax for the angle derivative in rad/s.
+    :param name: Block display name.
+    :return: Inputs (ir, ii, ur, ui, u), outputs (id, iq); states (x0, x1).
+    """
+    _validate_native_parameters(tuple(), (proportional_gain, integral_gain, freeze_voltage_pu),
+                                (minimum_speed, maximum_speed))
+    if minimum_speed <= 0.0 <= maximum_speed:
+        pass
+    else:
+        raise ValueError("PLL speed limits must contain the locked zero-speed correction")
+    ir: Var = Var("ir")
+    ii: Var = Var("ii")
+    ur: Var = Var("ur")
+    ui: Var = Var("ui")
+    magnitude: Var = Var("u")
+    direct_current: Var = Var("id")
+    quadrature_current: Var = Var("iq")
+    integrator: Var = Var("x0")
+    angle: Var = Var("x1")
+    # Use the native voltage error, not an additional magnitude normalization.
+    cosine: Expr = sym.cos(angle)
+    sine: Expr = sym.sin(angle)
+    error: Expr = ui * cosine - ur * sine
+    enabled: Expr = sym.heaviside(magnitude - freeze_voltage_pu)
+    speed: Expr = sym.hard_sat(integrator + proportional_gain * error,
+                               Const(minimum_speed), Const(maximum_speed))
+    current_d: Expr = ir * cosine + ii * sine
+    current_q: Expr = ii * cosine - ir * sine
+    return Block(
+        name=name, in_vars=list((ir, ii, ur, ui, magnitude)),
+        out_vars=list((direct_current, quadrature_current)),
+        state_vars=list((integrator, angle)),
+        state_eqs=list((enabled * integral_gain * error, enabled * speed)),
+        diff_vars=list((Var("dx0_dt", base_var=integrator), Var("dx1_dt", base_var=angle))),
+        algebraic_vars=list((direct_current, quadrature_current)),
+        algebraic_eqs=list((direct_current - current_d, quadrature_current - current_q)),
+        init_eqs=dict(((integrator, Const(0.0)), (angle, sym.atan2(ui, ur)),
+                       (direct_current, current_d), (quadrature_current, current_q))),
+        post_init_seed_eqs=dict(((direct_current, current_d), (quadrature_current, current_q))),
+    )
+
+
+def build_dgs_elmgenstat_block(
+        system_base_mva: float,
+        equipment_base_mva: float,
+        angle_delay_seconds: float = 0.0,
+        name: str = "ElmGenstat",
+) -> Block:
+    """Build an equipment-base current injection on the system power base.
+
+    :param system_base_mva: Circuit apparent-power base in MVA.
+    :param equipment_base_mva: Generator apparent-power base in MVA.
+    :param angle_delay_seconds: Optional lag on terminal-frame sine/cosine.
+    :param name: Block display name.
+    :return: Inputs (Vm, Va, id_ref, iq_ref), outputs (Pg, Qg, Pe, Qgen,
+        Vt_r, Vt_i, It_r, It_i). Positive Pg/Qg inject into the network.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva), (angle_delay_seconds,))
+    voltage: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vm)
+    angle: Var = Var("Va", reference=VarPowerFlowReferenceType.Va)
+    id_ref: Var = Var("id_ref")
+    iq_ref: Var = Var("iq_ref")
+    pg: Var = Var("Pg", reference=VarPowerFlowReferenceType.P)
+    qg: Var = Var("Qg", reference=VarPowerFlowReferenceType.Q)
+    pe: Var = Var("Pe")
+    qe: Var = Var("Qgen")
+    ur: Var = Var("Vt_r")
+    ui: Var = Var("Vt_i")
+    ir: Var = Var("It_r")
+    ii: Var = Var("It_i")
+    gain: float = equipment_base_mva / system_base_mva
+    cosine: Expr = sym.cos(angle)
+    sine: Expr = sym.sin(angle)
+    states: list[Var] = list()
+    derivatives: list[Expr] = list()
+    initial: dict[Var, Expr] = dict()
+    if angle_delay_seconds > 0.0:
+        delayed_cosine: Var = Var("dq_angle_cosine_delayed")
+        delayed_sine: Var = Var("dq_angle_sine_delayed")
+        states = list((delayed_cosine, delayed_sine))
+        derivatives = list(((cosine - delayed_cosine) / angle_delay_seconds,
+                            (sine - delayed_sine) / angle_delay_seconds))
+        initial[delayed_cosine] = cosine
+        initial[delayed_sine] = sine
+        reference_cosine: Expr = delayed_cosine
+        reference_sine: Expr = delayed_sine
+    else:
+        reference_cosine = cosine
+        reference_sine = sine
+    # Current commands and terminal-current outputs stay on the equipment base.
+    current_real: Expr = id_ref * reference_cosine - iq_ref * reference_sine
+    current_imaginary: Expr = id_ref * reference_sine + iq_ref * reference_cosine
+    active: Expr = voltage * (current_real * cosine + current_imaginary * sine) * gain
+    reactive: Expr = voltage * (current_real * sine - current_imaginary * cosine) * gain
+    values: tuple[Expr, ...] = (active, reactive, pg / gain, qg / gain,
+                                voltage * cosine, voltage * sine, current_real, current_imaginary)
+    outputs: list[Var] = list((pg, qg, pe, qe, ur, ui, ir, ii))
+    equations: list[Expr] = list()
+    variable: Var
+    expression: Expr
+    for variable, expression in zip(outputs, values):
+        equations.append(variable - expression)
+        if variable is pg or variable is qg:
+            # P/Q are seeded by load flow, not recomputed from unseeded orders.
+            pass
+        else:
+            initial[variable] = expression
+    initial[id_ref] = pg / (gain * voltage)
+    initial[iq_ref] = -qg / (gain * voltage)
+    return Block(
+        name=name, in_vars=list((voltage, angle, id_ref, iq_ref)), out_vars=outputs,
+        state_vars=states, state_eqs=derivatives,
+        algebraic_vars=list(outputs), algebraic_eqs=equations,
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict(((VarPowerFlowReferenceType.Vm, voltage),
+                               (VarPowerFlowReferenceType.Va, angle),
+                               (VarPowerFlowReferenceType.P, pg), (VarPowerFlowReferenceType.Q, qg))),
+    )
+
+
+def build_dgs_elmsvs_block(
+        system_base_mva: float,
+        reactor_mvar: float,
+        capacitor_mvar: float,
+        fixed_capacitor_mvar: float,
+        capacitor_count: float,
+        fixed_capacitor_count: float,
+        name: str = "ElmSvs",
+) -> Block:
+    """Build the native SVC susceptibility-to-reactive-power boundary.
+
+    :param system_base_mva: Circuit power base in MVA.
+    :param reactor_mvar: Exported tcrmax, exposed as qreact.
+    :param capacitor_mvar: Exported qmin, exposed as qcap, with its native sign.
+    :param fixed_capacitor_mvar: Exported Qfixcap, exposed as qfixcap.
+    :param capacitor_count: Exported nxcap.
+    :param fixed_capacitor_count: Exported nfixcap.
+    :param name: Block display name.
+    :return: Inputs (Vm, Va, bsvs), outputs (Psvs, Qsvs, ysvs, qreact,
+        qcap, qfixcap, nxcap, nfixcap); bsvs is MVAr at unit voltage.
+    """
+    _validate_native_parameters((system_base_mva,), (capacitor_count, fixed_capacitor_count),
+                                (reactor_mvar, capacitor_mvar, fixed_capacitor_mvar))
+    voltage: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vm)
+    angle: Var = Var("Va", reference=VarPowerFlowReferenceType.Va)
+    susceptance: Var = Var("bsvs")
+    active: Var = Var("Psvs", reference=VarPowerFlowReferenceType.P)
+    reactive: Var = Var("Qsvs", reference=VarPowerFlowReferenceType.Q)
+    ysvs: Var = Var("ysvs")
+    qreact: Var = Var("qreact")
+    qcap: Var = Var("qcap")
+    qfixcap: Var = Var("qfixcap")
+    nxcap: Var = Var("nxcap")
+    nfixcap: Var = Var("nfixcap")
+    injection: Expr = susceptance * voltage * voltage / system_base_mva
+    initial: dict[Var, Expr] = dict(((active, Const(0.0)),
+                                     (susceptance, reactive * system_base_mva / (voltage * voltage + 1e-12)),
+                                     (ysvs, susceptance)))
+    return Block(
+        name=name, in_vars=list((voltage, angle, susceptance)),
+        out_vars=list((active, reactive, ysvs, qreact, qcap, qfixcap, nxcap, nfixcap)),
+        algebraic_vars=list((active, reactive, ysvs)),
+        algebraic_eqs=list((active, reactive - injection, ysvs - susceptance)),
+        parameters=dict(((qreact, Const(reactor_mvar)), (qcap, Const(capacitor_mvar)),
+                         (qfixcap, Const(fixed_capacitor_mvar)), (nxcap, Const(capacitor_count)),
+                         (nfixcap, Const(fixed_capacitor_count)))),
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict(((VarPowerFlowReferenceType.Vm, voltage),
+                               (VarPowerFlowReferenceType.Va, angle),
+                               (VarPowerFlowReferenceType.P, active), (VarPowerFlowReferenceType.Q, reactive))),
+    )
+
+
+def build_dgs_elmvscmono_block(
+        system_base_mva: float,
+        equipment_base_mva: float,
+        ac_base_kv: float,
+        dc_bus_base_kv: float,
+        dc_converter_base_kv: float,
+        resistance_pu: float,
+        reactance_pu: float,
+        dc_capacitance_uf: float = 0.0,
+        name: str = "ElmVscmono",
+) -> Block:
+    """Build a monopolar bridge with equipment-base dq modulation inputs.
+
+    :param system_base_mva: Circuit power base in MVA.
+    :param equipment_base_mva: Converter rating in MVA.
+    :param ac_base_kv: AC line-to-line voltage base in kV.
+    :param dc_bus_base_kv: Network DC voltage base in kV.
+    :param dc_converter_base_kv: Controller DC voltage base in kV.
+    :param resistance_pu: Physical reactor resistance on the converter base.
+    :param reactance_pu: Physical reactor reactance on the converter base.
+    :param dc_capacitance_uf: DC terminal capacitance in microfarads; zero disables it.
+    :param name: Block display name.
+    :return: Inputs (Vdc, Vm, Va, Pmd, Pmq, cosref, sinref), outputs
+        (id, iq, uDC, Pdc, Pac, Qac, Iac, Idc_network, Pdc_conversion).
+        Positive terminal power is injected into the respective network.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
+                                 dc_bus_base_kv, dc_converter_base_kv, reactance_pu),
+                                (resistance_pu, dc_capacitance_uf))
+    vdc: Var = Var("Vdc", reference=VarPowerFlowReferenceType.Vf_dc)
+    vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vmt)
+    va: Var = Var("Va", reference=VarPowerFlowReferenceType.Vat)
+    pmd: Var = Var("Pmd")
+    pmq: Var = Var("Pmq")
+    cosref: Var = Var("cosref")
+    sinref: Var = Var("sinref")
+    current_d: Var = Var("id")
+    current_q: Var = Var("iq")
+    controller_dc_voltage: Var = Var("uDC")
+    pdc: Var = Var("Pdc", reference=VarPowerFlowReferenceType.Pf)
+    conversion_power: Var = Var("Pdc_conversion")
+    pac: Var = Var("Pac", reference=VarPowerFlowReferenceType.Pt)
+    qac: Var = Var("Qac", reference=VarPowerFlowReferenceType.Qt)
+    iac: Var = Var("Iac", reference=VarPowerFlowReferenceType.Im)
+    idc: Var = Var("Idc_network", reference=VarPowerFlowReferenceType.Idc)
+    voltage_real: Expr = vm * sym.cos(va)
+    voltage_imaginary: Expr = vm * sym.sin(va)
+    voltage_d: Expr = voltage_real * cosref + voltage_imaginary * sinref
+    voltage_q: Expr = -voltage_real * sinref + voltage_imaginary * cosref
+    gain: float = equipment_base_mva / system_base_mva
+    modulation_gain: float = math.sqrt(3.0 / 8.0) * dc_converter_base_kv / ac_base_kv
+    dc_gain: float = dc_bus_base_kv / dc_converter_base_kv
+    copper_loss: Expr = resistance_pu * (current_d * current_d + current_q * current_q) * gain
+    # The bridge solves currents from modulation voltage and physical impedance;
+    # Pmd/Pmq must never be interpreted directly as current commands.
+    equations: list[Expr] = list((
+        modulation_gain * controller_dc_voltage * pmd - voltage_d - resistance_pu * current_d + reactance_pu * current_q,
+        modulation_gain * controller_dc_voltage * pmq - voltage_q - reactance_pu * current_d - resistance_pu * current_q,
+        controller_dc_voltage - vdc * dc_gain,
+        pac + (voltage_d * current_d + voltage_q * current_q) * gain,
+        qac + (voltage_q * current_d - voltage_d * current_q) * gain,
+        iac - sym.sqrt(current_d * current_d + current_q * current_q + 1e-12) * gain,
+        conversion_power + pac - copper_loss,
+        idc - pdc / (vdc + 1e-12),
+    ))
+    differential_variables: list[Var] = list()
+    initial_derivatives: dict[Var, Expr] = dict()
+    if dc_capacitance_uf > 0.0:
+        # Terminal current differs from conversion current while the terminal
+        # capacitor charges. The assembler must keep the shared DC voltage and
+        # its derivative identity consistent across all devices on that bus.
+        derivative: Var = Var("dVdc_dt", base_var=vdc)
+        differential_variables = list((derivative,))
+        capacitance_gain: float = dc_capacitance_uf * 1e-6 * dc_bus_base_kv ** 2 / system_base_mva
+        equations.append(pdc - conversion_power - capacitance_gain * vdc * derivative)
+        initial_derivatives[derivative] = Const(0.0)
+    else:
+        equations.append(pdc - conversion_power)
+    voltage_squared: Expr = voltage_d * voltage_d + voltage_q * voltage_q + 1e-12
+    initial: dict[Var, Expr] = dict((
+        (controller_dc_voltage, vdc * dc_gain),
+        (current_d, (-voltage_d * pac - voltage_q * qac) / (gain * voltage_squared)),
+        (current_q, (-voltage_q * pac + voltage_d * qac) / (gain * voltage_squared)),
+        (pmd, (voltage_d + resistance_pu * current_d - reactance_pu * current_q)
+         / (modulation_gain * controller_dc_voltage + 1e-12)),
+        (pmq, (voltage_q + reactance_pu * current_d + resistance_pu * current_q)
+         / (modulation_gain * controller_dc_voltage + 1e-12)),
+        (iac, sym.sqrt(current_d * current_d + current_q * current_q + 1e-12) * gain),
+        (conversion_power, copper_loss - pac), (pdc, conversion_power),
+        (idc, pdc / (vdc + 1e-12)),
+    ))
+    outputs: list[Var] = list((current_d, current_q, controller_dc_voltage, pdc, pac, qac, iac, idc, conversion_power))
+    return Block(
+        name=name, in_vars=list((vdc, vm, va, pmd, pmq, cosref, sinref)),
+        out_vars=outputs, algebraic_vars=list(outputs), algebraic_eqs=equations,
+        diff_vars=differential_variables, diff_init_eqs=initial_derivatives,
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict(((VarPowerFlowReferenceType.Vf_dc, vdc),
+                               (VarPowerFlowReferenceType.Vmt, vm), (VarPowerFlowReferenceType.Vat, va),
+                               (VarPowerFlowReferenceType.Pf, pdc), (VarPowerFlowReferenceType.Pt, pac),
+                               (VarPowerFlowReferenceType.Qt, qac), (VarPowerFlowReferenceType.Idc, idc),
+                               (VarPowerFlowReferenceType.Im, iac))),
+    )
+
+
+def build_dgs_elmvsc_block(
+        system_base_mva: float,
+        equipment_base_mva: float,
+        ac_base_kv: float,
+        dc_positive_base_kv: float,
+        dc_negative_base_kv: float,
+        nominal_cell_voltage_kv: float,
+        arm_capacitance_uf: float,
+        resistance_pu: float,
+        reactance_pu: float,
+        idle_loss_pu: float = 0.0,
+        linear_loss_pu: float = 0.0,
+        quadratic_loss_pu: float = 0.0,
+        name: str = "ElmVsc",
+) -> Block:
+    """Build the bipolar MMC bridge and its physical capacitor-energy state.
+
+    :param system_base_mva: Circuit power base in MVA.
+    :param equipment_base_mva: Converter rating in MVA.
+    :param ac_base_kv: AC line-to-line voltage base in kV.
+    :param dc_positive_base_kv: Positive pole voltage base in kV.
+    :param dc_negative_base_kv: Negative pole voltage base in kV, as a magnitude.
+    :param nominal_cell_voltage_kv: Nominal aggregate internal capacitor voltage.
+    :param arm_capacitance_uf: Physical arm capacitance; Ceq = 6 Carm.
+    :param resistance_pu: Physical series resistance on the equipment base.
+    :param reactance_pu: Physical series reactance on the equipment base.
+    :param idle_loss_pu: No-load loss on the system base at nominal cell voltage.
+    :param linear_loss_pu: Linear coefficient for system-base AC current magnitude.
+    :param quadratic_loss_pu: Quadratic coefficient for system-base AC current.
+    :param name: Block display name.
+    :return: Inputs (Vdc_positive, Vdc_negative, Vm, Va, Pmr, Pmi, mdc),
+        outputs (iDC, Ucap, Pdc, Pac, Qac, Iac, Idc_network, ElmVsc_iDC_equipment).
+        Positive AC/DC terminal powers enter the internal energy balance.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
+                                 dc_positive_base_kv, dc_negative_base_kv, nominal_cell_voltage_kv,
+                                 arm_capacitance_uf, reactance_pu),
+                                (resistance_pu, idle_loss_pu, linear_loss_pu, quadratic_loss_pu))
+    positive_voltage: Var = Var("Vdc_positive", reference=VarPowerFlowReferenceType.Vf_dc)
+    negative_voltage: Var = Var("Vdc_negative", reference=VarPowerFlowReferenceType.Vt_dc)
+    vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vmt)
+    va: Var = Var("Va", reference=VarPowerFlowReferenceType.Vat)
+    pmr: Var = Var("Pmr")
+    pmi: Var = Var("Pmi")
+    mdc: Var = Var("mdc")
+    controller_current: Var = Var("iDC")
+    cell_voltage: Var = Var("Ucap")
+    pdc: Var = Var("Pdc", reference=VarPowerFlowReferenceType.Pf)
+    pac: Var = Var("Pac", reference=VarPowerFlowReferenceType.Pt)
+    qac: Var = Var("Qac", reference=VarPowerFlowReferenceType.Qt)
+    iac: Var = Var("Iac", reference=VarPowerFlowReferenceType.Im)
+    idc: Var = Var("Idc_network", reference=VarPowerFlowReferenceType.Idc)
+    observer: Var = Var("ElmVsc_iDC_equipment")
+    base_ratio: float = system_base_mva / equipment_base_mva
+    resistance: float = resistance_pu * base_ratio
+    reactance: float = reactance_pu * base_ratio
+    physical_span: Expr = positive_voltage * dc_positive_base_kv - negative_voltage * dc_negative_base_kv
+    network_span: Expr = positive_voltage - negative_voltage
+    voltage_real: Expr = vm * sym.cos(va)
+    voltage_imaginary: Expr = vm * sym.sin(va)
+    current_real: Expr = (pac * voltage_real + qac * voltage_imaginary) / (vm * vm + 1e-9)
+    current_imaginary: Expr = (pac * voltage_imaginary - qac * voltage_real) / (vm * vm + 1e-9)
+    internal_real: Expr = voltage_real - resistance * current_real + reactance * current_imaginary
+    internal_imaginary: Expr = voltage_imaginary - reactance * current_real - resistance * current_imaginary
+    loss: Expr = idle_loss_pu * cell_voltage * cell_voltage / (nominal_cell_voltage_kv ** 2 + 1e-9) \
+        + linear_loss_pu * iac + quadratic_loss_pu * iac * iac
+    # The state is in kV, capacitance in uF, and the surplus power in system p.u.
+    energy_derivative: Expr = (pdc + pac - loss) * system_base_mva * 1e6 \
+        / (6.0 * arm_capacitance_uf * cell_voltage + 1e-9)
+    current_gain: float = base_ratio * nominal_cell_voltage_kv / dc_positive_base_kv
+    current_magnitude: Expr = sym.sqrt(pac * pac + qac * qac + 1e-9) / (vm + 1e-9)
+    initial: dict[Var, Expr] = dict((
+        (cell_voltage, Const(nominal_cell_voltage_kv)),
+        (mdc, physical_span / nominal_cell_voltage_kv),
+        (pmr, internal_real * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
+        (pmi, internal_imaginary * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
+        (iac, current_magnitude), (pdc, loss - pac),
+        (idc, pdc / (network_span + 1e-9)),
+        (controller_current, -idc * current_gain), (observer, controller_current),
+    ))
+    return Block(
+        name=name, in_vars=list((positive_voltage, negative_voltage, vm, va, pmr, pmi, mdc)),
+        out_vars=list((controller_current, cell_voltage, pdc, pac, qac, iac, idc, observer)),
+        state_vars=list((cell_voltage,)), state_eqs=list((energy_derivative,)),
+        algebraic_vars=list((controller_current, observer, idc, pdc, pac, qac, iac)),
+        algebraic_eqs=list((
+            internal_real - math.sqrt(3.0 / 8.0) * cell_voltage * pmr / ac_base_kv,
+            internal_imaginary - math.sqrt(3.0 / 8.0) * cell_voltage * pmi / ac_base_kv,
+            mdc * cell_voltage - physical_span,
+            iac - current_magnitude, idc - pdc / (network_span + 1e-9),
+            controller_current + idc * current_gain, observer - controller_current,
+        )),
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict(((VarPowerFlowReferenceType.Vf_dc, positive_voltage),
+                               (VarPowerFlowReferenceType.Vt_dc, negative_voltage),
+                               (VarPowerFlowReferenceType.Vmt, vm), (VarPowerFlowReferenceType.Vat, va),
+                               (VarPowerFlowReferenceType.Pf, pdc), (VarPowerFlowReferenceType.Pt, pac),
+                               (VarPowerFlowReferenceType.Qt, qac), (VarPowerFlowReferenceType.Idc, idc),
+                               (VarPowerFlowReferenceType.Im, iac))),
+    )
+
+
+
+class DgsElmSymMachineParameters:
+    """Typed physical ElmSym values independent of DGS rows and controllers.
+
+    Reactances are on the machine MVA base and times are in seconds. Native
+    saturation selectors retain their exported integer encoding.
+    """
+
+    __slots__ = ('Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
+
+    def __init__(
+            self,
+            Snom: float,
+            rated_power_factor: float,
+            Rs: float,
+            Xd: float,
+            Xq: float,
+            Xd_prime: float,
+            Xq_prime: float,
+            Xd_2prime: float,
+            Xq_2prime: float,
+            Xl: float,
+            Td0_prime: float,
+            Tq0_prime: float,
+            Td0_2prime: float,
+            Tq0_2prime: float,
+            rms_acceleration_time_constant: float,
+            rms_dpu: float,
+            rms_dkd: float,
+            rms_dpe: float,
+            rms_rotor_coupling_reactance_d: float,
+            rms_rotor_coupling_reactance_q: float,
+            rms_td_prime_short_circuit: float,
+            rms_tq_prime_short_circuit: float,
+            rms_td_2prime_short_circuit: float,
+            rms_tq_2prime_short_circuit: float,
+            rms_excitation_current_base: float,
+            rms_excitation_voltage_base_ratio: float,
+            rms_excitation_gain: float,
+            rms_rated_field_voltage: float,
+            rms_saturation_curve_type: int,
+            rms_saturation_axis_mode: int,
+            rms_saturation_smoothing_factor: float,
+            rms_speed_variation_mode: SynchronousMachineSpeedVariationMode,
+            rms_saturation_sg10: float,
+            rms_saturation_sg12: float,
+            rms_saturation_sg10q: float,
+            rms_saturation_sg12q: float,
+            rms_saturation_voltage_points: tuple[float, ...],
+            rms_saturation_excitation_points: tuple[float, ...],
+            rms_saturation_q_voltage_points: tuple[float, ...],
+            rms_saturation_q_excitation_points: tuple[float, ...],
+    ) -> None:
+        """Store one explicit native machine parameter contract.
+
+        :param Snom: Native machine Snom.
+        :param rated_power_factor: Native machine rated power factor.
+        :param Rs: Native machine Rs.
+        :param Xd: Native machine Xd.
+        :param Xq: Native machine Xq.
+        :param Xd_prime: Native machine Xd prime.
+        :param Xq_prime: Native machine Xq prime.
+        :param Xd_2prime: Native machine Xd 2prime.
+        :param Xq_2prime: Native machine Xq 2prime.
+        :param Xl: Native machine Xl.
+        :param Td0_prime: Native machine Td0 prime.
+        :param Tq0_prime: Native machine Tq0 prime.
+        :param Td0_2prime: Native machine Td0 2prime.
+        :param Tq0_2prime: Native machine Tq0 2prime.
+        :param rms_acceleration_time_constant: Native machine rms acceleration time constant.
+        :param rms_dpu: Native machine rms dpu.
+        :param rms_dkd: Native machine rms dkd.
+        :param rms_dpe: Native machine rms dpe.
+        :param rms_rotor_coupling_reactance_d: Native machine rms rotor coupling reactance d.
+        :param rms_rotor_coupling_reactance_q: Native machine rms rotor coupling reactance q.
+        :param rms_td_prime_short_circuit: Native machine rms td prime short circuit.
+        :param rms_tq_prime_short_circuit: Native machine rms tq prime short circuit.
+        :param rms_td_2prime_short_circuit: Native machine rms td 2prime short circuit.
+        :param rms_tq_2prime_short_circuit: Native machine rms tq 2prime short circuit.
+        :param rms_excitation_current_base: Native machine rms excitation current base.
+        :param rms_excitation_voltage_base_ratio: Native machine rms excitation voltage base ratio.
+        :param rms_excitation_gain: Native machine rms excitation gain.
+        :param rms_rated_field_voltage: Native machine rms rated field voltage.
+        :param rms_saturation_curve_type: Native machine rms saturation curve type.
+        :param rms_saturation_axis_mode: Native machine rms saturation axis mode.
+        :param rms_saturation_smoothing_factor: Native machine rms saturation smoothing factor.
+        :param rms_speed_variation_mode: Native machine rms speed variation mode.
+        :param rms_saturation_sg10: Native machine rms saturation sg10.
+        :param rms_saturation_sg12: Native machine rms saturation sg12.
+        :param rms_saturation_sg10q: Native machine rms saturation sg10q.
+        :param rms_saturation_sg12q: Native machine rms saturation sg12q.
+        :param rms_saturation_voltage_points: Native machine rms saturation voltage points.
+        :param rms_saturation_excitation_points: Native machine rms saturation excitation points.
+        :param rms_saturation_q_voltage_points: Native machine rms saturation q voltage points.
+        :param rms_saturation_q_excitation_points: Native machine rms saturation q excitation points.
+        :return: None.
+        """
+        # Keep source values typed and separate from symbolic runtime variables.
+        self.Snom: float = Snom
+        self.rated_power_factor: float = rated_power_factor
+        self.Rs: float = Rs
+        self.Xd: float = Xd
+        self.Xq: float = Xq
+        self.Xd_prime: float = Xd_prime
+        self.Xq_prime: float = Xq_prime
+        self.Xd_2prime: float = Xd_2prime
+        self.Xq_2prime: float = Xq_2prime
+        self.Xl: float = Xl
+        self.Td0_prime: float = Td0_prime
+        self.Tq0_prime: float = Tq0_prime
+        self.Td0_2prime: float = Td0_2prime
+        self.Tq0_2prime: float = Tq0_2prime
+        self.rms_acceleration_time_constant: float = rms_acceleration_time_constant
+        self.rms_dpu: float = rms_dpu
+        self.rms_dkd: float = rms_dkd
+        self.rms_dpe: float = rms_dpe
+        self.rms_rotor_coupling_reactance_d: float = rms_rotor_coupling_reactance_d
+        self.rms_rotor_coupling_reactance_q: float = rms_rotor_coupling_reactance_q
+        self.rms_td_prime_short_circuit: float = rms_td_prime_short_circuit
+        self.rms_tq_prime_short_circuit: float = rms_tq_prime_short_circuit
+        self.rms_td_2prime_short_circuit: float = rms_td_2prime_short_circuit
+        self.rms_tq_2prime_short_circuit: float = rms_tq_2prime_short_circuit
+        self.rms_excitation_current_base: float = rms_excitation_current_base
+        self.rms_excitation_voltage_base_ratio: float = rms_excitation_voltage_base_ratio
+        self.rms_excitation_gain: float = rms_excitation_gain
+        self.rms_rated_field_voltage: float = rms_rated_field_voltage
+        self.rms_saturation_curve_type: int = rms_saturation_curve_type
+        self.rms_saturation_axis_mode: int = rms_saturation_axis_mode
+        self.rms_saturation_smoothing_factor: float = rms_saturation_smoothing_factor
+        self.rms_speed_variation_mode: SynchronousMachineSpeedVariationMode = rms_speed_variation_mode
+        self.rms_saturation_sg10: float = rms_saturation_sg10
+        self.rms_saturation_sg12: float = rms_saturation_sg12
+        self.rms_saturation_sg10q: float = rms_saturation_sg10q
+        self.rms_saturation_sg12q: float = rms_saturation_sg12q
+        self.rms_saturation_voltage_points: tuple[float, ...] = rms_saturation_voltage_points
+        self.rms_saturation_excitation_points: tuple[float, ...] = rms_saturation_excitation_points
+        self.rms_saturation_q_voltage_points: tuple[float, ...] = rms_saturation_q_voltage_points
+        self.rms_saturation_q_excitation_points: tuple[float, ...] = rms_saturation_q_excitation_points
 
 
 def _float_tuple(values: Iterable[float]) -> Tuple[float, ...]:
@@ -37,647 +655,10 @@ def _float_tuple(values: Iterable[float]) -> Tuple[float, ...]:
     return tuple(result_values)
 
 
-class DgsElmSymMachineParameters:
-    """Transient physical machine data used only while adapting one DGS root."""
-
-    __slots__ = (
-        "Snom", "rated_power_factor", "Rs", "Xd", "Xq", "Xd_prime",
-        "Xq_prime", "Xd_2prime", "Xq_2prime", "Xl", "Td0_prime",
-        "Tq0_prime", "Td0_2prime", "Tq0_2prime",
-        "rms_acceleration_time_constant", "rms_dpu", "rms_dkd",
-        "rms_dpe", "rms_rotor_coupling_reactance_d",
-        "rms_rotor_coupling_reactance_q", "rms_td_prime_short_circuit",
-        "rms_tq_prime_short_circuit", "rms_td_2prime_short_circuit",
-        "rms_tq_2prime_short_circuit", "rms_excitation_current_base",
-        "rms_excitation_voltage_base_ratio", "rms_excitation_gain",
-        "rms_rated_field_voltage", "rms_saturation_curve_type",
-        "rms_saturation_axis_mode", "rms_saturation_smoothing_factor",
-        "rms_speed_variation_mode", "rms_saturation_sg10",
-        "rms_saturation_sg12", "rms_saturation_sg10q",
-        "rms_saturation_sg12q", "rms_saturation_voltage_points",
-        "rms_saturation_excitation_points",
-        "rms_saturation_q_voltage_points",
-        "rms_saturation_q_excitation_points",
-    )
-
-    def __init__(self, **values: object) -> None:
-        """Store one already validated importer-local parameter mapping."""
-        slot_name: str
-        for slot_name in self.__slots__:
-            if slot_name not in values:
-                raise ValueError(
-                    f"Missing DGS ElmSym machine parameter: {slot_name}"
-                )
-            setattr(self, slot_name, values[slot_name])
-        unknown_names: Set[str] = set(values.keys()) - set(self.__slots__)
-        if len(unknown_names) > 0:
-            raise ValueError(
-                "Unknown DGS ElmSym machine parameters: "
-                + ", ".join(sorted(unknown_names))
-            )
-
-
-def _open_circuit_time_constant(
-        short_circuit_time: float,
-        numerator_reactance: float,
-        denominator_reactance: float,
-) -> float:
-    """Convert one PowerFactory short-circuit constant to open-circuit form."""
-    if short_circuit_time > 0.0 and denominator_reactance > 0.0:
-        return short_circuit_time * numerator_reactance / denominator_reactance
-    return 0.0
-
-
-def _aligned_saturation_points(
-        coordinates: Iterable[float | None],
-        values: Iterable[float | None],
-) -> Tuple[Tuple[float, ...], Tuple[float, ...]]:
-    """Keep only aligned finite points from one exported saturation curve."""
-    result_coordinates: List[float] = list()
-    result_values: List[float] = list()
-    coordinate: float | None
-    value: float | None
-    for coordinate, value in zip(coordinates, values):
-        if coordinate is None or value is None:
-            pass
-        elif math.isfinite(float(coordinate)) and math.isfinite(float(value)):
-            result_coordinates.append(float(coordinate))
-            result_values.append(float(value))
-        else:
-            pass
-    return tuple(result_coordinates), tuple(result_values)
-
-
-def build_dgs_elmsym_machine_parameters(
-        source_machine: ElmSym,
-        source_type: TypSym,
-        operating_power_factor: float,
-) -> DgsElmSymMachineParameters:
-    """Build an importer-local machine contract from exact ElmSym/TypSym rows."""
-    d_voltage, d_excitation = _aligned_saturation_points(
-        source_type.saturation_voltage_points,
-        source_type.saturation_excitation_points,
-    )
-    q_voltage, q_excitation = _aligned_saturation_points(
-        source_type.saturation_q_voltage_points,
-        source_type.saturation_q_excitation_points,
-    )
-    if source_type.calculated_tag is not None and float(source_type.calculated_tag) > 0.0:
-        acceleration_time = float(source_type.calculated_tag)
-    elif source_type.tag is not None:
-        acceleration_time = float(source_type.tag)
-    else:
-        acceleration_time = 0.0
-    speed_mode_raw: int = int(source_type.speed_variation_mode or 0)
-    if speed_mode_raw == 1:
-        speed_mode = SynchronousMachineSpeedVariationMode.Considered
-    elif speed_mode_raw == 2:
-        speed_mode = SynchronousMachineSpeedVariationMode.PartiallyNeglected
-    else:
-        speed_mode = SynchronousMachineSpeedVariationMode.Neglected
-    rated_power_factor: float = abs(float(source_type.cosn))
-    if rated_power_factor <= 0.0:
-        rated_power_factor = abs(float(operating_power_factor))
-    excitation_current_base: float = float(source_machine.excitation_current_base or 1.0)
-    excitation_voltage_base_ratio: float = float(source_machine.excitation_voltage_base_ratio or 1.0)
-    return DgsElmSymMachineParameters(
-        Snom=float(source_type.sgn),
-        rated_power_factor=rated_power_factor,
-        Rs=float(source_type.rstr),
-        Xd=float(source_type.xd),
-        Xq=float(source_type.xq),
-        Xd_prime=float(source_type.xds),
-        Xq_prime=float(source_type.xqs),
-        Xd_2prime=float(source_type.xdss),
-        Xq_2prime=float(source_type.xqss),
-        Xl=float(source_type.xl),
-        Td0_prime=_open_circuit_time_constant(float(source_type.tds), float(source_type.xd), float(source_type.xds)),
-        Tq0_prime=_open_circuit_time_constant(float(source_type.tqs), float(source_type.xq), float(source_type.xqs)),
-        Td0_2prime=_open_circuit_time_constant(float(source_type.tdss), float(source_type.xds), float(source_type.xdss)),
-        Tq0_2prime=_open_circuit_time_constant(
-            float(source_type.tqss),
-            float(source_type.xq if float(source_type.tqs) <= 0.0 else source_type.xqs),
-            float(source_type.xqss),
-        ),
-        rms_acceleration_time_constant=acceleration_time,
-        rms_dpu=float(source_type.dpu or 0.0),
-        rms_dkd=float(source_type.dkd or 0.0),
-        rms_dpe=float(source_type.dpe or 0.0),
-        rms_rotor_coupling_reactance_d=float(source_type.xrl or 0.0),
-        rms_rotor_coupling_reactance_q=float(source_type.xrlq),
-        rms_td_prime_short_circuit=float(source_type.tds),
-        rms_tq_prime_short_circuit=float(source_type.tqs),
-        rms_td_2prime_short_circuit=float(source_type.tdss),
-        rms_tq_2prime_short_circuit=float(source_type.tqss),
-        rms_excitation_current_base=max(1.0e-12, excitation_current_base),
-        rms_excitation_voltage_base_ratio=max(1.0e-12, excitation_voltage_base_ratio),
-        rms_excitation_gain=0.0,
-        rms_rated_field_voltage=float(source_machine.rated_field_voltage or 0.0),
-        rms_saturation_curve_type=(
-            -1 if int(source_type.satur) == 0 else int(source_type.isat or 0)
-        ),
-        rms_saturation_axis_mode=int(source_type.isat_salient or 0),
-        rms_saturation_smoothing_factor=float(source_type.saturation_smoothing_factor or 0.0),
-        rms_speed_variation_mode=speed_mode,
-        rms_saturation_sg10=float(source_type.sg10 or 0.0),
-        rms_saturation_sg12=float(source_type.sg12 or 0.0),
-        rms_saturation_sg10q=float(source_type.sg10q or 0.0),
-        rms_saturation_sg12q=float(source_type.sg12q or 0.0),
-        rms_saturation_voltage_points=d_voltage,
-        rms_saturation_excitation_points=d_excitation,
-        rms_saturation_q_voltage_points=q_voltage,
-        rms_saturation_q_excitation_points=q_excitation,
-    )
-
-
-
-
-
-
-
-
-def is_dgs_elmsym_direct_slot_contract(
-        direct_result: DgsDirectRootBuildResult,
-) -> bool:
-    """Validate one synchronous-machine boundary from transient DGS entries.
-
-    :param direct_result: Direct root and exact source-slot relations.
-    :return: ``True`` for one complete resolved ElmSym equipment slot.
-    """
-    matching_count: int = 0
-    direct_entry: ElmCompInstanceEntry
-    required_outputs: Set[str] = set([
-        "ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT", "VTD",
-        "VTQ", "cosn", "speed",
-    ])
-    required_inputs: Set[str] = set(["pt", "ve"])
-
-    for direct_entry in direct_result.direct_entries:
-        declared_outputs: Set[str] = set(
-            direct_entry.get_slot_signal_components(
-                direction=DgsSlotSignalDirection.Output,
-            )
-        )
-        declared_outputs.update(
-            direct_entry.get_connected_signal_components(
-                direction=DgsSlotSignalDirection.Output,
-            )
-        )
-        declared_inputs: Set[str] = set(
-            direct_entry.get_slot_signal_components(
-                direction=DgsSlotSignalDirection.Input,
-            )
-        )
-        declared_inputs.update(
-            direct_entry.get_connected_signal_components(
-                direction=DgsSlotSignalDirection.Input,
-            )
-        )
-        if (
-                direct_entry.element_reference_is_resolved
-                and direct_entry.element_kind == "ElmSym"
-                and required_outputs.issubset(declared_outputs)
-                and required_inputs.issubset(declared_inputs)
-        ):
-            matching_count += 1
-        else:
-            pass
-    else:
-        pass
-    return matching_count == 1
-
-
-def _find_direct_declared_slot_output(
-        direct_result: DgsDirectRootBuildResult,
-        candidate_names: Iterable[str],
-) -> Var | None:
-    """Resolve one public cable from its exact transient slot relation.
-
-    :param direct_result: Direct root with slot-to-child lookup.
-    :param candidate_names: Public cable aliases in priority order.
-    :return: Exact child output variable, or ``None`` when unresolved.
-    """
-    candidate_name: str
-    direct_entry: ElmCompInstanceEntry
-    outgoing_index: int
-    outgoing_name: str
-    child_block: Block | None
-    child_output: Var
-
-    for candidate_name in candidate_names:
-        for direct_entry in direct_result.direct_entries:
-            if direct_entry.slot_id is None:
-                pass
-            else:
-                child_block = direct_result.child_block_by_slot_id.get(
-                    direct_entry.slot_id,
-                    None,
-                )
-                if child_block is None:
-                    pass
-                else:
-                    for outgoing_index, outgoing_name in enumerate(
-                            direct_entry.get_slot_signal_components(
-                                direction=DgsSlotSignalDirection.Output,
-                            )
-                    ):
-                        if outgoing_name == candidate_name:
-                            for child_output in child_block.out_vars:
-                                if child_output.name == outgoing_name:
-                                    return child_output
-                                else:
-                                    pass
-                            else:
-                                pass
-                            if outgoing_index < len(child_block.out_vars):
-                                return child_block.out_vars[outgoing_index]
-                            else:
-                                pass
-                        else:
-                            pass
-                    else:
-                        pass
-        else:
-            pass
-    else:
-        pass
-    return None
-
-
-def _direct_declared_slot_output_is_unconnected(
-        direct_result: DgsDirectRootBuildResult,
-        candidate_names: Iterable[str],
-) -> bool:
-    """Detect one declared public output whose source element is empty.
-
-    :param direct_result: Direct root with validated transient relations.
-    :param candidate_names: Public cable aliases accepted by the equipment.
-    :return: ``True`` only for an exact empty slot exposing one alias.
-    """
-    candidate_name_set: Set[str] = set(candidate_names)
-    direct_entry: ElmCompInstanceEntry
-
-    for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.element_id is None
-                and not candidate_name_set.isdisjoint(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    )
-                ))
-        ):
-            return True
-        else:
-            pass
-    else:
-        pass
-    return False
-
-
-def _collect_direct_declared_controller_machine_inputs(
-        direct_result: DgsDirectRootBuildResult,
-) -> Set[str]:
-    """Collect exact equipment signals consumed by instantiated controllers.
-
-    :param direct_result: Direct root with transient slot and child relations.
-    :return: Exact machine signal names proven to have controller consumers.
-    """
-    result: Set[str] = set()
-    candidate_block: Block
-    candidate_input: Var
-    direct_entry: ElmCompInstanceEntry
-    child_block: Block | None
-
-    for candidate_block in direct_result.root_block.get_all_blocks():
-        for candidate_input in candidate_block.in_vars:
-            result.add(candidate_input.name)
-        else:
-            pass
-    else:
-        pass
-
-    for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.element_kind == "ElmSym"
-                or direct_entry.accepts_element_kind(element_kind="ElmSym")
-                or direct_entry.slot_id is None
-                or len(direct_entry.get_slot_signal_components(
-                    direction=DgsSlotSignalDirection.Input,
-                )) != 1
-        ):
-            pass
-        else:
-            child_block = direct_result.child_block_by_slot_id.get(
-                direct_entry.slot_id,
-                None,
-            )
-            if child_block is not None and len(child_block.in_vars) > 0:
-                result.add(direct_entry.get_slot_signal_components(
-                    direction=DgsSlotSignalDirection.Input,
-                )[0])
-            else:
-                pass
-    else:
-        pass
-    return result
-
-
-def _connect_direct_declared_slot_input(
-        direct_result: DgsDirectRootBuildResult,
-        signal_name: str,
-        equipment_var: Var,
-) -> int:
-    """Replace one exact single-input child cable from transient slot data.
-
-    :param direct_result: Direct root with transient slot and child relations.
-    :param signal_name: Native equipment cable name.
-    :param equipment_var: Canonical physical-equipment variable.
-    :return: Number of distinct child inputs replaced.
-    """
-    result: int = 0
-    replaced_uids: Set[int] = set()
-    direct_entry: ElmCompInstanceEntry
-    child_block: Block | None
-    old_input: Var
-
-    for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.slot_id is None
-                or len(direct_entry.get_slot_signal_components(
-                    direction=DgsSlotSignalDirection.Input,
-                )) != 1
-                or direct_entry.get_slot_signal_components(
-                    direction=DgsSlotSignalDirection.Input,
-                )[0] != signal_name
-        ):
-            pass
-        else:
-            child_block = direct_result.child_block_by_slot_id.get(
-                direct_entry.slot_id,
-                None,
-            )
-            if child_block is None or len(child_block.in_vars) == 0:
-                pass
-            else:
-                old_input = child_block.in_vars[0]
-                if old_input.uid in replaced_uids:
-                    pass
-                else:
-                    direct_result.root_block.update_model(old_input, equipment_var)
-                    replaced_uids.add(old_input.uid)
-                    result += 1
-    else:
-        pass
-    return result
-
-
-def _find_first_named_var_recursive(
-        block: Block,
-        candidate_names: Iterable[str],
-) -> Var | None:
-    """Find the first exact variable from an ordered alias set.
-
-    :param block: Root block searched depth first.
-    :param candidate_names: Native signal aliases in priority order.
-    :return: Matching variable or ``None``.
-    """
-    candidate_name: str
-    variable_group: Iterable[Var]
-    variable: Var
-    child_block: Block
-    child_result: Var | None
-    variable_groups: List[Iterable[Var]] = list([
-        block.out_vars,
-        block.algebraic_vars,
-        block.state_vars,
-        block.in_vars,
-        list(block.event_dict.keys()),
-    ])
-
-    for candidate_name in candidate_names:
-        for variable_group in variable_groups:
-            for variable in variable_group:
-                if variable.name == candidate_name:
-                    return variable
-                else:
-                    pass
-        for child_block in block.children:
-            child_result = _find_first_named_var_recursive(
-                block=child_block,
-                candidate_names=list([candidate_name]),
-            )
-            if child_result is None:
-                pass
-            else:
-                return child_result
-    return None
-
-
-def _connect_named_controller_inputs(
-        block: Block,
-        signal_name: str,
-        equipment_var: Var,
-) -> int:
-    """Connect every exact controller input occurrence to equipment output.
-
-    :param block: Imported controller root updated in place.
-    :param signal_name: Exact PowerFactory cable component name.
-    :param equipment_var: Canonical physical-machine variable.
-    :return: Number of distinct consumer UIDs replaced.
-    """
-    matching_inputs: List[Var] = list()
-    matching_uids: Set[int] = set()
-    candidate_block: Block
-    input_var: Var
-
-    for candidate_block in block.get_all_blocks():
-        for input_var in candidate_block.in_vars:
-            if input_var.name == signal_name and input_var.uid not in matching_uids:
-                matching_inputs.append(input_var)
-                matching_uids.add(input_var.uid)
-            else:
-                pass
-    for input_var in matching_inputs:
-        block.update_model(input_var, equipment_var)
-    return len(matching_inputs)
-
-
-def _connect_private_output_initialization_aliases(block: Block) -> None:
-    """Bind a private ``NAME_`` cable to its unique public output ``NAME``."""
-    public_output_by_name: Dict[str, Var] = dict()
-    ambiguous_output_names: Set[str] = set()
-    candidate_block: Block
-    output_var: Var
-    for candidate_block in block.get_all_blocks():
-        for output_var in candidate_block.out_vars:
-            existing_output: Var | None = public_output_by_name.get(
-                output_var.name,
-                None,
-            )
-            if existing_output is None:
-                public_output_by_name[output_var.name] = output_var
-            elif existing_output.uid != output_var.uid:
-                ambiguous_output_names.add(output_var.name)
-
-    replacements: Dict[Var, Var] = dict()
-    init_expression: Expr
-    dependency_var: Var
-    for candidate_block in block.get_all_blocks():
-        for init_expression in candidate_block.init_eqs.values():
-            for dependency_var in init_expression.get_vars():
-                private_name: str = dependency_var.name.rsplit("__", 1)[-1]
-                if private_name.endswith("_"):
-                    public_name: str = private_name[:-1]
-                    public_output: Var | None = public_output_by_name.get(
-                        public_name,
-                        None,
-                    )
-                    if (
-                            public_output is not None
-                            and public_name not in ambiguous_output_names
-                            and dependency_var.uid != public_output.uid
-                    ):
-                        replacements[dependency_var] = public_output
-                else:
-                    pass
-
-    if len(replacements) > 0:
-        block.update_model_bulk(replacements)
-
-
-def install_unconnected_dgs_control_input_defaults(
-        block: Block,
-        equipment_signals: Dict[str, Var],
-) -> None:
-    """Retain zero baselines for genuinely unconnected PowerFactory inputs.
-
-    A disconnected DSL input evaluates to zero in PowerFactory.  Direct-root
-    construction exposes those inputs so meters and external events can bind
-    them later.  Once the physical machine cables have been resolved, every
-    remaining unbound root input must therefore remain an event-capable
-    parameter with the native zero baseline.
-
-    :param block: Imported controller root after machine cable substitution.
-    :param equipment_signals: Canonical machine variables already connected.
-    :return: None.
-    """
-    equipment_uids: Set[int] = set(
-        equipment_var.uid for equipment_var in equipment_signals.values()
-    )
-    existing_event_uids: Set[int] = set()
-    produced_uids: Set[int] = set()
-    externally_mapped_uids: Set[int] = set()
-    candidate_block: Block
-    event_var: Var
-    produced_var: Var
-    mapped_var: Var | None
-    input_var: Var
-
-    for candidate_block in block.get_all_blocks():
-        for event_var in candidate_block.event_dict.keys():
-            existing_event_uids.add(event_var.uid)
-        else:
-            pass
-        for produced_var in candidate_block.state_vars:
-            produced_uids.add(produced_var.uid)
-        else:
-            pass
-        for produced_var in candidate_block.algebraic_vars:
-            produced_uids.add(produced_var.uid)
-        else:
-            pass
-        for produced_var in candidate_block.out_vars:
-            produced_uids.add(produced_var.uid)
-        else:
-            pass
-        for mapped_var in candidate_block.external_mapping.values():
-            if mapped_var is None:
-                pass
-            else:
-                externally_mapped_uids.add(mapped_var.uid)
-        else:
-            pass
-    for candidate_block in block.get_all_blocks():
-        for input_var in candidate_block.in_vars:
-            if (
-                    input_var.uid in equipment_uids
-                    or input_var.uid in existing_event_uids
-                    or input_var.uid in produced_uids
-                    or input_var.uid in externally_mapped_uids
-            ):
-                pass
-            else:
-                block.event_dict[input_var] = Const(0.0)
-                existing_event_uids.add(input_var.uid)
-        else:
-            pass
-    else:
-        pass
-
-
-def _remove_controller_root_input_aliases_from_unknowns(block: Block) -> None:
-    """Keep composite root inputs as aliases rather than DAE unknowns.
-
-    Direct DGS roots initially expose their slot boundary variables in both
-    ``in_vars`` and ``algebraic_vars``.  Once the equipment adapter substitutes
-    those inputs with machine variables or parameters, the entries in
-    ``algebraic_vars`` are aliases: their owner is the machine wrapper or the
-    parameter table.  Registering them again creates variables without
-    residual equations.
-
-    :param block: Controller composite root updated in place.
-    :return: None.
-    """
-    input_uids: Set[int] = set(input_var.uid for input_var in block.in_vars)
-    block.algebraic_vars = list(
-        algebraic_var
-        for algebraic_var in block.algebraic_vars
-        if algebraic_var.uid not in input_uids
-    )
-
-
-def build_dgs_elmsym_rms_runtime_template(
-        control_template: RmsModelTemplate,
-        clone_control_block: bool = True,
-        direct_result: DgsDirectRootBuildResult | None = None,
-) -> RmsModelTemplate | None:
-    """Create a pending typed adapter for one native ``ElmSym`` composite.
-
-    The controller can be deduplicated before a physical host is known. The
-    synchronous-machine equations are materialized during exact FID activation,
-    because rotor structure and validation depend on that host's ``TypSym``.
-
-    :param control_template: Imported controller-only RMS root.
-    :param clone_control_block: Clone reusable GUI input before adaptation.
-    :param direct_result: Optional transient direct-root conversion context.
-    :return: Pending Generator template or ``None`` for another slot contract.
-    """
-    control_block: Block
-    if clone_control_block:
-        control_block = copy.deepcopy(control_template.block)
-    else:
-        control_block = control_template.block
-    direct_contract_is_valid: bool = False
-    if direct_result is None:
-        pass
-    else:
-        direct_contract_is_valid = is_dgs_elmsym_direct_slot_contract(
-            direct_result=direct_result,
-        )
-    if direct_contract_is_valid:
-        result: RmsModelTemplate = RmsModelTemplate(name=control_template.name)
-        result.name = control_template.name
-        result.tpe = DeviceType.GeneratorDevice
-        result.block = control_block
-        return result
-    else:
-        return None
-
-
 def _machine_parameter_contract_is_valid(machine_parameters: DgsElmSymMachineParameters) -> bool:
     """Validate parameters required by the supported standard RMS machine.
 
-    :param device: Exact DGS synchronous-machine host.
+    :param machine_parameters: Native synchronous-machine physical values.
     :return: ``True`` when the DGS contains a finite physical parameter set.
     """
     strictly_positive_values: Tuple[float, ...] = (
@@ -1369,7 +1350,7 @@ def _calculate_unsaturated_rated_field_voltage(machine_parameters: DgsElmSymMach
     DGS already carries the complete stator and reactance data, so this interface
     value is reproducible offline and must not default to one per unit.
 
-    :param device: Synchronous generator with a validated physical contract.
+    :param machine_parameters: Synchronous generator with a validated physical contract.
     :return: Positive rated field voltage in the machine excitation coordinate.
     """
     rated_power_factor: float = abs(float(machine_parameters.rated_power_factor))
@@ -1442,7 +1423,7 @@ def _calculate_machine_active_base_factor(machine_parameters: DgsElmSymMachinePa
     for that device class; dividing those equations by the near-zero marker
     would create a numerical singularity that is absent from the native model.
 
-    :param device: Configured synchronous machine host.
+    :param machine_parameters: Configured synchronous-machine physical values.
     :return: Rated power factor for generators, or unity for a zero-P machine.
     """
     rated_power_factor: float = abs(float(machine_parameters.rated_power_factor))
@@ -1452,77 +1433,84 @@ def _calculate_machine_active_base_factor(machine_parameters: DgsElmSymMachinePa
         return 1.0
 
 
-def _build_dgs_elmsym_runtime_block(
-        control_block: Block,
-        round_rotor: bool,
-        equivalent_circuit: _PowerFactoryEquivalentCircuit,
-        direct_result: DgsDirectRootBuildResult,
-) -> Block | None:
-    """Combine one imported controller with the standard RMS machine shell.
+def build_dgs_elmsym_block(
+        machine_parameters: DgsElmSymMachineParameters,
+        system_base_mva: float,
+        frequency_hz: float,
+        name: str = "ElmSym",
+) -> Block:
+    """Build the native flux-linkage synchronous machine without its controllers.
 
-    :param control_block: Exact imported AVR/governor/PSS hierarchy.
-    :param round_rotor: Include the q-axis transient winding when ``True``.
-    :param equivalent_circuit: Exact rotor circuit derived from ``TypSym``.
-    :param direct_result: Optional transient direct-root conversion context.
-    :return: Complete assignable block or ``None`` for an incomplete cable set.
+    :param machine_parameters: Validated physical source values on the machine base.
+    :param system_base_mva: Network apparent-power base in MVA.
+    :param frequency_hz: Nominal electrical frequency in Hz.
+    :param name: Block display name.
+    :return: Inputs (Vm, Va, pt, ve); outputs (Pg, Qg, speed, IFDIEEE,
+        RPOWER, Vm, VTD, VTQ, ID, IQ, SG, cosn, Gm, VFDrated, Td0_prime).
+        pt/RPOWER use the native rated active-power base, ve the excitation base.
     """
-    # Direct DGS composites declare public controller cables on each BlkSlot.
-    # Resolve those structural ports first because a graphical child can retain
-    # a different internal output name after private-wire normalization.
-    turbine_power: Var | None = _find_direct_declared_slot_output(
-        direct_result=direct_result,
-        candidate_names=("pt", "PT"),
-    )
-    excitation_voltage: Var | None = _find_direct_declared_slot_output(
-        direct_result=direct_result,
-        candidate_names=("ve", "EFD", "efd", "Vf"),
-    )
-    if turbine_power is None:
-        turbine_slot_is_unconnected: bool = (
-            _direct_declared_slot_output_is_unconnected(
-                direct_result=direct_result,
-                candidate_names=("pt", "PT"),
-            )
-        )
-        if turbine_slot_is_unconnected:
-            # An optional governor slot without an element produces the exact
-            # disconnected PowerFactory cable value throughout the run.
-            turbine_power = Var(name="pt")
-            control_block.event_dict[turbine_power] = Const(0.0)
-        else:
-            turbine_power = _find_first_named_var_recursive(
-                block=control_block,
-                candidate_names=("pt", "PT"),
-            )
-    else:
+    _validate_native_parameters((system_base_mva, frequency_hz))
+    if _machine_parameter_contract_is_valid(machine_parameters):
         pass
-    if excitation_voltage is None:
-        excitation_slot_is_unconnected: bool = (
-            _direct_declared_slot_output_is_unconnected(
-                direct_result=direct_result,
-                candidate_names=("ve", "EFD", "efd", "Vf"),
-            )
-        )
-        if excitation_slot_is_unconnected:
-            # Empty optional excitation slots obey the same native zero-cable
-            # rule as every other disconnected DSL controller output.
-            excitation_voltage = Var(name="ve")
-            control_block.event_dict[excitation_voltage] = Const(0.0)
-        else:
-            excitation_voltage = _find_first_named_var_recursive(
-                block=control_block,
-                candidate_names=("ve", "EFD", "efd", "Vf"),
-            )
     else:
+        raise ValueError("Invalid native synchronous-machine parameter contract")
+    equivalent_circuit: _PowerFactoryEquivalentCircuit | None = (
+        _calculate_powerfactory_equivalent_circuit(machine_parameters))
+    if equivalent_circuit is not None:
         pass
-    if turbine_power is None or excitation_voltage is None:
-        return None
     else:
-        pt: Var = turbine_power
-        ve: Var = excitation_voltage
+        raise ValueError("Native machine rotor circuit cannot be reconstructed")
+    round_rotor: bool = machine_parameters.Tq0_prime > 0.0
+    pt: Var = Var("pt")
+    ve: Var = Var("ve")
+    wrapper_block: Block = _build_native_synchronous_machine_equations(
+        equivalent_circuit, round_rotor, pt, ve, name)
+    # Every physical parameter is final here; no later host configuration or
+    # controller mutation is needed to make the equipment equations runnable.
+    supplied_values: dict[str, float] = dict((
+        ("fn", frequency_hz), ("omega_base", 2.0 * math.pi * frequency_hz),
+        ("Sbase", system_base_mva), ("SG", machine_parameters.Snom),
+        ("M", machine_parameters.rms_acceleration_time_constant),
+        ("Rs", machine_parameters.Rs), ("Xd", machine_parameters.Xd), ("Xq", machine_parameters.Xq),
+        ("Xd_prime", machine_parameters.Xd_prime), ("Xq_prime", machine_parameters.Xq_prime),
+        ("Xd_2prime", machine_parameters.Xd_2prime), ("Xq_2prime", machine_parameters.Xq_2prime),
+        ("Xl", machine_parameters.Xl), ("Td0_prime", machine_parameters.Td0_prime),
+        ("Tq0_prime", machine_parameters.Tq0_prime), ("Td0_2prime", machine_parameters.Td0_2prime),
+        ("Tq0_2prime", machine_parameters.Tq0_2prime), ("dpu", machine_parameters.rms_dpu),
+        ("dkd", machine_parameters.rms_dkd), ("dpe", machine_parameters.rms_dpe),
+        ("cosn", machine_parameters.rated_power_factor),
+        ("machine_active_base_factor", _calculate_machine_active_base_factor(machine_parameters)),
+        ("Gm", machine_parameters.rms_excitation_gain if machine_parameters.rms_excitation_gain > 1e-12 else 1.0),
+        ("VFDrated", machine_parameters.rms_rated_field_voltage if machine_parameters.rms_rated_field_voltage > 1e-12
+         else _calculate_unsaturated_rated_field_voltage(machine_parameters)),
+    ))
+    parameter_variable: Var
+    for parameter_variable in wrapper_block.parameters:
+        supplied_value: float | None = supplied_values.get(parameter_variable.name, None)
+        if supplied_value is not None:
+            wrapper_block.parameters[parameter_variable] = Const(supplied_value)
+        else:
+            pass
+    return wrapper_block
 
-    _connect_private_output_initialization_aliases(block=control_block)
 
+
+def _build_native_synchronous_machine_equations(
+        equivalent_circuit: _PowerFactoryEquivalentCircuit,
+        round_rotor: bool,
+        pt: Var,
+        ve: Var,
+        name: str,
+) -> Block:
+    """Build flux-linkage equations shared by standalone and legacy callers.
+
+    :param equivalent_circuit: Resolved physical rotor-winding circuit.
+    :param round_rotor: Whether a second quadrature damper winding exists.
+    :param pt: Mechanical power port on the rated active-power base.
+    :param ve: Excitation-voltage port on the native excitation base.
+    :param name: Equipment display name.
+    :return: Equipment-only block with the public ElmSym port contract.
+    """
     # Network-facing variables use the ordinary Generator RMS contract.
     terminal_voltage: Var = Var(
         name="Vm",
@@ -1635,66 +1623,6 @@ def _build_dgs_elmsym_runtime_block(
         quadrature_rotor_determinant: Var = Var(name="xdet_q")
     else:
         pass
-
-    equipment_signals: Dict[str, Var] = dict()
-    equipment_signals["speed"] = speed
-    equipment_signals["VT"] = terminal_voltage
-    equipment_signals["Vm"] = terminal_voltage
-    equipment_signals["VTD"] = direct_voltage
-    equipment_signals["VTQ"] = quadrature_voltage
-    equipment_signals["ID"] = direct_current
-    equipment_signals["IQ"] = quadrature_current
-    equipment_signals["IFDIEEE"] = excitation_current
-    equipment_signals["RPOWER"] = electrical_power_active_base
-    equipment_signals["SG"] = machine_power_base
-    # PowerFactory graphical base-change blocks expose the synchronous-machine
-    # rated apparent power as ``SN`` even though the native ElmSym output cable
-    # is named ``SG``. Both labels represent the same physical MVA quantity, so
-    # connect both aliases before unbound inputs receive their zero baseline.
-    equipment_signals["SN"] = machine_power_base
-    equipment_signals["cosn"] = rated_power_factor
-    equipment_signals["TD0S"] = td_transient
-    equipment_signals["Gm"] = excitation_gain
-    equipment_signals["VFDrated"] = rated_field_voltage
-    declared_machine_inputs: Set[str] = (
-        _collect_direct_declared_controller_machine_inputs(
-            direct_result=direct_result,
-        )
-    )
-    required_connection_names: Set[str] = (
-        declared_machine_inputs & set(equipment_signals.keys())
-    )
-    signal_name: str
-    equipment_var: Var
-    connection_count: int
-    for signal_name, equipment_var in equipment_signals.items():
-        connection_count = _connect_named_controller_inputs(
-            block=control_block,
-            signal_name=signal_name,
-            equipment_var=equipment_var,
-        )
-        if connection_count == 0 and signal_name in required_connection_names:
-            connection_count = _connect_direct_declared_slot_input(
-                direct_result=direct_result,
-                signal_name=signal_name,
-                equipment_var=equipment_var,
-            )
-        else:
-            pass
-        if signal_name in required_connection_names and connection_count == 0:
-            return None
-        else:
-            pass
-
-
-    _remove_controller_root_input_aliases_from_unknowns(block=control_block)
-
-    # Preserve PowerFactory's defined zero value for every external controller
-    # input that remains unconnected after the exact machine wiring pass.
-    install_unconnected_dgs_control_input_defaults(
-        block=control_block,
-        equipment_signals=equipment_signals,
-    )
 
     epsilon: Const = Const(1.0e-12)
     excitation_current_base_expr: Const = Const(
@@ -2483,16 +2411,14 @@ def _build_dgs_elmsym_runtime_block(
     api_mapping[ParamPowerFlowReferenceType.generator_snom_mva] = machine_power_base
 
     wrapper_block: Block = Block(
-        name="DGS synchronous machine and controls",
-        children=list([control_block]),
-        in_vars=list([terminal_voltage, terminal_angle]),
-        out_vars=list([
-            active_power_system,
-            reactive_power_system,
-            speed,
-            excitation_current,
-            electrical_power_active_base,
-        ]),
+        name=name,
+        in_vars=list((terminal_voltage, terminal_angle, pt, ve)),
+        out_vars=list((active_power_system, reactive_power_system, speed,
+                       excitation_current, electrical_power_active_base,
+                       terminal_voltage, direct_voltage, quadrature_voltage,
+                       direct_current, quadrature_current, machine_power_base,
+                       rated_power_factor, excitation_gain, rated_field_voltage,
+                       td_transient)),
         state_vars=state_vars,
         state_eqs=state_eqs,
         algebraic_vars=algebraic_vars,
@@ -2509,191 +2435,3 @@ def _build_dgs_elmsym_runtime_block(
         api_obj_mapping=api_mapping,
     )
     return wrapper_block
-
-
-def configure_dgs_elmsym_runtime_template_for_device(
-        template: RmsModelTemplate,
-        machine_parameters: DgsElmSymMachineParameters | None,
-        system_base_mva: float,
-        direct_result: DgsDirectRootBuildResult | None = None,
-) -> bool:
-    """Materialize one exact synchronous-machine/controller runtime template.
-
-    :param template: Pending or already configured DGS template.
-    :param machine_parameters: Importer-local physical parameters built from
-        the exact source ``ElmSym`` and ``TypSym`` rows.
-    :param system_base_mva: VeraGrid system base used for validation.
-    :param direct_result: Optional transient direct-root conversion context.
-    :return: ``True`` only for a complete, physically valid adapter.
-    """
-    # Configuration is determined by the physical symbolic interface, never
-    # by parser metadata. A pending root is proven by its exact source slots.
-    already_configured: bool = (
-        ParamPowerFlowReferenceType.omega_base in template.block.api_obj_mapping
-        and len(template.block.state_vars) > 0
-        and VarPowerFlowReferenceType.P in template.block.external_mapping
-        and VarPowerFlowReferenceType.Q in template.block.external_mapping
-    )
-    pending: bool = (
-        direct_result is not None
-        and is_dgs_elmsym_direct_slot_contract(direct_result)
-        and direct_result.root_block is template.block
-    )
-    if already_configured:
-        return True
-    else:
-        pass
-    if (
-            not pending
-            or direct_result is None
-            or not math.isfinite(system_base_mva)
-            or system_base_mva <= 0.0
-            or machine_parameters is None
-            or not _machine_parameter_contract_is_valid(machine_parameters=machine_parameters)
-    ):
-        return False
-    else:
-        pass
-
-    equivalent_circuit: _PowerFactoryEquivalentCircuit | None = (
-        _calculate_powerfactory_equivalent_circuit(machine_parameters=machine_parameters)
-    )
-    if equivalent_circuit is None:
-        return False
-    else:
-        pass
-    round_rotor: bool = float(machine_parameters.Tq0_prime) > 0.0
-    if direct_result is None:
-        control_block: Block = copy.deepcopy(template.block)
-    else:
-        if direct_result.root_block is template.block:
-            control_block = template.block
-        else:
-            return False
-    configured_block: Block | None = _build_dgs_elmsym_runtime_block(
-        control_block=control_block,
-        round_rotor=round_rotor,
-        equivalent_circuit=equivalent_circuit,
-        direct_result=direct_result,
-    )
-    if configured_block is None:
-        return False
-    else:
-
-        if float(machine_parameters.rms_rated_field_voltage) > 1.0e-12:
-            rated_field_voltage_value: float = float(
-                machine_parameters.rms_rated_field_voltage
-            )
-        else:
-            rated_field_voltage_value = (
-                _calculate_unsaturated_rated_field_voltage(machine_parameters=machine_parameters)
-            )
-
-        if float(machine_parameters.rms_excitation_gain) > 1.0e-12:
-            excitation_gain_value: float = float(machine_parameters.rms_excitation_gain)
-        else:
-            # Older DGS files do not carry the calculated ElmSym boundary.
-            # Unity retains their historical air-gap-base behavior explicitly.
-            excitation_gain_value = 1.0
-
-        active_base_factor_value: float = (
-            _calculate_machine_active_base_factor(machine_parameters=machine_parameters)
-        )
-        machine_rated_active_power: float = abs(
-            float(machine_parameters.Snom)
-            * float(machine_parameters.rated_power_factor)
-        )
-        parameter_var: Var
-        source_parameter_values: Dict[str, float] = {
-            "M": float(machine_parameters.rms_acceleration_time_constant),
-            "Rs": float(machine_parameters.Rs),
-            "Xd": float(machine_parameters.Xd),
-            "Xq": float(machine_parameters.Xq),
-            "Xd_prime": float(machine_parameters.Xd_prime),
-            "Xq_prime": float(machine_parameters.Xq_prime),
-            "Xd_2prime": float(machine_parameters.Xd_2prime),
-            "Xq_2prime": float(machine_parameters.Xq_2prime),
-            "Xl": float(machine_parameters.Xl),
-            "Td0_prime": float(machine_parameters.Td0_prime),
-            "Tq0_prime": float(machine_parameters.Tq0_prime),
-            "Td0_2prime": float(machine_parameters.Td0_2prime),
-            "Tq0_2prime": float(machine_parameters.Tq0_2prime),
-            "dpu": float(machine_parameters.rms_dpu),
-            "dkd": float(machine_parameters.rms_dkd),
-            "dpe": float(machine_parameters.rms_dpe),
-            "cosn": float(machine_parameters.rated_power_factor),
-        }
-        rated_field_voltage_assigned: bool = False
-        excitation_gain_assigned: bool = False
-        active_base_factor_assigned: bool = False
-        for parameter_var in configured_block.parameters.keys():
-            source_parameter_value: float | None = source_parameter_values.get(
-                parameter_var.name,
-                None,
-            )
-            if source_parameter_value is not None:
-                configured_block.parameters[parameter_var] = Const(
-                    source_parameter_value
-                )
-            elif parameter_var.name == "VFDrated":
-                # TypSym.satur=0 uses the exact unsaturated rated-point value.
-                # This scales AVR state limits in the same excitation
-                # coordinate as the machine EFD equation.
-                configured_block.parameters[parameter_var] = Const(
-                    rated_field_voltage_value
-                )
-                rated_field_voltage_assigned = True
-            elif parameter_var.name == "Gm":
-                # Gm rescales the exciter integrator state while leaving its
-                # physical EFD output unchanged.  It must therefore come from
-                # the machine boundary, not from a controller-specific fit.
-                configured_block.parameters[parameter_var] = Const(
-                    excitation_gain_value
-                )
-                excitation_gain_assigned = True
-            elif parameter_var.name == "machine_active_base_factor":
-                # Keep raw ``cosn`` on the exported controller cable while
-                # selecting the physical MVA torque base for a condenser.
-                configured_block.parameters[parameter_var] = Const(
-                    active_base_factor_value
-                )
-                active_base_factor_assigned = True
-            else:
-                pass
-        else:
-            pass
-
-        # PowerFactory uses PN=0 as the "no separate turbine base" sentinel.
-        # Its standard conversion blocks then retain the machine active-power
-        # base.  The exported governor initialization equations contain PN in
-        # explicit denominators, so materialize that effective base here.
-        # A positive explicit PN remains authoritative.
-        configured_child: Block
-        event_parameter: Var
-        event_expression: Expr | Const
-        for configured_child in configured_block.get_all_blocks():
-            for event_parameter, event_expression in list(
-                configured_child.event_dict.items()
-            ):
-                if (
-                        event_parameter.name == "gov_GOV__PN"
-                        and isinstance(event_expression, Const)
-                        and event_expression.value is not None
-                        and float(event_expression.value) == 0.0
-                        and machine_rated_active_power > 0.0
-                ):
-                    configured_child.event_dict[event_parameter] = Const(
-                        machine_rated_active_power
-                    )
-                else:
-                    pass
-        if (
-                rated_field_voltage_assigned
-                and excitation_gain_assigned
-                and active_base_factor_assigned
-        ):
-            pass
-        else:
-            return False
-        template.block = configured_block
-        return True
