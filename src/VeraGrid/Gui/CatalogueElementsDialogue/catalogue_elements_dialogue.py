@@ -9,10 +9,11 @@ from typing import Dict, List
 
 from PySide6 import QtWidgets
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItemModel, QStandardItem
+from PySide6.QtGui import QIcon, QStandardItemModel, QStandardItem
 
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_gui import Ui_CatalogueElementsDialog
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_actions import CatalogueAction, CatalogueActionKind
+from VeraGrid.Gui.Icons.icon_associations import device_type_icons
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec,
     get_dynamic_library_device_specs,
@@ -20,7 +21,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 from VeraGrid.Gui.CatalogueElementsDialogue.template_catalogue_discovery import (
     get_standalone_template_builders,
 )
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.templates import (get_transformer_catalogue, get_cables_catalogue,
                                 get_wires_catalogue, get_sequence_lines_catalogue)
@@ -287,24 +288,55 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
                         branch = child_data
                     else:
                         raise TypeError('Dynamic Library category path conflicts with a leaf list')
-        discovered_categories: Dict[str, object] = dict()
+        native_data: object | None = categories.get('Native', None)
+        if isinstance(native_data, dict):
+            native_categories: Dict[str, object] = native_data
+        else:
+            native_categories = dict()
+            categories['Native'] = native_categories
         discovered_action: CatalogueAction
         for discovered_action in self.build_discovered_template_actions(mode=mode):
-            module_name: str = discovered_action.description_text
-            module_data: object | None = discovered_categories.get(module_name, None)
-            if module_data is None:
-                module_actions: List[CatalogueAction] = list()
-                discovered_categories[module_name] = module_actions
-            elif isinstance(module_data, list):
-                module_actions = module_data
+            device_category: str = self.get_discovered_template_category(
+                module_name=discovered_action.description_text,
+                builder_name=discovered_action.name,
+            )
+            category_data: object | None = native_categories.get(device_category, None)
+            if category_data is None:
+                category_actions: List[CatalogueAction] = list()
+                native_categories[device_category] = category_actions
+            elif isinstance(category_data, list):
+                category_actions = category_data
             else:
-                raise TypeError('Discovered template module conflicts with a nested branch')
-            module_actions.append(discovered_action)
-        if len(discovered_categories) > 0:
-            categories['Additional templates'] = discovered_categories
-        else:
-            pass
+                raise TypeError('Discovered template category conflicts with a nested branch')
+            category_actions.append(discovered_action)
         return categories
+
+    def get_discovered_template_category(self, module_name: str, builder_name: str) -> str:
+        """Classify a standalone model under the Dynamic Library device groups.
+
+        :param module_name: Source module of the discovered builder.
+        :param builder_name: Human-facing builder name.
+        :return: Dynamic Library device category for the builder.
+        """
+        classification_text: str = f'{module_name} {builder_name}'.lower()
+        if any(token in classification_text for token in ('generator', 'gen', 'wind', 'source')):
+            return 'Generators and sources'
+        elif 'motor' in classification_text:
+            return 'Motors'
+        elif any(token in classification_text for token in ('ground', 'resistor', 'shunt')):
+            return 'Shunts'
+        elif 'load' in classification_text:
+            return 'Loads'
+        elif 'line' in classification_text:
+            return 'Lines'
+        elif any(token in classification_text for token in ('transformer', 'xfmr', 'trafo')):
+            return 'Transformers'
+        elif any(token in classification_text for token in ('converter', 'vsc', 'bridge', 'statcom', 'valve')):
+            return 'Converters and VSC'
+        elif any(token in classification_text for token in ('switch', 'fault')):
+            return 'Switches'
+        else:
+            return 'Other devices'
 
     def build_discovered_template_actions(self, mode: DynamicSimulationMode) -> List[CatalogueAction]:
         """Build catalogue actions for standalone builders absent from Devices.
@@ -504,7 +536,51 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         category_item.setUserTristate(True)
         category_item.setCheckState(Qt.CheckState.Unchecked)
         category_item.setData(True, self._ROLE_IS_CATEGORY)
+        category_item.setIcon(self.get_icon_for_device_type(
+            device_type=self.get_category_device_type(category_name=category_name),
+        ))
         return category_item
+
+    def get_category_device_type(self, category_name: str) -> DeviceType:
+        """Map a visible catalogue branch to its representative device icon.
+
+        :param category_name: Catalogue or Dynamic Library category caption.
+        :return: Device type whose established icon represents the branch.
+        """
+        if category_name in ('Generators and sources',):
+            return DeviceType.GeneratorDevice
+        elif category_name in ('Batteries',):
+            return DeviceType.BatteryDevice
+        elif category_name in ('Loads', 'Motors'):
+            return DeviceType.LoadDevice
+        elif category_name in ('Shunts',):
+            return DeviceType.ShuntDevice
+        elif category_name in ('Lines', 'Underground line types', 'Sequence line types', 'Wire types'):
+            return DeviceType.LineDevice
+        elif category_name in ('DC lines',):
+            return DeviceType.DCLineDevice
+        elif category_name in ('Transformers', 'Transformer types'):
+            return DeviceType.Transformer2WDevice
+        elif category_name in ('Converters and VSC',):
+            return DeviceType.VscDevice
+        elif category_name in ('Switches',):
+            return DeviceType.SwitchDevice
+        elif category_name in ('RMS model templates',):
+            return DeviceType.RmsModelTemplateDevice
+        elif category_name in ('EMT model templates',):
+            return DeviceType.EmtModelTemplateDevice
+        else:
+            return DeviceType.DynamicModelHostDevice
+
+    def get_icon_for_device_type(self, device_type: DeviceType) -> QIcon:
+        """Create the established GUI icon for one device type.
+
+        :param device_type: Device classification represented by the item.
+        :return: Resource-backed Qt icon.
+        """
+        fallback_path: str = device_type_icons['Catalogue']
+        icon_path: str = device_type_icons.get(device_type.value, fallback_path)
+        return QIcon(icon_path)
 
     def collect_selected_actions(self, item: QStandardItem, actions: List[CatalogueAction]) -> None:
         """Collect checked action leaves from one nested category branch.
@@ -554,6 +630,29 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         name_item.setData(action, self._ROLE_OBJ)
         name_item.setData(int(action.kind.value), self._ROLE_KIND)
         name_item.setData(False, self._ROLE_IS_CATEGORY)
+        if action.device_template_spec is not None:
+            device_type: DeviceType = action.device_template_spec.device_type
+        elif action.kind == CatalogueActionKind.AddTransformerType:
+            device_type = DeviceType.TransformerTypeDevice
+        elif action.kind == CatalogueActionKind.AddUndergroundLineType:
+            device_type = DeviceType.UndergroundCableTypeDevice
+        elif action.kind == CatalogueActionKind.AddWire:
+            device_type = DeviceType.WireDevice
+        elif action.kind == CatalogueActionKind.AddSequenceLineType:
+            device_type = DeviceType.SequenceLineDevice
+        elif action.kind == CatalogueActionKind.AddRmsTemplate:
+            device_type = self.get_category_device_type(self.get_discovered_template_category(
+                module_name=action.description_text,
+                builder_name=action.name,
+            ))
+        elif action.kind == CatalogueActionKind.AddEmtTemplate:
+            device_type = self.get_category_device_type(self.get_discovered_template_category(
+                module_name=action.description_text,
+                builder_name=action.name,
+            ))
+        else:
+            device_type = DeviceType.DynamicModelHostDevice
+        name_item.setIcon(self.get_icon_for_device_type(device_type=device_type))
 
         # Keep electrical values aligned while descriptions remain natural text.
         voltage_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
