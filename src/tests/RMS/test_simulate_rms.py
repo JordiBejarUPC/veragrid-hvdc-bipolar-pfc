@@ -142,9 +142,7 @@ def test_simulate_with_event_importing_models(sparse_solver: SparseSolver) -> No
         pass
 
     grids_names: list[str] = list((
-        # "rms_kundur_with_event_genqec.veragrid",
-        # "rms_kundur_with_event_gensimple.veragrid",
-        # "rms_kundur_with_small_event_genqec.veragrid",
+        "rms_kundur_with_event_gensimple.veragrid",
         "rms_kundur_with_small_event_gensimple.veragrid",
     ))
     data_folder: Path = Path(__file__).resolve().parents[1] / "data"
