@@ -144,6 +144,13 @@ class InjectionParent(DynamicDevice):
             cat=[PrpCat.OPF],
         ),
         GCProp(
+            prop_name='market_unit',
+            units='',
+            tpe=DeviceType.MarketUnitDevice,
+            definition='Market unit associated to this device',
+            display=True,
+        ),
+        GCProp(
             prop_name='scalable',
             units='',
             tpe=bool,
@@ -228,14 +235,6 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=int,
             definition='Aid to locate devices on a busbar',
-            display=False,
-        ),
-
-        GCProp(
-            prop_name='market_unit',
-            units='',
-            tpe=DeviceType.MarketUnitDevice,
-            definition='Market unit associated to this device',
             display=False,
         ),
     )
