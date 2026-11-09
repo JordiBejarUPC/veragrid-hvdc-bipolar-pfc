@@ -268,8 +268,7 @@ def get_pi_power_controller(vfactory: VarFactory, name: str = "power_ctrl") -> R
 
     control_block_1.in_vars = [P, P_ref]
     control_block_2.in_vars = [Q, Q_ref]
-    control_block_1.event_dict = event_dict
-    control_block_2.event_dict = event_dict
+    block.event_dict = event_dict
 
     block.children = [control_block_1, control_block_2]
 

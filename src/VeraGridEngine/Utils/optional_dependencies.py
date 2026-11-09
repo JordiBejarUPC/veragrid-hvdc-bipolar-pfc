@@ -28,5 +28,5 @@ def optional_dependency_failure(package_name: str, error: Exception) -> str:
             f"{package_name} {installed_version} could not initialize: {error}. "
             "Install a compatible version in this Python environment and restart VeraGrid"
         )
-        warnings.warn(f"Optional integration disabled: {reason}", stacklevel=2)
+        # warnings.warn(f"Optional integration disabled: {reason}", stacklevel=2)
         return reason

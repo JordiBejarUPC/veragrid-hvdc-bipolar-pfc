@@ -15,7 +15,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 import time
-from typing import Any
+from typing import Any, Tuple, Dict, List
 
 import numpy as np
 import pandas as pd
@@ -71,9 +71,9 @@ def case_label(system_name: str) -> str:
 
 
 def engine_results_directory(
-    system_name: str,
-    engine_label: str,
-    scenario_name: str = "base",
+        system_name: str,
+        engine_label: str,
+        scenario_name: str = "base",
 ) -> Path:
     """Return one engine-specific RMS dynamic result directory.
 
@@ -103,10 +103,10 @@ def perturbation_state_label(system_name: str) -> str:
 
 
 def build_rms_options(
-    time_step: float,
-    simulation_time: float,
-    integration_tolerance: float,
-    maximum_iterations: int,
+        time_step: float,
+        simulation_time: float,
+        integration_tolerance: float,
+        maximum_iterations: int,
 ) -> RmsOptions:
     """Build the VeraGrid options equivalent to ANDES Backward Euler.
 
@@ -150,10 +150,10 @@ def build_unique_variable_labels(variables: list[Any]) -> list[str]:
 
 
 def write_trajectory_csv(
-    output_path: Path,
-    time_values: np.ndarray,
-    values: np.ndarray,
-    labels: list[str],
+        output_path: Path,
+        time_values: np.ndarray,
+        values: np.ndarray,
+        labels: list[str],
 ) -> None:
     """Write one time-aligned state or algebraic trajectory table.
 
@@ -187,8 +187,8 @@ def write_key_value_csv(output_path: Path, values: list[tuple[str, str]]) -> Non
 
 
 def save_rms_timing_repetitions(
-    output_directory: Path,
-    timing_samples: np.ndarray,
+        output_directory: Path,
+        timing_samples: np.ndarray,
 ) -> None:
     """Save all RMS repetitions and expose their means to the comparator.
 
@@ -262,7 +262,7 @@ def save_rms_timing_repetitions(
         phase_index += 1
 
     with statistics_path.open("w", encoding="utf-8", newline="") as statistics_file:
-        statistics_writer: csv.writer = csv.writer(statistics_file)
+        statistics_writer = csv.writer(statistics_file)
         statistics_writer.writerow(
             list((
                 "phase",
@@ -287,9 +287,9 @@ def save_rms_timing_repetitions(
                 ))
             )
 
-    # Keep the established file consumed by rms_results_comparison.py. Engine-
-    # specific unavailable phases remain explicit rather than becoming zeros.
-    timing_rows: list[tuple[str, str]] = list()
+    # Keep the established file consumed by rms_results_comparison.py.
+    # Engine-specific unavailable phases remain explicit rather than becoming zeros.
+    timing_rows: List[Tuple[str, str]] = list()
     phase_index: int
     for phase_index in range(len(phase_names)):
         mean_seconds: float = float(means[phase_index])
@@ -303,8 +303,8 @@ def save_rms_timing_repetitions(
 
 
 def run_power_flow_twice(
-    grid: gce.MultiCircuit,
-    options: PowerFlowOptions,
+        grid: gce.MultiCircuit,
+        options: PowerFlowOptions,
 ) -> tuple[PowerFlowResults, float, float]:
     """Run a cold and a warm VeraGrid power flow and retain only the second result.
 
@@ -337,10 +337,10 @@ def run_power_flow_twice(
 
 
 def perturb_first_veragrid_speed_state(
-    problem: RmsProblemDae,
-    perturbation_pu: float,
-    target_label: str,
-    canonical_state_labels: list[str] | None,
+        problem: RmsProblemDae,
+        perturbation_pu: float,
+        target_label: str,
+        canonical_state_labels: list[str] | None,
 ) -> str:
     """Apply the common initial speed perturbation to the first machine state.
 
@@ -397,8 +397,8 @@ def set_veragrid_initial_vector(problem: RmsProblemDae, values: np.ndarray) -> N
 
 
 def combine_solver_timings(
-    first_solver: BackEulerImplicitIntegration,
-    second_solver: BackEulerImplicitIntegration,
+        first_solver: BackEulerImplicitIntegration,
+        second_solver: BackEulerImplicitIntegration,
 ) -> dict[str, float]:
     """Add internal timing accumulators from two consecutive solver segments.
 
@@ -410,27 +410,27 @@ def combine_solver_timings(
     timing_name: str
     for timing_name in first_solver._timings:
         combined[timing_name] = (
-            float(first_solver._timings[timing_name])
-            + float(second_solver._timings[timing_name])
+                float(first_solver._timings[timing_name])
+                + float(second_solver._timings[timing_name])
         )
     return combined
 
 
 def run_veragrid_rms_benchmark(
-    grid: gce.MultiCircuit,
-    power_flow_options: PowerFlowOptions,
-    system_name: str,
-    scenario_name: str,
-    case_build_seconds: float,
-    workflow_start: float,
-    canonical_state_labels: list[str] | None = None,
-    time_step: float = 0.001,
-    simulation_time: float = 1.0,
-    integration_tolerance: float = 1.0e-6,
-    maximum_iterations: int = 1000,
-    speed_perturbation_pu: float = 1.0e-4,
-    event_time: float = 0.2,
-    event_state_step_pu: float = 1.0e-4,
+        grid: gce.MultiCircuit,
+        power_flow_options: PowerFlowOptions,
+        system_name: str,
+        scenario_name: str,
+        case_build_seconds: float,
+        workflow_start: float,
+        canonical_state_labels: list[str] | None = None,
+        time_step: float = 0.001,
+        simulation_time: float = 1.0,
+        integration_tolerance: float = 1.0e-6,
+        maximum_iterations: int = 1000,
+        speed_perturbation_pu: float = 1.0e-4,
+        event_time: float = 0.2,
+        event_state_step_pu: float = 1.0e-4,
 ) -> np.ndarray:
     """Run, time and persist one VeraGrid RMS time-domain benchmark.
 
@@ -479,10 +479,8 @@ def run_veragrid_rms_benchmark(
     problem.set_events_group(events_group)
     problem.reset_boundary_update_state(0.0)
     target_state_label: str = perturbation_state_label(system_name)
-    if (
-        scenario_name == "base"
-        and speed_perturbation_pu != 0.0
-    ):
+
+    if scenario_name == "base" and speed_perturbation_pu != 0.0:
         perturbed_state_label: str = perturb_first_veragrid_speed_state(
             problem=problem,
             perturbation_pu=speed_perturbation_pu,
@@ -491,6 +489,7 @@ def run_veragrid_rms_benchmark(
         )
     else:
         perturbed_state_label = "none"
+
     initialization_seconds: float = time.perf_counter() - initialization_start
 
     # Solver construction allocates the fixed time grid and trajectory arrays;
@@ -534,7 +533,7 @@ def run_veragrid_rms_benchmark(
         all_values: np.ndarray = np.asarray(simulation_output[1], dtype=float)
         well_initialized: bool = bool(simulation_output[2])
         converged: bool = bool(simulation_output[3])
-        solver_timings: dict[str, float] = solver._timings
+        solver_timings: Dict[str, float] = solver.get_timings()
     else:
         if pre_event_solver is not None and post_event_solver is not None:
             pass
@@ -605,10 +604,10 @@ def run_veragrid_rms_benchmark(
     export_seconds: float = time.perf_counter() - export_start
 
     dynamic_problem_preparation_seconds: float = (
-        initialization_seconds + solver_setup_seconds
+            initialization_seconds + solver_setup_seconds
     )
     dynamic_simulation_total_seconds: float = (
-        dynamic_problem_preparation_seconds + integration_seconds
+            dynamic_problem_preparation_seconds + integration_seconds
     )
     dynamic_results_total_seconds: float = dynamic_simulation_total_seconds + export_seconds
     process_total_seconds: float = time.perf_counter() - workflow_start

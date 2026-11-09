@@ -8,6 +8,7 @@ from VeraGridEngine.Utils.procedural_logic import FixedSampleLogic
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver
+from tests.symbolic_block_roundtrip import parse_saved_blocks
 
 
 class _AliasPropagationEditorStub:
@@ -70,11 +71,11 @@ def test_connected_variable_roundtrip_restores_original_identity_on_disconnect()
 
     restored_factory: VarFactory = VarFactory()
     parser: BlockParser = BlockParser(var_factory=restored_factory)
-    parser.parse_consts(data=saver.get_const_to_save())
-    parser.parse_vars(data=saver.get_vars_to_save())
-    parser.parse_diff_vars(data=saver.get_diff_vars_to_save())
-    parser.parse_connections(data=saver.get_connections_to_save())
-    restored_block: Block = parser.parse_blocks(blocks_data=saver.get_blocks())[0]
+    restored_block: Block = parse_saved_blocks(
+        parser=parser,
+        saver=saver,
+        data=saver.get_blocks(),
+    )[0]
 
     restored_source: Var = restored_factory.get_vars_dict()[source_stable_uid]
     restored_target: Var = restored_factory.get_vars_dict()[target_stable_uid]
