@@ -1159,6 +1159,7 @@ class ElmGenstat(DGSElement):
         "cCategory",
         "c_pmod",
         "pQlimType",
+        "scale0",
         "scaleQmin",
         "scaleQmax",
         "ddroop",
@@ -1192,6 +1193,7 @@ class ElmGenstat(DGSElement):
         DgsProperty('cCategory', 'a:40', 'plant types', py_name='cCategory'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
         DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('scale0', 'r', 'DGS field scale0 (r)', py_name='scale0'),
         DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
                     optional=True),
         DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
@@ -1227,6 +1229,7 @@ class ElmGenstat(DGSElement):
         self.cCategory: str = ""
         self.c_pmod: str = ""
         self.pQlimType: str | None = None
+        self.scale0: float = 1.0
         self.scaleQmin: float | None = None
         self.scaleQmax: float | None = None
         self.ddroop: float = 0.0
