@@ -1868,6 +1868,12 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
             pass
+    def get_forced_event_times(self) -> list[float]:
+        """Expose aligned symbolic events to adaptive integration."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
+
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
 

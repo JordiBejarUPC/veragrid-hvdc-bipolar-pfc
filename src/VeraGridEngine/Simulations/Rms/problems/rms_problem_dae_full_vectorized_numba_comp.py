@@ -1927,7 +1927,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
         self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
         for model_type in self.equivalence_dict.keys():
-            if  self._algebraic_eqs_equiv_class_dict[model_type] or self._state_eqs_equiv_class_dict[model_type]:
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
 
                 rms_compiler = RMSCompilerVec(
                     variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
@@ -2195,6 +2196,12 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             self._cp_gather_idx, self._constant_params, self.get_x0(),
             np.zeros(self.get_diff_var_number()), self._variable_parameters_values)
 
+
+    def get_forced_event_times(self) -> list[float]:
+        """Expose aligned symbolic events to adaptive integration."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
 
     def get_category_ad_backend(self) -> FullVecCategoryAdJacobian:
         """Expose preparation statistics and the reusable category evaluator.
