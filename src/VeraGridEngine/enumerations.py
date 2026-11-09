@@ -3493,6 +3493,7 @@ class FileType(Enum):
     PyPsa_h5 = "PyPSA H5"
     PyPsa = "PyPsa"
     PandaPower = "Pandapower"
+    OpenDSS = "OpenDSS"
     Iidm = "Iidm"
     Eurostag = "Eurostag"
     PSSE_raw = "PSS/e raw"
