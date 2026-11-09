@@ -12,6 +12,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
@@ -6185,6 +6186,7 @@ def _resolve_graphic_block_connections(
     explicit_consumer_inputs_seen: Set[Tuple[str, int]] = set()
     explicit_root_outputs_seen: Set[int] = set()
     explicit_root_output_sources: Dict[int, Tuple[str, int]] = dict()
+    explicit_root_input_outputs: Dict[int, Var] = dict()
     root_node_id: str = str(selected_block.blkdef.ID)
     root_input_names: List[str] = list(selected_block.blkdef.inputs)
     root_output_names: List[str] = list(selected_block.blkdef.outputs)
@@ -6267,6 +6269,14 @@ def _resolve_graphic_block_connections(
                 )
             else:
                 explicit_root_outputs_seen.add(root_output_index)
+                if source_node_id == root_node_id:
+                    input_index: int = int(graphical_signal.inodfrom)
+                    if source_kind != DgsGraphicalConnectorKind.Input or not 0 <= input_index < len(root_input_names):
+                        raise ValueError(f"Graphical DGS root output has an invalid input source: {graphical_signal.ID}")
+                    else:
+                        explicit_root_input_outputs[root_output_index] = root_signal_vars[root_input_names[input_index]]
+                else:
+                    pass
                 if source_node_id in child_blocks:
                     source_output_names: List[str] = child_output_specs.get(
                         source_node_id,
@@ -6587,7 +6597,9 @@ def _resolve_graphic_block_connections(
                 None,
             )
         )
-        if explicit_output_source is not None:
+        if root_runtime_output_index in explicit_root_input_outputs:
+            resolved_outputs.append(explicit_root_input_outputs[root_runtime_output_index])
+        elif explicit_output_source is not None:
             explicit_output_block: Block = child_blocks[
                 explicit_output_source[0]
             ]
@@ -7993,6 +8005,9 @@ def extract_root_slot_graphical_tree_from_circuit(
             explicit_component,
         )
         node_ids = explicit_component | rescued_component
+    routing_resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(
+        circuit, root_node_id, list(selection.parsed_block.blkdef.inputs), set(node_ids))
+    node_ids = routing_resolver.expand_selected_nodes()
     node_labels: dict[str, str] = dict()
     node_kinds: dict[str, str] = dict()
     child_blocks: list[Block] = list()
@@ -8317,6 +8332,15 @@ def extract_root_slot_graphical_tree_from_circuit(
                     f"type: {node_id} ({unsupported_child_kind})"
                 )
 
+    # Collapse From/Goto paths only for executable consumers and the macro
+    # boundary. The original topology remains authoritative for scope and views.
+    resolved_graphical_signals: List[BlkSig] = list()
+    for graphical_signal in selected_graphical_signals:
+        if _normalize_dgs_pointer_id(graphical_signal.pnodto) in child_blocks_by_node or _normalize_dgs_pointer_id(graphical_signal.pnodto) == root_node_id:
+            resolved_graphical_signals.append(routing_resolver.resolve(graphical_signal))
+        else:
+            resolved_graphical_signals.append(graphical_signal)
+
     connections, resolved_outputs = _resolve_graphic_block_connections(
         selected_block=selection.parsed_block,
         child_node_ids=child_node_ids,
@@ -8324,7 +8348,7 @@ def extract_root_slot_graphical_tree_from_circuit(
         child_input_specs=child_input_specs,
         child_input_index_by_connector=child_input_index_by_connector,
         child_output_specs=child_output_specs,
-        graphical_signals=selected_graphical_signals,
+        graphical_signals=resolved_graphical_signals,
         adjacency=local_adj,
         node_by_id=node_by_id,
         alias_map=alias_map,
@@ -8343,6 +8367,7 @@ def extract_root_slot_graphical_tree_from_circuit(
             + 1
         )
 
+    root_input_uids: Set[int] = set(variable.uid for variable in selected_runtime_block.in_vars)
     root_output_index: int
     for root_output_index in range(len(original_root_outputs)):
         if root_output_index >= len(resolved_outputs):
@@ -8360,7 +8385,7 @@ def extract_root_slot_graphical_tree_from_circuit(
                 if resolved_output_count_by_uid.get(
                     resolved_root_output.uid,
                     0,
-                ) == 1:
+                ) == 1 and resolved_root_output.uid not in root_input_uids:
                     # A unique producer inherits the public macro label while
                     # retaining its executable equation and runtime identity.
                     resolved_root_output.name = original_root_output.name
