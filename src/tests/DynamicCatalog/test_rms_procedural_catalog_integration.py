@@ -16,7 +16,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
 from VeraGridEngine.Utils.procedural_logic import (

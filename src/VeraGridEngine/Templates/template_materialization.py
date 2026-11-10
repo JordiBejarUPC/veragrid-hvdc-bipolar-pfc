@@ -26,7 +26,6 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-import VeraGridEngine.Templates.BasicBlockCatalog as basic_block_templates
 from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import (
     TheveninSourceEmtTemplate,
     get_generator_thevenin_rl_emt_template_with_ref,
@@ -78,13 +77,24 @@ from VeraGridEngine.Templates.Emt.common.switch_emt_template import SwitchEmtTem
 from VeraGridEngine.Templates.Emt.sources.transient_source_emt_template import CigreSurgeCurrentSourceEmtTemplate, DoubleExponentialCurrentSourceEmtTemplate, HeidlerCurrentSourceEmtTemplate, RampCurrentSourceEmtTemplate, RampVoltageSourceEmtTemplate, StepCurrentSourceEmtTemplate, StepVoltageSourceEmtTemplate
 from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import TransformerEmtTemplate
 from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import XfmrEmtTemplate
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.template_catalogue import (
+    AdderTemplate,
+    DerivativeTemplate,
+    IntegratorTemplate,
     InverseLookupArrayLinearRuntimeTemplate,
     LookupArrayLinearRuntimeTemplate,
     LookupArrayLinearVariableRuntimeTemplate,
     LookupArraySplineRuntimeTemplate,
     LookupMatrixLinearRuntimeTemplate,
     LookupMatrixSplineRuntimeTemplate,
+    MaximumTemplate,
+    MinimumTemplate,
+    ProductTemplate,
+    StartupFreezeIntegratorTemplate,
+    absolut,
+    constant,
+    gain,
+    generic,
 )
 from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import (
     get_pv_avm_boost_grid_following_emt_template,
@@ -273,12 +283,12 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
 
     :return: Builder class lookup used by drop and properties workflows.
     """
-    return dict(((BlockType.MIN, basic_block_templates.MinimumTemplate),
-                 (BlockType.MAX, basic_block_templates.MaximumTemplate),
-                 (BlockType.INTEGRATOR, basic_block_templates.IntegratorTemplate),
+    return dict(((BlockType.MIN, MinimumTemplate),
+                 (BlockType.MAX, MaximumTemplate),
+                 (BlockType.INTEGRATOR, IntegratorTemplate),
                  (BlockType.STARTUP_FREEZE_INTEGRATOR,
-                  basic_block_templates.StartupFreezeIntegratorTemplate),
-                 (BlockType.DERIVATIVE, basic_block_templates.DerivativeTemplate),
+                  StartupFreezeIntegratorTemplate),
+                 (BlockType.DERIVATIVE, DerivativeTemplate),
                  (BlockType.FAULT_EMT, FaultEmtTemplate), (BlockType.EMT_THEVENIN, TheveninSourceEmtTemplate),
                  (BlockType.SWITCH_EMT, SwitchEmtTemplate), (BlockType.GROUNDING_LINK_EMT, GroundingLinkEmtTemplate),
                  (BlockType.INDUCTION_MOTOR_EMT, InductionMotorEmtTemplate), (BlockType.R_LOAD_EMT, ShuntRComboEmtTemplate),
@@ -429,9 +439,9 @@ def create_structural_template_builder(var_factory: VarFactory,
     elif block_type == BlockType.RLC_COMBO_EMT:
         builder = RlcComboBlockTemplateDefinition(var_factory)
     elif block_type == BlockType.SUM:
-        builder = basic_block_templates.AdderTemplate(vf=var_factory)
+        builder = AdderTemplate(vf=var_factory)
     elif block_type == BlockType.PRODUCT:
-        builder = basic_block_templates.ProductTemplate(vf=var_factory)
+        builder = ProductTemplate(vf=var_factory)
     else:
         builder = create_default_template_builder(
             var_factory=var_factory,
@@ -971,7 +981,7 @@ def create_block_of_type(var_factory: VarFactory,
     """
     # CONST (single output)
     if block_type == BlockType.CONST:
-        blk = basic_block_templates.constant(var_factory, item_name)
+        blk = constant(var_factory, item_name)
         blk.name = item_name
         return blk
 
@@ -987,7 +997,7 @@ def create_block_of_type(var_factory: VarFactory,
 
     # GAIN (single input -> single output)
     elif block_type == BlockType.GAIN:
-        blk = basic_block_templates.gain(var_factory, item_name)
+        blk = gain(var_factory, item_name)
         blk.name = item_name
         return blk
     #
@@ -1006,7 +1016,7 @@ def create_block_of_type(var_factory: VarFactory,
 
     # ABSOLUT (single input -> single output)
     elif block_type == BlockType.ABS:
-        blk = basic_block_templates.absolut(var_factory, item_name)
+        blk = absolut(var_factory, item_name)
         blk.name = item_name
         return blk
 
@@ -1290,7 +1300,7 @@ def create_generic_block(var_factory: VarFactory,
     :param name:
     :return:
     """
-    blk = basic_block_templates.generic(var_factory, inputs, outputs)
+    blk = generic(var_factory, inputs, outputs)
     blk.name = name
     return blk
 

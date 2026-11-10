@@ -22,10 +22,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 )
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
+from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import ExactMathematicalBlockDescriptor
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import get_editor_ready_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
 )

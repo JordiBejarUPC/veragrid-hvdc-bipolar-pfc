@@ -742,8 +742,11 @@ def _build_catalogue_local_symbol_name(
         pass
 
     safe_local_name: str = _build_python_symbol_name(raw_name=local_name)
-    if len(safe_local_name) > 32:
-        safe_local_name = f"{role_name}_{role_index + 1}"
+    # The local token and catalogue namespace form the persisted identifier;
+    # constrain their combined size so generated helper names remain editable.
+    maximum_local_name_length: int = 44 - len(f"bb_{_build_python_symbol_name(descriptor.template_key)}") - 1
+    if len(safe_local_name) > maximum_local_name_length:
+        safe_local_name = f"{role_name[0]}{role_index + 1}"
     else:
         pass
     return safe_local_name

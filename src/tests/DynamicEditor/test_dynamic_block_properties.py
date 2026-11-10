@@ -61,8 +61,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     render_wrapped_equation,
     write_equation_pdf,
 )
-from VeraGridEngine.Templates.template_materialization import create_block_of_type
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.template_catalogue import create_block_of_type
+from VeraGridEngine.Templates.template_catalogue import (
     create_default_template_builder,
     get_blocktype2template_builder_dict,
     initialize_template_builder_from_block,
@@ -127,17 +127,17 @@ from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template imp
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     get_editor_ready_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.template_catalogue import (
     build_lookup_array_spline_runtime_template,
     build_lookup_matrix_linear_runtime_template,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
+from VeraGridEngine.Templates.template_catalogue import generic
 from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,

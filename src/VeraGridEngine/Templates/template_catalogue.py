@@ -118,7 +118,61 @@ class TemplateDefinition:
         raise NotImplementedError("Not implemented eval")
 
 
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.BasicBlockCatalog import (BasicBlockTemplateDescriptor,
+                                                        ExactMathematicalBlockDescriptor,
+                                                        build_exact_mathematical_block_descriptors,
+                                                        build_exact_mathematical_block_template,
+                                                        get_basic_block_catalog_descriptors,
+                                                        get_basic_block_catalog_pending_template_reason,
+                                                        get_basic_block_catalog_templates_dir,
+                                                        get_editor_ready_basic_block_catalog_descriptors,
+                                                        get_pending_basic_block_catalog_descriptors,
+                                                        load_basic_block_catalog_template)
+from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import (
+    AdderTemplate,
+    DerivativeTemplate,
+    IntegratorTemplate,
+    MaximumTemplate,
+    MinimumTemplate,
+    ProductTemplate,
+    StartupFreezeIntegratorTemplate,
+    absolut,
+    constant,
+    gain,
+    generic,
+    signal_pair,
+)
+from VeraGridEngine.Templates.BasicBlockCatalog.Functions import (
+    build_typ_124__st_1_st_enable_template,
+    build_typ_138__1_1_st_template,
+    build_typ_151__k_1_st_template,
+    build_typ_169__multiply_k_template,
+    build_typ_179__multiply_k_template,
+    build_typ_200__1_1_s_2_x_zeta_wc_ss_wc_x_wc_template,
+    build_typ_214__1_s_template,
+    build_typ_298__1_stb_1_sta_template,
+    build_typ_452__kp_1_ti_s_s_s_rst_variant_template,
+    build_typ_465__kp_1_ti_s_s_s_rst_sig_hold_template,
+    build_typ_75__lim_template,
+    build_typ_76__lim_const_template,
+)
+from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+    InverseLookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearVariableRuntimeTemplate,
+    LookupArraySplineRuntimeTemplate,
+    LookupMatrixLinearRuntimeTemplate,
+    LookupMatrixSplineRuntimeTemplate,
+    _build_clipped_lookup_expression,
+    _build_unclipped_lookup_expression,
+    _validate_lookup_points,
+    build_inverse_lookup_array_linear_runtime_template,
+    build_lookup_array_linear_runtime_template,
+    build_lookup_array_linear_variable_runtime_template,
+    build_lookup_array_spline_runtime_template,
+    build_lookup_matrix_linear_runtime_template,
+    build_lookup_matrix_spline_runtime_template,
+)
 
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -1674,6 +1728,47 @@ BASIC_BLOCKS_BY_KEY: dict[str, BasicBlockTemplateDescriptor] = {
     for descriptors in BASIC_BLOCK_CATALOGUE.values()
     for descriptor in descriptors
 }
+
+
+def get_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor, ...]:
+    """Return the complete Engine-owned basic-block catalogue.
+
+    :return: Basic-block descriptors in their declared category order.
+    """
+    return tuple(
+        descriptor
+        for descriptors in BASIC_BLOCK_CATALOGUE.values()
+        for descriptor in descriptors
+    )
+
+
+def get_editor_ready_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor, ...]:
+    """Return blocks that the editor may present for drag and drop.
+
+    :return: The complete centralized basic-block catalogue.
+    """
+    return get_basic_block_catalog_descriptors()
+
+
+def get_pending_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor, ...]:
+    """Return basic blocks withheld from the editor.
+
+    :return: No blocks; unsupported legacy placeholders are not catalogued.
+    """
+    return tuple()
+
+
+def get_basic_block_catalog_pending_template_reason(
+        descriptor: BasicBlockTemplateDescriptor,
+) -> str | None:
+    """Return a withheld-template explanation when one exists.
+
+    :param descriptor: Basic-block descriptor being queried.
+    :return: ``None`` because catalogue entries are materializable.
+    """
+    return None
+
+
 def get_template_catalogue_entries(mode: DynamicSimulationMode) -> list[TemplateCatalogueEntry]:
     """Return entries in the explicitly declared category order."""
     catalogue: dict[str, list[TemplateCatalogueEntry]]
@@ -1686,15 +1781,34 @@ def get_template_catalogue_entries(mode: DynamicSimulationMode) -> list[Template
     return [entry for entries in catalogue.values() for entry in entries]
 
 
-def build_dynamic_library_device_template(
-        spec: object,
-        var_factory: object,
-) -> object:
-    """Materialize one catalogue device through the Engine construction layer.
+def build_dynamic_library_device_template(spec: object, var_factory: object) -> object:
+    """Materialize one catalogue device after the template package has initialized.
 
     :param spec: Catalogue entry or GUI projection carrying engine metadata.
     :param var_factory: Factory allocating fresh symbolic variables.
     :return: Fresh RMS or EMT template, or ``None`` when unsupported.
     """
-    from VeraGridEngine.Templates.template_materialization import build_dynamic_library_device_template as materialize
-    return materialize(spec=spec, var_factory=var_factory)
+    from VeraGridEngine.Templates.template_materialization import build_dynamic_library_device_template
+    return build_dynamic_library_device_template(spec=spec, var_factory=var_factory)
+
+
+_MATERIALIZATION_EXPORTS: tuple[str, ...] = (
+    "GenericBlockTemplateDefinition", "RlcComboBlockTemplateDefinition",
+    "copy_template_builder_values", "create_block_of_type",
+    "create_default_template_builder", "create_generic_block",
+    "create_structural_template_builder", "get_blocktype2template_builder_dict",
+    "initialize_template_builder_from_block", "synchronize_vsc_library_initialization",
+)
+
+
+def __getattr__(name: str) -> object:
+    """Expose delayed construction helpers without importing cyclic RMS modules.
+
+    :param name: Requested public materialization API.
+    :return: Requested materialization callable or class.
+    """
+    if name in _MATERIALIZATION_EXPORTS:
+        from VeraGridEngine.Templates import template_materialization
+        return getattr(template_materialization, name)
+    else:
+        raise AttributeError(name)

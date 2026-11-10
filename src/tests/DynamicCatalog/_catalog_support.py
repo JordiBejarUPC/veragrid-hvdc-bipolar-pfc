@@ -5,12 +5,12 @@ from typing import Sequence
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import get_pending_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_templates_dir
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_templates_dir
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 
 
 def build_templates_dir() -> Path:

@@ -47,8 +47,8 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
-from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import signal_pair
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_template,
@@ -63,7 +63,7 @@ from VeraGridEngine.Templates.template_catalogue import (
     load_international_standard_template,
 )
 
-import VeraGridEngine.Templates.BasicBlockCatalog as BasicBlockTemplates
+import VeraGridEngine.Templates.template_catalogue as BasicBlockTemplates
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Utils.Symbolic.block import (Block,
                                                  find_connections,
@@ -105,7 +105,7 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicsResultsHandler,
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.template_catalogue import (
     create_block_of_type,
     create_default_template_builder,
     create_structural_template_builder,

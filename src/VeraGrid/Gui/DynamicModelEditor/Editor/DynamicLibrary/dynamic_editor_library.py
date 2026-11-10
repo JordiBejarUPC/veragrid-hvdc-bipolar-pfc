@@ -18,7 +18,7 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_descriptors,
@@ -105,7 +105,7 @@ from VeraGridEngine.enumerations import (
     InternationalStandardModel,
     ProceduralLogicType,
 )
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.template_catalogue import (
     create_block_of_type,
     create_default_template_builder,
 )

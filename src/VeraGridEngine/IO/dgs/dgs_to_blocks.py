@@ -14,6 +14,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
@@ -37,7 +38,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     StaSwitch,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     get_basic_block_catalog_descriptors,
 )
 from VeraGridEngine.Utils.procedural_logic import (
@@ -844,7 +845,7 @@ def _build_nonprocedural_support_report_entry(index: int,
     """
     if kind == 'parameter_limit':
         try:
-            _validate_dgs_parameter_limit(statement=statement, parser=parser)
+            _validate_dgs_variable_limit(statement=statement, parser=parser)
         except UnsupportedDgsExpression as exc:
             return _build_statement_report_entry(
                 index, statement, kind, lhs, 'unsupported', str(exc)

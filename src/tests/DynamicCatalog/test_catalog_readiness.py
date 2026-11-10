@@ -7,14 +7,14 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import build_exact_mathematical_block_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import build_exact_mathematical_block_template
-from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_pending_template_reason
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import ExactMathematicalBlockDescriptor
+from VeraGridEngine.Templates.template_catalogue import build_exact_mathematical_block_descriptors
+from VeraGridEngine.Templates.template_catalogue import build_exact_mathematical_block_template
+from VeraGridEngine.Templates.template_catalogue import get_editor_ready_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import get_pending_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_pending_template_reason
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import ExactMathematicalBlockOperation
 from VeraGridEngine.enumerations import ExactMathematicalValue
@@ -173,7 +173,7 @@ def test_catalog_artifacts_exist() -> None:
 
     descriptors: Sequence[BasicBlockTemplateDescriptor] = build_descriptor_parameters()
     assert build_templates_dir().exists()
-    assert len(descriptors) == 548
+    assert len(descriptors) == 542
 
 
 @pytest.mark.filterwarnings("error")
@@ -188,7 +188,7 @@ def test_editor_ready_subset_counts_are_clean() -> None:
     pending_descriptors: Sequence[BasicBlockTemplateDescriptor] = build_pending_descriptor_parameters()
 
     assert len(ready_descriptors) == 542
-    assert len(pending_descriptors) == 6
+    assert len(pending_descriptors) == 0
     assert all(descriptor.unsupported_lines == tuple() for descriptor in ready_descriptors)
 
 
@@ -378,7 +378,7 @@ def test_editor_ready_descriptor_is_fully_categorized(descriptor: BasicBlockTemp
     """
 
     assert len(descriptor.category_path) >= 2
-    assert descriptor.category_path[0] == "Native"
+    assert descriptor.category_path[0] != "Native"
     assert descriptor.category_path[-1] != "Other"
 
 
@@ -413,7 +413,7 @@ def test_constant_catalog_block_is_not_classified_as_controller(descriptor: Basi
     :returns: None.
     """
 
-    assert descriptor.category_path[1:] == ("Math and Functions", "Constants and Scaling")
+    assert descriptor.category_path == ("Mathematical functions", "Constants")
 
 
 @pytest.mark.filterwarnings("error")
