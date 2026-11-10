@@ -1781,6 +1781,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_replacement_map",
         "_procedural_mode_defaults",
         "_procedural_logic_entries",
+        "_deferred_assignment_logic",
         "_procedural_counter",
         "_selector_branch_depth",
         "_time_var",
@@ -1805,6 +1806,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._replacement_map[_safe_name(original_name)] = original_name
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
+        self._deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
         self._procedural_counter: int = 0
         self._selector_branch_depth: int = 0
         self._time_var: Var | None = None
@@ -1919,20 +1921,20 @@ class DgsExpressionParser(ast.NodeVisitor):
             )
         )
 
-    def parse_local_assignment_event(self, statement: str) -> bool:
+    def parse_local_assignment_event(self, statement: str) -> ResetOnRisingEdgeLogic | None:
         """Translate a local DSL value event into the existing reset logic.
 
         :param statement: Original event call, including its quoted command.
-        :return: Whether this is a supported local assignment event.
+        :return: Parsed local or deferred assignment, or None for another event family.
         """
         arguments: List[str] = _split_dgs_call_arguments(statement[statement.index("(") + 1:-1])
         if len(arguments) != 3:
-            return False
+            return None
         else:
             pass
         command: object = ast.literal_eval(arguments[2])
         if not isinstance(command, str):
-            return False
+            return None
         else:
             pass
         assignment: re.Match[str] | None = re.fullmatch(
@@ -1940,7 +1942,7 @@ class DgsExpressionParser(ast.NodeVisitor):
             command.strip(),
         )
         if assignment is None:
-            return False
+            return None
         else:
             pass
         if self.simulation_domain != DynamicSimulationMode.RMS:
@@ -1956,10 +1958,6 @@ class DgsExpressionParser(ast.NodeVisitor):
             pass
         target_name: str = assignment.group("target")
         target: Var | None = self.symbol_table.get(target_name, None)
-        if target is None:
-            raise UnsupportedDgsExpression(f"Unknown local event destination '{target_name}'")
-        else:
-            pass
         condition: Expr | Comparison = self.parse(arguments[1])
         if isinstance(condition, Comparison):
             pass
@@ -1981,12 +1979,30 @@ class DgsExpressionParser(ast.NodeVisitor):
             raise UnsupportedDgsExpression("Local timed assignments require time() >= a positive constant")
         else:
             pass
-        self._procedural_logic_entries.append(ResetOnRisingEdgeLogic(
-            target_var_name=target.name, reset_expr=condition, value_expr=source,
-            name=f"{target.name}_event", target_var_uid=target.uid,
+        logic: ResetOnRisingEdgeLogic = ResetOnRisingEdgeLogic(
+            target_var_name=target_name if target is None else target.name,
+            reset_expr=condition, value_expr=source,
+            name=f"{self.block_name}__{target_name}_event",
+            target_var_uid=None if target is None else target.uid,
             accepted_boundary_only=True, forced_event_time=event_time,
-        ))
-        return True
+        )
+        if target is None:
+            # A graphical instance may export a parent alias through sStates.
+            # Preserve the declaration without inventing a definition-local Var.
+            self._deferred_assignment_logic.append(logic)
+        else:
+            self._procedural_logic_entries.append(logic)
+        return logic
+
+    @property
+    def deferred_assignment_logic(self) -> List[ResetOnRisingEdgeLogic]:
+        """Return assignments awaiting exact instance state bindings.
+
+        :return: Unbound source declarations, never executable runtime entries.
+        """
+        return self._deferred_assignment_logic
+
+
 
     def parse_diagnostic_statement(
             self,
@@ -2690,6 +2706,7 @@ class ParsedDgsBlockDefinition:
         "variable_units",
         "unsupported_lines",
         "signal_dependencies",
+        "deferred_assignment_logic",
     )
 
     def __init__(self,
@@ -2704,7 +2721,8 @@ class ParsedDgsBlockDefinition:
                  discrete_event_actions: List[DgsDiscreteEventAction],
                  variable_units: List[DgsVariableUnitMetadata],
                  unsupported_lines: List[str],
-                 signal_dependencies: Dict[str, Set[str]]) -> None:
+                 signal_dependencies: Dict[str, Set[str]],
+                 deferred_assignment_logic: List[ResetOnRisingEdgeLogic] | None = None) -> None:
         """
         Store one parsed DGS block definition.
 
@@ -2720,8 +2738,13 @@ class ParsedDgsBlockDefinition:
         :param variable_units: Validated exact source variable-unit declarations.
         :param unsupported_lines: Unsupported source statements.
         :param signal_dependencies: Signal dependency graph.
+        :param deferred_assignment_logic: Local events awaiting BlkRef state aliases.
         :returns: None.
         """
+        if deferred_assignment_logic is None:
+            self.deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
+        else:
+            self.deferred_assignment_logic = list(deferred_assignment_logic)
         self.blkdef = blkdef
         self.symbol_table = symbol_table
         self.state_rhs = state_rhs
@@ -3726,13 +3749,13 @@ def _parse_blkdef(
                 )
         elif stmt_kind == 'discrete_event':
             try:
-                local_assignment: bool = parser.parse_local_assignment_event(stmt)
+                local_assignment: ResetOnRisingEdgeLogic | None = parser.parse_local_assignment_event(stmt)
             except (UnsupportedDgsExpression, ValueError, SyntaxError):
-                local_assignment = False
+                local_assignment = None
             else:
                 pass
-            if local_assignment:
-                local_logic: ResetOnRisingEdgeLogic = parser.procedural_logic_entries[-1]
+            if local_assignment is not None:
+                local_logic: ResetOnRisingEdgeLogic = local_assignment
                 signal_dependencies[stmt] = _build_expr_signal_name_set(_comparison_to_expr(local_logic.reset_expr))
                 signal_dependencies[stmt].update(_build_expr_signal_name_set(_comparison_to_expr(local_logic.value_expr)))
             else:
@@ -3869,6 +3892,7 @@ def _parse_blkdef(
         variable_units=variable_units,
         unsupported_lines=unsupported_lines,
         signal_dependencies=signal_dependencies,
+        deferred_assignment_logic=parser.deferred_assignment_logic,
     )
 
 
@@ -4015,6 +4039,7 @@ def _validate_structural_root_definition(
         or len(root_blkdef.mode_dict) > 0
         or len(root_blkdef.procedural_logic) > 0
         or len(root_blkdef.discrete_event_actions) > 0
+        or len(root_blkdef.deferred_assignment_logic) > 0
     )
     if (
             has_runtime_declarations
@@ -4240,12 +4265,68 @@ def _bind_graphical_reference_parameters(
         child_block.event_dict[child_parameter_var] = Const(numeric_binding)
 
 
+def _resolve_deferred_dgs_state_events(
+        parsed: ParsedDgsBlockDefinition, reference: BlkRef | None,
+        symbol_table: Dict[str, Var], var_mapping: Dict[Var | Const | str, Expr | Const],
+) -> List[ResetOnRisingEdgeLogic]:
+    """Resolve event destinations only through this reference's ordered states.
+
+    :param parsed: Shared definition retaining unresolved event declarations.
+    :param reference: Exact graphical occurrence supplying sStates aliases.
+    :param symbol_table: Newly materialized variables owned by this occurrence.
+    :param var_mapping: Definition-to-instance symbolic substitutions.
+    :return: Executable assignments targeting canonical local state UIDs.
+    """
+    resolved: List[ResetOnRisingEdgeLogic] = list()
+    if len(parsed.deferred_assignment_logic) == 0:
+        return resolved
+    elif reference is None:
+        raise UnsupportedDgsExpression(
+            f"Unresolved local event destination in {parsed.blkdef.loc_name}: "
+            "an exact BlkRef state binding is required")
+    elif reference.typ_id != parsed.blkdef.ID:
+        raise ValueError(f"State event reference {reference.ID} belongs to another BlkDef")
+    elif len(reference.states) != len(parsed.blkdef.states):
+        raise ValueError(f"State event reference {reference.ID} has an incomplete sStates binding")
+    else:
+        pass
+    aliases: Dict[str, str] = dict()
+    alias: str
+    local_name: str
+    for alias, local_name in zip(reference.states, parsed.blkdef.states):
+        if alias in aliases:
+            raise ValueError(f"State event reference {reference.ID} has an ambiguous state alias '{alias}'")
+        else:
+            aliases[alias] = local_name
+    declaration: ResetOnRisingEdgeLogic
+    for declaration in parsed.deferred_assignment_logic:
+        target_name: str | None = aliases.get(declaration.target_var_name, None)
+        if target_name is None:
+            raise UnsupportedDgsExpression(
+                f"Unknown local event destination '{declaration.target_var_name}' "
+                f"in BlkRef {reference.ID}: no matching sStates alias")
+        elif target_name not in parsed.state_rhs:
+            raise UnsupportedDgsExpression(
+                f"State event destination '{target_name}' has no executable state in BlkRef {reference.ID}")
+        else:
+            target: Var = symbol_table[target_name]
+            resolved.append(ResetOnRisingEdgeLogic(
+                target_var_name=target.name, target_var_uid=target.uid,
+                reset_expr=_comparison_to_expr(declaration.reset_expr).subs(var_mapping),
+                value_expr=_comparison_to_expr(declaration.value_expr).subs(var_mapping),
+                name=declaration.name, accepted_boundary_only=declaration.accepted_boundary_only,
+                forced_event_time=declaration.forced_event_time,
+            ))
+    return resolved
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
     parameter_values: Dict[str, float | int | bool | str | complex | None] | None = None,
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] | None = None,
     instance_dgs_id: str | None = None,
+    reference: BlkRef | None = None,
 ) -> Block:
     """
     Materialize one parsed DGS block into a runtime Block.
@@ -4255,6 +4336,7 @@ def _build_block_from_parsed(
     :param parameter_values: Optional instance values obtained from ElmDsl rows.
     :param event_targets_by_slot_name: Exact physical switch targets for this root instance.
     :param instance_dgs_id: Exact dynamic instance FID used to own event modes.
+    :param reference: Exact graphical occurrence used for deferred state-event aliases.
     :return: Runtime block ready to be composed or exported.
     """
     if len(parsed.unsupported_lines) > 0:
@@ -4402,6 +4484,7 @@ def _build_block_from_parsed(
             pass
 
     procedural_logic = clone_procedural_logic_entries(parsed.procedural_logic, var_mapping)
+    procedural_logic.extend(_resolve_deferred_dgs_state_events(parsed, reference, symbol_table, var_mapping))
     event_parameter_bindings: Dict[int, float] = dict()
     event_parameter_name: str
     event_parameter_value: float | int | bool | str | complex | None
@@ -8231,7 +8314,7 @@ def extract_root_slot_graphical_tree_from_circuit(
                     else:
                         pass
 
-                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values)
+                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj)
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,
