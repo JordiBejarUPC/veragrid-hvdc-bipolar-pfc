@@ -1038,6 +1038,15 @@ class DynDgsParser:
 
         :return: None.
         """
+        from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
+        bind_dgs_rms_measurements(
+            circuit=self.grid,
+            dgs_circuit=self.dgs_grid,
+            templates_by_root_dgs_id=self.conversion_result.templates_by_root_dgs_id,
+            child_blocks_by_root_and_slot_id=self.conversion_result.child_blocks_by_root_and_slot_id,
+            logger=self.logger,
+            import_metadata=self.dynamic_model_import.get_import_metadata(),
+        )
         _bind_dgs_elmsym_reference_frequencies(
             circuit=self.grid,
             branch_devices=list(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)),

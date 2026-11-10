@@ -1794,6 +1794,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_time_var",
         "_declared_state_uids",
         "_pi_state_gates",
+        "_limited_states",
         "_lookup_arrays",
     )
 
@@ -1807,6 +1808,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         self._lookup_arrays = dict(lookup_arrays or {})
         self._declared_state_uids = set(declared_state_uids or ())
         self._pi_state_gates: Dict[int, Expr] = {}
+        self._limited_states: Dict[int, Tuple[Var, Expr, Expr]] = {}
         self.symbol_table: Dict[str, Var] = symbol_table
         self.block_name: str = block_name
         self.simulation_domain: DynamicSimulationMode = simulation_domain
@@ -2297,10 +2299,12 @@ class DgsExpressionParser(ast.NodeVisitor):
                 return safe_divide(
                     numerator=left,
                     denominator=right,
-                    zero_denominator_value=Const(1.0),
+                    zero_denominator_value=Const(1e-6),
                 )
             else:
-                return left / right
+                # PF24 User Manual 29.4.8: the interpreted DSL solver
+                # replaces an exactly zero denominator with 1e-6.
+                return safe_divide(left, right, Const(1e-6))
         if isinstance(node.op, ast.Pow):
             return left ** right
         raise UnsupportedDgsExpression(ast.dump(node))
@@ -2690,7 +2694,21 @@ class DgsExpressionParser(ast.NodeVisitor):
         if name in {'lim', 'lim_const'} and len(args) == 3:
             return hard_sat(args[0], args[1], args[2])
         if name in {'limstate', 'limstate_const'} and len(args) == 3:
-            return hard_sat(args[0], args[1], args[2])
+            state, lower, upper = args
+            if not isinstance(state, Var) or state.uid not in self._declared_state_uids:
+                raise UnsupportedDgsExpression(f'{name} requires a declared integral state')
+            if name == 'limstate_const' and any(
+                    variable.uid not in self._boundary_parameter_uids
+                    for bound in (lower, upper) for variable in bound.get_vars()):
+                raise UnsupportedDgsExpression('limstate_const bounds must be time-independent parameters')
+            if isinstance(lower, Const) and isinstance(upper, Const):
+                if lower.value is not None and upper.value is not None and lower.value > upper.value:
+                    raise UnsupportedDgsExpression('Limited state lower bound exceeds upper bound')
+            previous = self._limited_states.get(state.uid)
+            if previous is not None and (str(previous[1]) != str(lower) or str(previous[2]) != str(upper)):
+                raise UnsupportedDgsExpression('A limited state has conflicting bounds')
+            self._limited_states[state.uid] = (state, lower, upper)
+            return hard_sat(state, lower, upper)
         else:
             pass
         if name == 'lastvalue' and len(args) == 1:
@@ -3194,6 +3212,7 @@ class DgsDirectRootBuildResult:
         "child_block_by_slot_id",
         "graphical_tree_by_slot_id",
         "direct_entries",
+        "nested_results",
     )
 
     def __init__(
@@ -3202,6 +3221,7 @@ class DgsDirectRootBuildResult:
         child_block_by_slot_id: Dict[str, Block],
         graphical_tree_by_slot_id: Dict[str, DgsGraphicTreeResult],
         direct_entries: List[ElmCompInstanceEntry],
+        nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] | None = None,
     ) -> None:
         """Store the root and exact direct-child lookup tables.
 
@@ -3212,6 +3232,7 @@ class DgsDirectRootBuildResult:
         :param direct_entries: Validated direct source-slot relations.
         :return: None.
         """
+        self.nested_results = list(nested_results or [])
         self.root_block: Block = root_block
         self.child_block_by_slot_id: Dict[str, Block] = child_block_by_slot_id
         self.graphical_tree_by_slot_id: Dict[
@@ -3772,6 +3793,7 @@ def _parse_blkdef(
         shared_signals: Dict[str, Var],
         simulation_domain: DynamicSimulationMode = DynamicSimulationMode.RMS,
         lookup_arrays: Dict[str, List[List[float]]] | None = None,
+    lexical_symbols: Dict[str, Var] | None = None,
 ) -> ParsedDgsBlockDefinition:
     """Parse one DGS block definition into its typed symbolic contract.
 
@@ -3781,6 +3803,8 @@ def _parse_blkdef(
     :return: Parsed symbolic definition and its fail-closed diagnostics.
     """
     symbol_table, state_vars, state_var_map, diff_var_map, _param_var_map = _build_symbol_table(blkdef, shared_signals)
+    for name, variable in (lexical_symbols or {}).items():
+        symbol_table.setdefault(name, variable)
     _predeclare_statement_lhs_symbols(blkdef, symbol_table)
     boundary_parameter_uids: Set[int] = set()
     parameter_name: str
@@ -3977,6 +4001,30 @@ def _parse_blkdef(
             else:
                 state_rhs[state_name] = state_rhs[state_name] * gate
                 signal_dependencies[state_name] = _build_expr_signal_name_set(state_rhs[state_name])
+
+    # Normal-cone DAE for a bounded integral state:
+    # x' = f - reaction, x = clip(x + reaction, lower, upper).
+    # Inside the interval reaction=0; at a bound it cancels only outward
+    # integration. Implicit integration lands on the bound without windup,
+    # an artificial tracking time constant, or solver-specific projection.
+    for state_name, state_variable in state_var_map.items():
+        limited = parser._limited_states.get(state_variable.uid)
+        if limited is None:
+            continue
+        if state_name not in state_rhs:
+            unsupported_lines.append(f'Limited state {state_name!r} has no derivative equation')
+            continue
+        _, lower, upper = limited
+        reaction_name = f'__limstate_reaction_{state_name}'
+        if reaction_name in symbol_table:
+            raise UnsupportedDgsExpression('Limited-state reaction name collides with a source symbol')
+        reaction = Var(name=f'{blkdef.loc_name}{reaction_name}')
+        symbol_table[reaction_name] = reaction
+        state_rhs[state_name] = state_rhs[state_name] - reaction
+        algebraic_rhs[reaction_name] = reaction - state_variable + hard_sat(state_variable + reaction, lower, upper)
+        init_rhs[reaction_name] = Const(0.)
+        signal_dependencies[state_name] = _build_expr_signal_name_set(state_rhs[state_name])
+        signal_dependencies[reaction_name] = _build_expr_signal_name_set(algebraic_rhs[reaction_name])
 
     # Imported assignments own retained modes only when no equation or state
     # already owns the destination. Inc() remains authoritative for startup.
@@ -4468,6 +4516,7 @@ def _build_block_from_parsed(
     instance_dgs_id: str | None = None,
     reference: BlkRef | None = None,
     lookup_arrays: Dict[str, List[List[float]]] | None = None,
+    lexical_symbols: Dict[str, Var] | None = None,
 ) -> Block:
     """
     Materialize one parsed DGS block into a runtime Block.
@@ -4480,9 +4529,9 @@ def _build_block_from_parsed(
     :param reference: Exact graphical occurrence used for deferred state-event aliases.
     :return: Runtime block ready to be composed or exported.
     """
-    if lookup_arrays:
+    if lookup_arrays or lexical_symbols:
         parsed = _parse_blkdef(parsed.blkdef, dict(), simulation_domain=parsed.simulation_domain,
-                               lookup_arrays=lookup_arrays)
+                               lookup_arrays=lookup_arrays, lexical_symbols=lexical_symbols)
     if len(parsed.unsupported_lines) > 0:
         unsupported_syntax: str = "; ".join(parsed.unsupported_lines)
         raise UnsupportedDgsExpression(
@@ -4496,7 +4545,8 @@ def _build_block_from_parsed(
 
     for name, old_var in parsed.symbol_table.items():
         if name not in symbol_table:
-            symbol_table[name] = Var(name=old_var.name)
+            symbol_table[name] = ((lexical_symbols or {}).get(name)
+                                  or Var(name=old_var.name))
 
     var_mapping: Dict[Var | Const | str, Expr | Const] = dict()
     for name, old_var in parsed.symbol_table.items():
@@ -4819,6 +4869,83 @@ def _internalize_initialized_dgs_slot_inputs(
     else:
         pass
     block.in_vars = retained_inputs
+
+
+def _connect_direct_root_boundary(circuit: DgsCircuit, result: DgsRootBlockResult,
+                                  entries: List[ElmCompInstanceEntry],
+                                  children: Dict[str, Block]) -> None:
+    """Bind nested structural frame ports through their exact boundary cables."""
+    frame_id = str(result.root_element.typ_id)
+    by_slot = {entry.slot_id: entry for entry in entries}
+    substitutions: Dict[Var, Var] = {}
+    for cable in circuit.blksigs:
+        source = _normalize_dgs_pointer_id(cable.pnodfrom)
+        target = _normalize_dgs_pointer_id(cable.pnodto)
+        if (target == frame_id and source in children
+                and _parse_dgs_graphical_connector_kind(int(cable.iconto)) == DgsGraphicalConnectorKind.Output):
+            index = int(cable.inodto)
+            if not 0 <= index < len(result.root_block.out_vars):
+                raise ValueError(f'Invalid structural frame output connector: {cable.ID}')
+            indices = _resolve_direct_slot_runtime_output_indices(by_slot[source], children[source], int(cable.inodfrom))
+            if not indices:
+                # A frame may advertise a graphical-only output omitted by the
+                # executable child. Its consumer's inc() can own a held value.
+                continue
+            if len(indices) != 1:
+                raise ValueError(f'Ambiguous structural frame output connector: {cable.ID}')
+            substitutions[result.root_block.out_vars[index]] = children[source].out_vars[indices[0]]
+        elif (source == frame_id and target in children
+              and _parse_dgs_graphical_connector_kind(int(cable.iconfrom)) == DgsGraphicalConnectorKind.Input):
+            index = int(cable.inodfrom)
+            if not 0 <= index < len(result.root_block.in_vars):
+                raise ValueError(f'Invalid structural frame input connector: {cable.ID}')
+            indices = _resolve_direct_slot_runtime_input_indices(by_slot[target], children[target], int(cable.inodto))
+            if len(indices) != 1:
+                raise ValueError(f'Ambiguous structural frame input connector: {cable.ID}')
+            substitutions[children[target].in_vars[indices[0]]] = result.root_block.in_vars[index]
+    if substitutions:
+        result.root_block.update_model_bulk(substitutions)
+
+
+def _hold_inputs_from_empty_slots(circuit: DgsCircuit,
+                                  entries: List[ElmCompInstanceEntry],
+                                  children: Dict[str, Block]) -> None:
+    """Retain inc() defaults only for exact cables from explicitly empty slots.
+
+    Missing references and live physical measurements cannot become defaults.
+    A disconnected optional controller input is a held startup parameter, not
+    a free algebraic unknown that a network projection may move.
+    """
+    by_slot = {entry.slot_id: entry for entry in entries if entry.slot_id is not None}
+    pending: Dict[int, Tuple[Block, Var, Expr]] = {}
+    for cable in circuit.blksigs:
+        source = by_slot.get(_normalize_dgs_pointer_id(cable.pnodfrom))
+        target_id = _normalize_dgs_pointer_id(cable.pnodto)
+        target = by_slot.get(target_id)
+        child = children.get(target_id)
+        if (source is None or target is None or child is None
+                or not source.slot_reference_is_resolved
+                or (source.element_id is not None and not source.element_outserv)
+                or source.slot_index is None):
+            continue
+        if (_parse_dgs_graphical_connector_kind(int(cable.iconfrom)) != DgsGraphicalConnectorKind.Output
+                or _parse_dgs_graphical_connector_kind(int(cable.iconto)) != DgsGraphicalConnectorKind.Input):
+            continue
+        indices = _resolve_direct_slot_runtime_input_indices(target, child, int(cable.inodto))
+        for index in indices:
+            variable = child.in_vars[index]
+            initializers = [(block, block.init_eqs[variable]) for block in child.get_all_blocks()
+                            if variable in block.init_eqs]
+            if variable.ref is None and len(initializers) == 1:
+                owner, expression = initializers[0] if initializers else (child, Const(0.0))
+                pending[variable.uid] = (owner, variable, expression)
+    for owner, variable, expression in pending.values():
+        owner.event_dict[variable] = expression
+        owner.init_eqs.pop(variable, None)
+        for child in children.values():
+            for block in child.get_all_blocks():
+                block.in_vars = [item for item in block.in_vars if item.uid != variable.uid]
+                block.algebraic_vars = [item for item in block.algebraic_vars if item.uid != variable.uid]
 
 
 def _build_dependency_graph(parsed_blocks: Dict[str, ParsedDgsBlockDefinition]) -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]]:
@@ -5149,6 +5276,7 @@ def build_direct_root_elmcomp_block(
     circuit: DgsCircuit,
     result: DgsRootBlockResult,
     graphical_indexes: DgsGraphicalIndexes | None = None,
+    ancestor_ids: frozenset[str] = frozenset(),
 ) -> DgsDirectRootBuildResult:
     """Build a root ElmComp block using only its direct DGS child instances.
 
@@ -5157,6 +5285,10 @@ def build_direct_root_elmcomp_block(
     :param graphical_indexes: Optional shared graphical indexes.
     :return: Root runtime block and exact reusable slot materializations.
     """
+    root_id = str(result.root_element.ID)
+    if root_id in ancestor_ids:
+        raise ValueError(f'Cyclic nested ElmComp instance: {root_id}')
+    ancestor_ids = ancestor_ids | {root_id}
     if graphical_indexes is None:
         graphical_indexes = build_dgs_graphical_indexes(circuit=circuit)
     shared_signals: Dict[str, Var] = dict()
@@ -5177,6 +5309,7 @@ def build_direct_root_elmcomp_block(
             else:
                 pass
 
+    nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] = []
     child_blocks: List[Block] = list()
     child_block_by_slot_id: Dict[str, Block] = dict()
     graphical_tree_by_slot_id: Dict[str, DgsGraphicTreeResult] = dict()
@@ -5253,7 +5386,7 @@ def build_direct_root_elmcomp_block(
         else:
             pass
 
-        if not entry_is_dynamic_instance:
+        if not entry_is_dynamic_instance or entry.element_outserv:
             pass
         else:
             if entry.type_id is None:
@@ -5274,6 +5407,29 @@ def build_direct_root_elmcomp_block(
                 # that still own a complete BlkRef/BlkSig graphical network.
                 # The concrete graph is authoritative; formula-only blocks
                 # naturally return no graphical tree and use the fallback.
+                source_instance = graphical_indexes.element_by_id.get(entry.element_id or '')
+                if (isinstance(source_instance, ElmComp)
+                        and not (parsed_block.blkdef.equations_raw or parsed_block.blkdef.params
+                                 or parsed_block.blkdef.states)):
+                    nested_result = build_dgs_root_block_from_circuit(
+                        circuit=circuit, parsed_blocks=result.parsed_blocks,
+                        root_name=None, root_dgs_id=source_instance.ID)
+                    nested_build = build_direct_root_elmcomp_block(
+                        circuit=circuit, result=nested_result,
+                        graphical_indexes=graphical_indexes,
+                        ancestor_ids=ancestor_ids)
+                    nested_results.append((source_instance, nested_build))
+                    child_block = nested_build.root_block
+                    for interface_var in list(child_block.in_vars) + list(child_block.out_vars):
+                        if interface_var.name in shared_signals:
+                            child_block.update_model(interface_var, shared_signals[interface_var.name])
+                    _internalize_initialized_dgs_slot_inputs(
+                        block=child_block, parsed=parsed_block, entry=entry)
+                    child_blocks.append(child_block)
+                    if entry.slot_id is not None:
+                        child_block_by_slot_id[entry.slot_id] = child_block
+                    continue
+
                 graphical_tree: DgsGraphicTreeResult | None = (
                     extract_root_slot_graphical_tree_from_circuit(
                         circuit=circuit,
@@ -5363,12 +5519,31 @@ def build_direct_root_elmcomp_block(
         child_block_by_slot_id=child_block_by_slot_id,
     )
 
+    _hold_inputs_from_empty_slots(circuit, direct_entries, child_block_by_slot_id)
+
     # The importer completes the sole root Block without cloning its Var objects.
     if len(result.root_block.children) > 0:
         raise ValueError("DGS root Block was already materialized")
     else:
         result.root_block.children = child_blocks
+    if len(ancestor_ids) > 1:
+        _connect_direct_root_boundary(circuit, result, direct_entries, child_block_by_slot_id)
     root_block: Block = result.root_block
+
+    all_blocks = root_block.get_all_blocks()
+    outputs = {variable.uid for block in all_blocks for variable in block.out_vars}
+    produced = {variable.uid for block in all_blocks
+                for variable in list(block.algebraic_vars[:len(block.algebraic_eqs)]) + list(block.state_vars)
+                + list(block.event_dict) + list(block.parameters)}
+    for block in all_blocks:
+        for variable, expression in list(block.init_eqs.items()):
+            if variable.uid in outputs and variable.uid not in produced:
+                block.event_dict[variable] = expression
+                block.init_eqs.pop(variable)
+                produced.add(variable.uid)
+                for owner in all_blocks:
+                    owner.in_vars = [item for item in owner.in_vars if item.uid != variable.uid]
+                    owner.algebraic_vars = [item for item in owner.algebraic_vars if item.uid != variable.uid]
 
     # The outer ElmComp frame is also a structural projection. Retain only
     # internals reached by executable child semantics so graphical cable labels
@@ -5383,6 +5558,7 @@ def build_direct_root_elmcomp_block(
         child_block_by_slot_id=child_block_by_slot_id,
         graphical_tree_by_slot_id=graphical_tree_by_slot_id,
         direct_entries=direct_entries,
+        nested_results=nested_results,
     )
 
 def _build_dgs_element_index(
@@ -6035,7 +6211,7 @@ def _build_parent_internal_var_lookup(
     dependency_var: Var
 
     # Initialization left-hand sides can themselves be graphical internals.
-    for init_var in parent_block.init_eqs.keys():
+    for init_var in list(parent_block.init_eqs) + list(parent_block.event_dict) + list(parent_block.algebraic_vars):
         _record_unique_named_var(
             candidate_var=init_var,
             var_by_name=runtime_var_by_name,
@@ -6044,7 +6220,7 @@ def _build_parent_internal_var_lookup(
 
     # Initialization expressions expose every parent internal consumed by an
     # ``inc()`` equation without attaching dynamic metadata to Block.
-    for init_expr in parent_block.init_eqs.values():
+    for init_expr in list(parent_block.init_eqs.values()) + list(parent_block.event_dict.values()) + list(parent_block.algebraic_eqs):
         for dependency_var in init_expr.get_vars():
             _record_unique_named_var(
                 candidate_var=dependency_var,
@@ -6110,6 +6286,8 @@ def _bind_graphical_reference_initialization_aliases(
                     substitutions[parent_variable] = runtime
     if substitutions:
         parent.update_model_bulk(substitutions)
+        for child in children.values():
+            child.update_model_bulk(substitutions)
 
 
 def _connect_graphical_parent_internal_signals(
@@ -6285,7 +6463,6 @@ def _connect_graphical_parent_internal_signals(
             or consumer_runtime_index < 0
             or consumer_runtime_index >= len(consumer_block.in_vars)
             or consumer_is_connected
-            or parent_internal_var is None
         ):
             pass
         elif signal_name in routed_source_signal_names:
@@ -6296,7 +6473,8 @@ def _connect_graphical_parent_internal_signals(
             consumer_input_var: Var = consumer_block.in_vars[
                 consumer_runtime_index
             ]
-            parent_block.update_model(parent_internal_var, consumer_input_var)
+            if parent_internal_var is not None:
+                parent_block.update_model(parent_internal_var, consumer_input_var)
             consumer_block.event_dict[consumer_input_var] = Const(0.0)
             resolved_internal_names.add(signal_name)
             disconnected_input_names.add(signal_name)
@@ -7427,7 +7605,13 @@ def build_graphical_switch_block(
         control_name: str = ordered_control_inputs[0][1]
     elif len(ordered_data_inputs) > 2:
         control_port: int
-        control_port, control_name = ordered_data_inputs.pop()
+        # Native BlkSwt uses three ordinary pins: 0 is control,
+        # 1 is selected when true, and 2 is selected when false.
+        # This differs from exports carrying a separate limit/control pin.
+        if [port for port, _ in ordered_data_inputs] != [0, 1, 2]:
+            raise ValueError(f"Unsupported native switch pin layout: {node.ID}")
+        control_port, control_name = ordered_data_inputs.pop(0)
+        ordered_data_inputs.reverse()
         control_connector = (DgsGraphicalConnectorKind.Input, control_port)
     else:
         control_name = ''
@@ -8379,6 +8563,15 @@ def extract_root_slot_graphical_tree_from_circuit(
         parameter_values=selection.instance_entry.parameter_values,
         lookup_arrays=lookup_arrays,
     )
+    runtime_symbols = {variable.name: variable for variable in selected_runtime_block.get_all_vars()}
+    runtime_symbols.update({variable.name: variable for variable in selected_runtime_block.init_eqs})
+    runtime_symbols.update({variable.name: variable for variable in selected_runtime_block.event_dict})
+    runtime_symbols.update({variable.name: variable for variable in selected_runtime_block.mode_dict})
+    lexical_symbols = {
+        name: runtime_symbols[variable.name]
+        for name, variable in selection.parsed_block.symbol_table.items()
+        if variable.name in runtime_symbols
+    }
     root_parameter_vars: Dict[str, Var] = dict()
     root_parameter_name: str
     root_parameter_var: Var
@@ -8543,7 +8736,8 @@ def extract_root_slot_graphical_tree_from_circuit(
 
                     child_arrays = _reference_lookup_arrays(node_obj, parsed.blkdef, lookup_arrays)
                     blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
-                                                   reference=node_obj, lookup_arrays=child_arrays)
+                                                   reference=node_obj, lookup_arrays=child_arrays,
+                                                   lexical_symbols=lexical_symbols)
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,
@@ -8776,6 +8970,25 @@ def extract_root_slot_graphical_tree_from_circuit(
         )
     )
 
+    # Exact identity macros can initialize their held parameter backwards
+    # from an output initialized by the enclosing graph (e.g. a bias block).
+    # Transfer that expression before the explicit parameter replay so a
+    # generic numeric seed cannot override the authoritative parent inc().
+    for child in child_blocks:
+        for equation in child.algebraic_eqs:
+            if not (isinstance(equation, symbolic.BinOp) and equation.op == '-'
+                    and isinstance(equation.left, Var) and isinstance(equation.right, Var)):
+                continue
+            output, parameter = equation.left, equation.right
+            initial = child.init_eqs.get(parameter, child.event_dict.get(parameter))
+            if (parameter in child.event_dict and isinstance(initial, Var)
+                    and initial.uid == output.uid
+                    and (output in selected_runtime_block.init_eqs or output in selected_runtime_block.event_dict)):
+                child.event_dict[parameter] = selected_runtime_block.init_eqs.get(
+                    output, selected_runtime_block.event_dict.get(output))
+                selected_runtime_block.event_dict.pop(output, None)
+                child.init_eqs.pop(parameter, None)
+
     view_block = Block(
         name=selection.parsed_block.blkdef.loc_name,
         children=child_blocks,
@@ -8784,6 +8997,7 @@ def extract_root_slot_graphical_tree_from_circuit(
         algebraic_vars=_retain_referenced_structural_algebraic_vars(
             parent_block=selected_runtime_block,
         ),
+        algebraic_eqs=selected_runtime_block.algebraic_eqs,
         event_dict=selected_runtime_block.event_dict,
         mode_dict=selected_runtime_block.mode_dict,
         init_eqs=selected_runtime_block.init_eqs,

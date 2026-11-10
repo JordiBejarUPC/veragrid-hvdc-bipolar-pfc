@@ -1,0 +1,623 @@
+{
+  "native_job_id": "ae591d06927d43f48a7677e930faefe8",
+  "cases": [
+    {
+      "label": "reactive_reference",
+      "event": {
+        "kind": "parameter",
+        "time_s": 0.1,
+        "variable": "SP_QPID",
+        "value": 0.14,
+        "object": "Common_Model_ PPC_FINAL"
+      },
+      "metrics_1ms": {
+        "generator_p_mw": {
+          "initial_native": 5.024505424889298,
+          "initial_veragrid": 5.024505424895728,
+          "initial_offset": 6.4295235802092066e-12,
+          "absolute_max_error": 0.00018578227366372602,
+          "response_rmse": 2.3207926019811606e-05,
+          "response_max_error": 0.00018943701220575093,
+          "native_response_peak": 0.0018643203004078401,
+          "veragrid_response_peak": 0.0017899550522670893,
+          "native_final": 5.02468149576624,
+          "veragrid_final": 5.024672558759918
+        },
+        "generator_q_mvar": {
+          "initial_native": 0.44460074132427896,
+          "initial_veragrid": 0.44460074133992583,
+          "initial_offset": 1.5646872686403412e-11,
+          "absolute_max_error": 0.013172775406082193,
+          "response_rmse": 0.010482360000319891,
+          "response_max_error": 0.013193982909092128,
+          "native_response_peak": 0.15303228198809626,
+          "veragrid_response_peak": 0.1662262648971884,
+          "native_final": 0.5976542308467272,
+          "veragrid_final": 0.6108270062528094
+        },
+        "generator_voltage_pu": {
+          "initial_native": 1.0163293448794535,
+          "initial_veragrid": 1.015308073292234,
+          "initial_offset": -0.001021271587219541,
+          "absolute_max_error": 0.0010213502815386022,
+          "response_rmse": 2.3159705348317205e-05,
+          "response_max_error": 4.114345451000645e-05,
+          "native_response_peak": 0.0008971732311986447,
+          "veragrid_response_peak": 0.0009259128143177531,
+          "native_final": 1.0172266567973616,
+          "veragrid_final": 1.0162339861028864
+        },
+        "poi_voltage_pu": {
+          "initial_native": 1.0047781555857767,
+          "initial_veragrid": 1.0047437205914576,
+          "initial_offset": -3.443499431909913e-05,
+          "absolute_max_error": 3.4455126845411854e-05,
+          "response_rmse": 1.5747896181989153e-05,
+          "response_max_error": 1.98152181187794e-05,
+          "native_response_peak": 0.00022935621523290095,
+          "veragrid_response_peak": 0.00024917143335168035,
+          "native_final": 1.0050075472789899,
+          "veragrid_final": 1.0049928920226308
+        },
+        "poi_p_pu": {
+          "initial_native": 0.5439561518573739,
+          "initial_veragrid": 0.54433657651314,
+          "initial_offset": 0.0003804246557661539,
+          "absolute_max_error": 0.00040023226057084305,
+          "response_rmse": 2.403270880545759e-06,
+          "response_max_error": 1.8701929872744216e-05,
+          "native_response_peak": 0.0001748173903527439,
+          "veragrid_response_peak": 0.00016859377638078765,
+          "native_final": 0.5439199127416592,
+          "veragrid_final": 0.5443017542714351
+        },
+        "poi_q_pu": {
+          "initial_native": 0.10879149977067253,
+          "initial_veragrid": 0.10610234243994382,
+          "initial_offset": -0.002689157330728706,
+          "absolute_max_error": 0.002689157330728706,
+          "response_rmse": 0.001150791185152324,
+          "response_max_error": 0.0014482985566120626,
+          "native_response_peak": 0.016794067922994385,
+          "veragrid_response_peak": 0.018242366479606448,
+          "native_final": 0.12558372509268473,
+          "veragrid_final": 0.12434470876112476
+        },
+        "q_reference_pu": {
+          "initial_native": 0.10879149977067253,
+          "initial_veragrid": 0.10610234245621214,
+          "initial_offset": -0.002689157314460386,
+          "absolute_max_error": 0.002689157314460386,
+          "response_rmse": 0.0026891573144603863,
+          "response_max_error": 0.002689157314460386,
+          "native_response_peak": 0.031208500229327488,
+          "veragrid_response_peak": 0.033897657543787874,
+          "native_final": 0.14,
+          "veragrid_final": 0.14
+        },
+        "v_reference_pu": {
+          "initial_native": 1.004778221169058,
+          "initial_veragrid": 1.0047437205908785,
+          "initial_offset": -3.450057817944163e-05,
+          "absolute_max_error": 3.450057817944163e-05,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 1.004778221169058,
+          "veragrid_final": 1.0047437205908785
+        },
+        "plant_q_command_pu": {
+          "initial_native": 0.036279132174711855,
+          "initial_veragrid": 0.03627913025901103,
+          "initial_offset": -1.9157008271375453e-09,
+          "absolute_max_error": 0.0010766197752499415,
+          "response_rmse": 0.0008610027610053054,
+          "response_max_error": 0.0010783608788026838,
+          "native_response_peak": 0.012571669676370863,
+          "veragrid_response_peak": 0.013650030555173547,
+          "native_final": 0.0488525410520332,
+          "veragrid_final": 0.049929160827283145
+        },
+        "plant_p_command_pu": {
+          "initial_native": 0.40999645834670373,
+          "initial_veragrid": 0.40999636269999756,
+          "initial_offset": -9.56467061663524e-08,
+          "absolute_max_error": 1.679520873876239e-06,
+          "response_rmse": 3.294682532025045e-07,
+          "response_max_error": 1.3814407108236892e-06,
+          "native_response_peak": 1.783009035605243e-05,
+          "veragrid_response_peak": 1.7165541501051873e-05,
+          "native_final": 0.4100081434735741,
+          "veragrid_final": 0.4100073357002804
+        }
+      },
+      "metrics_0_5ms": {
+        "generator_p_mw": {
+          "initial_native": 5.024505424889298,
+          "initial_veragrid": 5.024505424895728,
+          "initial_offset": 6.4295235802092066e-12,
+          "absolute_max_error": 0.00015495755668215594,
+          "response_rmse": 1.7948372460199596e-05,
+          "response_max_error": 0.00015861512784098863,
+          "native_response_peak": 0.0018653719144863246,
+          "veragrid_response_peak": 0.0018477272943933087,
+          "native_final": 5.02468149576624,
+          "veragrid_final": 5.024672532646604
+        },
+        "generator_q_mvar": {
+          "initial_native": 0.44460074132427896,
+          "initial_veragrid": 0.44460074133992583,
+          "initial_offset": 1.5646872686403412e-11,
+          "absolute_max_error": 0.013164204708113747,
+          "response_rmse": 0.010466876043560945,
+          "response_max_error": 0.013185412226106641,
+          "native_response_peak": 0.15303228198809626,
+          "veragrid_response_peak": 0.1662176942142029,
+          "native_final": 0.5976542308467272,
+          "veragrid_final": 0.6108184355548409
+        },
+        "generator_voltage_pu": {
+          "initial_native": 1.0163293448794535,
+          "initial_veragrid": 1.015308073292234,
+          "initial_offset": -0.001021271587219541,
+          "absolute_max_error": 0.0010213558496114938,
+          "response_rmse": 2.3004579910293114e-05,
+          "response_max_error": 3.410333539788368e-05,
+          "native_response_peak": 0.0008971732311986447,
+          "veragrid_response_peak": 0.0009258650759824683,
+          "native_final": 1.0172266567973616,
+          "veragrid_final": 1.0162339383682142
+        },
+        "poi_voltage_pu": {
+          "initial_native": 1.0047781555857767,
+          "initial_veragrid": 1.0047437205914576,
+          "initial_offset": -3.443499431909913e-05,
+          "absolute_max_error": 3.4455335910177354e-05,
+          "response_rmse": 1.572451443362495e-05,
+          "response_max_error": 1.9802369652488494e-05,
+          "native_response_peak": 0.00022935621523290095,
+          "veragrid_response_peak": 0.00024915858488538944,
+          "native_final": 1.0050075472789899,
+          "veragrid_final": 1.0049928791763416
+        },
+        "poi_p_pu": {
+          "initial_native": 0.5439561518573739,
+          "initial_veragrid": 0.54433657651314,
+          "initial_offset": 0.0003804246557661539,
+          "absolute_max_error": 0.00039736164176884525,
+          "response_rmse": 1.9000875303446589e-06,
+          "response_max_error": 1.5831613305206105e-05,
+          "native_response_peak": 0.0001748173903527439,
+          "veragrid_response_peak": 0.0001743736866854917,
+          "native_final": 0.5439199127416592,
+          "veragrid_final": 0.5443017544292417
+        },
+        "poi_q_pu": {
+          "initial_native": 0.10879149977067253,
+          "initial_veragrid": 0.10610234243994382,
+          "initial_offset": -0.002689157330728706,
+          "absolute_max_error": 0.002689157330728706,
+          "response_rmse": 0.0011490939441197473,
+          "response_max_error": 0.0014473583530530132,
+          "native_response_peak": 0.016794067922994385,
+          "veragrid_response_peak": 0.0182414262760474,
+          "native_final": 0.12558372509268473,
+          "veragrid_final": 0.12434376871601807
+        },
+        "q_reference_pu": {
+          "initial_native": 0.10879149977067253,
+          "initial_veragrid": 0.10610234245621214,
+          "initial_offset": -0.002689157314460386,
+          "absolute_max_error": 0.018293407429123054,
+          "response_rmse": 0.0026891573144603863,
+          "response_max_error": 0.002689157314460386,
+          "native_response_peak": 0.031208500229327488,
+          "veragrid_response_peak": 0.033897657543787874,
+          "native_final": 0.14,
+          "veragrid_final": 0.14
+        },
+        "v_reference_pu": {
+          "initial_native": 1.004778221169058,
+          "initial_veragrid": 1.0047437205908785,
+          "initial_offset": -3.450057817944163e-05,
+          "absolute_max_error": 3.450057817944163e-05,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 1.004778221169058,
+          "veragrid_final": 1.0047437205908785
+        },
+        "plant_q_command_pu": {
+          "initial_native": 0.036279132174711855,
+          "initial_veragrid": 0.03627913025901103,
+          "initial_offset": -1.9157008271375453e-09,
+          "absolute_max_error": 0.0010759312862081705,
+          "response_rmse": 0.0008596020472691249,
+          "response_max_error": 0.0010776723980587335,
+          "native_response_peak": 0.012571669676370863,
+          "veragrid_response_peak": 0.013649342074429596,
+          "native_final": 0.0488525410520332,
+          "veragrid_final": 0.049928472338241374
+        },
+        "plant_p_command_pu": {
+          "initial_native": 0.40999645834670373,
+          "initial_veragrid": 0.40999636269999756,
+          "initial_offset": -9.56467061663524e-08,
+          "absolute_max_error": 1.4259314379261312e-06,
+          "response_rmse": 2.8684721331552137e-07,
+          "response_max_error": 1.1274220278467695e-06,
+          "native_response_peak": 1.7838604903119837e-05,
+          "veragrid_response_peak": 1.7748348312029982e-05,
+          "native_final": 0.4100081434735741,
+          "veragrid_final": 0.41000733270015566
+        }
+      },
+      "baseline_drift": {
+        "powerfactory": {
+          "generator_p_mw": 6.297962237056254e-06,
+          "generator_q_mvar": 2.1207534351974644e-05,
+          "generator_voltage_pu": 1.3868670944994221e-07,
+          "poi_voltage_pu": 3.54779803313221e-08,
+          "poi_p_pu": 1.4957932151782316e-06,
+          "poi_q_pu": 4.143581610147051e-06,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 1.7392009504860195e-06,
+          "plant_p_command_pu": 4.145289879131653e-07
+        },
+        "veragrid": {
+          "generator_p_mw": 1.9382717653115833e-11,
+          "generator_q_mvar": 1.5695167387974607e-11,
+          "generator_voltage_pu": 3.685274307940745e-12,
+          "poi_voltage_pu": 2.184918912462308e-12,
+          "poi_p_pu": 2.221112183065088e-12,
+          "poi_q_pu": 1.5888573789979432e-10,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 1.3098570839087387e-11,
+          "plant_p_command_pu": 8.664735595687034e-13
+        }
+      },
+      "step_refinement": {
+        "generator_p_mw": {
+          "max_difference_excluding_2ms_event_windows": 5.677070396270523e-05,
+          "final_difference": 2.611331417767815e-08
+        },
+        "generator_q_mvar": {
+          "max_difference_excluding_2ms_event_windows": 0.0015812136701451873,
+          "final_difference": 8.570697968446339e-06
+        },
+        "poi_voltage_pu": {
+          "max_difference_excluding_2ms_event_windows": 2.394243308279087e-06,
+          "final_difference": 1.2846289143553236e-08
+        }
+      },
+      "voltage_minimum": {
+        "powerfactory": 1.0047781555857767,
+        "veragrid": 1.0047437205892726
+      },
+      "input_steps_pu": {
+        "powerfactory": 0.031208500229327488,
+        "veragrid": 0.033897657543787874,
+        "final_reference": 0.14
+      },
+      "normalized_response": {
+        "generator_p_mw": {
+          "max_error_scaled_to_native_input_step": 0.00023739674875752296,
+          "final_error_scaled_to_native_input_step": -1.589803908205861e-05
+        },
+        "generator_q_mvar": {
+          "max_error_scaled_to_native_input_step": 0.00614064077081335,
+          "final_error_scaled_to_native_input_step": 6.978009822244946e-06
+        },
+        "poi_voltage_pu": {
+          "max_error_scaled_to_native_input_step": 9.29632074077783e-06,
+          "final_error_scaled_to_native_input_step": 4.803563170968357e-08
+        }
+      }
+    },
+    {
+      "label": "voltage_dip",
+      "event": {
+        "kind": "three_phase_fault",
+        "time_s": 0.1,
+        "clear_s": 0.2,
+        "r_ohm": 0.0,
+        "x_ohm": 8.0,
+        "bus": "PC_AMD_34.5",
+        "bus_kv": 34.5
+      },
+      "metrics_1ms": {
+        "generator_p_mw": {
+          "initial_native": 8.06358893413487,
+          "initial_veragrid": 8.063588934013827,
+          "initial_offset": -1.2104273139357247e-10,
+          "absolute_max_error": 0.9216046176563131,
+          "response_rmse": 0.18986588058135398,
+          "response_max_error": 0.921573817178321,
+          "native_response_peak": 2.10768693884952,
+          "veragrid_response_peak": 1.6006313240040928,
+          "native_final": 8.07298253255047,
+          "veragrid_final": 8.077336543158374
+        },
+        "generator_q_mvar": {
+          "initial_native": 0.6048514296755245,
+          "initial_veragrid": 0.6048514296515177,
+          "initial_offset": -2.400679655067961e-11,
+          "absolute_max_error": 5.525879232231263,
+          "response_rmse": 3.0660833894502804,
+          "response_max_error": 5.525794377776091,
+          "native_response_peak": 5.517429420415899,
+          "veragrid_response_peak": 4.226799427993792,
+          "native_final": 3.0579322497167656,
+          "veragrid_final": 0.55490246302478
+        },
+        "generator_voltage_pu": {
+          "initial_native": 1.023962095417545,
+          "initial_veragrid": 1.022566504020799,
+          "initial_offset": -0.0013955913967460543,
+          "absolute_max_error": 0.032694806628731365,
+          "response_rmse": 0.01774528950723468,
+          "response_max_error": 0.03129865129705478,
+          "native_response_peak": 0.18505722031679672,
+          "veragrid_response_peak": 0.18522174068313468,
+          "native_final": 1.0380596380578513,
+          "veragrid_final": 1.0223179126552409
+        },
+        "poi_voltage_pu": {
+          "initial_native": 1.0067114228429461,
+          "initial_veragrid": 1.0066953809878836,
+          "initial_offset": -1.6041855062542965e-05,
+          "absolute_max_error": 0.008076436463067882,
+          "response_rmse": 0.004514975924562774,
+          "response_max_error": 0.00806025007162714,
+          "native_response_peak": 0.18775239548239187,
+          "veragrid_response_peak": 0.18778724557986903,
+          "native_final": 1.0103328689713242,
+          "veragrid_final": 1.006627933201823
+        },
+        "poi_p_pu": {
+          "initial_native": 0.8703304777541655,
+          "initial_veragrid": 0.8712454657879201,
+          "initial_offset": 0.0009149880337545602,
+          "absolute_max_error": 0.09456239356515905,
+          "response_rmse": 0.01903818583499849,
+          "response_max_error": 0.09548528404963363,
+          "native_response_peak": 0.21781024086188405,
+          "veragrid_response_peak": 0.16922172522350953,
+          "native_final": 0.8694846158872588,
+          "veragrid_final": 0.872730357058379
+        },
+        "poi_q_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256664688977,
+          "initial_offset": -0.0016004410179954742,
+          "absolute_max_error": 11.139246309182196,
+          "response_rmse": 3.6492627264066866,
+          "response_max_error": 11.140829336817573,
+          "native_response_peak": 10.9390057578393,
+          "veragrid_response_peak": 0.425892255395402,
+          "native_final": 0.37551886020932335,
+          "veragrid_final": 0.10161130473412587
+        },
+        "q_reference_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256709237518,
+          "initial_offset": -0.0016004405725100618,
+          "absolute_max_error": 0.0016004405725100618,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 0.10879300766488524,
+          "veragrid_final": 0.10719256709237518
+        },
+        "v_reference_pu": {
+          "initial_native": 1.0067118416607252,
+          "initial_veragrid": 1.006695380993389,
+          "initial_offset": -1.6460667336293255e-05,
+          "absolute_max_error": 1.6460667336293255e-05,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 1.0067118416607252,
+          "veragrid_final": 1.006695380993389
+        },
+        "plant_q_command_pu": {
+          "initial_native": 0.049355534904246774,
+          "initial_veragrid": 0.049355481817597746,
+          "initial_offset": -5.308664902808902e-08,
+          "absolute_max_error": 0.5026496102254765,
+          "response_rmse": 0.28662148020626393,
+          "response_max_error": 0.5026429167699399,
+          "native_response_peak": 0.4006382064492078,
+          "veragrid_response_peak": 0.10200509208857125,
+          "native_final": 0.24690038459423724,
+          "veragrid_final": 0.04433871065277182
+        },
+        "plant_p_command_pu": {
+          "initial_native": 0.6579846264629641,
+          "initial_veragrid": 0.6579835931560564,
+          "initial_offset": -1.0333069077050894e-06,
+          "absolute_max_error": 0.010472056885739711,
+          "response_rmse": 0.0024396742133397874,
+          "response_max_error": 0.010474650670078245,
+          "native_response_peak": 0.01311159660464023,
+          "veragrid_response_peak": 0.012047295081218157,
+          "native_final": 0.6592360783405649,
+          "veragrid_final": 0.6591665709681369
+        }
+      },
+      "metrics_0_5ms": {
+        "generator_p_mw": {
+          "initial_native": 8.06358893413487,
+          "initial_veragrid": 8.063588934013827,
+          "initial_offset": -1.2104273139357247e-10,
+          "absolute_max_error": 0.9219176891404697,
+          "response_rmse": 0.19531527655995912,
+          "response_max_error": 0.9218869260787024,
+          "native_response_peak": 2.1134899343709517,
+          "veragrid_response_peak": 1.6077575607236643,
+          "native_final": 8.07298253255047,
+          "veragrid_final": 8.08117255923558
+        },
+        "generator_q_mvar": {
+          "initial_native": 0.6048514296755245,
+          "initial_veragrid": 0.6048514296515177,
+          "initial_offset": -2.400679655067961e-11,
+          "absolute_max_error": 5.566845957015226,
+          "response_rmse": 3.0663473689793777,
+          "response_max_error": 5.566761139697693,
+          "native_response_peak": 5.517816186132562,
+          "veragrid_response_peak": 4.256080923858155,
+          "native_final": 3.0579322497167656,
+          "veragrid_final": 0.5538531768254086
+        },
+        "generator_voltage_pu": {
+          "initial_native": 1.023962095417545,
+          "initial_veragrid": 1.022566504020799,
+          "initial_offset": -0.0013955913967460543,
+          "absolute_max_error": 0.03293677025515085,
+          "response_rmse": 0.017735680202247955,
+          "response_max_error": 0.03154061492703497,
+          "native_response_peak": 0.18506487388884474,
+          "veragrid_response_peak": 0.18523059634914807,
+          "native_final": 1.0380596380578513,
+          "veragrid_final": 1.0223199148085682
+        },
+        "poi_voltage_pu": {
+          "initial_native": 1.0067114228429461,
+          "initial_veragrid": 1.0066953809878836,
+          "initial_offset": -1.6041855062542965e-05,
+          "absolute_max_error": 0.008140360180654893,
+          "response_rmse": 0.004513242576418712,
+          "response_max_error": 0.008124173853389927,
+          "native_response_peak": 0.18775376895481344,
+          "veragrid_response_peak": 0.18778858712717028,
+          "native_final": 1.0103328689713242,
+          "veragrid_final": 1.0066284251855582
+        },
+        "poi_p_pu": {
+          "initial_native": 0.8703304777541655,
+          "initial_veragrid": 0.8712454657879201,
+          "initial_offset": 0.0009149880337545602,
+          "absolute_max_error": 0.09533759606054903,
+          "response_rmse": 0.01969234742755062,
+          "response_max_error": 0.09626048919063535,
+          "native_response_peak": 0.21842657612619987,
+          "veragrid_response_peak": 0.1698104321120214,
+          "native_final": 0.8694846158872588,
+          "veragrid_final": 0.8731413295398041
+        },
+        "poi_q_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256664688977,
+          "initial_offset": -0.0016004410179954742,
+          "absolute_max_error": 11.153601006359008,
+          "response_rmse": 3.6589005251021103,
+          "response_max_error": 11.155184021447248,
+          "native_response_peak": 10.9390057578393,
+          "veragrid_response_peak": 0.4292020167822078,
+          "native_final": 0.37551886020932335,
+          "veragrid_final": 0.1014702327704516
+        },
+        "q_reference_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256709237518,
+          "initial_offset": -0.0016004405725100618,
+          "absolute_max_error": 0.0016004405725100618,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 0.10879300766488524,
+          "veragrid_final": 0.10719256709237518
+        },
+        "v_reference_pu": {
+          "initial_native": 1.0067118416607252,
+          "initial_veragrid": 1.006695380993389,
+          "initial_offset": -1.6460667336293255e-05,
+          "absolute_max_error": 1.6460667336293255e-05,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 1.0067118416607252,
+          "veragrid_final": 1.006695380993389
+        },
+        "plant_q_command_pu": {
+          "initial_native": 0.049355534904246774,
+          "initial_veragrid": 0.049355481817597746,
+          "initial_offset": -5.308664902808902e-08,
+          "absolute_max_error": 0.5034397631047073,
+          "response_rmse": 0.28707412873681387,
+          "response_max_error": 0.5034330882073742,
+          "native_response_peak": 0.4006382097140117,
+          "veragrid_response_peak": 0.10279524495250589,
+          "native_final": 0.24690038459423724,
+          "veragrid_final": 0.044258938205683745
+        },
+        "plant_p_command_pu": {
+          "initial_native": 0.6579846264629641,
+          "initial_veragrid": 0.6579835931560564,
+          "initial_offset": -1.0333069077050894e-06,
+          "absolute_max_error": 0.010333104452446285,
+          "response_rmse": 0.0025525544524798442,
+          "response_max_error": 0.010335691327345242,
+          "native_response_peak": 0.01311159660464023,
+          "veragrid_response_peak": 0.012251178304441002,
+          "native_final": 0.6592360783405649,
+          "veragrid_final": 0.6594773910440767
+        }
+      },
+      "baseline_drift": {
+        "powerfactory": {
+          "generator_p_mw": 4.925152875578931e-05,
+          "generator_q_mvar": 0.00013338888119163173,
+          "generator_voltage_pu": 8.823081412145939e-07,
+          "poi_voltage_pu": 2.2597576476712788e-07,
+          "poi_p_pu": 1.1170328385490258e-05,
+          "poi_q_pu": 2.5868611661122864e-05,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 1.0900566695434821e-05,
+          "plant_p_command_pu": 2.9957199738639417e-06
+        },
+        "veragrid": {
+          "generator_p_mw": 5.5987214864217094e-11,
+          "generator_q_mvar": 5.43564082633452e-11,
+          "generator_voltage_pu": 7.176481631177012e-12,
+          "poi_voltage_pu": 4.319655744211559e-12,
+          "poi_p_pu": 5.170752714889204e-12,
+          "poi_q_pu": 3.1423190438584214e-10,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 4.549705751033528e-11,
+          "plant_p_command_pu": 4.2588155224621005e-13
+        }
+      },
+      "step_refinement": {
+        "generator_p_mw": {
+          "max_difference_excluding_2ms_event_windows": 0.9114760530564308,
+          "final_difference": -0.0038360160772050733
+        },
+        "generator_q_mvar": {
+          "max_difference_excluding_2ms_event_windows": 2.234681849600585,
+          "final_difference": 0.001049286199371391
+        },
+        "poi_voltage_pu": {
+          "max_difference_excluding_2ms_event_windows": 0.0033720800806633644,
+          "final_difference": -4.919837350847445e-07
+        }
+      },
+      "voltage_minimum": {
+        "powerfactory": 0.8189577832407309,
+        "veragrid": 0.8189081354036949
+      }
+    }
+  ],
+  "regressions": "471 passed, 4 skipped"
+}

@@ -1112,6 +1112,7 @@ class ElmGenstat(DGSElement):
         "cosn",
         "ngnum",
         "pgini",
+        "load_flow_p_mw", "load_flow_q_mvar",
         "qgini",
         "av_mode",
         "mode_inp",
@@ -1150,6 +1151,8 @@ class ElmGenstat(DGSElement):
         DgsProperty('sgn', 'r', 'Rated Apparent Power in MVA', py_name='sgn'),
         DgsProperty('cosn', 'r', 'Rated Power Factor', py_name='cosn'),
         DgsProperty('ngnum', 'i', 'Number of Parallel Units', py_name='ngnum'),
+        DgsProperty('m:P:bus1', 'r', 'Native solved total active power (MW)', py_name='load_flow_p_mw'),
+        DgsProperty('m:Q:bus1', 'r', 'Native solved total reactive power (Mvar)', py_name='load_flow_q_mvar'),
         DgsProperty('pgini', 'r', 'Active Power Setpoint in MW', py_name='pgini'),
         DgsProperty('qgini', 'r', 'Reactive Power Setpoint in MVAr', py_name='qgini'),
         DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
@@ -1190,6 +1193,8 @@ class ElmGenstat(DGSElement):
         self.cosn: float = 0.0
         self.ngnum: int = 0
         self.pgini: float = 0.0
+        self.load_flow_p_mw: float | None = None
+        self.load_flow_q_mvar: float | None = None
         self.qgini: float = 0.0
         self.av_mode: str = ""
         self.mode_inp: str = ""
@@ -1830,6 +1835,7 @@ class ElmVac(DGSElement):
         "fold_id",
         "outserv",
         "itype",
+        "usetp", "phisetp", "R1", "X1",
         "Pload",
         "Qload",
         "Pgen",
@@ -1850,6 +1856,11 @@ class ElmVac(DGSElement):
                     '0=Voltage Source, 1=Ideal RC-Source, 2=Ward Equivalent, 3=Extended Ward Equivalent',
                     py_name='itype'),
 
+        DgsProperty('usetp', 'r', 'Positive-sequence voltage magnitude (pu)', py_name='usetp'),
+        DgsProperty('phisetp', 'r', 'Positive-sequence voltage angle (degrees)', py_name='phisetp'),
+        DgsProperty('R1', 'r', 'Positive-sequence source resistance', py_name='R1'),
+        DgsProperty('X1', 'r', 'Positive-sequence source reactance', py_name='X1'),
+
         DgsProperty('Pload', 'r', 'Constant P Load - Active Power in MW', py_name='Pload'),
         DgsProperty('Qload', 'r', 'Constant Q Load - Reactive Power in Mvar', py_name='Qload'),
         DgsProperty('Pgen', 'r', 'Generated Active Power in MW', py_name='Pgen'),
@@ -1867,6 +1878,10 @@ class ElmVac(DGSElement):
 
         self.outserv: int = 0
         self.itype: int = 0
+        self.usetp: float = 1.0
+        self.phisetp: float = 0.0
+        self.R1: float = 0.0
+        self.X1: float = 0.0
 
         self.Pload: float = 0.0
         self.Qload: float = 0.0

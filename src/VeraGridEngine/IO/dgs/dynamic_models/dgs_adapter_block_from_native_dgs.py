@@ -167,6 +167,7 @@ def build_dgs_elmgenstat_block(
         equipment_base_mva: float,
         angle_delay_seconds: float = 0.0,
         name: str = "ElmGenstat",
+        external_reference: bool = False,
 ) -> Block:
     """Build an equipment-base current injection on the system power base.
 
@@ -193,22 +194,32 @@ def build_dgs_elmgenstat_block(
     gain: float = equipment_base_mva / system_base_mva
     cosine: Expr = sym.cos(angle)
     sine: Expr = sym.sin(angle)
+    reference_inputs: list[Var] = []
+    if external_reference:
+        reference_cos = Var('cosref')
+        reference_sin = Var('sinref')
+        reference_inputs = [reference_cos, reference_sin]
+        initial_reference = {reference_cos: cosine, reference_sin: sine}
+        reference_angle_cosine, reference_angle_sine = reference_cos, reference_sin
+    else:
+        initial_reference = {}
+        reference_angle_cosine, reference_angle_sine = cosine, sine
     states: list[Var] = list()
     derivatives: list[Expr] = list()
-    initial: dict[Var, Expr] = dict()
+    initial: dict[Var, Expr] = dict(initial_reference)
     if angle_delay_seconds > 0.0:
         delayed_cosine: Var = Var("dq_angle_cosine_delayed")
         delayed_sine: Var = Var("dq_angle_sine_delayed")
         states = list((delayed_cosine, delayed_sine))
-        derivatives = list(((cosine - delayed_cosine) / angle_delay_seconds,
-                            (sine - delayed_sine) / angle_delay_seconds))
-        initial[delayed_cosine] = cosine
-        initial[delayed_sine] = sine
+        derivatives = list(((reference_angle_cosine - delayed_cosine) / angle_delay_seconds,
+                            (reference_angle_sine - delayed_sine) / angle_delay_seconds))
+        initial[delayed_cosine] = reference_angle_cosine
+        initial[delayed_sine] = reference_angle_sine
         reference_cosine: Expr = delayed_cosine
         reference_sine: Expr = delayed_sine
     else:
-        reference_cosine = cosine
-        reference_sine = sine
+        reference_cosine = reference_angle_cosine
+        reference_sine = reference_angle_sine
     # Current commands and terminal-current outputs stay on the equipment base.
     current_real: Expr = id_ref * reference_cosine - iq_ref * reference_sine
     current_imaginary: Expr = id_ref * reference_sine + iq_ref * reference_cosine
@@ -230,7 +241,7 @@ def build_dgs_elmgenstat_block(
     initial[id_ref] = pg / (gain * voltage)
     initial[iq_ref] = -qg / (gain * voltage)
     return Block(
-        name=name, in_vars=list((voltage, angle, id_ref, iq_ref)), out_vars=outputs,
+        name=name, in_vars=list((voltage, angle, id_ref, iq_ref)) + reference_inputs, out_vars=outputs,
         state_vars=states, state_eqs=derivatives,
         algebraic_vars=list(outputs), algebraic_eqs=equations,
         init_eqs=initial, post_init_seed_eqs=dict(initial),

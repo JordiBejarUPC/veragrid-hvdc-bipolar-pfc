@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+import copy
 import numpy as np
 from typing import Set, Tuple, TypeVar
 
@@ -4902,21 +4903,31 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
         cshunt.step = int(initial_step)
 
     elif elmshnt.i_cont == 0:  # Discrete
-
-        g_mw, b_mvar = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
-
-        cshunt: dev.ControllableShunt = dev.ControllableShunt(
-            name=name,
-            idtag=_ref_id(elmshnt.ID),
-            number_of_steps=elmshnt.ncapx,
-            step=elmshnt.ncapa,
-            g_per_step=g_mw,
-            b_per_step=b_mvar,
-            active=(elmshnt.outserv == 0),
-            vmax=elmshnt.usetp_mx,
-            vmin=elmshnt.usetp_mn,
-            control_mode=ShuntControlMode.Discrete
+        # Native ncapa counts connected units; VeraGrid step is a zero-based
+        # cumulative index. Include OFF explicitly and initialize B/G after
+        # installing the arrays so RMS and load flow use the same bank.
+        count = max(1, int(elmshnt.ncapx))
+        connected = min(count, max(0, int(elmshnt.ncapa)))
+        rated_source = elmshnt
+        if connected == 0 and float(elmshnt.qtotn) == 0.0:
+            rated_source = copy.copy(elmshnt)
+            rated_source.qtotn = abs(float(elmshnt.qcapn)) or abs(float(elmshnt.qrean))
+        g_mw, b_mvar = _extract_shunt_gb(elmshnt=rated_source, f=frequency, logger=logger)
+        # _extract_shunt_gb uses the total rating of the currently connected bank.
+        denominator = max(1, connected)
+        g_step, b_step = g_mw / denominator, b_mvar / denominator
+        cshunt = dev.ControllableShunt(
+            name=name, idtag=_ref_id(elmshnt.ID), number_of_steps=count + 1,
+            step=connected, active=(elmshnt.outserv == 0),
+            vmax=elmshnt.usetp_mx, vmin=elmshnt.usetp_mn,
+            Gmin=min(0., count*g_step), Gmax=max(0., count*g_step),
+            Bmin=min(0., count*b_step), Bmax=max(0., count*b_step),
+            control_mode=ShuntControlMode.Discrete if int(elmshnt.iswitch) != 0 else ShuntControlMode.Locked,
         )
+        cshunt.g_steps = np.r_[0., np.full(count, g_step)]
+        cshunt.b_steps = np.r_[0., np.full(count, b_step)]
+        cshunt.active_steps = np.ones(count + 1, dtype=int)
+        cshunt.step = connected
 
     return bus, cshunt
 
@@ -5552,7 +5563,27 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmvac in dgs_grid.elmvacs:
-        if elmvac.itype == 2:
+        if elmvac.itype == 0:
+            bus = get_injection_bus(elm_id=elmvac.ID, stacubic_dict=stacubic_dict,
+                                    buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                                    bus_by_term_id=bus_by_term_id)
+            source_bus = bus
+            if abs(elmvac.R1) > 1e-12 or abs(elmvac.X1) > 1e-12:
+                source_bus = dev.Bus(name=f'{elmvac.loc_name} internal voltage',
+                                     idtag=f'{elmvac.ID}:internal_voltage', Vnom=bus.Vnom)
+                grid.add_bus(source_bus)
+                impedance_base = bus.Vnom ** 2 / grid.Sbase
+                branch = dev.Line(name=f'{elmvac.loc_name} source impedance',
+                                  idtag=f'{elmvac.ID}:source_impedance',
+                                  bus_from=source_bus, bus_to=bus,
+                                  r=elmvac.R1 / impedance_base, x=elmvac.X1 / impedance_base,
+                                  active=not bool(elmvac.outserv))
+                grid.add_line(branch)
+            source = dev.ExternalGrid(name=elmvac.loc_name, idtag=_ref_id(elmvac.ID),
+                                      active=not bool(elmvac.outserv), Vm=elmvac.usetp,
+                                      Va=np.deg2rad(elmvac.phisetp), mode=ExternalGridMode.VD)
+            grid.add_external_grid(bus=source_bus, api_obj=source)
+        elif elmvac.itype == 2:
             bus, load = convert_dgs_ward_equivalent_to_load(
                 elmvac=elmvac,
                 stacubic_dict=stacubic_dict,
@@ -6270,6 +6301,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             bus_by_term_id: Dict[str, dev.Bus],
                             use_complete_models_for_injections: bool = False,
                             has_wecc_vdl_lookup: bool = False,
+                            aggregate_native_sources: bool = False,
                             complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmgenstat devices.
@@ -6283,7 +6315,27 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
+    controlled_sources = {str(fid).lstrip('#') for root in dgs_grid.elmcomps
+                          for fid in root.pelm if fid is not None}
     for elmgenstat in dgs_grid.elmgenstats:
+        if elmgenstat.load_flow_p_mw is not None and elmgenstat.load_flow_q_mvar is not None:
+            elmgenstat = copy.copy(elmgenstat)
+            unit_count = max(1, int(elmgenstat.ngnum))
+            elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
+            elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
+        if (aggregate_native_sources and not use_vsc_for_injections
+                and elmgenstat.ID in controlled_sources and elmgenstat.ngnum > 1):
+            # One native common model controls the aggregate parallel source.
+            # Keep its exact FID and total rating/injections instead of inventing
+            # independent controller state copies for each static expansion.
+            unit_count = int(elmgenstat.ngnum)
+            elmgenstat = copy.copy(elmgenstat)
+            elmgenstat.ngnum = 1
+            elmgenstat.pgini *= unit_count
+            elmgenstat.qgini *= unit_count
+            elmgenstat.sgn *= unit_count
+            if elmgenstat.Pcu is not None:
+                elmgenstat.Pcu *= unit_count
         parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
         for parallel_index in range(parallel_count):
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
@@ -8273,6 +8325,7 @@ def dgs_to_circuit(path: str,
         use_complete_models_for_injections=use_complete_models_for_injections,
         complete_injection_hosts=complete_injection_hosts,
         has_wecc_vdl_lookup=has_wecc_vdl_lookup,
+        aggregate_native_sources=use_dynamic_information,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,

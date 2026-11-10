@@ -765,7 +765,7 @@ def get_load_data(data: LoadData,
             data.original_idx[ii] = ii
 
             # change stuff depending on the modes
-            if elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx) and elm.mode == ExternalGridMode.VD:
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
                 bus_data.set_bus_mode(i, BusMode.Slack_tpe)
 
@@ -779,7 +779,7 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.mode == ExternalGridMode.PV:
+            elif elm.get_active_at(t_idx) and elm.mode == ExternalGridMode.PV:
 
                 set_bus_control_voltage(i=i,
                                         j=-1,

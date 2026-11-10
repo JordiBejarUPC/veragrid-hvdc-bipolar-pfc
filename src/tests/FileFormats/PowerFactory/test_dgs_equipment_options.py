@@ -121,7 +121,7 @@ def test_genstat_source_law_voltage_response(model, exponent):
 def test_parallel_native_genstat_units_keep_selected_source_law(filename, label):
     grid = dgs_to_circuit(str(DATA / filename), use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS)
-    assert len(grid.static_generators) == 37
+    assert len(grid.static_generators) == 1
     assert all(device.rms_template is not None and label in device.rms_template.name
                for device in grid.static_generators)
 
@@ -132,10 +132,10 @@ def test_unsupported_genstat_selection_has_no_wrong_fallback(filename):
     logger = Logger()
     grid = dgs_to_circuit(str(DATA / filename), use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
-    assert len(grid.static_generators) == 37
+    assert len(grid.static_generators) == 1
     assert all(not device.active and device.rms_template is None for device in grid.static_generators)
     assert sum(entry.msg == 'DGS ElmGenstat RMS model unsupported; device kept inactive'
-               for entry in logger.entries) == 37
+               for entry in logger.entries) == 1
 
 
 @pytest.mark.parametrize('state,input_value,output,derivative', [

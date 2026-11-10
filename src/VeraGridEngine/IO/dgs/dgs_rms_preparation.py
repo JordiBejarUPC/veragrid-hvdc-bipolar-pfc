@@ -709,7 +709,8 @@ def build_dgs_elmgenstat_fallback(
         try:
             if model == 2:
                 block = build_dgs_elmgenstat_voltage_source_block(
-                    circuit.Sbase, source.sgn, source.uk, source.Pcu)
+                    circuit.Sbase, source.sgn * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1),
+                    source.uk, source.Pcu * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1))
                 # No executable controller: hold its voltage boundary at the
                 # load-flow initialized internal phasor, not the terminal phasor.
                 for command in list(block.in_vars[2:]):
