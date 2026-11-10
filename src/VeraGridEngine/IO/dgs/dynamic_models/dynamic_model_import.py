@@ -60,6 +60,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSym
+from VeraGridEngine.IO.dgs.dgs_objects import ElmVsc, ElmVscmono
 from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
@@ -1377,9 +1378,30 @@ def is_dgs_dynamic_block_runtime_assignable(
     return result
 
 
+def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
+    """Identify native selections outside the current coupled-voltage adapter.
+
+    Missing columns retain the legacy slot-based import behavior. Explicit
+    nondefault selections must not silently acquire the existing voltage-source
+    equations. The load-flow-only modulation limit and EMT selector do not
+    change the RMS adapter and are deliberately excluded here.
+    """
+    descriptions = {
+        "i_ctrl": "integrated current controller",
+        "iVIsource": "independent AC/DC sources",
+        "i_mod": "modulation variant",
+    }
+    return [
+        f"{name}={getattr(source, name)} ({description})"
+        for name, description in descriptions.items()
+        if getattr(source, name) not in (None, 0)
+    ]
+
+
 def _get_dgs_direct_runtime_adapter_kind(
         direct_result: DgsDirectRootBuildResult,
         host_identity: Tuple[str, DeviceType, str, str | None],
+        source_vsc: ElmVsc | ElmVscmono | None = None,
 ) -> _DgsRuntimeAdapterKind | None:
     """Classify one physical adapter from an exact typed DGS slot.
 
@@ -1390,8 +1412,11 @@ def _get_dgs_direct_runtime_adapter_kind(
 
     :param direct_result: Materialized root plus its validated transient slots.
     :param host_identity: Exact FID, device type, source class and source name.
+    :param source_vsc: Native converter options, when exported.
     :return: Structurally proven direct adapter, or ``None``.
     """
+    if source_vsc is not None and get_unsupported_dgs_vsc_options(source_vsc):
+        return None
     host_source_id: str = host_identity[0]
     host_device_tpe: DeviceType = host_identity[1]
     host_source_class: str = host_identity[2]
@@ -2690,6 +2715,22 @@ class DynamicModelImport:
                     root_element=root_element,
                 )
             )
+            source_vsc: ElmVsc | ElmVscmono | None = None
+            unsupported_vsc_options: List[str] = []
+            if host_identity is not None and host_identity[2] in {"ElmVsc", "ElmVscmono"}:
+                sources = (self._dgs_circuit.elmvscs if host_identity[2] == "ElmVsc"
+                           else self._dgs_circuit.elmvscmonos)
+                matches = [source for source in sources if source.ID == host_identity[0]]
+                if len(matches) == 1:
+                    source_vsc = matches[0]
+                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(source_vsc)
+                if unsupported_vsc_options:
+                    self._logger.add_warning(
+                        msg="DGS converter options require an unsupported RMS equipment model",
+                        device=host_identity[3],
+                        device_class=host_identity[2],
+                        value="; ".join(unsupported_vsc_options),
+                    )
             source_block: Block | None
             direct_result: DgsDirectRootBuildResult | None = None
             try:
@@ -2737,6 +2778,7 @@ class DynamicModelImport:
                     adapter_kind = _get_dgs_direct_runtime_adapter_kind(
                         direct_result=direct_result,
                         host_identity=host_identity,
+                        source_vsc=source_vsc,
                     )
                     native_runtime_ready: bool = (
                         is_dgs_dynamic_block_runtime_assignable(

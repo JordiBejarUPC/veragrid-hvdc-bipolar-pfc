@@ -432,7 +432,7 @@ class ElmDsl(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
         raw_params_size = _dgs_get(parts, header_map, 'params:SIZEROW')
         n_params = int(float(
@@ -457,7 +457,7 @@ class ElmDsl(DGSElement):
             if raw_sig != '' and raw_sig != '*':
                 obj.signal.append(raw_sig)
 
-        raw_params = _dgs_get(parts, header_map, 'parameterNames')
+        raw_params = _dgs_symbol_text(parts, header_map, 'parameterNames')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.parameter_names = [item.strip() for item in raw_params.split(',') if item.strip()]
 
@@ -692,9 +692,9 @@ class BlkRef(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
-        raw_upper_limit_params = _dgs_get(parts, header_map, 'sUpLimPar:0')
+        raw_upper_limit_params = _dgs_symbol_text(parts, header_map, 'sUpLimPar')
         if (
                 raw_upper_limit_params is not None
                 and raw_upper_limit_params.strip() not in {'', '*'}
@@ -705,7 +705,7 @@ class BlkRef(DGSElement):
                 if item.strip()
             ]
 
-        raw_lower_limit_params = _dgs_get(parts, header_map, 'sLowLimPar:0')
+        raw_lower_limit_params = _dgs_symbol_text(parts, header_map, 'sLowLimPar')
         if (
                 raw_lower_limit_params is not None
                 and raw_lower_limit_params.strip() not in {'', '*'}
@@ -716,15 +716,15 @@ class BlkRef(DGSElement):
                 if item.strip()
             ]
 
-        raw_params = _dgs_get(parts, header_map, 'sParams:0')
+        raw_params = _dgs_symbol_text(parts, header_map, 'sParams')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.params = [item.strip() for item in raw_params.split(',') if item.strip()]
 
-        raw_states = _dgs_get(parts, header_map, 'sStates:0')
+        raw_states = _dgs_symbol_text(parts, header_map, 'sStates')
         if raw_states is not None and raw_states.strip() not in {'', '*'}:
             obj.states = [item.strip() for item in raw_states.split(',') if item.strip()]
 
-        raw_internals = _dgs_get(parts, header_map, 'sIntern:0')
+        raw_internals = _dgs_symbol_text(parts, header_map, 'sIntern')
         if raw_internals is not None and raw_internals.strip() not in {'', '*'}:
             obj.internals = [item.strip() for item in raw_internals.split(',') if item.strip()]
 
@@ -803,10 +803,10 @@ class BlkSlot(DGSElement):
         # header column. Rejoining already-decoded fields would turn embedded
         # semicolons into false delimiters and shift ``element``/``filtmod``.
         obj: BlkSlot = super().parse_line(line, header_map)
-        raw_outputs = _dgs_get(parts, header_map, 'sOutput:0')
+        raw_outputs = _dgs_symbol_text(parts, header_map, 'sOutput')
         if raw_outputs is not None and raw_outputs.strip() not in {'', '*'}:
             obj.outputs = [item.strip() for item in raw_outputs.split(',') if item.strip()]
-        raw_inputs = _dgs_get(parts, header_map, 'sInput:0')
+        raw_inputs = _dgs_symbol_text(parts, header_map, 'sInput')
         if raw_inputs is not None and raw_inputs.strip() not in {'', '*'}:
             obj.inputs = [item.strip() for item in raw_inputs.split(',') if item.strip()]
         return obj
@@ -1162,6 +1162,16 @@ class ElmVsc(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
         "m_p_busac",
         "m_q_busac",
     )
@@ -1196,6 +1206,16 @@ class ElmVsc(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
+        DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
+        DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
+        DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
+        DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
+        DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
+        DgsProperty("Kq", "r", "Integrated current controller q-axis proportional gain", py_name="Kq", optional=True),
+        DgsProperty("Tq", "r", "Integrated current controller q-axis integration time constant", py_name="Tq", optional=True),
+        DgsProperty("i_det", "i", "Native two-level EMT model selector", py_name="i_det", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1239,6 +1259,16 @@ class ElmVsc(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.i_ctrl: int | None = None
+        self.i_mod: int | None = None
+        self.iVIsource: int | None = None
+        self.iVacMax: int | None = None
+        self.Pmmax: float | None = None
+        self.Kd: float | None = None
+        self.Td: float | None = None
+        self.Kq: float | None = None
+        self.Tq: float | None = None
+        self.i_det: int | None = None
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
 
@@ -1276,6 +1306,16 @@ class ElmVscmono(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
         "m_p_busac",
         "m_q_busac",
         "m_p_busdc",
@@ -1312,6 +1352,16 @@ class ElmVscmono(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
+        DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
+        DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
+        DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
+        DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
+        DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
+        DgsProperty("Kq", "r", "Integrated current controller q-axis proportional gain", py_name="Kq", optional=True),
+        DgsProperty("Tq", "r", "Integrated current controller q-axis integration time constant", py_name="Tq", optional=True),
+        DgsProperty("i_det", "i", "Native two-level EMT model selector", py_name="i_det", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1363,6 +1413,16 @@ class ElmVscmono(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.i_ctrl: int | None = None
+        self.i_mod: int | None = None
+        self.iVIsource: int | None = None
+        self.iVacMax: int | None = None
+        self.Pmmax: float | None = None
+        self.Kd: float | None = None
+        self.Td: float | None = None
+        self.Kq: float | None = None
+        self.Tq: float | None = None
+        self.i_det: int | None = None
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
         self.m_p_busdc: float | None = None
@@ -3154,24 +3214,39 @@ class BlkDef(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
         is_macro = _dgs_get(parts, header_map, 'isMacro')
         level = _dgs_get(parts, header_map, 'level')
         obj.isMacro = int(float(is_macro.replace(',', '.'))) if is_macro is not None and is_macro.strip() != '' else 0
         obj.level = int(float(level.replace(',', '.'))) if level is not None and level.strip() != '' else 0
 
-        obj.outputs = cls._split_symbol_field(_dgs_get(parts, header_map, 'cOutput'))
-        obj.inputs = cls._split_symbol_field(_dgs_get(parts, header_map, 'cInput'))
-        obj.states = cls._split_symbol_field(_dgs_get(parts, header_map, 'cStates'))
-        obj.params = cls._split_symbol_field(_dgs_get(parts, header_map, 'cParams'))
-        obj.internals = cls._split_symbol_field(_dgs_get(parts, header_map, 'cIntern'))
+        obj.outputs = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cOutput')
+            or _dgs_symbol_text(parts, header_map, 'sOutput')
+        )
+        obj.inputs = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cInput')
+            or _dgs_symbol_text(parts, header_map, 'sInput')
+        )
+        obj.states = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cStates')
+            or _dgs_symbol_text(parts, header_map, 'sStates')
+        )
+        obj.params = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cParams')
+            or _dgs_symbol_text(parts, header_map, 'sParams')
+        )
+        obj.internals = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cIntern')
+            or _dgs_symbol_text(parts, header_map, 'sIntern')
+        )
 
         # PowerFactory exports limiter parameters separately from cParams through upper/lower limit fields.
-        cls._append_unique_symbols(obj.upper_limit_params, _dgs_get(parts, header_map, 'sUpLimPar:0'))
-        cls._append_unique_symbols(obj.lower_limit_params, _dgs_get(parts, header_map, 'sLowLimPar:0'))
-        cls._append_unique_symbols(obj.upper_limit_inputs, _dgs_get(parts, header_map, 'sUpLimInp:0'))
-        cls._append_unique_symbols(obj.lower_limit_inputs, _dgs_get(parts, header_map, 'sLowLimInp:0'))
+        cls._append_unique_symbols(obj.upper_limit_params, _dgs_symbol_text(parts, header_map, 'sUpLimPar'))
+        cls._append_unique_symbols(obj.lower_limit_params, _dgs_symbol_text(parts, header_map, 'sLowLimPar'))
+        cls._append_unique_symbols(obj.upper_limit_inputs, _dgs_symbol_text(parts, header_map, 'sUpLimInp'))
+        cls._append_unique_symbols(obj.lower_limit_inputs, _dgs_symbol_text(parts, header_map, 'sLowLimInp'))
         for param_name in obj.upper_limit_params:
             if param_name not in obj.params:
                 obj.params.append(param_name)
@@ -5304,6 +5379,31 @@ def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | No
     if 0 <= idx < len(parts):
         return parts[idx]
     return None
+
+
+def _dgs_symbol_text(parts: List[str], header_map: Dict[str, int], name: str) -> str | None:
+    """Read symbol lists exported either as a scalar or a string vector.
+
+    PF export definitions can encode the same symbol list in ``cInput`` or
+    ``cInput:0`` (and further rows). Prefer the nonempty scalar when both are
+    present. Honor a declared row count so padding cannot introduce symbols.
+    """
+    scalar = _dgs_get(parts, header_map, name)
+    if scalar is not None and scalar.strip() not in {'', '*'}:
+        return scalar
+    raw_size = _dgs_get(parts, header_map, name + ':SIZEROW')
+    try:
+        size = max(0, int(float(raw_size))) if raw_size is not None else None
+    except (ValueError, OverflowError):
+        size = None
+    if size is None:
+        size = _infer_dgs_vector_size(header_map, name)
+    values = []
+    for index in range(size):
+        value = _dgs_get(parts, header_map, f'{name}:{index}')
+        if value is not None and value.strip() not in {'', '*'}:
+            values.append(value)
+    return ','.join(values) if values else None
 
 
 def _infer_dgs_vector_size(header_map: Dict[str, int], vector_name: str) -> int:

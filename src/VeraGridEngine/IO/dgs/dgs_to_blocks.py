@@ -839,9 +839,9 @@ def _build_nonprocedural_support_report_entry(index: int,
     :param init_seen: Initialization surfaces already assigned by ``inc0`` or ``inc``.
     :returns: Statement report entry.
     """
-    if kind == 'parameter_limit':
+    if kind in {'parameter_limit', 'runtime_limit'}:
         try:
-            _validate_dgs_parameter_limit(statement=statement, parser=parser)
+            _validate_dgs_variable_limit(statement=statement, parser=parser)
         except UnsupportedDgsExpression as exc:
             return _build_statement_report_entry(
                 index, statement, kind, lhs, 'unsupported', str(exc)
@@ -849,7 +849,7 @@ def _build_nonprocedural_support_report_entry(index: int,
         else:
             return _build_statement_report_entry(
                 index, statement, kind, lhs, 'supported',
-                'validated as an exact parameter-domain constraint',
+                'validated as a variable-domain constraint or runtime diagnostic',
             )
     else:
         pass
@@ -1769,6 +1769,11 @@ def _predeclare_statement_lhs_symbols(blkdef: BlkDef, symbol_table: Dict[str, Va
             symbol_table[lhs] = Var(name=f"{blkdef.loc_name}__{lhs}")
 
 
+def _dgs_expression_identifier(name: str) -> str:
+    """Encode source symbols injectively without stripping meaningful underscores."""
+    return "_dgs_" + name.encode("utf-8").hex()
+
+
 class DgsExpressionParser(ast.NodeVisitor):
     __slots__ = (
         "symbol_table",
@@ -1800,7 +1805,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         self._replacement_map: Dict[str, str] = dict()
         original_name: str
         for original_name in symbol_table.keys():
-            self._replacement_map[_safe_name(original_name)] = original_name
+            self._replacement_map[_dgs_expression_identifier(original_name)] = original_name
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
         self._procedural_counter: int = 0
@@ -1864,14 +1869,14 @@ class DgsExpressionParser(ast.NodeVisitor):
         :return: None.
         """
         self.symbol_table[original_name] = variable
-        self._replacement_map[_safe_name(original_name)] = original_name
+        self._replacement_map[_dgs_expression_identifier(original_name)] = original_name
 
     def _new_procedural_mode_var(self, prefix: str) -> Var:
         base_name = f"{self.block_name}__proc_{prefix}_{self._procedural_counter}" if self.block_name else f"proc_{prefix}_{self._procedural_counter}"
         self._procedural_counter += 1
         var = Var(name=base_name)
         self.symbol_table[base_name] = var
-        self._replacement_map[_safe_name(base_name)] = base_name
+        self._replacement_map[_dgs_expression_identifier(base_name)] = base_name
         self._procedural_mode_defaults[var] = Const(0.0)
         return var
 
@@ -2051,12 +2056,12 @@ class DgsExpressionParser(ast.NodeVisitor):
         text = text.replace('.not.', ' not ')
         text = re.sub(r'(?<![<>=!])=(?!=)', '==', text)
 
-        replacements: List[Tuple[str, str]] = list()
-        for name in sorted(self.symbol_table.keys(), key=len, reverse=True):
-            replacements.append((name, _safe_name(name)))
-
-        for original, safe in replacements:
-            text = re.sub(re.escape(original), safe, text)
+        # Replace complete source symbols in one pass. Sequential substring
+        # replacements corrupt names such as idpos_sat when idpos_ also exists.
+        names = sorted(self.symbol_table, key=len, reverse=True)
+        if names:
+            pattern = r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, names)) + r")(?![A-Za-z0-9_])"
+            text = re.sub(pattern, lambda match: _dgs_expression_identifier(match.group(0)), text)
 
         return text
 
