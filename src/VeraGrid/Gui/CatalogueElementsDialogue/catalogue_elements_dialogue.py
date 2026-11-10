@@ -18,9 +18,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     LibraryDeviceTemplateSpec,
     get_dynamic_library_device_specs,
 )
-from VeraGrid.Gui.CatalogueElementsDialogue.template_catalogue_discovery import (
-    get_standalone_template_builders,
-)
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.templates import (get_transformer_catalogue, get_cables_catalogue,
@@ -287,98 +284,7 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
                         branch = child_data
                     else:
                         raise TypeError('Dynamic Library category path conflicts with a leaf list')
-        discovered_action: CatalogueAction
-        for discovered_action in self.build_discovered_template_actions(mode=mode):
-            device_category: str = self.get_discovered_template_category(
-                module_name=discovered_action.description_text,
-                builder_name=discovered_action.name,
-            )
-            category_data: object | None = categories.get(device_category, None)
-            if category_data is None:
-                category_actions: List[CatalogueAction] = list()
-                categories[device_category] = category_actions
-            elif isinstance(category_data, list):
-                category_actions = category_data
-            else:
-                raise TypeError('Discovered template category conflicts with a nested branch')
-            category_actions.append(discovered_action)
         return categories
-
-    def get_discovered_template_category(self, module_name: str, builder_name: str) -> str:
-        """Classify a standalone model under the Dynamic Library device groups.
-
-        :param module_name: Source module of the discovered builder.
-        :param builder_name: Human-facing builder name.
-        :return: Dynamic Library device category for the builder.
-        """
-        classification_text: str = f'{module_name} {builder_name}'.lower()
-        if any(token in classification_text for token in ('wt', 'wpp', 'wtg', 'wind', 'turbine')):
-            return 'Wind turbines'
-        elif 'pvd' in classification_text or 'pv' in classification_text:
-            return 'PV generators'
-        elif 'source' in classification_text:
-            return 'Sources'
-        elif 'generator' in classification_text or 'gen' in classification_text:
-            return 'Synchronous and other generators'
-        elif 'motor' in classification_text:
-            return 'Induction machines'
-        elif any(token in classification_text for token in ('ground', 'resistor', 'shunt')):
-            return 'Shunts'
-        elif 'load' in classification_text:
-            return 'Loads'
-        elif 'line' in classification_text:
-            return 'Lines'
-        elif any(token in classification_text for token in ('transformer', 'xfmr', 'trafo')):
-            return 'Transformers'
-        elif any(token in classification_text for token in ('converter', 'vsc', 'bridge', 'statcom', 'valve')):
-            return 'Converters and VSC'
-        elif any(token in classification_text for token in ('switch', 'fault')):
-            return 'Switches'
-        else:
-            return 'Other devices'
-
-    def build_discovered_template_actions(self, mode: DynamicSimulationMode) -> List[CatalogueAction]:
-        """Build catalogue actions for standalone builders absent from Devices.
-
-        :param mode: Dynamic simulation domain to discover.
-        :return: Deferred actions grouped later by their source module.
-        """
-        if mode == DynamicSimulationMode.RMS:
-            mode_name: str = 'Rms'
-            action_kind: CatalogueActionKind = CatalogueActionKind.AddRmsTemplate
-            code_prefix: str = 'rms'
-        elif mode == DynamicSimulationMode.EMT:
-            mode_name = 'Emt'
-            action_kind = CatalogueActionKind.AddEmtTemplate
-            code_prefix = 'emt'
-        else:
-            return list()
-
-        registered_actions: List[CatalogueAction] = self.build_dynamic_device_actions(mode=mode)
-        registered_function_names: set[str] = set()
-        registered_action: CatalogueAction
-        for registered_action in registered_actions:
-            registered_function_names.add(registered_action.unique_key.split(':')[1])
-
-        actions: List[CatalogueAction] = list()
-        module_name: str
-        builder_name: str
-        builder: object
-        for module_name, builder_name, builder in get_standalone_template_builders(mode_name=mode_name):
-            if builder_name in registered_function_names:
-                pass
-            else:
-                actions.append(CatalogueAction(
-                    kind=action_kind,
-                    args=(self._circuit.var_factory,),
-                    name=builder_name.removeprefix('get_').removeprefix('build_').replace('_', ' '),
-                    voltage_text='',
-                    power_text='',
-                    description_text=module_name,
-                    unique_key=f'{code_prefix}:{module_name}:{builder_name}',
-                    function_ptr=builder,
-                ))
-        return actions
 
     def build_dynamic_device_actions(
             self,
@@ -406,7 +312,7 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
                 voltage_text='',
                 power_text='',
                 description_text=device_spec.description,
-                unique_key=device_spec.unique_key,
+                unique_key=device_spec.label,
                 device_template_spec=device_spec,
             ))
         return actions
@@ -639,16 +545,6 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
             device_type = DeviceType.WireDevice
         elif action.kind == CatalogueActionKind.AddSequenceLineType:
             device_type = DeviceType.SequenceLineDevice
-        elif action.kind == CatalogueActionKind.AddRmsTemplate:
-            device_type = self.get_category_device_type(self.get_discovered_template_category(
-                module_name=action.description_text,
-                builder_name=action.name,
-            ))
-        elif action.kind == CatalogueActionKind.AddEmtTemplate:
-            device_type = self.get_category_device_type(self.get_discovered_template_category(
-                module_name=action.description_text,
-                builder_name=action.name,
-            ))
         else:
             device_type = DeviceType.DynamicModelHostDevice
         name_item.setIcon(self.get_icon_for_device_type(device_type=device_type))

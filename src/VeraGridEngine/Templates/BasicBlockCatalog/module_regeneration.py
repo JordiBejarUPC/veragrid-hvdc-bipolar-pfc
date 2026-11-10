@@ -15,7 +15,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog.Functions import BasicBlockCatal
 from VeraGridEngine.Templates.BasicBlockCatalog.Functions import get_basic_block_catalog_template_builder_by_module_name
 from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import get_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import get_basic_block_catalog_descriptor_by_key
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import get_basic_block_catalog_templates_dir
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp
@@ -1055,7 +1055,7 @@ def rewrite_basic_block_catalog_template_module(template_key: str,
     :param output_directory: Optional destination directory.
     :returns: Path to the rewritten module.
     """
-    descriptor: BasicBlockTemplateDescriptor = get_basic_block_catalog_descriptor_by_key()[template_key]
+    descriptor: BasicBlockTemplateDescriptor = BASIC_BLOCKS_BY_KEY[template_key]
     template: EmtModelTemplate = _build_template_from_descriptor(descriptor)
     emitter: BasicBlockStandaloneModuleEmitter = BasicBlockStandaloneModuleEmitter(
         block=template.block,
