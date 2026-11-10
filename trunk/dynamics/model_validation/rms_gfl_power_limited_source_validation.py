@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 import VeraGridEngine.api as vge
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCPowerLimitedSource
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCPowerLimitedSource
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 

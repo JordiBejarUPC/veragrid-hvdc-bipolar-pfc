@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.alternator_rectifier import AlternatorRectifierParameters, RectifierLimiterLocation
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac4c import build_ac4c_template
+from VeraGridEngine.Templates.Rms.excitation_systems.alternator_rectifier import AlternatorRectifierParameters, RectifierLimiterLocation
+from VeraGridEngine.Templates.Rms.excitation_systems.ac4c import build_ac4c_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller, linearized_response
 

@@ -6,7 +6,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rotating_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rotating_exciter import (
     Ac9cRotatingExciterSettings,
     build_ac9c_rotating_exciter_template,
 )

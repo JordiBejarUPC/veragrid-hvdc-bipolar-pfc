@@ -1,7 +1,7 @@
 """Construction checks for the Colib SM1 EMT template."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.sm1_emt_template import get_sm1_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.sm1_emt_template import get_sm1_emt_template
 
 
 def test_sm1_uses_the_physical_winding_machine() -> None:

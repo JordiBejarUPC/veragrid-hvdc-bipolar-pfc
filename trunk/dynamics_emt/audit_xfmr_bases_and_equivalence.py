@@ -9,7 +9,7 @@ import numpy as np
 import experiment_jmarti_transformer_initialization as experiment
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import xfmr_connection_matrix
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.enumerations import WindingType
 
 

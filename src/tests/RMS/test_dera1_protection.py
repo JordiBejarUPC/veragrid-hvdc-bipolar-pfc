@@ -6,7 +6,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_protection import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_protection import (
     Dera1ProtectionSettings,
     build_dera1_protection_template,
 )

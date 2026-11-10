@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.governors.tgov3_fast_valving import (
+from VeraGridEngine.Templates.Rms.governors.tgov3_fast_valving import (
     Tgov3FastValvingSettings,
     build_tgov3_fast_valving_template,
 )

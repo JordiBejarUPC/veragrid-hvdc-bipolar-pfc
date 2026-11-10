@@ -6,7 +6,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensae import build_gensae_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.gensae import build_gensae_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, Const
 

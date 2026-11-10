@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.fault_emt_template import (
+from VeraGridEngine.Templates.Emt.buses.fault_emt_template import (
     FaultEmtTemplate,
     get_fault_emt_template,
     validate_fault_electrical_parameters,

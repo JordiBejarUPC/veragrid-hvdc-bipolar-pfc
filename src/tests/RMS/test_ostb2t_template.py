@@ -13,8 +13,8 @@ from VeraGridEngine.IO.raw.dyr_to_veragrid import (
     dynamic_binding,
 )
 from VeraGridEngine.IO.raw.versioned.base.dyr import DyrRecord
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ostb2t import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.ostb2t import (
     Ostb2tParameters,
     build_ostb2t_template,
 )

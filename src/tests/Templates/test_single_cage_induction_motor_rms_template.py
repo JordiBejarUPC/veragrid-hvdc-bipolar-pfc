@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.single_cage_induction_motor_rms_template import (
+from VeraGridEngine.Templates.Rms.induction_machines.single_cage_induction_motor_rms_template import (
     get_single_cage_induction_motor_rms_template,
 )
 

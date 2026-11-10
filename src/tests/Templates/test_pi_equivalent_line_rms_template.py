@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.pi_equivalent_line_rms_template import (
+from VeraGridEngine.Templates.Rms.line.pi_equivalent_line_rms_template import (
     get_pi_equivalent_line_rms_template,
 )
 

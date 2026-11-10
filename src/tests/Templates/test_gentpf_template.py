@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentpf import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.gentpf import (
     build_gentpf_template,
 )
 

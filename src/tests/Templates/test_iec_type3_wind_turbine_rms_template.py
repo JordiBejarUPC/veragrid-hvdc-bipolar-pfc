@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.iec_type3_wind_turbine_rms_template import (
+from VeraGridEngine.Templates.Rms.wind_generation.iec_type3_wind_turbine_rms_template import (
     get_iec_type3_wind_turbine_rms_template,
 )
 

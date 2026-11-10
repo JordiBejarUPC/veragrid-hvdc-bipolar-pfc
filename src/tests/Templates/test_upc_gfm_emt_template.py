@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.vsc_gfm_upc_emt import get_vsc_gfm_upc_emt_template
+from VeraGridEngine.Templates.Emt.converters.vsc_gfm_upc_emt import get_vsc_gfm_upc_emt_template
 
 
 def test_upc_gfm_emt_template_has_phase_current_outputs() -> None:

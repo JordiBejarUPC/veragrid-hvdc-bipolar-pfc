@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_constant_q import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_constant_q import (
     Reeca1ConstantQSettings,
     build_reeca1_constant_q_template,
 )

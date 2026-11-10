@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.governors.wesgov import (
+from VeraGridEngine.Templates.Rms.governors.wesgov import (
     WesgovSettings,
     build_wesgov_template,
 )

@@ -7,7 +7,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.load_characteristics.acmt_characteristic import (
+from VeraGridEngine.Templates.Rms.load_characteristics.acmt_characteristic import (
     AcmtCharacteristicParameters,
     build_acmt_power_characteristic,
 )

@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.wt2g1_electrical_core import (
+from VeraGridEngine.Templates.Rms.induction_machines.wt2g1_electrical_core import (
     Wt2g1ElectricalSettings,
     build_wt2g1_electrical_core,
     derive_wt2g1_operating_point,

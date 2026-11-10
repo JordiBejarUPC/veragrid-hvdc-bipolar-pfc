@@ -118,7 +118,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsPhysicalMeterKind,
     RmsTerminalSide,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -140,13 +140,13 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicCodec,
     SampledValueLogic,
 )
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_phase_locked_loop_block,
 )
-from VeraGridEngine.Templates.Rms.transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_transformer2w_rms,
 )
 from VeraGridEngine.basic_structures import LogEntry, Logger

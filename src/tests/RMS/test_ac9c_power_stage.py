@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_power_stage import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_stage import (
     Ac9cPowerStageType,
     ac9c_power_stage_type_from_psse,
     build_ac9c_power_stage_template,

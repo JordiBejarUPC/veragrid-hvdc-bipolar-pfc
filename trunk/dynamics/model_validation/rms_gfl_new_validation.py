@@ -18,7 +18,7 @@ import VeraGridEngine.api as vge
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, VarPowerFlowReferenceType
-from VeraGridEngine.Templates.Rms.vsc_gfl_new import TrafoGflBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_new import TrafoGflBuild
 
 import rms_gfl_validation as base_validation
 

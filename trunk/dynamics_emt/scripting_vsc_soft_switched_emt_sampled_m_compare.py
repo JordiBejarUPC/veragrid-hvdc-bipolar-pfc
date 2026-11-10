@@ -48,8 +48,8 @@ from dynamics_emt.support.switched_converter_handover_case import (
     print_switched_converter_summary,
     simulate_switched_converter_handover,
 )
-from VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template import get_soft_switched_emt_converter
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_soft_switched_emt_template import get_soft_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
 
 
 def compute_sampled_modulation_trace(

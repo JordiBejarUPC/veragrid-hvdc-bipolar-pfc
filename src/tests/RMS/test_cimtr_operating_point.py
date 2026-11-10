@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr_operating_point import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr_operating_point import (
     CimtrOperatingPoint,
     _cimtr_equilibrium_residual,
     solve_cimtr_operating_point,

@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.upc_phasor_gfl_rms_templates import (
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_phasor_gfl_rms_templates import (
     get_upc_phasor_i0_gfl_rms_template,
     get_upc_phasor_i1_gfl_rms_template,
     get_upc_phasor_pq1_gfl_rms_template,

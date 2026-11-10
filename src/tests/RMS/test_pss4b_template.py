@@ -4,8 +4,8 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss4b import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss4b import (
     Pss4bParameters,
     build_pss4b_template,
 )

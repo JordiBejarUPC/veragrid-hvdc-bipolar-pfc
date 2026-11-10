@@ -2,8 +2,8 @@
 """PSS1A native graph follows the supplied PSS/E IEEEST coefficient map."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1a import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss1a import (
     Pss1aParameters,
     build_pss1a_template,
 )

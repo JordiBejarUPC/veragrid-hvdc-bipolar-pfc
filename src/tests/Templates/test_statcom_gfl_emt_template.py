@@ -1,7 +1,7 @@
 """Construction checks for the Colib EMT STATCOM template."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.statcom_gfl_emt_template import get_statcom_gfl_emt_template
+from VeraGridEngine.Templates.Emt.converters.statcom_gfl_emt_template import get_statcom_gfl_emt_template
 
 
 def test_statcom_builds_the_grid_following_converter() -> None:

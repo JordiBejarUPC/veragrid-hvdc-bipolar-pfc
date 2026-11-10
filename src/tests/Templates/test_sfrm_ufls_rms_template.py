@@ -1,7 +1,7 @@
 """Construction checks for the Colib SFRM/UFLS RMS template."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
+from VeraGridEngine.Templates.Rms.protection_relays.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
 
 
 def test_sfrm_ufls_has_frequency_and_governor_states() -> None:
