@@ -6,3 +6,7 @@
 from VeraGridEngine.IO.veragrid.json_parser import save_json_file_v3, parse_json_data_v3
 from VeraGridEngine.IO.veragrid.excel_interface import interpret_excel_v3, interprete_excel_v2
 from VeraGridEngine.IO.veragrid.results_export import export_drivers, export_results
+from VeraGridEngine.IO.veragrid.user_defined_block_io import (
+    export_user_defined_blocks,
+    import_user_defined_blocks,
+)
