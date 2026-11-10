@@ -1353,6 +1353,23 @@ def is_dgs_dynamic_block_runtime_assignable(
     return result
 
 
+def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
+    """Identify native selections outside the current coupled-voltage adapter.
+
+    Missing columns retain the legacy slot-based import behavior. Explicit
+    nondefault selections must not silently acquire the existing voltage-source
+    equations. The load-flow-only modulation limit and EMT selector do not
+    change the RMS adapter and are deliberately excluded here.
+    """
+    options = (
+        ('i_ctrl', source.i_ctrl, 'integrated current controller'),
+        ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
+        ('i_mod', source.i_mod, 'modulation variant'),
+    )
+    return [f'{name}={value} ({description})' for name, value, description in options
+            if value not in (None, 0)]
+
+
 class DynamicModelImport:
     """Own one DGS-to-template conversion and its exact physical assignments.
 
@@ -2540,6 +2557,26 @@ class DynamicModelImport:
                 host_identity = None
             else:
                 pass
+            source_vsc: ElmVsc | ElmVscmono | None = None
+            unsupported_vsc_options: List[str] = []
+            if host_identity is not None and host_identity[2] in {"ElmVsc", "ElmVscmono"}:
+                sources = (self._dgs_circuit.elmvscs if host_identity[2] == "ElmVsc"
+                           else self._dgs_circuit.elmvscmonos)
+                matches = [source for source in sources if source.ID == host_identity[0]]
+                if len(matches) == 1:
+                    source_vsc = matches[0]
+                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(source_vsc)
+                if unsupported_vsc_options:
+                    self._logger.add_warning(
+                        msg="DGS converter options require an unsupported RMS equipment model",
+                        device=host_identity[3],
+                        device_class=host_identity[2],
+                        value="; ".join(unsupported_vsc_options),
+                    )
+            if unsupported_vsc_options:
+                # Keep the parsed controller available, without constructing
+                # equipment equations for a native option we do not implement.
+                host_identity = None
             source_block: Block | None
             direct_result: DgsDirectRootBuildResult | None = None
             try:
@@ -2896,7 +2933,7 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
                 input_vars_by_uid[input_var.uid] = input_var
 
         for output_var in child_block.out_vars:
-            if output_var.uid in output_vars_by_uid or input_var in intern_connected_vars_list:
+            if output_var.uid in output_vars_by_uid or output_var in intern_connected_vars_list:
                 pass
             else:
                 output_vars_by_uid[output_var.uid] = output_var

@@ -240,6 +240,50 @@ def build_dgs_elmgenstat_block(
     )
 
 
+def build_dgs_elmgenstat_voltage_source_block(
+        system_base_mva: float, equipment_base_mva: float,
+        short_circuit_impedance_percent: float, copper_losses_kw: float,
+        name: str = "ElmGenstat voltage source",
+) -> Block:
+    """Build PF2024 ElmGenstat section 6.2 on the equipment current base.
+
+    Voltage commands are rectangular positive-sequence phasors. The series
+    reactor uses uk in percent and Pcu in kW on the single-unit sgn MVA base.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva,
+                                 short_circuit_impedance_percent), (copper_losses_kw,))
+    impedance = short_circuit_impedance_percent / 100.0
+    resistance = copper_losses_kw / (1000.0 * equipment_base_mva)
+    if resistance > impedance:
+        raise ValueError("ElmGenstat copper losses exceed series impedance magnitude")
+    reactance = math.sqrt(impedance * impedance - resistance * resistance)
+    block = build_dgs_elmgenstat_block(system_base_mva, equipment_base_mva, name=name)
+    voltage, angle, old_id, old_iq = block.in_vars
+    pg, qg, pe, qe, ur, ui, ir, ii = block.out_vars
+    real_command, imaginary_command = Var('u1r_in'), Var('u1i_in')
+    gain = equipment_base_mva / system_base_mva
+    terminal_real, terminal_imaginary = voltage * sym.cos(angle), voltage * sym.sin(angle)
+    delta_real = real_command - terminal_real
+    delta_imaginary = imaginary_command - terminal_imaginary
+    current_real = (resistance * delta_real + reactance * delta_imaginary) / (impedance * impedance)
+    current_imaginary = (resistance * delta_imaginary - reactance * delta_real) / (impedance * impedance)
+    active = (terminal_real * current_real + terminal_imaginary * current_imaginary) * gain
+    reactive = (terminal_imaginary * current_real - terminal_real * current_imaginary) * gain
+    expressions = [active, reactive, pg / gain, qg / gain, terminal_real,
+                   terminal_imaginary, current_real, current_imaginary]
+    block.in_vars = [voltage, angle, real_command, imaginary_command]
+    block.algebraic_eqs = [variable - expression for variable, expression in zip(block.out_vars, expressions)]
+    # Reverse E = V + Z I at the load-flow operating point to initialize the
+    # controller boundary. P/Q are system-base quantities, I equipment-base.
+    initial_real = (pg * sym.cos(angle) + qg * sym.sin(angle)) / (gain * voltage)
+    initial_imaginary = (pg * sym.sin(angle) - qg * sym.cos(angle)) / (gain * voltage)
+    block.init_eqs = {variable: expression for variable, expression in zip(block.out_vars[2:], expressions[2:])}
+    block.init_eqs[real_command] = terminal_real + resistance * initial_real - reactance * initial_imaginary
+    block.init_eqs[imaginary_command] = terminal_imaginary + reactance * initial_real + resistance * initial_imaginary
+    block.post_init_seed_eqs = dict(block.init_eqs)
+    return block
+
+
 def build_dgs_elmsvs_block(
         system_base_mva: float,
         reactor_mvar: float,

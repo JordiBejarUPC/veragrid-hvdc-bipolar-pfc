@@ -50,7 +50,7 @@ def descriptor_lookup_by_key() -> dict[str, BasicBlockTemplateDescriptor]:
     :returns: Descriptor lookup by semantic key.
     """
 
-    return BASIC_BLOCKS_BY_KEY
+    return {descriptor.template_key: descriptor for descriptor in descriptor_entries()}
 
 
 def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescriptor:

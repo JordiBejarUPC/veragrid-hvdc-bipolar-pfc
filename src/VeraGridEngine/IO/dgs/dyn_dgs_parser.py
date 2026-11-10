@@ -129,6 +129,8 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_capacitance_pu_seconds,
                                                        _select_ideal_ac_connector_constraint_ids,
                                                        _build_dgs_default_rms_template,
+                                                       resolve_dgs_elmgenstat_source,
+                                                       build_dgs_elmgenstat_fallback,
                                                        _bind_dgs_elmsym_reference_frequencies,
                                                        _find_unique_rms_conduction_parameter)
 
@@ -866,15 +868,23 @@ class DynDgsParser:
         :return: None.
         """
         if device.rms_model.empty():
-            template: RmsModelTemplate | None = _build_dgs_default_rms_template(
-                circuit=self.grid,
-                device=device,
-                external_grid_source_ids=self.external_grid_source_ids,
-                elmgenstat_source_ids=self.elm_gen_stat_source_ids,
-                elmsym_source_ids=self.elm_sym_source_ids,
-                typeless_elmlod_source_ids=self.typeless_elm_lod_source_ids,
-                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
-            )
+            source = resolve_dgs_elmgenstat_source(str(device.idtag), self.dgs_grid.elmgenstats)
+            if source is not None:
+                has_controller = any(root.outserv == 0 and any(
+                    str(reference).strip().lstrip('#') == source.ID for reference in root.pelm
+                    if reference is not None) for root in self.dgs_grid.elmcomps)
+                template = build_dgs_elmgenstat_fallback(
+                    self.grid, device, source, self.logger, has_controller=has_controller)
+            else:
+                template = _build_dgs_default_rms_template(
+                    circuit=self.grid,
+                    device=device,
+                    external_grid_source_ids=self.external_grid_source_ids,
+                    elmgenstat_source_ids=self.elm_gen_stat_source_ids,
+                    elmsym_source_ids=self.elm_sym_source_ids,
+                    typeless_elmlod_source_ids=self.typeless_elm_lod_source_ids,
+                    ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+                )
             if template is None:
                 self.logger.add_warning(msg="DGS device has no standard RMS shell",
                                         device=device.name, device_class=device.device_type.value)

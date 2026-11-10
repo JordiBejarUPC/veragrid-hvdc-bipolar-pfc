@@ -429,6 +429,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_dx_gather_idx",
         "_vp_gather_idx",
         "_cp_gather_idx",
+        "_rhs_state_scatter_idx",
+        "_rhs_algeb_scatter_idx",
         "_input_matrices_by_model",
         "_model_algebraic_eq_start_idx",
         "_model_state_eq_start_idx",
@@ -521,6 +523,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # mapping from model uid â†’ global start index of its state equations
         self._model_state_eq_start_idx: Dict[int, int] = dict()
         self._model_algebraic_eq_start_idx: Dict[int, int] = dict()
+        self._rhs_state_scatter_idx: Dict[int, np.ndarray] = dict()
+        self._rhs_algeb_scatter_idx: Dict[int, np.ndarray] = dict()
 
         # when vectorizing this will be a list of lists
         self._state_vars: List[Var] = list()
@@ -3019,6 +3023,20 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 var_equiv[eq_list[0]] = eq_list
 
             n_inst = len(self.equivalence_dict.get(model_type, [])) + 1
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            for equations, starts, target in (
+                (self._state_eqs_equiv_class_dict, self._model_state_eq_start_idx,
+                 self._rhs_state_scatter_idx),
+                (self._algebraic_eqs_equiv_class_dict, self._model_algebraic_eq_start_idx,
+                 self._rhs_algeb_scatter_idx),
+            ):
+                n_eqs = len(equations.get(model_type, ()))
+                target[model_type] = (
+                    np.asarray(
+                        [np.arange(starts[uid], starts[uid] + n_eqs) for uid in model_uids],
+                        dtype=np.intp,
+                    ).T if n_eqs else np.empty((0, n_inst), dtype=np.intp)
+                )
 
             # x variables
             n_vars = len(self._uid2idx_vars_vec.get(model_type, {}))
@@ -3094,11 +3112,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 if rhs_state.ndim == 1:
                     rhs_state = rhs_state.reshape(-1, 1)
                 # fill complete_rhs_state
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_eqs = rhs_state.shape[0]
-                for inst_idx, uid in enumerate(model_uids):
-                    start = self._model_state_eq_start_idx[uid]
-                    complete_rhs_state[start:start + n_eqs] = rhs_state[:, inst_idx]
+                complete_rhs_state[self._rhs_state_scatter_idx[model_type]] = rhs_state
                 self._prof_timings['rhs_state_filler_total'] = self._prof_timings.get('rhs_state_filler_total', 0.0) + _t1 - _t0
                 self._prof_timings['rhs_state_scatter_total'] = self._prof_timings.get('rhs_state_scatter_total', 0.0) + time.time() - _t1
 
@@ -3120,11 +3134,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             _t1 = time.time()
             if rhs_algeb.ndim == 1:
                 rhs_algeb = rhs_algeb.reshape(-1, 1)
-            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-            n_eqs = rhs_algeb.shape[0]
-            for inst_idx, uid in enumerate(model_uids):
-                start = self._model_algebraic_eq_start_idx[uid]
-                complete_rhs_algeb[start:start + n_eqs] = rhs_algeb[:, inst_idx]
+            complete_rhs_algeb[self._rhs_algeb_scatter_idx[model_type]] = rhs_algeb
             self._prof_timings['rhs_algeb_filler_total'] = self._prof_timings.get('rhs_algeb_filler_total', 0.0) + _t1 - _t0
             self._prof_timings['rhs_algeb_scatter_total'] = self._prof_timings.get('rhs_algeb_scatter_total', 0.0) + time.time() - _t1
 

@@ -8,7 +8,11 @@ times.
 Use the Python environment where VeraGrid and ANDES are installed and keep the
 VeraGrid repository root as the working directory.
 
-There are always two steps:
+The five VeraGrid fixtures are stored in `src/tests/data/dynamics_andes/`.
+To refresh them after changing a case builder, run `generate_fixtures.py` once.
+The benchmark runners do not call that authoring script.
+
+There are always two benchmark steps:
 
 1. Generate the saved ANDES reference.
 2. Run the matching VeraGrid file. That same file saves the VeraGrid result,
@@ -34,7 +38,7 @@ SYSTEM = "all"
 
 `"all"` generates all five systems. Use `SYSTEM = "IEEE14"` to generate only
 IEEE14. Run that file. Then run these five files, from top to bottom. Each file
-builds its system, runs VeraGrid, saves the numerical result and creates the
+loads its saved `.veragrid` system, runs VeraGrid, saves the numerical result and creates the
 comparison figures:
 
 1. `small_signal/Kundur/run_Kundur_small_signal.py`
