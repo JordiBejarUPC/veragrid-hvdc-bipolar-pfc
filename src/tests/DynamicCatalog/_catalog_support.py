@@ -73,7 +73,7 @@ def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescripto
     if template_identifier.isdigit():
         candidate: BasicBlockTemplateDescriptor
         for candidate in descriptor_entries():
-            if candidate.typ_id == template_identifier:
+            if candidate.module_name.startswith(f"typ_{template_identifier}__"):
                 return candidate
             else:
                 pass

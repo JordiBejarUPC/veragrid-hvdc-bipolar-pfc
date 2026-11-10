@@ -744,7 +744,9 @@ def _build_catalogue_local_symbol_name(
     safe_local_name: str = _build_python_symbol_name(raw_name=local_name)
     # The local token and catalogue namespace form the persisted identifier;
     # constrain their combined size so generated helper names remain editable.
-    maximum_local_name_length: int = 44 - len(f"bb_{_build_python_symbol_name(descriptor.template_key)}") - 1
+    maximum_local_name_length: int = 44 - len(
+        f"bb_{descriptor.module_name.removeprefix('typ_').split('__', 1)[0]}"
+    ) - 1
     if len(safe_local_name) > maximum_local_name_length:
         safe_local_name = f"{role_name[0]}{role_index + 1}"
     else:
@@ -804,12 +806,33 @@ def _build_catalogue_preferred_symbol_names(
     :return: Preferred Python-safe names keyed by non-mutable variable identity.
     """
     preferred_names_by_identity: dict[int, str] = dict()
-    namespace: str = f"bb_{_build_python_symbol_name(descriptor.template_key)}"
+    namespace: str = f"bb_{descriptor.module_name.removeprefix('typ_').split('__', 1)[0]}"
     owner: Block
 
     # Public ports and states receive priority because these are the names that
     # users see most often in equations and on the block interface.
     for owner in root_block.get_all_blocks():
+        if owner is root_block:
+            input_index: int
+            for input_index, variable in enumerate(owner.in_vars):
+                if input_index < len(descriptor.inputs):
+                    preferred_names_by_identity[variable.non_mutable_uid] = (
+                        f"{descriptor.inputs[input_index]}_{namespace}"
+                    )
+                else:
+                    pass
+
+            output_index: int
+            for output_index, variable in enumerate(owner.out_vars):
+                if output_index < len(descriptor.outputs):
+                    preferred_names_by_identity[variable.non_mutable_uid] = (
+                        f"{descriptor.outputs[output_index]}_{namespace}"
+                    )
+                else:
+                    pass
+        else:
+            pass
+
         _register_catalogue_role_symbol_names(
             variables=owner.in_vars,
             descriptor=descriptor,
