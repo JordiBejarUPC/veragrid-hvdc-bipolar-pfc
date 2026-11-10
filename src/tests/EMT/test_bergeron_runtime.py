@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import (
+from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import (
     BergeronHistoryRuntime, get_bergeron_line_emt_template,
 )
 

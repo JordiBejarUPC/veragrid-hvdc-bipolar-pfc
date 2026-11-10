@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Templates.Emt.nonlinear_resistor_emt_template import get_nonlinear_resistor_emt_template
+from VeraGridEngine.Templates.Emt.common.nonlinear_resistor_emt_template import get_nonlinear_resistor_emt_template
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
 

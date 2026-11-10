@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.governors.gast2a import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.governors.gast2a import (
     Gast2aParameters,
     build_gast2a_template,
 )

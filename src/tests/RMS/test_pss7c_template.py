@@ -8,8 +8,8 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss7c import build_pss7c_template
-from VeraGridEngine.Templates.Rms.ramp_tracking_stabilizer import RampStabilizerParameters
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss7c import build_pss7c_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.ramp_tracking_stabilizer import RampStabilizerParameters
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response

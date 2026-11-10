@@ -52,7 +52,7 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivati
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -1758,9 +1758,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         if self._event_params_fn is None:
             self._variable_parameters_values = variable_parameters_init
         else:
-            # TODO: think about this thing of calling twice here
             self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-            self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -1853,14 +1851,14 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         )
         self._block_boundary_updater = self._procedural_logic_updater
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
-        """Advance due manufacturer controllers after an accepted RMS step.
+        """Commit procedural assignments and native controllers after an accepted RMS step.
 
         :param t: Accepted RMS boundary time.
         :param x: Accepted state and algebraic vector.
         :return: None.
         """
         updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
-        if updater is not None and self._manufacturer_native_runtime_session is not None:
+        if updater is not None:
             if self._constant_params is None:
                 constant_params: Vec = np.zeros(0, dtype=float)
             else:
@@ -1870,6 +1868,12 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
             pass
+    def get_forced_event_times(self) -> list[float]:
+        """Expose aligned symbolic events to adaptive integration."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
+
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
 
@@ -2378,7 +2382,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         # procedurally below so arbitrary event combinations do not build fragile
         # nested symbolic piecewise trees.
         updated: Vec = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if mode_snapshot is not None:
             updated[runtime_mode_slice] = mode_snapshot

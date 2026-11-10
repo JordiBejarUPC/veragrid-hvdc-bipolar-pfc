@@ -8,7 +8,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.uel1 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.uel1 import (
     Uel1Settings, build_uel1_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

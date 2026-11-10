@@ -86,6 +86,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
     BlkDiv,
     BlkFrom,
+    BlkGoto,
     BlkMul,
     BlkRef,
     BlkSig,
@@ -101,12 +102,16 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     TypLne,
 )
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
+    NativeDgsEquipmentKind,
+    NativeDgsEquipmentPlan,
+    assemble_native_dgs_model,
+    detect_native_dgs_equipment,
+)
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
     DynamicModelImport,
-    _DgsRuntimeAdapterKind,
     _assign_dgs_external_input_references,
-    _get_dgs_direct_runtime_adapter_kind,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
     build_dgs_dynamic_model_import_bundle,
@@ -134,7 +139,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsPhysicalMeterKind,
     RmsTerminalSide,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -143,10 +148,14 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtProblemTemplate,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import (
+    BinOp,
     CmpOp,
     Comparison,
     Const,
     Expr,
+    Func,
+    Func2,
+    UnOp,
     Var,
     get_expression_vars,
     rand,
@@ -157,16 +166,16 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicCodec,
     SampledValueLogic,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.lookup_runtime_templates import (
     build_lookup_array_linear_runtime_template,
 )
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_phase_locked_loop_block,
 )
-from VeraGridEngine.Templates.Rms.transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_transformer2w_rms,
 )
 from VeraGridEngine.basic_structures import LogEntry, Logger
@@ -1771,20 +1780,23 @@ def test_v1_early_native_measurements_preserve_power_and_phase_semantics() -> No
                     if has_stationary_cosine and has_stationary_sine:
                         found_stationary_phase_meter_count += 1
                     else:
-                        if candidate_block.name == "VSC Converter":
-                            found_vsc_converter_count += 1
-                            assert set(
-                                output_var.name
-                                for output_var in candidate_block.out_vars
-                            ) == {
-                                "id", "iq", "uDC", "Pdc", "Pac", "Qac",
-                            }
-                        else:
-                            pass
+                        pass
 
+        # The native physical block is now the assembled root and exposes its
+        # equipment signals directly, including current and DC conversion probes.
+        found_vsc_converter_count += 1
         assert set(
             output_var.name for output_var in converter.rms_model.out_vars
-        ) == {"Pdc", "Pac", "Qac"}
+        ) == {
+            "id", "iq", "uDC", "Pdc", "Pac", "Qac", "Iac",
+            "Idc_network", "Pdc_conversion",
+        }
+        assert set((
+            VarPowerFlowReferenceType.Pf,
+            VarPowerFlowReferenceType.Pt,
+            VarPowerFlowReferenceType.Qt,
+            VarPowerFlowReferenceType.Idc,
+        )).issubset(converter.rms_model.external_mapping)
 
     assert found_power_meter_names == expected_power_meter_names
     assert found_voltage_meter_names == expected_voltage_meter_names
@@ -4958,8 +4970,8 @@ def test_dgs_keyword_symbol_registered_after_construction_is_parsed() -> None:
 
 
 @pytest.mark.parametrize("names", [["in", "in_symbol", "u"], ["in_symbol", "in", "u"]])
-def test_dgs_keyword_symbol_sharing_a_parser_name_fails_only_its_statements(names: list[str]) -> None:
-    """Reject only the statements that use a parser spelling shared by a keyword symbol and another symbol.
+def test_dgs_keyword_symbol_sharing_a_parser_name_resolves_each_symbol(names: list[str]) -> None:
+    """Resolve a keyword symbol and a symbol spelled like its parser alias to their own variables.
 
     :param names: Symbol names in declaration order.
     :return: None.
@@ -4967,13 +4979,13 @@ def test_dgs_keyword_symbol_sharing_a_parser_name_fails_only_its_statements(name
     parser: DgsExpressionParser = DgsExpressionParser(
         symbol_table={name: Var(name=f"LPF__{name}") for name in names}, block_name="LPF")
 
-    with pytest.raises(UnsupportedDgsExpression, match="Unknown symbol 'in_symbol'"):
-        parser.parse("in+1")
+    assert [var.name for var in parser.parse("in+1").get_vars()] == ["LPF__in"]
+    assert [var.name for var in parser.parse("in_symbol+1").get_vars()] == ["LPF__in_symbol"]
     assert [var.name for var in parser.parse("u+1").get_vars()] == ["LPF__u"]
 
 
-def test_dgs_keyword_symbol_registered_on_a_shared_parser_name_stays_unresolved() -> None:
-    """Keep a shared parser spelling unresolved when one of its symbols is registered again.
+def test_dgs_keyword_symbol_registered_twice_keeps_its_alias() -> None:
+    """Keep one parser alias when a keyword symbol is registered again.
 
     :return: None.
     """
@@ -4982,8 +4994,8 @@ def test_dgs_keyword_symbol_registered_on_a_shared_parser_name_stays_unresolved(
     parser.register_symbol(original_name="in", variable=Var(name="LPF__in"))
     parser.register_symbol(original_name="in", variable=Var(name="LPF__in"))
 
-    with pytest.raises(UnsupportedDgsExpression, match="Unknown symbol 'in_symbol'"):
-        parser.parse("in+1")
+    assert [var.name for var in parser.parse("in+1").get_vars()] == ["LPF__in"]
+    assert [var.name for var in parser.parse("in_symbol+1").get_vars()] == ["LPF__in_symbol"]
 
 
 def test_dgs_keyword_output_is_computed_by_its_equation() -> None:
@@ -5343,58 +5355,25 @@ def test_dgs_element_host_device_types_follow_powerfactory_classes(
 
 
 @pytest.mark.parametrize(
-    "source_class,host_device_tpe,slot_inputs,slot_outputs,connected_inputs,connected_outputs,expected_kind",
-    (("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref;iq_ref"], [], [], [],
-      _DgsRuntimeAdapterKind.STATIC_GENERATOR),
-     ("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref"], [], [], [], None),
-     ("ElmGenstat", DeviceType.GeneratorDevice, ["idref;iqref"], [], ["id_ref", "iq_ref"], [], None),
-     ("ElmGenstat", DeviceType.StaticGeneratorDevice, ["id_ref;iq_ref"], [], [], [], None),
-     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
-      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [],
-      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
-     ("ElmSym", DeviceType.GeneratorDevice, ["pt"], ["ut;pgt"], ["ve"],
-      ["ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT", "VTD", "VTQ", "cosn", "speed"],
-      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
-     ("ElmSym", DeviceType.GeneratorDevice, ["ve"],
-      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [], None),
-     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
-      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn"], [], [], None),
-     ("ElmSvs", DeviceType.StaticGeneratorDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap;nfixcap"], [], [],
-      _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM),
-     ("ElmSvs", DeviceType.ControllableShuntDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap"], [], [], None),
-     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;yUcell"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
-     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["idc;Ucap"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
-     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;idc;yUcell"], [], [], None),
-     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi"], ["iDC;yUcell"], [], [], None),
-     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref;sinref"], ["id;iq;uDC"], [], [],
-      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
-     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosphi;sinphi"], ["id;iq;uDC"], [], [],
-      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
-     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref"], ["id;iq;uDC"], [], [], None),
-     ("ElmLod", DeviceType.LoadDevice, ["P;Q"], ["u"], [], [], None)),
+    "source_class,expected_kind",
+    (("ElmGenstat", NativeDgsEquipmentKind.StaticGenerator),
+     ("ElmSym", NativeDgsEquipmentKind.SynchronousMachine),
+     ("ElmSvs", NativeDgsEquipmentKind.StaticVarSystem),
+     ("ElmVsc", NativeDgsEquipmentKind.BipolarVsc),
+     ("ElmVscmono", NativeDgsEquipmentKind.MonopolarVsc),
+     ("ElmLod", None)),
 )
-def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
+def test_dgs_native_equipment_kind_follows_the_slot_source_class(
         source_class: str,
-        host_device_tpe: DeviceType,
-        slot_inputs: list[str],
-        slot_outputs: list[str],
-        connected_inputs: list[str],
-        connected_outputs: list[str],
-        expected_kind: _DgsRuntimeAdapterKind | None,
+        expected_kind: NativeDgsEquipmentKind | None,
 ) -> None:
-    """Classify the runtime adapter from the signals declared by the equipment slot.
+    """Select the native physical family from the class of the slot element alone.
 
-    Synchronous machines and static var systems also accept the labels of the
-    cables connected to their slot; converters and static generators use the
-    declared slot names only.
+    The slot signals do not take part: a frame may declare pins its executable
+    model leaves unused, so only the source class names the equipment.
 
     :param source_class: PowerFactory class of the equipment.
-    :param host_device_tpe: VeraGrid device type hosting the equipment.
-    :param slot_inputs: Declared slot input signals.
-    :param slot_outputs: Declared slot output signals.
-    :param connected_inputs: Labels of the cables entering the slot.
-    :param connected_outputs: Labels of the cables leaving the slot.
-    :param expected_kind: Expected adapter, or ``None``.
+    :param expected_kind: Expected native family, or ``None`` for a class without one.
     :return: None.
     """
     entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
@@ -5407,10 +5386,10 @@ def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
         type_id=None,
         type_name=None,
         slot_filter=source_class,
-        slot_inputs=slot_inputs,
-        slot_outputs=slot_outputs,
-        connected_inputs=connected_inputs,
-        connected_outputs=connected_outputs,
+        slot_inputs=list(),
+        slot_outputs=list(),
+        connected_inputs=list(),
+        connected_outputs=list(),
         slot_reference_is_resolved=True,
         element_reference_is_resolved=True,
     )
@@ -5421,35 +5400,114 @@ def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
         direct_entries=list([entry]),
     )
 
-    adapter_kind: _DgsRuntimeAdapterKind | None = _get_dgs_direct_runtime_adapter_kind(
-        direct_result=direct_result,
-        host_identity=("equipment_fid", host_device_tpe, source_class, "Equipment"),
+    plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result)
+
+    assert list(plan.kind for plan in plans) == ([expected_kind] if expected_kind is not None else list())
+
+
+def _native_slot_entry(slot_id: str, element_kind: str, slot_inputs: list[str],
+                       slot_outputs: list[str]) -> ElmCompInstanceEntry:
+    """Resolved direct slot holding one element.
+
+    :param slot_id: Slot FID, also used for its element.
+    :param element_kind: PowerFactory class of the slot element.
+    :param slot_inputs: Declared slot input signals.
+    :param slot_outputs: Declared slot output signals.
+    :return: Direct-slot relation.
+    """
+    return ElmCompInstanceEntry(
+        slot_id=slot_id, slot_name=slot_id, element_id=slot_id, element_name=slot_id,
+        element_kind=element_kind, element_outserv=0, type_id=None, type_name=None,
+        slot_filter=element_kind, slot_inputs=slot_inputs, slot_outputs=slot_outputs,
+        connected_inputs=list(), connected_outputs=list(),
+        slot_reference_is_resolved=True, element_reference_is_resolved=True,
     )
 
-    assert adapter_kind == expected_kind
+
+def _native_cable(cable_id: str, name: str, source: str, target: str) -> BlkSig:
+    """Scalar BlkSig between the first connectors of two slots.
+
+    :param cable_id: Cable FID.
+    :param name: Signal carried by the cable.
+    :param source: Producing slot FID.
+    :param target: Consuming slot FID.
+    :return: Graphical cable record.
+    """
+    cable: BlkSig = BlkSig()
+    cable.ID = cable_id
+    cable.loc_name = name
+    cable.pnodfrom = source
+    cable.pnodto = target
+    return cable
+
+
+def test_native_assembly_keeps_the_terminal_voltage_an_equipment_input() -> None:
+    """A frame receiver cabled from the terminal voltage must not own it.
+
+    The frame declares VT as one of its own unknowns, as a PowerFactory composite
+    frame does. The cable from the equipment binds VT to the terminal Vm, which
+    stays an incoming terminal variable of the assembled model (TechRef: the
+    network gives the terminal voltage to the machine and to its controllers).
+
+    :return: None.
+    """
+    voltage: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vm)
+    angle: Var = Var("Va", reference=VarPowerFlowReferenceType.Va)
+    susceptance: Var = Var("bsvs")
+    reactive: Var = Var("Qsvs", reference=VarPowerFlowReferenceType.Q)
+    active: Var = Var("Psvs", reference=VarPowerFlowReferenceType.P)
+    equipment: Block = Block(
+        name="Equipment", in_vars=list((voltage, angle, susceptance)), out_vars=list((active, reactive, voltage)),
+        algebraic_vars=list((active, reactive)),
+        algebraic_eqs=list((active - Const(0.0), reactive + susceptance * voltage * voltage)),
+        external_mapping=dict(((VarPowerFlowReferenceType.P, active), (VarPowerFlowReferenceType.Q, reactive),
+                               (VarPowerFlowReferenceType.Vm, voltage), (VarPowerFlowReferenceType.Va, angle))),
+    )
+    measured: Var = Var("VT")
+    command: Var = Var("bsvs")
+    controller: Block = Block(name="Controller", in_vars=list((measured,)), out_vars=list((command,)),
+                              algebraic_vars=list((command,)), algebraic_eqs=list((command - (Const(1.0) - measured),)))
+    frame: Block = Block(name="Frame", children=list((controller,)), algebraic_vars=list((measured,)))
+    equipment_entry: ElmCompInstanceEntry = _native_slot_entry("svs", "ElmSvs", ["bsvs"], ["VT"])
+    controller_entry: ElmCompInstanceEntry = _native_slot_entry("ctrl", "ElmDsl", ["VT"], ["bsvs"])
+    direct_result: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
+        root_block=frame, child_block_by_slot_id=dict((("ctrl", controller),)),
+        graphical_tree_by_slot_id=dict(), direct_entries=list((equipment_entry, controller_entry)),
+    )
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.blksigs = list((_native_cable("1", "VT", "svs", "ctrl"), _native_cable("2", "bsvs", "ctrl", "svs")))
+
+    assembled: Block = assemble_native_dgs_model(
+        NativeDgsEquipmentPlan(NativeDgsEquipmentKind.StaticVarSystem, equipment_entry),
+        equipment, direct_result, dgs_circuit, Logger(),
+    )
+
+    assert list(variable.uid for variable in assembled.in_vars) == list((voltage.uid, angle.uid))
+    assert all(voltage.uid not in set(variable.uid for variable in block.algebraic_vars)
+               for block in assembled.get_all_blocks())
+    assert any(voltage.uid in set(variable.uid for variable in block.in_vars) for block in assembled.get_all_blocks()
+               if block is controller)
 
 
 @pytest.mark.parametrize(
-    ("file_name", "reactance_var_name", "uses_system_base"),
+    ("file_name", "uses_system_base"),
     (
-        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
-        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
-        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", False),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", False),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", True),
     ),
 )
 def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
         file_name: str,
-        reactance_var_name: str,
         uses_system_base: bool,
 ) -> None:
     """Configure each activated converter template with the physical data of its own VSC.
 
-    The adapter template carries a placeholder reactance until the importer
-    configures it for the exact host converter during activation.
+    The native converter equations carry the series reactance of their exact
+    host converter as a constant, built when the template is constructed.
 
     :param file_name: Exact tracked fixture name.
-    :param reactance_var_name: Adapter parameter holding the converter reactance.
-    :param uses_system_base: Whether the parameter is expressed on the system base.
+    :param uses_system_base: Whether the equations use the reactance on the system base.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
@@ -5475,16 +5533,38 @@ def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
     for converter in circuit.vsc_devices:
         template: RmsModelTemplate | None = converter.rms_template
         assert template is not None
-        configured_values: list[float] = [
-            float(value.value)
-            for var, value in template.block.event_dict.items()
-            if var.name == reactance_var_name and isinstance(value, Const)
-        ]
+        constants: list[float] = list()
+        equation: Expr
+        for equation in template.block.algebraic_eqs + template.block.state_eqs:
+            _collect_constant_values(equation, constants)
         if uses_system_base:
             expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
         else:
             expected = float(converter.x_series)
-        assert configured_values == [pytest.approx(expected)]
+        assert pytest.approx(expected) in constants
+
+
+def _collect_constant_values(expression: Expr, constants: list[float]) -> None:
+    """Gather the real constants of an expression tree.
+
+    :param expression: Symbolic expression to walk.
+    :param constants: Values found so far, extended in place.
+    :return: None.
+    """
+    if isinstance(expression, Const) and isinstance(expression.value, (int, float)):
+        constants.append(float(expression.value))
+    elif isinstance(expression, BinOp):
+        _collect_constant_values(expression.left, constants)
+        _collect_constant_values(expression.right, constants)
+    elif isinstance(expression, UnOp):
+        _collect_constant_values(expression.operand, constants)
+    elif isinstance(expression, Func):
+        _collect_constant_values(expression.arg, constants)
+    elif isinstance(expression, Func2):
+        _collect_constant_values(expression.arg1, constants)
+        _collect_constant_values(expression.arg2, constants)
+    else:
+        pass
 
 
 def _build_lookup_test_definition() -> BlkDef:
@@ -5508,7 +5588,7 @@ def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
     Each internal array owns two adjacent columns in declaration order and
     states its point count in row 0; an external array is the child IntMat
     named after the characteristic (PowerFactory User Manual, chapter 30).
-    Different internal arrays are left out until their order is verified.
+    Native PowerFactory 24.0.2 exports confirm that order for different arrays.
 
     :return: None.
     """
@@ -5550,10 +5630,10 @@ def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
         blkdef=_build_lookup_test_definition(),
         intmats=[foreign_table, own_table],
     )
-    assert sorted(different.keys()) == ["oarray_c"]
+    assert sorted(different.keys()) == ["array_a", "array_b", "oarray_c"]
+    assert (different["array_b"].x_points, different["array_b"].y_points) == ((0.0, 1.0, 2.0), (0.0, 2.0, 4.0))
 
-    # One readable array next to an unreadable one would still rely on the
-    # unverified column order, so both are left out.
+    # An unreadable array is left out alone; its readable neighbour keeps its columns.
     element.matrix = [
         [2.0, 0.0, 0.0, 0.0],
         [1.1, 1.1, None, None],
@@ -5564,7 +5644,7 @@ def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
         blkdef=_build_lookup_test_definition(),
         intmats=[foreign_table, own_table],
     )
-    assert sorted(partly_readable.keys()) == ["oarray_c"]
+    assert sorted(partly_readable.keys()) == ["array_a", "oarray_c"]
 
 
 def _evaluate_lookup_output(block: Block, input_var: Var, input_value: float) -> float:
@@ -6921,8 +7001,15 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     unwired_reference.typ_id = limited_definition.ID
     unwired_reference.cdisName = "Unwired limited lag"
     circuit.blkrefs.append(unwired_reference)
+    # The Goto writing the tag the BlkFrom reads, fed by the producer's up_lim
+    routed_writer: BlkGoto = BlkGoto()
+    routed_writer.ID = "GOTO_ROUTE"
+    routed_writer.loc_name = "Write routed internal"
+    routed_writer.signals = list((circuit.blkfroms[0].signals[0],))
+    circuit.blkgotos.append(routed_writer)
 
     signal_specs: list[tuple[str, int, int, str, int, int, str]] = [
+        ("PRODUCER_TO_GOTO", 2, 0, producer_reference.ID, 1, 0, routed_writer.ID),
         ("ROOT_TO_PRODUCER", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, producer_reference.ID),
         ("ROOT_TO_LIMITED", 1, macro.inputs.index("external_x"), "MACRO", 1, 0, limited_reference.ID),
         ("ROUTE_TO_LIMIT_PORT", 2, 0, circuit.blkfroms[0].ID, 4, 0, limited_reference.ID),
@@ -6933,7 +7020,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
         signal: BlkSig = BlkSig()
         signal.ID, signal.iconfrom, signal.inodfrom, signal.pnodfrom = spec[0], spec[1], spec[2], spec[3]
         signal.iconto, signal.inodto, signal.pnodto = spec[4], spec[5], spec[6]
-        signal.loc_name = "up_lim_s" if spec[0] == "ROUTE_TO_LIMIT_PORT" else "external_x"
+        signal.loc_name = "up_lim_s" if spec[0] in ("ROUTE_TO_LIMIT_PORT", "PRODUCER_TO_GOTO") else "external_x"
         circuit.blksigs.append(signal)
 
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(

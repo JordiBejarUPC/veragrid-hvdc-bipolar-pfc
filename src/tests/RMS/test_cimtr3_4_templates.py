@@ -6,14 +6,14 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     build_international_standard_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr3 import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr3 import (
     Cimtr3Parameters,
     build_cimtr3_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr4 import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr4 import (
     Cimtr4Parameters,
     build_cimtr4_template,
 )

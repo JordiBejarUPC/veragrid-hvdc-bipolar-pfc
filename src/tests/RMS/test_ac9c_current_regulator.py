@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_current_regulator import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_current_regulator import (
     Ac9cCurrentRegulatorSettings,
     build_ac9c_current_regulator_template,
 )

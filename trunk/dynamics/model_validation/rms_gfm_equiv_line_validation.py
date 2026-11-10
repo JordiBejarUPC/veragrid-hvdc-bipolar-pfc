@@ -19,9 +19,9 @@ from VeraGridEngine.enumerations import (
 )
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.shunt_template import ShuntLoadBuild
-from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmLossBuild
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.buses.shunt_template import ShuntLoadBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmLossBuild
 
 import rms_gfm_validation as explicit
 

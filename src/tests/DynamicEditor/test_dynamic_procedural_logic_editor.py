@@ -52,7 +52,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ValveStateLogic,
     WrappedDerivativeLogic,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     get_editor_ready_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,

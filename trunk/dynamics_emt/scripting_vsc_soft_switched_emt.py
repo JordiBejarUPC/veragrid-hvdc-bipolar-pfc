@@ -48,8 +48,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
-from VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template import get_soft_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_soft_switched_emt_template import get_soft_switched_emt_converter
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtInitializationMethod, EmtSolverTypes
 from dynamics_emt.support.switched_converter_handover_case import (
     SwitchedConverterHandoverTrace,

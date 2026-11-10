@@ -20,7 +20,7 @@ from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver impo
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 import VeraGridEngine.api as gce
 
-from benchmarks.dynamics_andes.small_signal.Kundur.kundur_benchmark_case import build_kundur_rms_benchmark_grid
+from benchmarks.dynamics_andes.fixtures import load_benchmark_grid
 from benchmarks.dynamics_andes.small_signal.small_signal_result_files import save_small_signal_result_files
 from benchmarks.dynamics_andes.small_signal.small_signal_results_comparison import compare_result_folders
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import save_benchmark_timings
@@ -37,7 +37,7 @@ def run_kundur_small_signal_repetition() -> tuple[np.ndarray, int, int]:
 
     # 1. Build the physical network and attach its RMS dynamic models.
     build_start: float = time.perf_counter()
-    grid: gce.MultiCircuit = build_kundur_rms_benchmark_grid()
+    grid: gce.MultiCircuit = load_benchmark_grid("Kundur")
     timings["case_and_model_build"] = time.perf_counter() - build_start
 
     # 2. Solve the operating point used to initialize the dynamic equations.

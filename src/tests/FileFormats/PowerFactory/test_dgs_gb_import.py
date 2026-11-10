@@ -123,7 +123,8 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
             assert not generator.rms_model.empty()
         else:
             pass
-    assert counts.get("WECC BESS Control System", 0) == 28
+    # Out-of-service equipment keeps no dynamics: Z07, Z08 and Z16 Battery are outserv=1
+    assert counts.get("WECC BESS Control System", 0) == 25
     assert counts.get("WECC WT Control System Type 4B", 0) == 28
     assert counts.get("Gen Control-Sync Condenser", 0) == 6
     assert sum(count for name, count in counts.items() if name.startswith("WECC HVDC")) == 7
@@ -446,7 +447,7 @@ def test_host_rejection_warns_and_retires_the_template() -> None:
     activated: bool = importer._activate_dgs_direct_template(
         template_obj=template,
         host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Host"),
-        adapter_kind=None,
+        native_kind=None,
     )
     assert not activated
     assert host.rms_template is None

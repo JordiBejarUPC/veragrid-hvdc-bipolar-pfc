@@ -7,9 +7,9 @@ import json
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.ramp_tracking_stabilizer import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.ramp_tracking_stabilizer import (
     RampStabilizerKind, RampStabilizerParameters, StabilizerInterface, build_ramp_tracking_stabilizer)
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2c import build_pss2c_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss2c import build_pss2c_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.Utils.procedural_logic import PickupDropoffLogic

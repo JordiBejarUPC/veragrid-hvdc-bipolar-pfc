@@ -5,7 +5,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec, TimedPulseLogic
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12a1u_b_active_stall import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12a1u_b_active_stall import (
     Wt12a1uBSettings,
     build_wt12a1u_b_active_stall_template,
 )

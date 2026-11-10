@@ -5,7 +5,7 @@ import cmath
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st10c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.st10c import (
     St10cParameters, build_st10c_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

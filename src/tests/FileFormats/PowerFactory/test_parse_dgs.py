@@ -981,4 +981,3 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     assert shunt.Vset == pytest.approx(expected_vset)
     assert shunt.control_bus is (node_bus if controls_node else own_bus)
     assert shunt.conn == ShuntConnectionType.Delta
-

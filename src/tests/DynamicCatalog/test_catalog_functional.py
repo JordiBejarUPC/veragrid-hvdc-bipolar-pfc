@@ -69,4 +69,15 @@ def harness() -> TestDevicesCatalogFunctionalContractsHarness:
     return test_harness
 
 
+@pytest.mark.parametrize("contract", build_functional_contract_parameters(), ids=build_functional_contract_id)
+def test_static_functional_contract(contract: FunctionalContract, harness: TestDevicesCatalogFunctionalContractsHarness) -> None:
+    """Check a catalog block against its explicit static input/output contract."""
+    harness.evaluate_contract(contract)
+
+
+@pytest.mark.parametrize("contract", build_dynamic_contract_parameters(), ids=build_dynamic_contract_id)
+def test_dynamic_functional_contract(contract: DynamicFunctionalContract, harness: TestDevicesCatalogFunctionalContractsHarness) -> None:
+    """Check a catalog block against its explicit time-domain contract."""
+    harness.simulate_dynamic_contract(contract)
+
 

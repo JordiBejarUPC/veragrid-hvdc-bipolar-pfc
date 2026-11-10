@@ -109,8 +109,6 @@ from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
     GenericNonLinearLoadModelKind,
     IfdBaseKind,
     LoadAggregate,
-    GovCT1,
-    GovCT2,
     GovSteamCC,
     GovGAST3,
     StaticLoadModelKind,
@@ -245,383 +243,383 @@ from VeraGridEngine.data_logger import DataLogger
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     get_international_model_builders,
 )
-from VeraGridEngine.Templates.Rms.CGMES.model_mapping import (
+from VeraGridEngine.IO.cim.cgmes.model_mapping import (
     get_cgmes_rms_equation_sources,
 )
-from VeraGridEngine.Templates.Rms.ramp_tracking_stabilizer import RampStabilizerParameters
-from VeraGridEngine.Templates.Rms.international_standards.governors.gast import GasGovernorParameters
-from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.ramp_tracking_stabilizer import RampStabilizerParameters
+from VeraGridEngine.Templates.Rms.governors.gast import GasGovernorParameters
+from VeraGridEngine.Templates.Rms.governors.ieeeg1 import (
     MultiStageSteamGovernorParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_ieee1a import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_ieee1a import (
     PssIEEE1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_q_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_q_iec import (
     WindQControlMode,
     WindUVRTQControlMode,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_plant_reactive_control_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_plant_reactive_control_iec import (
     WindPlantReactiveControlMode,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_ieee3b import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_ieee3b import (
     PssIEEE3BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_ieee4b import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_ieee4b import (
     PssIEEE4BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.disc_exc_cont_ieee_dec3_a import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.disc_exc_cont_ieee_dec3_a import (
     DiscExcContIEEEDEC3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.disc_exc_cont_ieee_dec1_a import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.disc_exc_cont_ieee_dec1_a import (
     DiscExcContIEEEDEC1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1_a import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss1_a import (
     Pss1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_elin2 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_elin2 import (
     PssELIN2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.load_motor import (
+from VeraGridEngine.Templates.Rms.induction_machines.load_motor import (
     seed_asynchronous_motor_operating_point,
     seed_asynchronous_generator_operating_point,
     seed_load_motor_operating_point,
     solve_asynchronous_generator_operating_point,
     solve_load_motor_operating_point,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss1 import (
     Pss1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2_b import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss2_b import (
     Pss2BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2_s_t import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss2_s_t import (
     Pss2STParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_ptist1 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_ptist1 import (
     PssPTIST1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_ptist3 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_ptist3 import (
     PssPTIST3Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_sb4 import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_sb4 import (
     PssSB4Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_rqb import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_rqb import (
     PssRQBParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_sh import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_sh import (
     PssSHParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_stab2a import (
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_stab2a import (
     PssSTAB2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.underexc_lim2_simplified import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.underexc_lim2_simplified import (
     UnderexcLim2SimplifiedParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.underexc_lim_x1 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.underexc_lim_x1 import (
     UnderexcLimX1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.underexc_lim_ieee1 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.underexc_lim_ieee1 import (
     UnderexcLimIEEE1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.underexc_lim_ieee2 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.underexc_lim_ieee2 import (
     UnderexcLimIEEE2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.turb_lcfb1 import (
+from VeraGridEngine.Templates.Rms.governors.turb_lcfb1 import (
     TurbLCFB1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.underexc_lim_x2 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.underexc_lim_x2 import (
     UnderexcLimX2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.disc_exc_cont_ieee_dec2_a import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.disc_exc_cont_ieee_dec2_a import (
     DiscExcContIEEEDEC2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.overexc_lim2 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.overexc_lim2 import (
     OverexcLim2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.overexc_lim_ieee import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.overexc_lim_ieee import (
     OverexcLimIEEEParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.overexc_lim_x1 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.overexc_lim_x1 import (
     OverexcLimX1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.overexc_lim_x2 import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.overexc_lim_x2 import (
     OverexcLimX2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.v_comp_ieee_type1 import (
+from VeraGridEngine.Templates.Rms.voltage_compensators.v_comp_ieee_type1 import (
     VCompIEEEType1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.v_comp_ieee_type2 import (
+from VeraGridEngine.Templates.Rms.voltage_compensators.v_comp_ieee_type2 import (
     VCompIEEEType2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_mech_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_mech_iec import (
     WindMechIECParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_pitch_cont_emul_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_pitch_cont_emul_iec import (
     WindPitchContEmulIECParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_st1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_st1a import (
     ExcST1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_sk import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_sk import (
     ExcSKParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_st2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_st2a import (
     ExcST2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_st3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_st3a import (
     ExcST3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_oex3_t import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_oex3_t import (
     ExcOEX3TParameters,
     rectifier_field_voltage,
     saturation_expression,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_pic import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_pic import (
     ExcPICParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_rexs import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_rexs import (
     ExcREXSParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_rqb import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_rqb import (
     ExcRQBParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac1a import (
     ExcIEEEAC1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac2a import (
     ExcIEEEAC2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac3a import (
     ExcIEEEAC3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac4a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac4a import (
     ExcIEEEAC4AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac5a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac5a import (
     ExcIEEEAC5AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac6a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac6a import (
     ExcIEEEAC6AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac7b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac7b import (
     ExcIEEEAC7BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_ac8b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_ac8b import (
     ExcIEEEAC8BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_dc1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_dc1a import (
     ExcIEEEDC1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_dc2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_dc2a import (
     ExcIEEEDC2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_dc3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_dc3a import (
     ExcIEEEDC3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_dc4b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_dc4b import (
     ExcIEEEDC4BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st1a import (
     ExcIEEEST1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st2a import (
     ExcIEEEST2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st3a import (
     ExcIEEEST3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st4b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st4b import (
     ExcIEEEST4BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st5b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st5b import (
     ExcIEEEST5BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st7b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ieee_st7b import (
     ExcIEEEST7BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ni import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ni import (
     ExcNIParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac1a import (
     ExcAC1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac2a import (
     ExcAC2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac3a import (
     ExcAC3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac4a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac4a import (
     ExcAC4AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac5a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac5a import (
     ExcAC5AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac6a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac6a import (
     ExcAC6AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ac8b import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ac8b import (
     ExcAC8BParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ans import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_ans import (
     ExcANSParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr1 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr1 import (
     ExcAVR1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr2 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr2 import (
     ExcAVR2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr3 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr3 import (
     ExcAVR3Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr4 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr4 import (
     ExcAVR4Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr5 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr5 import (
     ExcAVR5Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_avr7 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_avr7 import (
     ExcAVR7Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_bbc import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_bbc import (
     ExcBBCParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_cz import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_cz import (
     ExcCZParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_dc1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_dc1a import (
     ExcDC1AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_dc2a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_dc2a import (
     ExcDC2AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_dc3a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_dc3a import (
     ExcDC3AParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_dc3a1 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_dc3a1 import (
     ExcDC3A1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_elin1 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_elin1 import (
     ExcELIN1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_elin2 import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_elin2 import (
     ExcELIN2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_hu import (
+from VeraGridEngine.Templates.Rms.excitation_systems.exc_hu import (
     ExcHUParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam0 import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam0 import (
     GovSteam0Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_bb import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_bb import (
     GovSteamBBParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_c_t1 import (
+from VeraGridEngine.Templates.Rms.governors.gov_c_t1 import (
     GovCT1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_c_t2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_c_t2 import (
     GovCT2Parameters,
     get_gov_ct2_frequency_power_limit,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam1 import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam1 import (
     GovSteam1Settings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_cc import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_cc import (
     GovSteamCCParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_fv2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_fv2 import (
     GovSteamFV2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_fv3 import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_fv3 import (
     GovSteamFV3Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_fv4 import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_fv4 import (
     GovSteamFV4Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_steam_sgo import (
+from VeraGridEngine.Templates.Rms.governors.gov_steam_sgo import (
     GovSteamSGOParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_gast1 import (
+from VeraGridEngine.Templates.Rms.governors.gov_gast1 import (
     GovGAST1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_gast2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_gast2 import (
     GovGAST2Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_gast_wd import (
+from VeraGridEngine.Templates.Rms.governors.gov_gast_wd import (
     GovGASTWDParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_gast4 import (
+from VeraGridEngine.Templates.Rms.governors.gov_gast4 import (
     GovGAST4Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_ieee0 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_ieee0 import (
     GovHydroIEEE0Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro1 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro1 import (
     GovHydro1Parameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro2 import (
     GovHydro2Parameters,
     get_gov_hydro2_curve_power,
     get_gov_hydro2_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro3 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro3 import (
     GovHydro3Parameters,
     get_gov_hydro3_curve_power,
     get_gov_hydro3_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro4 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro4 import (
     GovHydro4Parameters,
     GovHydro4TurbineKind,
     get_gov_hydro4_gate_for_power,
     get_gov_hydro4_curve_value,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_d_d import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_d_d import (
     GovHydroDDParameters,
     get_gov_hydro_dd_curve_value,
     get_gov_hydro_dd_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_francis import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_francis import (
     GovHydroFrancisControlKind,
     GovHydroFrancisParameters,
     get_gov_hydro_francis_steady_state,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_pelton import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_pelton import (
     GovHydroPeltonParameters,
     get_gov_hydro_pelton_operating_point,
     get_pelton_nl4_input_value,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_ieee2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_ieee2 import (
     GovHydroIEEE2Parameters,
     get_gov_hydro_ieee2_curve_power,
     get_gov_hydro_ieee2_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_pid2 import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_pid2 import (
     GovHydroPID2Parameters,
     get_gov_hydro_pid2_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_pid import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_pid import (
     GovHydroPIDParameters,
     get_gov_hydro_pid_curve_value,
     get_gov_hydro_pid_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_w_pid import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_w_pid import (
     GovHydroWPIDParameters,
     get_gov_hydro_wpid_curve_power,
     get_gov_hydro_wpid_gate_for_power,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_r import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_r import (
     GovHydroRParameters,
 )
-from VeraGridEngine.Templates.Rms.international_standards.governors.gov_hydro_weh import (
+from VeraGridEngine.Templates.Rms.governors.gov_hydro_weh import (
     GovHydroWEHParameters,
     get_gov_hydro_weh_operating_gate,
 )
-from VeraGridEngine.Templates.Rms.international_standards.common.mech_load1 import (
+from VeraGridEngine.Templates.Rms.common.mech_load1 import (
     build_mech_load1_template,
 )
 

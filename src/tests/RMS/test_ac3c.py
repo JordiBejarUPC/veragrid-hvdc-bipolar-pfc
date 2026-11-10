@@ -4,9 +4,9 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.dc_exciter import RotatingLimiterLocation
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac3c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.dc_exciter import RotatingLimiterLocation
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.excitation_systems.ac3c import (
     Ac3cParameters, build_ac3c_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

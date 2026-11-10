@@ -13,14 +13,14 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
     assemble_emt_mapped_current_references,
 )
-from VeraGridEngine.Templates.Emt.dc_load_emt_template import (
+from VeraGridEngine.Templates.Emt.dc_line.dc_load_emt_template import (
     get_dc_load_emt_template,
 )
-from VeraGridEngine.Templates.Emt.converter_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import (
     get_emt_ideal_converter,
     get_full_pseudo_emt_converter,
 )
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     get_grounding_link_emt_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import (

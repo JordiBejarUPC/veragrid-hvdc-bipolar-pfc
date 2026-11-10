@@ -20,6 +20,7 @@ from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results import SmallSignalStabilityRmsResults
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter import exclude_single_node_islands
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis import (
     DevicePortResponse,
     PortLinearization,
@@ -717,7 +718,12 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
+        grid, pf_results, excluded_buses = exclude_single_node_islands(grid, pf_results)
         DriverTemplate.__init__(self, grid=grid, engine=engine)
+        if excluded_buses:
+            self.logger.add_info(
+                f"RMS small-signal analysis excluded {excluded_buses} buses in single-node islands"
+            )
 
         # Normalize optional configurations before the RMS problem consumes
         # them.  This keeps direct API construction consistent with the GUI,

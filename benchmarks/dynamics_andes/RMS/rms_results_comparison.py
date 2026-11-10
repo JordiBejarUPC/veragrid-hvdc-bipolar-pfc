@@ -500,7 +500,7 @@ def build_timing_comparison(
             "Case/model preparation",
             ("case_and_model_build_s",),
             ("case_and_model_build_s",),
-            "ANDES case loading and model construction versus VeraGrid MultiCircuit and RMS model construction",
+            "ANDES case loading and model construction versus VeraGrid fixture loading",
             "EXCLUDED PREREQUISITE",
         ),
         (

@@ -4,8 +4,8 @@ For the exact execution order, start with [README.md](README.md).
 
 This benchmark compares fixed-step RMS trajectories calculated by VeraGrid
 with saved ANDES trajectories for Kundur, IEEE14, IEEE39, NPCC140 and WECC179.
-The cases are constructed by the runners, so the benchmark stores numerical
-results and figures rather than duplicated `.veragrid` snapshots.
+The runners load committed `.veragrid` cases from `src/tests/data/dynamics_andes/`.
+`generate_fixtures.py` constructs these cases outside the benchmark.
 
 Each case has one runner in its own system folder under `RMS/`. The runner
 executes two separate scenarios and compares each one immediately
@@ -57,7 +57,7 @@ VeraGrid simulation and comparison.
 
 For each scenario, the runner:
 
-1. constructs the network and dynamic models;
+1. loads the saved network and dynamic models;
 2. performs the authoritative power flow used to initialize RMS;
 3. initializes and integrates the VeraGrid RMS problem;
 4. verifies convergence and the complete requested time grid;
@@ -173,8 +173,7 @@ were only an additional callback.
 The phase boundaries are the same for both engines:
 
 1. **Case/model preparation (excluded prerequisite):** ANDES loads the case and
-   creates model objects; VeraGrid builds the `MultiCircuit` and attaches the
-   RMS models.
+   creates model objects; VeraGrid loads the saved `MultiCircuit` and RMS models.
 2. **Warm power flow (excluded prerequisite):** the second converged solve in
    each engine supplies the operating point used by the RMS equations.
 3. **Engine-specific post-power-flow preparation:** ANDES `system.setup()` and

@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.electromechanical_exciter import ElectromechanicalExciterParameters
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc3a import build_dc3a_template
+from VeraGridEngine.Templates.Rms.excitation_systems.electromechanical_exciter import ElectromechanicalExciterParameters
+from VeraGridEngine.Templates.Rms.excitation_systems.dc3a import build_dc3a_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller
 

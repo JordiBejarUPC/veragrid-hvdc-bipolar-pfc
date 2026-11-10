@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1235</width>
-    <height>766</height>
+    <width>1267</width>
+    <height>775</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -283,7 +283,7 @@
                             <x>0</x>
                             <y>0</y>
                             <width>396</width>
-                            <height>316</height>
+                            <height>325</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -377,8 +377,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>382</width>
-                            <height>360</height>
+                            <width>262</width>
+                            <height>362</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -772,8 +772,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>396</width>
-                            <height>316</height>
+                            <width>174</width>
+                            <height>240</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -923,8 +923,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>396</width>
-                            <height>316</height>
+                            <width>124</width>
+                            <height>188</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -2444,8 +2444,8 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>276</width>
-                 <height>520</height>
+                 <width>98</width>
+                 <height>85</height>
                 </rect>
                </property>
                <attribute name="icon">
@@ -11119,7 +11119,7 @@ QProgressBar::chunk{
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1235</width>
+     <width>1267</width>
      <height>23</height>
     </rect>
    </property>
@@ -11412,8 +11412,9 @@ QProgressBar::chunk{
    <addaction name="separator"/>
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
-   <addaction name="actionai_chat"/>
+   <addaction name="actionAdd_default_catalogue"/>
    <addaction name="actionOperator_View"/>
+   <addaction name="actionai_chat"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">

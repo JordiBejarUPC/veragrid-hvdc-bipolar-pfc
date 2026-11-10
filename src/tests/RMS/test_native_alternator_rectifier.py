@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.alternator_rectifier import (
+from VeraGridEngine.Templates.Rms.excitation_systems.alternator_rectifier import (
     AlternatorRectifierKind, AlternatorRectifierParameters, build_alternator_rectifier,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

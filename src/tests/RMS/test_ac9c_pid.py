@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_pid import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_pid import (
     Ac9cPidSettings,
     build_ac9c_pid_template,
 )

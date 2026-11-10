@@ -7,12 +7,12 @@ import pytest
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec, build_dynamic_library_device_template, get_dynamic_library_device_specs,
 )
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_catalogue import (
     create_default_template_builder, get_blocktype2template_builder_dict, initialize_template_builder_from_block,
 )
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import TheveninSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import TheveninSourceEmtTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, BlockType, DynamicSimulationMode, TheveninSourceVoltageMode

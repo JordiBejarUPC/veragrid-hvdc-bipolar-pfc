@@ -14,7 +14,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     get_symbolic_parser_function_names,
 )
 from VeraGridEngine.enumerations import ProceduralFieldType, ProceduralLogicType
-from VeraGridEngine.Templates.procedural_logic_catalog import ProceduralBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_procedural_descriptors,
 )

@@ -23,8 +23,7 @@ import VeraGridEngine.api as gce
 from benchmarks.dynamics_andes.small_signal.small_signal_result_files import save_small_signal_result_files
 from benchmarks.dynamics_andes.small_signal.small_signal_results_comparison import compare_result_folders
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import save_benchmark_timings
-from benchmarks.dynamics_andes.small_signal.small_signal_timing import veragrid_small_signal_timing_phase_names
-from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_benchmark_case import build_wecc179_rms_benchmark_grid
+from benchmarks.dynamics_andes.fixtures import load_benchmark_grid
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import get_wecc179_andes_style_state_labels
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import load_wecc179_dynamic_tables
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import Wecc179DynamicTables
@@ -40,7 +39,7 @@ def run_wecc179_small_signal_repetition() -> tuple[np.ndarray, int, int]:
 
     # 1. Import the network and attach the benchmark's RMS dynamic models.
     build_start: float = time.perf_counter()
-    grid: gce.MultiCircuit = build_wecc179_rms_benchmark_grid()
+    grid: gce.MultiCircuit = load_benchmark_grid("WECC179")
     timings["case_and_model_build"] = time.perf_counter() - build_start
 
     # 2. Solve the operating point used to initialize the dynamic equations.
