@@ -105,7 +105,7 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicsResultsHandler,
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
     create_structural_template_builder,

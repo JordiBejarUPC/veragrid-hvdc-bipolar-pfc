@@ -2,127 +2,33 @@
 """Engine-owned RMS, EMT, and basic-block template catalogues."""
 from __future__ import annotations
 
-from enum import Enum
-from typing import Any, Sequence, Type, Union
-
-from VeraGridEngine.basic_structures import Vec
-from VeraGridEngine.enumerations import (BlockType, ConverterControlType, DeviceType,
-                                         DynamicDeviceTemplateType, DynamicSimulationMode,
-                                         IntegratorBoundSource, IntegratorScalingMode, IntegratorHoldMode,
-                                         IntegratorResetMode, IntegratorSaturationMode,
-                                         InternationalStandardModel, TheveninSourceVoltageMode,
-                                         V_I_CurveSequenceType, WaveformSequenceType, WindingType,
-                                         X_Y_SequenceType, X_Y_Z_Matrix)
-
-TEMPLATEPROP_TYPES = Union[
-    Type[int],
-    Type[bool],
-    Type[float],
-    Type[str],
-    Type[Sequence[Vec]],
-    Type[ConverterControlType],
-    Type[WindingType],
-    Type[V_I_CurveSequenceType],
-    Type[WaveformSequenceType],
-    Type[X_Y_SequenceType],
-    Type[X_Y_Z_Matrix],
-    Type[IntegratorScalingMode],
-    Type[IntegratorHoldMode],
-    Type[IntegratorResetMode],
-    Type[IntegratorSaturationMode],
-    Type[IntegratorBoundSource],
-    Type[TheveninSourceVoltageMode]
-
-]
-
-class TemplateProp:
-    """
-    property representing a template input
-    """
-
-    __slots__ = (
-        "name",
-        "units",
-        "descr",
-        "tpe",
-        "display",
-        "editable",
-        "value",
-        "allowed_values",
-
-    )
-
-    def __init__(self,
-                 name: str,
-                 units: str,
-                 descr: str,
-                 tpe: TEMPLATEPROP_TYPES,
-                 value: Any = None,
-                 allowed_values: Sequence[Enum] | None = None) -> None:
-        """Describe one editable input of a symbolic template builder.
-
-        When ``allowed_values`` is provided for an enum property, editors must
-        offer only that subset instead of every member of the enum class.
-
-        :param name: Property identifier used by the template builder.
-        :param units: Units displayed by property editors.
-        :param descr: Human-readable explanation of the property.
-        :param tpe: Runtime type expected by the template builder.
-        :param value: Default property value.
-        :param allowed_values: Optional ordered subset of permitted enum members.
-        :return: None.
-        """
-        self.name: str = name
-        self.units: str = units
-        self.descr: str = descr
-        self.tpe: TEMPLATEPROP_TYPES = tpe
-        self.display: bool = True
-        self.editable: bool = True
-        self.value: Any = value
-        self.allowed_values: tuple[Enum, ...] | None = (
-            None if allowed_values is None else tuple(allowed_values)
-        )
-
-
-class TemplateDefinition:
-
-    __slots__ = (
-        'vf',
-        'params',
-        'params_dict',
-    )
-
-    def __init__(self, vf, params):
-        """
-
-        :param vf:
-        :param params:
-        """
-        self.vf = vf
-        self.params = params
-        self.params_dict = {p.name: p for p in params}
-
-    def get_value(self, name: str) -> Any:
-        """
-
-        :param name:
-        :return:
-        """
-        prp = self.params_dict.get(name, None)
-        if prp is None:
-            raise ValueError(f"Unknown parameter: {name}")
-        else:
-            return prp.value
-
-    def eval(self) -> Any:
-        raise NotImplementedError("Not implemented eval")
-
-
 from functools import lru_cache
-from typing import Callable
+from typing import Any, Callable, Sequence
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.enumerations import (BlockType, DeviceType, DynamicDeviceTemplateType,
+                                         DynamicSimulationMode, InternationalStandardModel)
+from VeraGridEngine.Templates.template_types import (TEMPLATEPROP_TYPES, TemplateDefinition,
+                                                     TemplateProp)
+
+BasicBlockTemplateBuilder = Callable[[VarFactory, str | None], EmtModelTemplate]
+
+
+def get_template_builder_by_module_name(
+        module_name: str,
+) -> BasicBlockTemplateBuilder | None:
+    """Return the generated builder registered under one module name.
+
+    :param module_name: Standalone generated module stem.
+    :return: Matching builder, or ``None`` when the catalogue has no match.
+    """
+    builders_by_module_name: dict[str, BasicBlockTemplateBuilder] = (
+        get_template_builders_by_module_name()
+    )
+    return builders_by_module_name.get(module_name, None)
+
+
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_2__a_x_c1_x_c2 import build_typ_2__a_x_c1_x_c2_template
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_3__ax_2_bx_c import build_typ_3__ax_2_bx_c_template
 from VeraGridEngine.Templates.Functions.mathematical_functions.affine.typ_4__mx_n import build_typ_4__mx_n_template
@@ -1242,51 +1148,29 @@ def get_template_builders_by_module_name() -> dict[str, BasicBlockTemplateBuilde
 
     return builders_by_module_name
 
-def get_template_builder_by_module_name(
-    module_name: str,
-) -> BasicBlockTemplateBuilder | None:
-    """
-    Return one generated template builder by standalone module name.
-
-    :param module_name: Standalone module stem.
-    :returns: Matching template builder or ``None`` when the registry does not expose it.
-    """
-    builders_by_module_name: dict[str, BasicBlockTemplateBuilder] = (
-        get_template_builders_by_module_name()
-    )
-    template_builder: BasicBlockTemplateBuilder | None = builders_by_module_name.get(module_name, None)
-
-    if template_builder is None:
-        return None
-    else:
-        return template_builder
-
-
 from VeraGridEngine.Templates.basic_block_runtime import (
     BasicBlockTemplateDescriptor,
     get_basic_block_catalog_templates_dir,
     load_basic_block_catalog_template,
 )
-from VeraGridEngine.Templates.exact_mathematical_blocks import (
-    ExactMathematicalBlockDescriptor,
-    build_exact_mathematical_block_descriptors,
-    build_exact_mathematical_block_template,
-)
 from VeraGridEngine.Templates.basic_block_primitives import (
     AdderTemplate,
     DerivativeTemplate,
+    ExactMathematicalBlockDescriptor,
     IntegratorTemplate,
     MaximumTemplate,
     MinimumTemplate,
     ProductTemplate,
     StartupFreezeIntegratorTemplate,
     absolut,
+    build_exact_mathematical_block_descriptors,
+    build_exact_mathematical_block_template,
     constant,
     gain,
     generic,
     signal_pair,
 )
-from VeraGridEngine.Templates.lookup_runtime_templates import (
+from VeraGridEngine.Templates.basic_block_runtime import (
     InverseLookupArrayLinearRuntimeTemplate,
     LookupArrayLinearRuntimeTemplate,
     LookupArrayLinearVariableRuntimeTemplate,
@@ -2909,36 +2793,3 @@ def get_template_catalogue_entries(mode: DynamicSimulationMode) -> list[Template
     else:
         catalogue = dict()
     return [entry for entries in catalogue.values() for entry in entries]
-
-
-def build_dynamic_library_device_template(spec: object, var_factory: object) -> object:
-    """Materialize one catalogue device after the template package has initialized.
-
-    :param spec: Catalogue entry or GUI projection carrying engine metadata.
-    :param var_factory: Factory allocating fresh symbolic variables.
-    :return: Fresh RMS or EMT template, or ``None`` when unsupported.
-    """
-    from VeraGridEngine.Templates.template_materialization import build_dynamic_library_device_template
-    return build_dynamic_library_device_template(spec=spec, var_factory=var_factory)
-
-
-_MATERIALIZATION_EXPORTS: tuple[str, ...] = (
-    "GenericBlockTemplateDefinition", "RlcComboBlockTemplateDefinition",
-    "copy_template_builder_values", "create_block_of_type",
-    "create_default_template_builder", "create_generic_block",
-    "create_structural_template_builder", "get_blocktype2template_builder_dict",
-    "initialize_template_builder_from_block", "synchronize_vsc_library_initialization",
-)
-
-
-def __getattr__(name: str) -> object:
-    """Expose delayed construction helpers without importing cyclic RMS modules.
-
-    :param name: Requested public materialization API.
-    :return: Requested materialization callable or class.
-    """
-    if name in _MATERIALIZATION_EXPORTS:
-        from VeraGridEngine.Templates import template_materialization
-        return getattr(template_materialization, name)
-    else:
-        raise AttributeError(name)

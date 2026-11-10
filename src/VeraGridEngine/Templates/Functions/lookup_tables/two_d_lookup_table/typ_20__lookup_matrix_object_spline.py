@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.lookup_runtime_templates import (
+from VeraGridEngine.Templates.basic_block_runtime import (
     build_lookup_matrix_spline_runtime_template,
 )
 

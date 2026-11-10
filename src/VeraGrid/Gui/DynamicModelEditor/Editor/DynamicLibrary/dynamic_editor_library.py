@@ -105,13 +105,13 @@ from VeraGridEngine.enumerations import (
     InternationalStandardModel,
     ProceduralLogicType,
 )
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
 )
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition
-from VeraGridEngine.Templates.template_catalogue import (BASIC_BLOCK_CATALOGUE, build_dynamic_library_device_template,
-                                                       get_template_catalogue_entries)
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCK_CATALOGUE, get_template_catalogue_entries
+from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 

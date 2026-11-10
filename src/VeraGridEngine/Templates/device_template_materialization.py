@@ -77,16 +77,10 @@ from VeraGridEngine.Templates.Emt.common.switch_emt_template import SwitchEmtTem
 from VeraGridEngine.Templates.Emt.sources.transient_source_emt_template import CigreSurgeCurrentSourceEmtTemplate, DoubleExponentialCurrentSourceEmtTemplate, HeidlerCurrentSourceEmtTemplate, RampCurrentSourceEmtTemplate, RampVoltageSourceEmtTemplate, StepCurrentSourceEmtTemplate, StepVoltageSourceEmtTemplate
 from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import TransformerEmtTemplate
 from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import XfmrEmtTemplate
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.basic_block_primitives import (
     AdderTemplate,
     DerivativeTemplate,
     IntegratorTemplate,
-    InverseLookupArrayLinearRuntimeTemplate,
-    LookupArrayLinearRuntimeTemplate,
-    LookupArrayLinearVariableRuntimeTemplate,
-    LookupArraySplineRuntimeTemplate,
-    LookupMatrixLinearRuntimeTemplate,
-    LookupMatrixSplineRuntimeTemplate,
     MaximumTemplate,
     MinimumTemplate,
     ProductTemplate,
@@ -95,6 +89,14 @@ from VeraGridEngine.Templates.template_catalogue import (
     constant,
     gain,
     generic,
+)
+from VeraGridEngine.Templates.basic_block_runtime import (
+    InverseLookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearRuntimeTemplate,
+    LookupArrayLinearVariableRuntimeTemplate,
+    LookupArraySplineRuntimeTemplate,
+    LookupMatrixLinearRuntimeTemplate,
+    LookupMatrixSplineRuntimeTemplate,
 )
 from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import (
     get_pv_avm_boost_grid_following_emt_template,
@@ -133,7 +135,7 @@ from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 
 
