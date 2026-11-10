@@ -648,11 +648,6 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import DeviceType, InternationalStandardModel
-from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
-    GenericNonLinearLoadModelKind,
-    RotorKind,
-    SynchronousMachineModelKind,
-)
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 
@@ -805,6 +800,11 @@ def load_international_standard_template(
     :param name: Optional explicit runtime instance name.
     :return: Materialized international-standard RMS template.
     """
+    from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
+        GenericNonLinearLoadModelKind,
+        RotorKind,
+        SynchronousMachineModelKind,
+    )
     from VeraGridEngine.Templates.Rms import build_international_standard_template
     from VeraGridEngine.Templates.Rms.load_characteristics.load_generic_non_linear import (
         build_load_generic_non_linear_template,
