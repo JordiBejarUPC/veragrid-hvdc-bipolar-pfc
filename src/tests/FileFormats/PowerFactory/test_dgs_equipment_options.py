@@ -20,7 +20,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import parse_dgs_block_definitions_from
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType, DynamicSimulationMode
-from trunk.power_factory_validation.dgs_contract_variants import compare_exports as comparison
+from tests.FileFormats.PowerFactory.dgs_export_rows import read_rows_by_path
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -52,8 +52,8 @@ def test_native_equipment_export_integrity_and_pointer_closure(record):
 @pytest.mark.parametrize('record', [r for r in MANIFEST['files'] if r['change']],
                          ids=lambda record: record['file'])
 def test_native_equipment_pair_changes_one_intended_field(record):
-    before = comparison.read_rows_by_path(DATA / record['baseline'])
-    after = comparison.read_rows_by_path(DATA / record['file'])
+    before = read_rows_by_path(DATA / record['baseline'])
+    after = read_rows_by_path(DATA / record['file'])
     assert before.keys() == after.keys()
     changes = [(key, field, value, after[key].get(field))
                for key, row in before.items() for field, value in row.items()

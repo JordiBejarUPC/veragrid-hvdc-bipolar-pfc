@@ -45,6 +45,7 @@ class ShuntData:
         "vset",
         "vmin",
         "vmax",
+        "q_droop",
         "step",
         "g_steps",
         "b_steps",
@@ -97,6 +98,9 @@ class ShuntData:
         self.vset: Vec = np.zeros(nelm, dtype=float)
         self.vmin: Vec = np.zeros(nelm, dtype=float)
         self.vmax: Vec = np.zeros(nelm, dtype=float)
+
+        # Q-V droop slope of ShuntControlMode.QVDroop shunts in MVAr/p.u. (0 for any other mode)
+        self.q_droop: Vec = np.zeros(nelm, dtype=float)
 
         self.step = np.zeros(nelm, dtype=int)
         self.g_steps = SparseObjectArray(n=self.nelm)
@@ -168,6 +172,7 @@ class ShuntData:
         data.vset = self.vset[elm_idx]
         data.vmin = self.vmin[elm_idx]
         data.vmax = self.vmax[elm_idx]
+        data.q_droop = self.q_droop[elm_idx]
 
         data.step = self.step[elm_idx]
         data.g_steps = self.g_steps.slice(elm_idx)
@@ -229,6 +234,7 @@ class ShuntData:
         data.vset = self.vset.copy()
         data.vmin = self.vmin.copy()
         data.vmax = self.vmax.copy()
+        data.q_droop = self.q_droop.copy()
 
         data.step = self.step.copy()
         data.g_steps = self.g_steps.copy()

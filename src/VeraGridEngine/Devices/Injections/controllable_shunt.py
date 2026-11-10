@@ -38,6 +38,7 @@ class ControllableShunt(ShuntParent):
         '_Vmin',
         '_Vmax',
         '_Vset_prof',
+        '_Qdroop',
         'control_mode',
     )
 
@@ -151,6 +152,14 @@ class ControllableShunt(ShuntParent):
             cat=[PrpCat.PF, PrpCat.OPF],
             dyn_ref=ParamPowerFlowReferenceType.controllable_shunt_vmax_pu,
         ),
+        GCProp(
+            prop_name='Qdroop',
+            units='MVAr/p.u.',
+            tpe=float,
+            definition='Q-V droop slope: capacitive MVAr per p.u. of control voltage below Vset, '
+                       'with the susceptance kept within [Bmin, Bmax] (MVAr at 1 p.u., capacitive positive).',
+            cat=[PrpCat.PF],
+        ),
     )
 
     def __init__(self,
@@ -180,6 +189,7 @@ class ControllableShunt(ShuntParent):
                  vset: float = 1.0,
                  vmin: float = 0.9,
                  vmax: float = 1.1,
+                 qdroop: float = 0.0,
                  mttf: float = 0.0,
                  mttr: float = 0.0,
                  capex: float = 0.0,
@@ -198,6 +208,7 @@ class ControllableShunt(ShuntParent):
         :param active: Is the load active?
         :param mttf: Mean time to failure in hours
         :param mttr: Mean time to recovery in hours
+        :param qdroop: Q-V droop slope in MVAr/p.u., used by ShuntControlMode.QVDroop
         """
         ShuntParent.__init__(self,
                              name=name,
@@ -246,6 +257,8 @@ class ControllableShunt(ShuntParent):
         self._step_prof = ProfileInt(default_value=self._step)
 
         self.control_bus = control_bus
+
+        self.Qdroop = float(qdroop)
 
         # Voltage module set point (p.u.)
         self.Vset = float(vset)
@@ -543,6 +556,25 @@ class ControllableShunt(ShuntParent):
         :return: None
         """
         self._Vset = float(val)
+
+    @property
+    def Qdroop(self) -> float:
+        """
+        Get ``Qdroop``.
+
+        :return: float
+        """
+        return self._Qdroop
+
+    @Qdroop.setter
+    def Qdroop(self, val: float) -> None:
+        """
+        Set ``Qdroop``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._Qdroop = float(val)
 
     @property
     def Vmax(self) -> float:

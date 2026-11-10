@@ -25,7 +25,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
-from trunk.power_factory_validation.dgs_contract_variants import compare_exports as _comparison
+from tests.FileFormats.PowerFactory.dgs_export_rows import read_rows_by_path
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -67,8 +67,8 @@ def test_native_exports_are_intact_and_references_resolve(entry):
 @pytest.mark.parametrize('entry', [e for e in MANIFEST['files'] if isinstance(e['variant'], dict)],
                          ids=lambda entry: entry['file'])
 def test_native_option_pairs_change_exactly_one_field(entry):
-    before = _comparison.read_rows_by_path(DATA / 'bess_base.dgs')
-    after = _comparison.read_rows_by_path(DATA / entry['file'])
+    before = read_rows_by_path(DATA / 'bess_base.dgs')
+    after = read_rows_by_path(DATA / entry['file'])
     assert before.keys() == after.keys()
     changes = [(key, field, old, after[key].get(field))
                for key, row in before.items() for field, old in row.items()

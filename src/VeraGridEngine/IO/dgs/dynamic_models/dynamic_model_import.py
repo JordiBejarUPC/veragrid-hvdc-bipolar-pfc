@@ -117,6 +117,7 @@ from VeraGridEngine.enumerations import (
 )
 
 from VeraGridEngine.IO.dgs.dgs_import_metadata import (
+    assign_import_template,
     DgsImportMetadata,
     set_import_field,
 )
@@ -2405,12 +2406,25 @@ class DynamicModelImport:
                     )
                     activated = False
                 else:
-                    if isinstance(template_obj, RmsModelTemplate):
-                        host_device.rms_template = template_obj
+                    try:
+                        assign_import_template(host_device, template_obj)
+                        activated = True
+                    except (TypeError, ValueError, KeyError) as error:
+                        # A rejected template stays inspectable, but it must not
+                        # appear in the assignable device-template catalogue.
+                        template_obj.tpe = DeviceType.DynamicModelHostDevice
+                        self._logger.add_warning(
+                            msg="DGS dynamic host rejected its template",
+                            device=source_element_name,
+                            device_class=source_element_class,
+                            value=str(error),
+                        )
+                        activated = False
+
+                    if activated and isinstance(template_obj, RmsModelTemplate):
                         self.register_imported_rms_model_metadata(host_device, source_element_class)
                     else:
-                        host_device.emt_template = template_obj
-                    activated = True
+                        pass
         return activated
 
     def _get_unique_dgs_dynamic_roots_by_id(self,
@@ -2841,23 +2855,10 @@ class DynamicModelImport:
                 if host_identity is None or not self._is_selected_dgs_root_for_host(root_element, host_identity):
                     pass
                 else:
-                    if (
-                            template_obj.tpe == DeviceType.VscDevice
-                            and host_identity[1] == DeviceType.VscDevice
-                            and host_identity[2] == "ElmVscmono"
-                    ):
-                        native_kind: NativeDgsEquipmentKind | None = (
-                            NativeDgsEquipmentKind.MonopolarVsc
-                        )
-                    else:
-                        if (
-                                template_obj.tpe == DeviceType.VscDevice
-                                and host_identity[1] == DeviceType.VscDevice
-                                and host_identity[2] == "ElmVsc"
-                        ):
-                            native_kind = NativeDgsEquipmentKind.BipolarVsc
-                        else:
-                            native_kind = None
+                    # Each native family is named by its source class, so the host class selects it
+                    native_kinds: Dict[str, NativeDgsEquipmentKind] = dict(
+                        (kind.value, kind) for kind in NativeDgsEquipmentKind)
+                    native_kind: NativeDgsEquipmentKind | None = native_kinds.get(host_identity[2], None)
                     try:
                         activated: bool = self._activate_dgs_direct_template(
                             template_obj=template_obj, host_identity=host_identity, native_kind=native_kind)
