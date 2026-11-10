@@ -4,8 +4,8 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.auxiliary_signals.cpaaut import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.auxiliary_signals.cpaaut import (
     build_cpaaut_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

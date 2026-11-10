@@ -12,27 +12,27 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import (
     build_hvdc_vsc_gfl_rms,
     build_vsc_dc_link_rms,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
     get_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.load_phasor_current_rms_template import (
+from VeraGridEngine.Templates.Rms.load_characteristics.load_phasor_current_rms_template import (
     get_load_phasor_current_rms_template,
 )
-from VeraGridEngine.Templates.Rms.load_phasor_rms_template import (
+from VeraGridEngine.Templates.Rms.load_characteristics.load_phasor_rms_template import (
     get_load_phasor_rms_template,
 )
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.vsc_gfl import (
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl import (
     TrafoGflBuild as build_vsc_gfl_transformer_rms,
     VscGflBuild as build_vsc_gfl_rms,
 )
-from VeraGridEngine.Templates.Rms.vsc_gfl_new import (
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_new import (
     TrafoGflBuild as build_vsc_gfl_transformer_rms_new,
     VscGflBuild as build_vsc_gfl_rms_new,
 )

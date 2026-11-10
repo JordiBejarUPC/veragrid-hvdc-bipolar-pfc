@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3 import (
+from VeraGridEngine.Templates.Rms.governors.ieeeg3 import (
     HydraulicGovernorParameters, build_ieeeg3_template)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr

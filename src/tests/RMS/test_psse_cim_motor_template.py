@@ -6,7 +6,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.psse_cim_motor import (
+from VeraGridEngine.Templates.Rms.induction_machines.psse_cim_motor import (
     PsseCimMotorModel,
     PsseCimMotorParameters,
     PsseCimMotorType,

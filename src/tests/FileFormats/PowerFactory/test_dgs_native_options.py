@@ -188,3 +188,29 @@ def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(fi
                 if entry.msg == 'DGS converter options require an unsupported RMS equipment model']
     assert len(warnings) == len(circuit.elmvscmonos)
     assert all(field + '=1' in str(entry.value) for entry in warnings)
+
+
+@pytest.mark.parametrize('selected_root,outserv,expected', [
+    ('selected', 0, True), ('other', 0, False), ('selected', 1, False),
+])
+def test_elmgenstat_native_model_selection_preserves_ownership(selected_root, outserv, expected):
+    """Keep the incoming native workflow's class import and source selection."""
+    from VeraGridEngine.IO.dgs.dgs_objects import ElmComp, ElmGenstat
+    from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
+    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+    from VeraGridEngine.basic_structures import Logger
+    from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
+
+    source = ElmGenstat()
+    source.ID = 'static-generator'
+    source.c_pmod = selected_root
+    source.outserv = outserv
+    root = ElmComp()
+    root.ID = 'selected'
+    root.outserv = 0
+    circuit = DgsCircuit()
+    circuit.elmgenstats.append(source)
+    circuit.elmcomps.append(root)
+    importer = DynamicModelImport(circuit, MultiCircuit(), DynamicSimulationMode.RMS, Logger())
+    identity = (source.ID, DeviceType.GeneratorDevice, 'ElmGenstat', 'Static generator')
+    assert importer._is_selected_dgs_root_for_host(root, identity) is expected

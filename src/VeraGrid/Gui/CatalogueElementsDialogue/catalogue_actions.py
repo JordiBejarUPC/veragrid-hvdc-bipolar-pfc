@@ -156,6 +156,14 @@ class CatalogueAction:
         """
         return self._function_ptr
 
+    @property
+    def device_template_spec(self) -> LibraryDeviceTemplateSpec | None:
+        """Get the canonical Dynamic Library registration, when present.
+
+        :return: Device-template registration or ``None`` for static catalogues.
+        """
+        return self._device_template_spec
+
     def execute(self, circuit: MultiCircuit) -> None:
         """
         Execute the action against the provided circuit.

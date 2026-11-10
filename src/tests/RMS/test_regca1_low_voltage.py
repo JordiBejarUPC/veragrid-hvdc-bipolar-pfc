@@ -5,7 +5,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.regca1_low_voltage import (
+from VeraGridEngine.Templates.Rms.renewable_controls.regca1_low_voltage import (
     Regca1LowVoltageSettings,
     build_regca1_low_voltage_template,
 )

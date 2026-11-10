@@ -4,7 +4,7 @@ from typing import Any, Dict
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.load1_rms_template import get_load1_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec

@@ -29,11 +29,11 @@ from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
-from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.common.switch_emt_template import get_switch_emt_template
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model

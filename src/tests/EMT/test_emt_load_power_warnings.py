@@ -9,7 +9,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     get_shunt_r_emt_template, get_shunt_l_emt_template, get_shunt_c_emt_template,
     get_shunt_rlc_combo_emt_template,
 )

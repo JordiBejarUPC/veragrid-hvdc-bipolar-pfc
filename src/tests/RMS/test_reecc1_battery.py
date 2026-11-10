@@ -5,14 +5,14 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reecc1_battery import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reecc1_battery import (
     Reecc1BatterySettings,
     build_reecc1_battery_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_active_power import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_active_power import (
     Reeca1ActivePowerSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.renewable_partial_chain import (
+from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain import (
     build_renewable_partial_chain,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

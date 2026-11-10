@@ -12,9 +12,9 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import compute_transformer_equivalent_circuit_values
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter
-from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import get_emt_ideal_converter_multilinear
-from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_emt_ideal_converter
+from VeraGridEngine.Templates.Emt.converters.converter_emt_multilinear_template import get_emt_ideal_converter_multilinear
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import get_xfmr_emt_template
 
 
 def coupled_winding_admittance(resistance, reactance, conductance, susceptance, frequency, step):

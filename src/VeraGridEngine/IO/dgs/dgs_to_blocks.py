@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import keyword
 import math
 import re
 from enum import IntEnum
@@ -12,6 +13,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
@@ -57,6 +59,7 @@ from VeraGridEngine.Utils.procedural_logic import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     acos,
+    atan,
     CmpOp,
     Comparison,
     Const,
@@ -1769,11 +1772,6 @@ def _predeclare_statement_lhs_symbols(blkdef: BlkDef, symbol_table: Dict[str, Va
             symbol_table[lhs] = Var(name=f"{blkdef.loc_name}__{lhs}")
 
 
-def _dgs_expression_identifier(name: str) -> str:
-    """Encode source symbols injectively without stripping meaningful underscores."""
-    return "_dgs_" + name.encode("utf-8").hex()
-
-
 class DgsExpressionParser(ast.NodeVisitor):
     __slots__ = (
         "symbol_table",
@@ -1782,8 +1780,11 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_boundary_parameter_uids",
         "_boundary_expression_by_name",
         "_replacement_map",
+        "_symbol_aliases",
+        "_symbol_pattern",
         "_procedural_mode_defaults",
         "_procedural_logic_entries",
+        "_deferred_assignment_logic",
         "_procedural_counter",
         "_selector_branch_depth",
         "_time_var",
@@ -1803,11 +1804,15 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._boundary_parameter_uids = set(boundary_parameter_uids)
         self._boundary_expression_by_name: Dict[str, Expr] = dict()
         self._replacement_map: Dict[str, str] = dict()
+        self._symbol_aliases: Dict[str, str] = dict()
+        self._symbol_pattern: re.Pattern[str] | None = None
         original_name: str
-        for original_name in symbol_table.keys():
-            self._replacement_map[_dgs_expression_identifier(original_name)] = original_name
+        variable: Var
+        for original_name, variable in tuple(symbol_table.items()):
+            self.register_symbol(original_name, variable)
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
+        self._deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
         self._procedural_counter: int = 0
         self._selector_branch_depth: int = 0
         self._time_var: Var | None = None
@@ -1869,14 +1874,32 @@ class DgsExpressionParser(ast.NodeVisitor):
         :return: None.
         """
         self.symbol_table[original_name] = variable
-        self._replacement_map[_dgs_expression_identifier(original_name)] = original_name
+        alias: str | None = self._symbol_aliases.get(original_name, None)
+        if alias is None:
+            alias = _safe_name(original_name)
+            if (keyword.iskeyword(alias)
+                    or alias in self._replacement_map
+                    or (alias != original_name and alias in self.symbol_table)):
+                # Reserve original names too, including names registered later
+                # in this table. Aliases belong to parsing, never to model Vars.
+                index: int = len(self._symbol_aliases)
+                alias = f"__dgs_var_{index}"
+                while alias in self.symbol_table or alias in self._replacement_map:
+                    index += 1
+                    alias = f"__dgs_var_{index}"
+            else:
+                pass
+            self._symbol_aliases[original_name] = alias
+            self._replacement_map[alias] = original_name
+            self._symbol_pattern = None
+        else:
+            pass
 
     def _new_procedural_mode_var(self, prefix: str) -> Var:
         base_name = f"{self.block_name}__proc_{prefix}_{self._procedural_counter}" if self.block_name else f"proc_{prefix}_{self._procedural_counter}"
         self._procedural_counter += 1
         var = Var(name=base_name)
-        self.symbol_table[base_name] = var
-        self._replacement_map[_dgs_expression_identifier(base_name)] = base_name
+        self.register_symbol(base_name, var)
         self._procedural_mode_defaults[var] = Const(0.0)
         return var
 
@@ -1921,6 +1944,89 @@ class DgsExpressionParser(ast.NodeVisitor):
                 name=f"{target_var.name}_reset",
             )
         )
+
+    def parse_local_assignment_event(self, statement: str) -> ResetOnRisingEdgeLogic | None:
+        """Translate a local DSL value event into the existing reset logic.
+
+        :param statement: Original event call, including its quoted command.
+        :return: Parsed local or deferred assignment, or None for another event family.
+        """
+        arguments: List[str] = _split_dgs_call_arguments(statement[statement.index("(") + 1:-1])
+        if len(arguments) != 3:
+            return None
+        else:
+            pass
+        command: object = ast.literal_eval(arguments[2])
+        if not isinstance(command, str):
+            return None
+        else:
+            pass
+        assignment: re.Match[str] | None = re.fullmatch(
+            r"name=this\s+value=(?P<value>.+?)\s+variable=(?P<target>[A-Za-z_][A-Za-z0-9_]*)",
+            command.strip(),
+        )
+        if assignment is None:
+            return None
+        else:
+            pass
+        if self.simulation_domain != DynamicSimulationMode.RMS:
+            raise UnsupportedDgsExpression("Accepted-boundary assignment events currently require RMS")
+        else:
+            pass
+        # Limit this translation to explicit constant enabling. Arbitrary guards
+        # need their own rearming semantics and must not be silently combined.
+        guard: Expr | Comparison = self.parse(arguments[0])
+        if not isinstance(guard, Const) or guard.value != 1:
+            raise UnsupportedDgsExpression("Local assignment events require constant enable 1")
+        else:
+            pass
+        target_name: str = assignment.group("target")
+        target: Var | None = self.symbol_table.get(target_name, None)
+        condition: Expr | Comparison = self.parse(arguments[1])
+        if isinstance(condition, Comparison):
+            pass
+        else:
+            condition = condition > Const(0.0)
+        source: Expr = _require_dgs_numeric_expression(self.parse(assignment.group("value")), "event value")
+        event_time: float | None = None
+        temporal_match: re.Match[str] | None = re.fullmatch(
+            r"time\(\)\s*>=\s*(?P<time>[+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)",
+            arguments[1].strip(),
+        )
+        if temporal_match is not None:
+            event_time = float(temporal_match.group("time"))
+            if not math.isfinite(event_time) or event_time <= 0.0:
+                raise UnsupportedDgsExpression("Local timed assignment requires a finite positive boundary")
+            else:
+                pass
+        elif "time()" in arguments[1].replace(" ", ""):
+            raise UnsupportedDgsExpression("Local timed assignments require time() >= a positive constant")
+        else:
+            pass
+        logic: ResetOnRisingEdgeLogic = ResetOnRisingEdgeLogic(
+            target_var_name=target_name if target is None else target.name,
+            reset_expr=condition, value_expr=source,
+            name=f"{self.block_name}__{target_name}_event",
+            target_var_uid=None if target is None else target.uid,
+            accepted_boundary_only=True, forced_event_time=event_time,
+        )
+        if target is None:
+            # A graphical instance may export a parent alias through sStates.
+            # Preserve the declaration without inventing a definition-local Var.
+            self._deferred_assignment_logic.append(logic)
+        else:
+            self._procedural_logic_entries.append(logic)
+        return logic
+
+    @property
+    def deferred_assignment_logic(self) -> List[ResetOnRisingEdgeLogic]:
+        """Return assignments awaiting exact instance state bindings.
+
+        :return: Unbound source declarations, never executable runtime entries.
+        """
+        return self._deferred_assignment_logic
+
+
 
     def parse_diagnostic_statement(
             self,
@@ -2048,22 +2154,52 @@ class DgsExpressionParser(ast.NodeVisitor):
         return diagnostics
 
     def preprocess(self, expr: str) -> str:
+        """Translate DSL tokens without renaming Vars or rewriting substrings.
+
+        :param expr: Original PowerFactory expression or procedural statement.
+        :return: Python-compatible expression with reversible symbol aliases.
+        """
         text: str = expr.strip()
-        text = text.replace('^', '**')
-        text = text.replace('<>', '!=')
-        text = text.replace('.and.', ' and ')
-        text = text.replace('.or.', ' or ')
-        text = text.replace('.not.', ' not ')
-        text = re.sub(r'(?<![<>=!])=(?!=)', '==', text)
-
-        # Replace complete source symbols in one pass. Sequential substring
-        # replacements corrupt names such as idpos_sat when idpos_ also exists.
-        names = sorted(self.symbol_table, key=len, reverse=True)
-        if names:
-            pattern = r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, names)) + r")(?![A-Za-z0-9_])"
-            text = re.sub(pattern, lambda match: _dgs_expression_identifier(match.group(0)), text)
-
-        return text
+        if self._symbol_pattern is None:
+            # Match strings and DSL operators before symbols. In particular,
+            # '.and.' must stay an operator if a variable is named 'and'.
+            pattern: str = (
+                r"(?P<quoted>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")"
+                r"|(?P<operator>\.(?:and|or|not|nor|nand|eor)\.|<>|\^|(?<![<>=!])=(?!=))"
+            )
+            if len(self._symbol_aliases) > 0:
+                alternatives: str = '|'.join(re.escape(name) for name in
+                                             sorted(self._symbol_aliases, key=len, reverse=True))
+                pattern += r"|(?P<symbol>(?<!\w)(?:" + alternatives + r")(?!\w))"
+            else:
+                pass
+            self._symbol_pattern = re.compile(pattern)
+        else:
+            pass
+        operators: Dict[str, str] = dict((
+            ('^', '**'), ('<>', '!='), ('=', '=='),
+            ('.and.', ' and '), ('.or.', ' or '), ('.not.', ' not '),
+        ))
+        parts: List[str] = list()
+        position: int = 0
+        match: re.Match[str]
+        for match in self._symbol_pattern.finditer(text):
+            parts.append(text[position:match.start()])
+            token: str = match.group()
+            if match.lastgroup == 'symbol':
+                if token.isidentifier() and text[match.end():].lstrip().startswith('('):
+                    # A declared variable may share a built-in function name.
+                    # Calls keep their DSL spelling; bare symbols use aliases.
+                    parts.append(token)
+                else:
+                    parts.append(self._symbol_aliases[token])
+            elif match.lastgroup == 'operator':
+                parts.append(operators.get(token, token))
+            else:
+                parts.append(token)
+            position = match.end()
+        parts.append(text[position:])
+        return ''.join(parts)
 
     def parse(self, expr: str) -> Expr | Comparison:
         for token in ['.nor.', '.nand.', '.eor.']:
@@ -2452,6 +2588,10 @@ class DgsExpressionParser(ast.NodeVisitor):
             return acos(args[0])
         else:
             pass
+        if name == 'atan' and len(args) == 1:
+            return atan(args[0])
+        else:
+            pass
         if name == 'tan' and len(args) == 1:
             return tan(args[0])
         else:
@@ -2620,6 +2760,7 @@ class ParsedDgsBlockDefinition:
         "variable_units",
         "unsupported_lines",
         "signal_dependencies",
+        "deferred_assignment_logic",
     )
 
     def __init__(self,
@@ -2634,7 +2775,8 @@ class ParsedDgsBlockDefinition:
                  discrete_event_actions: List[DgsDiscreteEventAction],
                  variable_units: List[DgsVariableUnitMetadata],
                  unsupported_lines: List[str],
-                 signal_dependencies: Dict[str, Set[str]]) -> None:
+                 signal_dependencies: Dict[str, Set[str]],
+                 deferred_assignment_logic: List[ResetOnRisingEdgeLogic] | None = None) -> None:
         """
         Store one parsed DGS block definition.
 
@@ -2650,8 +2792,13 @@ class ParsedDgsBlockDefinition:
         :param variable_units: Validated exact source variable-unit declarations.
         :param unsupported_lines: Unsupported source statements.
         :param signal_dependencies: Signal dependency graph.
+        :param deferred_assignment_logic: Local events awaiting BlkRef state aliases.
         :returns: None.
         """
+        if deferred_assignment_logic is None:
+            self.deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
+        else:
+            self.deferred_assignment_logic = list(deferred_assignment_logic)
         self.blkdef = blkdef
         self.symbol_table = symbol_table
         self.state_rhs = state_rhs
@@ -3655,42 +3802,53 @@ def _parse_blkdef(
                     _comparison_to_expr(diagnostic.condition_expr)
                 )
         elif stmt_kind == 'discrete_event':
-            event_action: DgsDiscreteEventAction | None = (
-                parse_dgs_discrete_event_statement(statement=stmt)
-            )
-            if event_action is None:
-                unsupported_lines.append(stmt)
+            try:
+                local_assignment: ResetOnRisingEdgeLogic | None = parser.parse_local_assignment_event(stmt)
+            except (UnsupportedDgsExpression, ValueError, SyntaxError):
+                local_assignment = None
             else:
-                try:
-                    event_guard: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_trigger_signal_name())
-                    )
-                    event_trigger: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_trigger_expression())
-                    )
-                    event_delay: Expr = _comparison_to_expr(
-                        parser.parse(event_action.get_delay_expression())
-                    )
-                except UnsupportedDgsExpression:
+                pass
+            if local_assignment is not None:
+                local_logic: ResetOnRisingEdgeLogic = local_assignment
+                signal_dependencies[stmt] = _build_expr_signal_name_set(_comparison_to_expr(local_logic.reset_expr))
+                signal_dependencies[stmt].update(_build_expr_signal_name_set(_comparison_to_expr(local_logic.value_expr)))
+            else:
+                event_action: DgsDiscreteEventAction | None = (
+                    parse_dgs_discrete_event_statement(statement=stmt)
+                )
+                if event_action is None:
                     unsupported_lines.append(stmt)
                 else:
-                    discrete_event_actions.append(
-                        event_action.with_symbolic_expressions(
-                            guard_expression=event_guard,
-                            trigger_expression=event_trigger,
-                            delay_expression=event_delay,
+                    try:
+                        event_guard: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_trigger_signal_name())
                         )
-                    )
-                    event_dependencies: Set[str] = _build_expr_signal_name_set(
-                        event_guard
-                    )
-                    event_dependencies.update(
-                        _build_expr_signal_name_set(event_trigger)
-                    )
-                    event_dependencies.update(
-                        _build_expr_signal_name_set(event_delay)
-                    )
-                    signal_dependencies[stmt] = event_dependencies
+                        event_trigger: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_trigger_expression())
+                        )
+                        event_delay: Expr = _comparison_to_expr(
+                            parser.parse(event_action.get_delay_expression())
+                        )
+                    except UnsupportedDgsExpression:
+                        unsupported_lines.append(stmt)
+                    else:
+                        discrete_event_actions.append(
+                            event_action.with_symbolic_expressions(
+                                guard_expression=event_guard,
+                                trigger_expression=event_trigger,
+                                delay_expression=event_delay,
+                            )
+                        )
+                        event_dependencies: Set[str] = _build_expr_signal_name_set(
+                            event_guard
+                        )
+                        event_dependencies.update(
+                            _build_expr_signal_name_set(event_trigger)
+                        )
+                        event_dependencies.update(
+                            _build_expr_signal_name_set(event_delay)
+                        )
+                        signal_dependencies[stmt] = event_dependencies
         elif stmt_kind == 'unit_metadata':
             try:
                 symbol_name: str
@@ -3752,6 +3910,29 @@ def _parse_blkdef(
                     else:
                         unsupported_lines.append(stmt)
 
+    # Imported assignments own retained modes only when no equation or state
+    # already owns the destination. Inc() remains authoritative for startup.
+    assignment_logic: ProceduralLogicBase
+    for assignment_logic in parser.procedural_logic_entries:
+        if isinstance(assignment_logic, ResetOnRisingEdgeLogic) and assignment_logic.accepted_boundary_only:
+            target_name: str = next(
+                source_name for source_name, source_variable in symbol_table.items()
+                if source_variable.uid == assignment_logic.target_var_uid
+            )
+            target_variable: Var = symbol_table[target_name]
+            if target_name in algebraic_rhs:
+                unsupported_lines.append(f"Local event destination '{target_name}' already has an algebraic producer")
+            elif target_name in blkdef.states:
+                pass
+            elif target_name in blkdef.params:
+                parser.procedural_mode_defaults[target_variable] = init_rhs.get(target_name, Const(None))
+            elif target_name in init_rhs:
+                parser.procedural_mode_defaults[target_variable] = init_rhs[target_name]
+            else:
+                unsupported_lines.append(f"Local event destination '{target_name}' has no initial value")
+        else:
+            pass
+
     return ParsedDgsBlockDefinition(
         blkdef=blkdef,
         symbol_table=dict(symbol_table),
@@ -3765,6 +3946,7 @@ def _parse_blkdef(
         variable_units=variable_units,
         unsupported_lines=unsupported_lines,
         signal_dependencies=signal_dependencies,
+        deferred_assignment_logic=parser.deferred_assignment_logic,
     )
 
 
@@ -3911,6 +4093,7 @@ def _validate_structural_root_definition(
         or len(root_blkdef.mode_dict) > 0
         or len(root_blkdef.procedural_logic) > 0
         or len(root_blkdef.discrete_event_actions) > 0
+        or len(root_blkdef.deferred_assignment_logic) > 0
     )
     if (
             has_runtime_declarations
@@ -4136,12 +4319,68 @@ def _bind_graphical_reference_parameters(
         child_block.event_dict[child_parameter_var] = Const(numeric_binding)
 
 
+def _resolve_deferred_dgs_state_events(
+        parsed: ParsedDgsBlockDefinition, reference: BlkRef | None,
+        symbol_table: Dict[str, Var], var_mapping: Dict[Var | Const | str, Expr | Const],
+) -> List[ResetOnRisingEdgeLogic]:
+    """Resolve event destinations only through this reference's ordered states.
+
+    :param parsed: Shared definition retaining unresolved event declarations.
+    :param reference: Exact graphical occurrence supplying sStates aliases.
+    :param symbol_table: Newly materialized variables owned by this occurrence.
+    :param var_mapping: Definition-to-instance symbolic substitutions.
+    :return: Executable assignments targeting canonical local state UIDs.
+    """
+    resolved: List[ResetOnRisingEdgeLogic] = list()
+    if len(parsed.deferred_assignment_logic) == 0:
+        return resolved
+    elif reference is None:
+        raise UnsupportedDgsExpression(
+            f"Unresolved local event destination in {parsed.blkdef.loc_name}: "
+            "an exact BlkRef state binding is required")
+    elif reference.typ_id != parsed.blkdef.ID:
+        raise ValueError(f"State event reference {reference.ID} belongs to another BlkDef")
+    elif len(reference.states) != len(parsed.blkdef.states):
+        raise ValueError(f"State event reference {reference.ID} has an incomplete sStates binding")
+    else:
+        pass
+    aliases: Dict[str, str] = dict()
+    alias: str
+    local_name: str
+    for alias, local_name in zip(reference.states, parsed.blkdef.states):
+        if alias in aliases:
+            raise ValueError(f"State event reference {reference.ID} has an ambiguous state alias '{alias}'")
+        else:
+            aliases[alias] = local_name
+    declaration: ResetOnRisingEdgeLogic
+    for declaration in parsed.deferred_assignment_logic:
+        target_name: str | None = aliases.get(declaration.target_var_name, None)
+        if target_name is None:
+            raise UnsupportedDgsExpression(
+                f"Unknown local event destination '{declaration.target_var_name}' "
+                f"in BlkRef {reference.ID}: no matching sStates alias")
+        elif target_name not in parsed.state_rhs:
+            raise UnsupportedDgsExpression(
+                f"State event destination '{target_name}' has no executable state in BlkRef {reference.ID}")
+        else:
+            target: Var = symbol_table[target_name]
+            resolved.append(ResetOnRisingEdgeLogic(
+                target_var_name=target.name, target_var_uid=target.uid,
+                reset_expr=_comparison_to_expr(declaration.reset_expr).subs(var_mapping),
+                value_expr=_comparison_to_expr(declaration.value_expr).subs(var_mapping),
+                name=declaration.name, accepted_boundary_only=declaration.accepted_boundary_only,
+                forced_event_time=declaration.forced_event_time,
+            ))
+    return resolved
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
     parameter_values: Dict[str, float | int | bool | str | complex | None] | None = None,
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] | None = None,
     instance_dgs_id: str | None = None,
+    reference: BlkRef | None = None,
 ) -> Block:
     """
     Materialize one parsed DGS block into a runtime Block.
@@ -4151,6 +4390,7 @@ def _build_block_from_parsed(
     :param parameter_values: Optional instance values obtained from ElmDsl rows.
     :param event_targets_by_slot_name: Exact physical switch targets for this root instance.
     :param instance_dgs_id: Exact dynamic instance FID used to own event modes.
+    :param reference: Exact graphical occurrence used for deferred state-event aliases.
     :return: Runtime block ready to be composed or exported.
     """
     if len(parsed.unsupported_lines) > 0:
@@ -4260,7 +4500,12 @@ def _build_block_from_parsed(
         if not isinstance(mapped_var, Var):
             mapped_var = Var(name=mode_var.name)
             symbol_table[mode_var.name] = mapped_var
-        mode_dict[mapped_var] = rhs_expr.subs(var_mapping) if isinstance(rhs_expr, Expr) else rhs_expr
+        if isinstance(rhs_expr, Const) and rhs_expr.value is None and mapped_var in event_dict:
+            # A declared DSL parameter supplies its instance value through
+            # event_dict, but procedural ownership makes subsequent values latch.
+            mode_dict[mapped_var] = event_dict[mapped_var]
+        else:
+            mode_dict[mapped_var] = rhs_expr.subs(var_mapping) if isinstance(rhs_expr, Expr) else rhs_expr
 
     # ``inc()`` can initialize a private helper that is subsequently read by
     # a runtime equation without owning an algebraic equation of its own. Such
@@ -4293,6 +4538,7 @@ def _build_block_from_parsed(
             pass
 
     procedural_logic = clone_procedural_logic_entries(parsed.procedural_logic, var_mapping)
+    procedural_logic.extend(_resolve_deferred_dgs_state_events(parsed, reference, symbol_table, var_mapping))
     event_parameter_bindings: Dict[int, float] = dict()
     event_parameter_name: str
     event_parameter_value: float | int | bool | str | complex | None
@@ -4469,8 +4715,11 @@ def _internalize_initialized_dgs_slot_inputs(
         ):
             # This value is sampled from the startup operating point and then
             # retained as an internal controller setpoint during simulation.
-            block.event_dict[input_var] = initial_expression
-            block.init_eqs.pop(input_var, None)
+            if input_var in block.mode_dict:
+                pass
+            else:
+                block.event_dict[input_var] = initial_expression
+                block.init_eqs.pop(input_var, None)
         else:
             # Public slot inputs and ambiguous omissions must remain visible
             # until an authoritative producer or outer interface owns them.
@@ -4616,7 +4865,7 @@ def _extract_slot_contract_element_kinds(
     """Extract explicit DGS class patterns from one slot contract.
 
     :param entry: Direct relation carrying the source ``BlkSlot`` contract.
-    :return: Declared ``Elm*`` and ``Sta*`` patterns, retaining wildcards.
+    :return: Declared class patterns, including the unrestricted ``*`` filter.
     """
     element_kind_patterns: List[str] = list()
     contract_value: str | None
@@ -4624,10 +4873,16 @@ def _extract_slot_contract_element_kinds(
         if contract_value is None:
             pass
         else:
-            matched_kinds: List[str] = re.findall(
-                r"\b(?:Elm|Sta)[A-Za-z0-9_]+\*?",
-                contract_value,
-            )
+            # An unrestricted filter must survive extraction. The existing
+            # prefix matcher accepts '*' without inventing a list of classes.
+            matched_kinds: List[str]
+            if contract_value.strip() == "*":
+                matched_kinds = list(("*",))
+            else:
+                matched_kinds = re.findall(
+                    r"\b(?:Elm|Sta)[A-Za-z0-9_]+\*?",
+                    contract_value,
+                )
             matched_kind: str
             for matched_kind in matched_kinds:
                 if matched_kind not in element_kind_patterns:
@@ -6068,6 +6323,7 @@ def _resolve_graphic_block_connections(
     explicit_consumer_inputs_seen: Set[Tuple[str, int]] = set()
     explicit_root_outputs_seen: Set[int] = set()
     explicit_root_output_sources: Dict[int, Tuple[str, int]] = dict()
+    explicit_root_input_outputs: Dict[int, Var] = dict()
     root_node_id: str = str(selected_block.blkdef.ID)
     root_input_names: List[str] = list(selected_block.blkdef.inputs)
     root_output_names: List[str] = list(selected_block.blkdef.outputs)
@@ -6150,6 +6406,14 @@ def _resolve_graphic_block_connections(
                 )
             else:
                 explicit_root_outputs_seen.add(root_output_index)
+                if source_node_id == root_node_id:
+                    input_index: int = int(graphical_signal.inodfrom)
+                    if source_kind != DgsGraphicalConnectorKind.Input or not 0 <= input_index < len(root_input_names):
+                        raise ValueError(f"Graphical DGS root output has an invalid input source: {graphical_signal.ID}")
+                    else:
+                        explicit_root_input_outputs[root_output_index] = root_signal_vars[root_input_names[input_index]]
+                else:
+                    pass
                 if source_node_id in child_blocks:
                     source_output_names: List[str] = child_output_specs.get(
                         source_node_id,
@@ -6470,7 +6734,9 @@ def _resolve_graphic_block_connections(
                 None,
             )
         )
-        if explicit_output_source is not None:
+        if root_runtime_output_index in explicit_root_input_outputs:
+            resolved_outputs.append(explicit_root_input_outputs[root_runtime_output_index])
+        elif explicit_output_source is not None:
             explicit_output_block: Block = child_blocks[
                 explicit_output_source[0]
             ]
@@ -7876,6 +8142,9 @@ def extract_root_slot_graphical_tree_from_circuit(
             explicit_component,
         )
         node_ids = explicit_component | rescued_component
+    routing_resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(
+        circuit, root_node_id, list(selection.parsed_block.blkdef.inputs), set(node_ids))
+    node_ids = routing_resolver.expand_selected_nodes()
     node_labels: dict[str, str] = dict()
     node_kinds: dict[str, str] = dict()
     child_blocks: list[Block] = list()
@@ -8099,7 +8368,7 @@ def extract_root_slot_graphical_tree_from_circuit(
                     else:
                         pass
 
-                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values)
+                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj)
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,
@@ -8200,6 +8469,15 @@ def extract_root_slot_graphical_tree_from_circuit(
                     f"type: {node_id} ({unsupported_child_kind})"
                 )
 
+    # Collapse From/Goto paths only for executable consumers and the macro
+    # boundary. The original topology remains authoritative for scope and views.
+    resolved_graphical_signals: List[BlkSig] = list()
+    for graphical_signal in selected_graphical_signals:
+        if _normalize_dgs_pointer_id(graphical_signal.pnodto) in child_blocks_by_node or _normalize_dgs_pointer_id(graphical_signal.pnodto) == root_node_id:
+            resolved_graphical_signals.append(routing_resolver.resolve(graphical_signal))
+        else:
+            resolved_graphical_signals.append(graphical_signal)
+
     connections, resolved_outputs = _resolve_graphic_block_connections(
         selected_block=selection.parsed_block,
         child_node_ids=child_node_ids,
@@ -8207,7 +8485,7 @@ def extract_root_slot_graphical_tree_from_circuit(
         child_input_specs=child_input_specs,
         child_input_index_by_connector=child_input_index_by_connector,
         child_output_specs=child_output_specs,
-        graphical_signals=selected_graphical_signals,
+        graphical_signals=resolved_graphical_signals,
         adjacency=local_adj,
         node_by_id=node_by_id,
         alias_map=alias_map,
@@ -8226,6 +8504,7 @@ def extract_root_slot_graphical_tree_from_circuit(
             + 1
         )
 
+    root_input_uids: Set[int] = set(variable.uid for variable in selected_runtime_block.in_vars)
     root_output_index: int
     for root_output_index in range(len(original_root_outputs)):
         if root_output_index >= len(resolved_outputs):
@@ -8243,7 +8522,7 @@ def extract_root_slot_graphical_tree_from_circuit(
                 if resolved_output_count_by_uid.get(
                     resolved_root_output.uid,
                     0,
-                ) == 1:
+                ) == 1 and resolved_root_output.uid not in root_input_uids:
                     # A unique producer inherits the public macro label while
                     # retaining its executable equation and runtime identity.
                     resolved_root_output.name = original_root_output.name

@@ -5,7 +5,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Rms.international_standards.governors.tgov2 import (
+from VeraGridEngine.Templates.Rms.governors.tgov2 import (
     TGOV2Parameters,
     build_tgov2_template,
 )

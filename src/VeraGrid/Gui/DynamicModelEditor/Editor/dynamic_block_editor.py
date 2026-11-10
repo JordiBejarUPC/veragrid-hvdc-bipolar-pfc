@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QPointF, Signal
 
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
@@ -40,7 +40,7 @@ from VeraGridEngine.enumerations import (
     PlotSimulationType,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_algebraic_vars
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -134,7 +134,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ProceduralLogicBase,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
     connect_models_by_reference,
@@ -1657,13 +1657,13 @@ def build_expected_root_emt_output_name(reference: VarPowerFlowReferenceType) ->
     :return: Canonical variable name.
     """
     if reference == VarPowerFlowReferenceType.Idc:
-        return "net_conn_Idc"
+        return "Idc"
     elif reference == VarPowerFlowReferenceType.If_dc:
-        return "net_conn_If_dc"
+        return "If_dc"
     elif reference == VarPowerFlowReferenceType.It_dc:
-        return "net_conn_It_dc"
+        return "It_dc"
     else:
-        return f"net_conn_{reference.value}"
+        return f"{reference.value}"
 
 
 def build_branch_authoritative_ref_by_shared_ref(reference: VarPowerFlowReferenceType,
@@ -7467,7 +7467,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.Vmf, Vf_dc_working_block),)))
                     # add connection variables
-                    Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
+                    Pf = self.var_factory.add_var('Pf', VarPowerFlowReferenceType.Pf, True)
                     self.main_block.out_vars.append(Pf)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Pf, Pf),)))
                 else:
@@ -7502,8 +7502,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     dict(((VarPowerFlowReferenceType.Vaf, Vaf_working_block),)))
 
                 # add connection variables
-                Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
-                Qf = self.var_factory.add_var('net_conn_Qf', VarPowerFlowReferenceType.Qf, True)
+                Pf = self.var_factory.add_var('Pf', VarPowerFlowReferenceType.Pf, True)
+                Qf = self.var_factory.add_var('Qf', VarPowerFlowReferenceType.Qf, True)
 
                 self.main_block.out_vars.append(Pf)
                 self.main_block.out_vars.append(Qf)
@@ -7527,7 +7527,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc_working_block),)))
                     # add connection variables
-                    Pt = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
+                    Pt = self.var_factory.add_var('Pt', VarPowerFlowReferenceType.Pt, True)
                     self.main_block.out_vars.append(Pt)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Pt, Pt),)))
                 else:
@@ -7562,8 +7562,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self.main_block.external_mapping.update(
                     dict(((VarPowerFlowReferenceType.Vat, Vat_working_block),)))
                 # add connection variables
-                P_t = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
-                Q_t = self.var_factory.add_var('net_conn_Qt', VarPowerFlowReferenceType.Qt, True)
+                P_t = self.var_factory.add_var('Pt', VarPowerFlowReferenceType.Pt, True)
+                Q_t = self.var_factory.add_var('Qt', VarPowerFlowReferenceType.Qt, True)
 
                 self.main_block.out_vars.append(P_t)
                 self.main_block.out_vars.append(Q_t)
@@ -7592,7 +7592,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         dict(((VarPowerFlowReferenceType.Vdc, Vdc_working_block),)))
 
                     # add connection variables
-                    P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
+                    P = self.var_factory.add_var('P', VarPowerFlowReferenceType.P, True)
 
                     self.main_block.out_vars.append(P)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.P, P),)))
@@ -7627,8 +7627,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     dict(((VarPowerFlowReferenceType.Va, Va_working_block),)))
 
                 # add connection variables
-                P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
-                Q = self.var_factory.add_var('net_conn_Q', VarPowerFlowReferenceType.Q, True)
+                P = self.var_factory.add_var('P', VarPowerFlowReferenceType.P, True)
+                Q = self.var_factory.add_var('Q', VarPowerFlowReferenceType.Q, True)
 
                 self.main_block.out_vars.append(P)
                 self.main_block.out_vars.append(Q)
@@ -7708,7 +7708,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.Vf_dc, Vf_dc_working_block),)))
                     # add connection variables (currents)
-                    If_dc = self.var_factory.add_var('net_conn_If_dc', VarPowerFlowReferenceType.If_dc, True)
+                    If_dc = self.var_factory.add_var('If_dc', VarPowerFlowReferenceType.If_dc, True)
                     self.main_block.out_vars.append(If_dc)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.If_dc, If_dc),)))
                 else:
@@ -7728,7 +7728,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vf_N, vf_N_working_block),)))
                     # add connection variables (currents)
-                    if_N = self.var_factory.add_var('net_conn_if_N', VarPowerFlowReferenceType.if_N, True)
+                    if_N = self.var_factory.add_var('if_N', VarPowerFlowReferenceType.if_N, True)
                     self.main_block.out_vars.append(if_N)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.if_N, if_N),)))
                 else:
@@ -7745,7 +7745,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vf_A, vf_A_working_block),)))
                     # add connection variables (currents)
-                    if_A = self.var_factory.add_var('net_conn_if_A', VarPowerFlowReferenceType.if_A, True)
+                    if_A = self.var_factory.add_var('if_A', VarPowerFlowReferenceType.if_A, True)
                     self.main_block.out_vars.append(if_A)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.if_A, if_A),)))
                 else:
@@ -7762,7 +7762,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vf_B, vf_B_working_block),)))
                     # add connection variables (currents)
-                    if_B = self.var_factory.add_var('net_conn_if_B', VarPowerFlowReferenceType.if_B, True)
+                    if_B = self.var_factory.add_var('if_B', VarPowerFlowReferenceType.if_B, True)
                     self.main_block.out_vars.append(if_B)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.if_B, if_B),)))
                 else:
@@ -7779,7 +7779,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vf_C, vf_C_working_block),)))
                     # add connection variables (currents)
-                    if_C = self.var_factory.add_var('net_conn_if_C', VarPowerFlowReferenceType.if_C, True)
+                    if_C = self.var_factory.add_var('if_C', VarPowerFlowReferenceType.if_C, True)
                     self.main_block.out_vars.append(if_C)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.if_C, if_C),)))
                 else:
@@ -7801,7 +7801,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc_working_block),)))
                     # add connection variables (currents)
-                    It_dc = self.var_factory.add_var('net_conn_It_dc', VarPowerFlowReferenceType.It_dc, True)
+                    It_dc = self.var_factory.add_var('It_dc', VarPowerFlowReferenceType.It_dc, True)
                     self.main_block.out_vars.append(It_dc)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.It_dc, It_dc),)))
                 else:
@@ -7822,7 +7822,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vt_N, vt_N_working_block),)))
                     # add connection variables (currents)
-                    it_N = self.var_factory.add_var('net_conn_it_N', VarPowerFlowReferenceType.it_N, True)
+                    it_N = self.var_factory.add_var('it_N', VarPowerFlowReferenceType.it_N, True)
                     self.main_block.out_vars.append(it_N)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.it_N, it_N),)))
                 else:
@@ -7839,7 +7839,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vt_A, vt_A_working_block),)))
                     # add connection variables (currents)
-                    it_A = self.var_factory.add_var('net_conn_it_A', VarPowerFlowReferenceType.it_A, True)
+                    it_A = self.var_factory.add_var('it_A', VarPowerFlowReferenceType.it_A, True)
                     self.main_block.out_vars.append(it_A)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.it_A, it_A),)))
                 else:
@@ -7856,7 +7856,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vt_B, vt_B_working_block),)))
                     # add connection variables (currents)
-                    it_B = self.var_factory.add_var('net_conn_it_B', VarPowerFlowReferenceType.it_B, True)
+                    it_B = self.var_factory.add_var('it_B', VarPowerFlowReferenceType.it_B, True)
                     self.main_block.out_vars.append(it_B)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.it_B, it_B),)))
                 else:
@@ -7873,7 +7873,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.vt_C, vt_C_working_block),)))
                     # add connection variables (currents)
-                    it_C = self.var_factory.add_var('net_conn_it_C', VarPowerFlowReferenceType.it_C, True)
+                    it_C = self.var_factory.add_var('it_C', VarPowerFlowReferenceType.it_C, True)
                     self.main_block.out_vars.append(it_C)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.it_C, it_C),)))
                 else:
@@ -7901,7 +7901,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.Vdc, Vdc_working_block),)))
                     # add connection variables (currents)
-                    Idc = self.var_factory.add_var('net_conn_Idc', VarPowerFlowReferenceType.Idc, True)
+                    Idc = self.var_factory.add_var('Idc', VarPowerFlowReferenceType.Idc, True)
                     self.main_block.out_vars.append(Idc)
                     self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Idc, Idc),)))
                 else:
@@ -7921,7 +7921,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.v_N, v_N_working_block),)))
                     # add connection variables
-                    i_N = self.var_factory.add_var('net_conn_i_N', VarPowerFlowReferenceType.i_N, True)
+                    i_N = self.var_factory.add_var('i_N', VarPowerFlowReferenceType.i_N, True)
                     self.main_block.out_vars.append(i_N)
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.i_N, i_N),)))
@@ -7939,7 +7939,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.v_A, v_A_working_block),)))
                     # add connection variables
-                    i_A = self.var_factory.add_var('net_conn_i_A', VarPowerFlowReferenceType.i_A, True)
+                    i_A = self.var_factory.add_var('i_A', VarPowerFlowReferenceType.i_A, True)
                     self.main_block.out_vars.append(i_A)
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.i_A, i_A),)))
@@ -7957,7 +7957,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.v_B, v_B_working_block),)))
                     # add connection variables
-                    i_B = self.var_factory.add_var('net_conn_i_B', VarPowerFlowReferenceType.i_B, True)
+                    i_B = self.var_factory.add_var('i_B', VarPowerFlowReferenceType.i_B, True)
                     self.main_block.out_vars.append(i_B)
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.i_B, i_B),)))
@@ -7975,7 +7975,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.v_C, v_C_working_block),)))
                     # add connection variables
-                    i_C = self.var_factory.add_var('net_conn_i_C', VarPowerFlowReferenceType.i_C, True)
+                    i_C = self.var_factory.add_var('i_C', VarPowerFlowReferenceType.i_C, True)
                     self.main_block.out_vars.append(i_C)
                     self.main_block.external_mapping.update(
                         dict(((VarPowerFlowReferenceType.i_C, i_C),)))

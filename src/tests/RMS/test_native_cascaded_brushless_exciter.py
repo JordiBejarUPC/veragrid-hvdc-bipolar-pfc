@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac7b import CascadedBrushlessParameters, build_ac7b_template
+from VeraGridEngine.Templates.Rms.excitation_systems.ac7b import CascadedBrushlessParameters, build_ac7b_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response, evaluate_controller

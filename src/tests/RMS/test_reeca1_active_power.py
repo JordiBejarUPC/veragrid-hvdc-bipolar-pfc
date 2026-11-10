@@ -4,12 +4,12 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_active_power import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_active_power import (
     Reeca1ActivePowerMode,
     Reeca1ActivePowerSettings,
     build_reeca1_active_power_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
+from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 

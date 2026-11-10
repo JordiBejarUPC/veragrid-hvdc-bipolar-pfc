@@ -6,7 +6,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.uel2c import (
+from VeraGridEngine.Templates.Rms.excitation_limiters.uel2c import (
     Uel2cGainReductionMode,
     Uel2cParameters,
     Uel2cThirdQuadrantMode,

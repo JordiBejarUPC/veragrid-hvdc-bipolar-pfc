@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 import gfl_vsc_emt_internal_filter_validation as base_validation
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_soft_pwm_template import get_bridge_2level_3ph_emt_soft_pwm_template
+from VeraGridEngine.Templates.Emt.converters.bridge_2level_3ph_emt_soft_pwm_template import get_bridge_2level_3ph_emt_soft_pwm_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import startup_handover
 from VeraGridEngine.Utils.Symbolic.symbolic import Const

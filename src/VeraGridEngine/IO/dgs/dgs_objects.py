@@ -803,6 +803,13 @@ class BlkSlot(DGSElement):
         # header column. Rejoining already-decoded fields would turn embedded
         # semicolons into false delimiters and shift ``element``/``filtmod``.
         obj: BlkSlot = super().parse_line(line, header_map)
+        # In a slot filter '*' permits every class; it is not a missing value.
+        # Keep this exception local so other DGS fields retain their defaults.
+        raw_filter: str | None = _dgs_get(parts, header_map, 'filtmod')
+        if raw_filter is not None:
+            obj.filtmod = raw_filter.strip()
+        else:
+            pass
         raw_outputs = _dgs_symbol_text(parts, header_map, 'sOutput')
         if raw_outputs is not None and raw_outputs.strip() not in {'', '*'}:
             obj.outputs = [item.strip() for item in raw_outputs.split(',') if item.strip()]
@@ -1139,6 +1146,7 @@ class ElmVsc(DGSElement):
         "loc_name",
         "for_name",
         "fold_id",
+        "c_pmod",
         "outserv",
         "Unom",
         "usetp",
@@ -1178,6 +1186,7 @@ class ElmVsc(DGSElement):
 
     element_type = "ElmVsc"
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -1227,6 +1236,7 @@ class ElmVsc(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         """Initialize one empty typed three-terminal converter row.
 
         :return: None.
@@ -1283,6 +1293,7 @@ class ElmVscmono(DGSElement):
         "loc_name",
         "for_name",
         "fold_id",
+        "c_pmod",
         "outserv",
         "Unom",
         "usetp",
@@ -1324,6 +1335,7 @@ class ElmVscmono(DGSElement):
 
     element_type = "ElmVscmono"
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -1381,6 +1393,7 @@ class ElmVscmono(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         """Initialize one empty typed monopolar converter row.
 
         :return: None.
@@ -2050,6 +2063,7 @@ class ElmSvs(DGSElement):
         "ID",
         "loc_name",
         "fold_id",
+        "c_pmod",
         "chr_name",
         "qmin",
         "qmax",
@@ -2069,6 +2083,7 @@ class ElmSvs(DGSElement):
     )
     element_type = 'ElmSvs'
     properties_list = [
+        DgsProperty("c_pmod", "p", "Assigned composite dynamic model", py_name="c_pmod", optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -2101,6 +2116,7 @@ class ElmSvs(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.c_pmod: str | None = None
         # Identifiers
         self.ID: str = ""
         self.loc_name: str = ""

@@ -34,10 +34,10 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDa
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 
 
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
-from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
@@ -191,7 +191,7 @@ grid.add_line(line0)
 grid.add_generator(bus=bus0, api_obj=gen0)
 grid.add_load(bus=bus1, api_obj=load)
 
-gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/emt_syst_static_6_5_37.veragrid")
+gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/emt_syst_static_6_8_1.veragrid")
 
 for bus in grid.buses:
     get_bus_emt_template(grid, bus)
@@ -249,7 +249,7 @@ set_emt_model(device=load, model=load_mdl, var_factory= grid.var_factory)
 # load.emt_model= load_mdl
 # gen0.emt_model= big_gen1
 
-gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/emt_syst_rms_6_5_37.veragrid")
+gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/emt_syst_6_8_1.veragrid")
 
 pf_options = PowerFlowOptions(
     solver_type=gce.SolverType.NR,

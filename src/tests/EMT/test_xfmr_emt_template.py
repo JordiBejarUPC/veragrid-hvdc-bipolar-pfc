@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, WindingType
 

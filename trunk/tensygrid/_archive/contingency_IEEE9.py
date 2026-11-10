@@ -32,7 +32,7 @@ from PolynomialMatrixBuilder import PolynomialMatrixBuilder
 from matplotlib import pyplot as plt
 from matplotlib.gridspec import GridSpec
 import VeraGridEngine.api as vge
-from VeraGridEngine.Templates.Rms.genqec_phasor_rms_template import get_genqec_phasor
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_phasor_rms_template import get_genqec_phasor
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from phasor_diagnostics import (
     check_pf_line_equations,

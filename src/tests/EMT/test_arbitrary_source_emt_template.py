@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.arbitrary_source_emt_template import get_arbitrary_waveform_current_source_emt_template
-from VeraGridEngine.Templates.Emt.arbitrary_source_emt_template import get_arbitrary_waveform_voltage_source_emt_template
+from VeraGridEngine.Templates.Emt.sources.arbitrary_source_emt_template import get_arbitrary_waveform_current_source_emt_template
+from VeraGridEngine.Templates.Emt.sources.arbitrary_source_emt_template import get_arbitrary_waveform_voltage_source_emt_template
 
 
 def test_arbitrary_waveform_current_source_template_exposes_time_state_and_lookup_params() -> None:

@@ -25,36 +25,36 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Templates.BasicBlockCatalog as basic_block_templates
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import (
     TheveninSourceEmtTemplate,
     get_generator_thevenin_rl_emt_template_with_ref,
 )
-from VeraGridEngine.Templates.Emt.balanced_source_emt_template import (
+from VeraGridEngine.Templates.Emt.sources.balanced_source_emt_template import (
     get_balanced_3ph_current_source_emt_template,
     get_balanced_3ph_voltage_source_emt_template,
     get_controlled_balanced_3ph_current_source_emt_template,
     get_controlled_balanced_3ph_voltage_source_emt_template,
 )
-from VeraGridEngine.Templates.Emt.bess_avm_emt_template import (
+from VeraGridEngine.Templates.Emt.battery_energy_storage.bess_avm_emt_template import (
     get_battery_avm_emt_template,
     get_bess_avm_grid_following_emt_template,
 )
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_full_pseudo_emt_converter
-from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_with_power_input_emt_template
-from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
-from VeraGridEngine.Templates.Emt.dc_source_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line.dc_line_emt_template import get_dc_line_with_power_input_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_source_emt_template import (
     get_controlled_dc_current_source_emt_template,
     get_controlled_dc_voltage_source_emt_template,
     get_dc_current_source_emt_template,
     get_dc_voltage_source_emt_template,
 )
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import (
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import (
     get_exciter_emt,
     get_governor_emt,
     get_simple_generator_emt_template,
     get_stabilizer_emt,
 )
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     GroundingLinkEmtTemplate,
     ShuntCComboEmtTemplate,
     ShuntLComboEmtTemplate,
@@ -62,20 +62,20 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     get_ground_emt_template,
     get_shunt_rlc_combo_emt_template,
 )
-from VeraGridEngine.Templates.Emt.arbitrary_source_emt_template import ArbitraryWaveformCurrentSourceEmtTemplate, ArbitraryWaveformVoltageSourceEmtTemplate
-from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronLineEmtTemplate
-from VeraGridEngine.Templates.Emt.fault_emt_template import FaultEmtTemplate
-from VeraGridEngine.Templates.Emt.induction_motor_emt_template import InductionMotorEmtTemplate
-from VeraGridEngine.Templates.Emt.jmarti_line_emt_template import get_jmarti_line_emt_template
-from VeraGridEngine.Templates.Emt.load_exponential_emt_template import ExponentialLoadEmtTemplate
-from VeraGridEngine.Templates.Emt.load_zip_emt_template import LoadZIPEmtTemplate
-from VeraGridEngine.Templates.Emt.nonlinear_resistor_emt_template import NonLinearResistorEmtTemplate
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import PiLineEmtTemplate
-from VeraGridEngine.Templates.Emt.source_emt_template import ControlledCurrentSourceEmtTemplate, ControlledVoltageSourceEmtTemplate, CurrentSourceEmtTemplate, VoltageSourceEmtTemplate
-from VeraGridEngine.Templates.Emt.switch_emt_template import SwitchEmtTemplate
-from VeraGridEngine.Templates.Emt.transient_source_emt_template import CigreSurgeCurrentSourceEmtTemplate, DoubleExponentialCurrentSourceEmtTemplate, HeidlerCurrentSourceEmtTemplate, RampCurrentSourceEmtTemplate, RampVoltageSourceEmtTemplate, StepCurrentSourceEmtTemplate, StepVoltageSourceEmtTemplate
-from VeraGridEngine.Templates.Emt.transformer_emt_template import TransformerEmtTemplate
-from VeraGridEngine.Templates.Emt.xfmr_emt_template import XfmrEmtTemplate
+from VeraGridEngine.Templates.Emt.sources.arbitrary_source_emt_template import ArbitraryWaveformCurrentSourceEmtTemplate, ArbitraryWaveformVoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import BergeronLineEmtTemplate
+from VeraGridEngine.Templates.Emt.buses.fault_emt_template import FaultEmtTemplate
+from VeraGridEngine.Templates.Emt.induction_machines.induction_motor_emt_template import InductionMotorEmtTemplate
+from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import get_jmarti_line_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_exponential_emt_template import ExponentialLoadEmtTemplate
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import LoadZIPEmtTemplate
+from VeraGridEngine.Templates.Emt.common.nonlinear_resistor_emt_template import NonLinearResistorEmtTemplate
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import PiLineEmtTemplate
+from VeraGridEngine.Templates.Emt.sources.source_emt_template import ControlledCurrentSourceEmtTemplate, ControlledVoltageSourceEmtTemplate, CurrentSourceEmtTemplate, VoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.common.switch_emt_template import SwitchEmtTemplate
+from VeraGridEngine.Templates.Emt.sources.transient_source_emt_template import CigreSurgeCurrentSourceEmtTemplate, DoubleExponentialCurrentSourceEmtTemplate, HeidlerCurrentSourceEmtTemplate, RampCurrentSourceEmtTemplate, RampVoltageSourceEmtTemplate, StepCurrentSourceEmtTemplate, StepVoltageSourceEmtTemplate
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import TransformerEmtTemplate
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import XfmrEmtTemplate
 from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
     InverseLookupArrayLinearRuntimeTemplate,
     LookupArrayLinearRuntimeTemplate,
@@ -84,30 +84,30 @@ from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates i
     LookupMatrixLinearRuntimeTemplate,
     LookupMatrixSplineRuntimeTemplate,
 )
-from VeraGridEngine.Templates.Emt.pv_emt_template import (
+from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import (
     get_pv_avm_boost_grid_following_emt_template,
     get_pv_avm_grid_following_emt_template,
 )
-from VeraGridEngine.Templates.Rms.basic_devices import (
+from VeraGridEngine.Templates.Rms.common.basic_devices import (
     get_gfl_converter_rms,
     get_pi_current_controller,
     get_pi_power_controller,
     get_pll_transform_rms,
 )
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import (
     get_exciter_rms,
     get_genqec_rms,
     get_governor_rms,
     get_stabilizer_rms,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
-from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
-from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
-from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2
-from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_line_rms_template_v2 import DcLineRmsTemplateV2
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import (
     HvdcVscGflRmsTemplate,
     VscActiveControlRmsTemplate,
     VscReactiveControlRmsTemplate,

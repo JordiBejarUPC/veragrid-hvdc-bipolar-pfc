@@ -11,7 +11,7 @@ from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DeviceType, ParamPowerFlowReferenceType
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_pf_positive_sequence_init_refs
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_pf_positive_sequence_init_refs
 
 def get_generator_thevenin_rl_emt_template_with_ref(
         vf: VarFactory,

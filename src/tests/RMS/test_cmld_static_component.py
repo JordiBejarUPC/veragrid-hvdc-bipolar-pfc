@@ -7,7 +7,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.load_characteristics.cmld_static import (
+from VeraGridEngine.Templates.Rms.load_characteristics.cmld_static import (
     CmldStaticLoadParameters,
     build_cmld_static_load_component,
 )

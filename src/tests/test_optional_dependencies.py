@@ -23,10 +23,7 @@ def test_broken_optional_dependencies_do_not_break_startup(failure: str) -> None
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'optional dependency startup passed' in result.stdout
-    if failure == 'absent':
-        assert 'Optional integration disabled' not in result.stderr
-    else:
-        assert 'Optional integration disabled' in result.stderr
+    assert 'Optional integration disabled' not in result.stderr
 
 
 def test_pypsa_missing_format_api_is_reported() -> None:
