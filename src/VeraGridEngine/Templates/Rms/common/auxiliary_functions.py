@@ -787,7 +787,7 @@ def build_generator_band_trip_relay(
 
 def build_scalar_gain_runtime_template(vf: VarFactory, gain_value: float, name: str) -> EmtModelTemplate:
     """
-    Build one scalar gain template using the BasicBlockCatalog primitives.
+    Build one scalar gain template using the native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -846,7 +846,7 @@ def build_gain_then_first_order_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> first-order` chain from BasicBlockCatalog primitives.
+    Build one `gain -> first-order` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -884,7 +884,7 @@ def build_gain_then_second_order_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> second-order low-pass` chain from BasicBlockCatalog primitives.
+    Build one `gain -> second-order low-pass` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -1765,7 +1765,7 @@ def build_gain_then_lead_lag_chain_runtime_template(
 
 def build_gain_then_integrator_runtime_template(vf: VarFactory, gain_value: float, name: str) -> EmtModelTemplate:
     """
-    Build one `gain -> integrator` chain from BasicBlockCatalog primitives.
+    Build one `gain -> integrator` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -1800,7 +1800,7 @@ def build_gain_then_limiter_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> limiter` chain from BasicBlockCatalog primitives.
+    Build one `gain -> limiter` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
