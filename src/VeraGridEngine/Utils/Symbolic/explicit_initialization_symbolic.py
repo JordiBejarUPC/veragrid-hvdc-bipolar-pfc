@@ -1068,7 +1068,7 @@ def restore_seeded_equipment_boundaries(
     """
     for block in mdl.get_all_blocks():
         for output_var in block.external_mapping.values():
-            if output_var.uid not in preserved_uids or output_var not in block.algebraic_vars:
+            if output_var is None or output_var.uid not in preserved_uids or output_var not in block.algebraic_vars:
                 continue
             output_init = next(
                 (expr for var, expr in init_vars.items() if var.uid == output_var.uid),

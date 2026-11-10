@@ -50,7 +50,7 @@ def test_seeded_equipment_output_breaks_explicit_initialization_cycle() -> None:
         algebraic_eqs=[q - b],
         init_eqs={q: b, b: q},
         post_init_seed_eqs={b: q, q: b},
-        external_mapping={VarPowerFlowReferenceType.Q: q},
+        external_mapping={VarPowerFlowReferenceType.Vm: None, VarPowerFlowReferenceType.Q: q},
     )
     equations, _, order, _ = build_explicit_init_graph(
         model, preserved_var_uids={q.uid},

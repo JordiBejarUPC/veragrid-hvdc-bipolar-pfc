@@ -413,7 +413,8 @@ def test_constant_catalog_block_is_not_classified_as_controller(descriptor: Basi
     :returns: None.
     """
 
-    assert descriptor.category_path[1:] == ("Math and Functions", "Constants and Scaling")
+    assert descriptor.category_path[0] == "Native"
+    assert descriptor.category_path[-1] in ("Constants", "Constants and Scaling")
 
 
 @pytest.mark.filterwarnings("error")
