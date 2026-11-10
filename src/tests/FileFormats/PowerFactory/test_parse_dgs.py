@@ -14,9 +14,11 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import (ElmGenstat, ElmSind, ElmLne, ElmLnesec, ElmStactrl, ElmSvs, ElmTerm,
-                                               TypTr2)
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _apply_elmtow_tower_coupling,
+from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
+                                               ElmStactrl, ElmSvs, ElmSym, ElmTerm, StaCubic, StaSwitch, TypTr2)
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
+                                                  _add_elmsvs_devices, _add_elmsym_generators,
+                                                  _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
                                                   convert_dgs_svs_to_droop_shunt, convert_dgs_to_line)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
                                          StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
@@ -247,6 +249,90 @@ def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
     assert controller.ID == "4134" and controller.loc_name == "Zone 1"
     assert controller.outserv == 0 and controller.i_ctrl == 0
     assert controller.psym == ["3898"]
+
+
+@pytest.mark.parametrize(
+    "element_class,variant",
+    ((ElmSym, ""), (ElmSym, "parallel"), (ElmGenstat, ""), (ElmGenstat, "vsc"), (ElmGenstat, "battery"),
+     (ElmLod, ""), (ElmShnt, ""), (ElmShnt, "controllable"), (ElmSvs, ""), (ElmSvs, "droop")),
+)
+def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_class: type, variant: str) -> None:
+    """An open StaSwitch in the cubicle of an injection disconnects it, as it does for branches.
+
+    :param element_class: DGS injection class under test.
+    :param variant: Import path of the class: "" default, or parallel units, VSC, battery, controllable shunt, droop.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    sources: dict[str, DGSElement] = dict()
+    cubics_by_objid: dict[str, list[StaCubic]] = dict()
+    staswitches: list[StaSwitch] = list()
+    state: str
+    for state in ("open", "closed"):
+        source: DGSElement = element_class()
+        source.ID = f"{state}-source"
+        source.loc_name = f"{state} source"
+        sources[state] = source
+        cubicle: StaCubic = StaCubic()
+        cubicle.ID = f"{state}-cubicle"
+        cubicle.fold_id = "terminal"
+        cubicle.obj_id = source.ID
+        cubics_by_objid[source.ID] = list((cubicle,))
+        breaker: StaSwitch = StaSwitch()
+        breaker.fold_id = cubicle.ID
+        breaker.on_off = 0 if state == "open" else 1
+        staswitches.append(breaker)
+    for source in sources.values():
+        if element_class is ElmSym:
+            source.ngnum = 2 if variant == "parallel" else 1
+        elif element_class is ElmGenstat:
+            source.sgn = 10.0
+            if variant == "battery":
+                source.cCategory, source.av_mode = "Storage", "constq"
+            elif variant == "vsc":
+                source.cCategory, source.av_mode = "Wind", "constq"
+            else:
+                source.av_mode = "constv"
+        elif element_class is ElmShnt:
+            source.shtype, source.qtotn, source.ushnm, source.ncapa = 2, 10.0, 33.0, 1
+            source.ncapx = 2 if variant == "controllable" else 1
+        elif element_class is ElmSvs:
+            source.usetp = 1.0
+            if variant == "droop":
+                source.i_ctrl, source.i_droop, source.Srated, source.ddroop = 1, 1, 10.0, 4.0
+            else:
+                pass
+        else:
+            pass
+    dgs_grid.elmsyms = list(sources.values()) if element_class is ElmSym else list()
+    dgs_grid.elmgenstats = list(sources.values()) if element_class is ElmGenstat else list()
+    dgs_grid.elmlods = list(sources.values()) if element_class is ElmLod else list()
+    dgs_grid.elmshnts = list(sources.values()) if element_class is ElmShnt else list()
+    dgs_grid.elmsvss = list(sources.values()) if element_class is ElmSvs else list()
+    arguments: dict = dict(dgs_grid=dgs_grid, grid=grid, logger=Logger(),
+                           stacubic_dict=dict((source.ID, list((0,))) for source in sources.values()),
+                           cubics_by_objid=cubics_by_objid, bus_by_term_id=dict((("terminal", bus),)),
+                           switch_by_cubic_id=build_switch_by_cubic_id(staswitchs=staswitches))
+    if element_class is ElmSym:
+        _add_elmsym_generators(typsym_dict=dict(), baseMVA=100.0, **arguments)
+    elif element_class is ElmGenstat:
+        _add_elmgenstat_devices(use_vsc_for_injections=variant == "vsc", **arguments)
+    elif element_class is ElmLod:
+        _add_elmlod_loads(phase_map=dict(), **arguments)
+    elif element_class is ElmShnt:
+        _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
+    else:
+        _add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
+
+    devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
+                     + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))
+    opened: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("open"))
+    closed: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("closed"))
+    expected_units: int = 2 if variant == "parallel" else 1
+    assert len(opened) == len(closed) == expected_units
+    assert not any(opened) and all(closed)
 
 
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))
