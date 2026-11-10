@@ -6,7 +6,6 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.template_catalogue import get_pending_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_templates_dir
@@ -31,16 +30,6 @@ def descriptor_entries() -> Sequence[BasicBlockTemplateDescriptor]:
     """
 
     return get_basic_block_catalog_descriptors()
-
-
-def pending_descriptor_entries() -> Sequence[BasicBlockTemplateDescriptor]:
-    """
-    Return the pending catalog descriptors.
-
-    :returns: Pending descriptor tuple.
-    """
-
-    return get_pending_basic_block_catalog_descriptors()
 
 
 def descriptor_lookup_by_key() -> dict[str, BasicBlockTemplateDescriptor]:

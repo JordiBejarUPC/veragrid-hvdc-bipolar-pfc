@@ -41,8 +41,8 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     StaSwitch,
 )
-from VeraGridEngine.Templates.lookup_runtime_templates import (
-    build_lookup_array_linear_expression,
+from VeraGridEngine.Templates.basic_block_runtime import (
+    _build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.template_catalogue import (
     get_basic_block_catalog_descriptors,
@@ -4690,11 +4690,10 @@ def _expand_dgs_lookup_calls(
             point_values[y_var] = Const(table.y_points[point_index], name=y_var.name)
             x_vars.append(x_var)
             y_vars.append(y_var)
-        lookup_expr: Expr = build_lookup_array_linear_expression(
-            yi_expr=lookup_call.argument.subs(var_mapping),
+        lookup_expr: Expr = _build_clipped_lookup_expression(
+            yi_var=lookup_call.argument.subs(var_mapping),
             x_vars=x_vars,
             y_vars=y_vars,
-            clip=True,
         )
         var_mapping[lookup_call.placeholder] = lookup_expr
         var_mapping[lookup_call.placeholder.name] = lookup_expr

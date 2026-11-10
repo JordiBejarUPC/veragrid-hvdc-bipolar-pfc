@@ -13,8 +13,8 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     _parse_blkdef,
     get_elmdsl_lookup_tables,
 )
-from VeraGridEngine.Templates.lookup_runtime_templates import (
-    build_lookup_array_linear_expression,
+from VeraGridEngine.Templates.basic_block_runtime import (
+    _build_clipped_lookup_expression,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import DynamicSimulationMode
@@ -41,7 +41,7 @@ def test_linear_lookup_interpolates_and_clamps(value, expected):
     argument = Var('u')
     x_vars = [Var(f'x{i}') for i in range(3)]
     y_vars = [Var(f'y{i}') for i in range(3)]
-    expression = build_lookup_array_linear_expression(argument, x_vars, y_vars, clip=True)
+    expression = _build_clipped_lookup_expression(argument, x_vars, y_vars)
     values = {argument.uid: value}
     values.update((x.uid, xv) for x, xv in zip(x_vars, (0., 1., 3.)))
     values.update((y.uid, yv) for y, yv in zip(y_vars, (1., 3., 1.)))
