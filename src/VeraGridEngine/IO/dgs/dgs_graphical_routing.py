@@ -83,15 +83,16 @@ def _reference_parameter_dependencies(values: list[float | str | None]) -> set[s
     return dependencies
 
 
-def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
-    """Infer a unique lexical owner from complete typed BlkRef bindings.
+def build_graphical_reference_owner_candidates(circuit: DgsCircuit) -> dict[str, set[str]]:
+    """Retain all lexical owners compatible with complete typed BlkRef bindings.
 
     Matching parameter, state and internal bindings against their own declaration
     categories avoids choosing by a common signal name or by partial overlap.
-    Unbound references and multiple compatible definitions remain unresolved.
+    Unbound references remain unconstrained. Multiple compatible definitions
+    retain exclusion evidence rather than being treated as unknown ownership.
 
     :param circuit: Source definitions and their graphical reference bindings.
-    :return: Reference FIDs whose exported bindings establish exactly one owner.
+    :return: Compatible definition FIDs for every reference with binding evidence.
     """
     parameter_owners: dict[str, set[str]] = dict()
     state_owners: dict[str, set[str]] = dict()
@@ -107,7 +108,7 @@ def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
                                     (definition.internals, internal_owners)):
             for name in declarations:
                 index.setdefault(name, set()).add(definition.ID)
-    result: dict[str, str] = dict()
+    result: dict[str, set[str]] = dict()
     for reference in circuit.blkrefs:
         parameters: set[str] = set()
         complete_parameters: bool = True
@@ -140,10 +141,25 @@ def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
                 # The referenced definition supplies the child's own namespace,
                 # not the containing macro's lexical binding context.
                 candidates.discard(reference.typ_id)
-                if len(candidates) == 1:
-                    result[reference.ID] = next(iter(candidates))
-                else:
-                    pass
+                result[reference.ID] = candidates
+    return result
+
+
+def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
+    """Report only references whose complete bindings prove one owner.
+
+    :param circuit: Source definitions and graphical reference bindings.
+    :return: Unique owner FIDs, preserving the existing inspection interface.
+    """
+    candidates: dict[str, set[str]] = build_graphical_reference_owner_candidates(circuit)
+    result: dict[str, str] = dict()
+    identifier: str
+    owners: set[str]
+    for identifier, owners in candidates.items():
+        if len(owners) == 1:
+            result[identifier] = next(iter(owners))
+        else:
+            pass
     return result
 
 
@@ -151,7 +167,7 @@ class DgsGraphicalRoutingResolver:
     """Follow routing wires without treating their labels as global aliases."""
 
     __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'incoming', 'gotos',
-                 'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owners')
+                 'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owner_candidates')
 
     def __init__(self, circuit: DgsCircuit, root_id: str,
                  root_inputs: list[str], selected: set[str]) -> None:
@@ -190,56 +206,62 @@ class DgsGraphicalRoutingResolver:
                 pass
         self.scopes: dict[str, set[str]] = build_graphical_node_scopes(circuit)
         self.definitions: set[str] = set(definition.ID for definition in circuit.blkdefs)
-        self.component_owners: dict[str, set[str]] = dict()
-        self.reference_owners: dict[str, str] = build_graphical_reference_owners(circuit)
+        self.component_owners: dict[str, set[str] | None] = dict()
+        self.reference_owner_candidates: dict[str, set[str]] = build_graphical_reference_owner_candidates(circuit)
 
     def _is_local(self, identifier: str, expected: set[str]) -> bool:
-        """Reject foreign diagrams and components with another macro boundary.
+        """Intersect ownership evidence and reject contexts it rules out.
+
+        None denotes missing evidence; an empty compatible set permits no owner.
+        Several candidates remain useful when they exclude the current macro.
 
         :param identifier: Candidate routing-node FID.
-        :param expected: Explicit reader scopes or the current macro context.
-        :return: Whether source evidence permits the candidate in this context.
+        :param expected: Macro contexts allowed by the reader.
+        :return: Whether the component may belong to an expected macro.
         """
-        declared: set[str] | None = self.scopes.get(identifier, None)
-        if declared is not None:
-            return len(declared & expected) > 0
-        else:
-            owners: set[str] | None = self.component_owners.get(identifier, None)
-            if owners is None:
-                reached: set[str] = set()
-                frontier: list[str] = list((identifier,))
-                owners = set()
-                while frontier:
-                    node: str = frontier.pop()
-                    if node in reached:
+        if identifier not in self.component_owners:
+            reached: set[str] = set()
+            frontier: list[str] = list((identifier,))
+            owners: set[str] | None = None
+            while frontier:
+                node: str = frontier.pop()
+                if node in reached:
+                    pass
+                else:
+                    reached.add(node)
+                    constraints: tuple[set[str] | None, ...] = (
+                        self.reference_owner_candidates.get(node, None),
+                        self.scopes.get(node, None),
+                        set((node,)) if node in self.definitions else None,
+                    )
+                    constraint: set[str] | None
+                    for constraint in constraints:
+                        if constraint is None:
+                            pass
+                        elif owners is None:
+                            owners = set(constraint)
+                        else:
+                            previous: set[str] = set(owners)
+                            owners.intersection_update(constraint)
+                            if len(owners) == 0:
+                                raise ValueError(
+                                    f'Graphical DGS component has conflicting macro owners '
+                                    f'{sorted(previous)} and {sorted(constraint)} at {identifier}; '
+                                    f'connected nodes: {sorted(reached)}')
+                            else:
+                                pass
+                    if node in self.definitions:
                         pass
                     else:
-                        reached.add(node)
-                        reference_owner: str | None = self.reference_owners.get(node, None)
-                        if reference_owner is not None:
-                            owners.add(reference_owner)
-                        else:
-                            pass
-                        diagram_owners: set[str] | None = self.scopes.get(node, None)
-                        if diagram_owners is not None and len(diagram_owners) == 1:
-                            owners.update(diagram_owners)
-                        else:
-                            pass
-                        if node in self.definitions:
-                            owners.add(node)
-                        else:
-                            frontier.extend(self.adjacency.get(node, set()) - reached)
-                if len(owners) > 1:
-                    raise ValueError(f'Graphical DGS component has conflicting macro owners {sorted(owners)} '
-                                     f'at {identifier}; connected nodes: {sorted(reached)}')
-                else:
-                    # Cache the proven owner for every physically connected
-                    # routing node, not just the reference supplying evidence.
-                    for member in reached:
-                        self.component_owners[member] = owners
-            else:
-                pass
-            return len(owners) == 0 or owners.issubset(expected)
+                        frontier.extend(self.adjacency.get(node, set()) - reached)
+            # Preserve None separately from a constrained empty set and share
+            # the component's intersection across all its physical routing nodes.
+            for member in reached:
+                self.component_owners[member] = owners
+        else:
+            pass
+        compatible: set[str] | None = self.component_owners[identifier]
+        return compatible is None or len(compatible & expected) > 0
 
     def expand_selected_nodes(self) -> set[str]:
         """Reach disconnected producer components through proven routing paths.
