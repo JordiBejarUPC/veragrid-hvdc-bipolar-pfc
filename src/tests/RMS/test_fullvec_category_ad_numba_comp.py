@@ -1,6 +1,7 @@
 """Check native category AD, nodal accumulation and FullVec trajectory equivalence."""
 
-from importlib.util import find_spec
+import warnings
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -24,11 +25,10 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import 
 )
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from trunk.dynamics.solvers_benchmark_rms.rms_ieee14_solvers_benchmark import (
-    _build_ieee14_network_from_andes_case, _assign_ieee14_rms_models,
+from tests.RMS._ieee14_andes_rms_case import (
+    assign_ieee14_rms_models, build_ieee14_network_from_andes_case, build_ieee14_power_flow_options,
+    get_andes_ieee14_full_xlsx_path, set_initial_vector,
 )
-from trunk.dynamics.small_signal.rms_ieee14_small_signal import _build_power_flow_options
-from trunk.dynamics.small_signal.rms_dynamic_benchmark_common import set_veragrid_initial_vector
 
 
 @pytest.mark.parametrize("h", (0.001, 0.025))
@@ -102,15 +102,18 @@ def ieee14_problems() -> tuple[NativeProblem, LegacyProblem]:
 
     :return: Native problem and reference FullVec problem.
     """
-    if find_spec("andes") is None:
-        pytest.skip("ANDES is not installed in this Python environment")
+    workbook_path: Path | None = get_andes_ieee14_full_xlsx_path()
+    if workbook_path is None:
+        reason: str = "IEEE14 RMS cases excluded: ANDES (source of ieee14_full.xlsx) is not installed"
+        warnings.warn(reason, UserWarning)
+        pytest.skip(reason)
     else:
         pass
     grid: MultiCircuit
     generator: Generator
-    grid, generator = _build_ieee14_network_from_andes_case()
-    _assign_ieee14_rms_models(grid, generator)
-    pf: PowerFlowDriver = PowerFlowDriver(grid, _build_power_flow_options())
+    grid, generator = build_ieee14_network_from_andes_case(workbook_path)
+    assign_ieee14_rms_models(grid, generator)
+    pf: PowerFlowDriver = PowerFlowDriver(grid, build_ieee14_power_flow_options())
     pf.run()
     assert pf.results.converged
     options: RmsOptions = RmsOptions(time_step=0.001, simulation_time=1.0, tolerance=1e-6,
@@ -199,13 +202,13 @@ def test_ieee14_native_event_trajectory_matches_fullvec(ieee14_problems: tuple[N
         problem.reset_boundary_update_state(0.0)
         pre: tuple[np.ndarray, np.ndarray, bool, bool] = solver_class(problem, 0.0, 0.2, 0.001, 1000, 1e-6).simulate()
         assert pre[2] and pre[3]
-        set_veragrid_initial_vector(problem, pre[1][-1])
+        set_initial_vector(problem, pre[1][-1])
         problem.init_guess[problem.state_vars[1].uid] += 1e-4
         post: tuple[np.ndarray, np.ndarray, bool, bool] = solver_class(problem, 0.2, 1.0, 0.001, 1000, 1e-6).simulate()
         assert post[2] and post[3]
         np.testing.assert_allclose(post[1][0, 1] - pre[1][-1, 1], 1e-4, atol=1e-12)
         trajectories.append(np.vstack((pre[1][:-1], post[1])))
-        set_veragrid_initial_vector(problem, initial)
+        set_initial_vector(problem, initial)
     permutation: np.ndarray = np.empty(native.get_all_vars_number(), dtype=np.int64)
     uid: int
     index: int
@@ -224,14 +227,14 @@ def test_ieee14_native_rejects_exhausted_correction_budget(ieee14_problems: tupl
     initial: np.ndarray = problem.get_x0()
     perturbed: np.ndarray = initial.copy()
     perturbed[1] += 1e-4
-    set_veragrid_initial_vector(problem, perturbed)
+    set_initial_vector(problem, perturbed)
     problem.reset_boundary_update_state(0.0)
     solver: NativeSolver = NativeSolver(problem, 0.0, 0.005, 0.001, 0, 1e-6)
     output: tuple[np.ndarray, np.ndarray, bool, bool] = solver.simulate()
     assert not output[3]
     assert output[0].size == 1
     np.testing.assert_allclose(output[1][0, :56], perturbed[:56])
-    set_veragrid_initial_vector(problem, initial)
+    set_initial_vector(problem, initial)
 
 
 def test_native_residual_matches_reference_and_reuses_buffer(
