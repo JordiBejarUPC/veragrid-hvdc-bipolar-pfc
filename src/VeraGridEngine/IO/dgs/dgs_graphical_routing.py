@@ -30,6 +30,12 @@ def build_graphical_node_scopes(circuit: DgsCircuit) -> dict[str, set[str]]:
         else:
             pass
     result: dict[str, set[str]] = dict()
+    # Native exports provide lexical ownership even when diagrams are absent.
+    definitions = {definition.ID for definition in circuit.blkdefs}
+    for element in circuit.get_all_elements_iter():
+        owner = str(getattr(element, 'fold_id', '') or '').lstrip('#')
+        if element.element_type.startswith('Blk') and owner in definitions:
+            result.setdefault(element.ID, set()).add(owner)
     for graphic in circuit.intgrfs:
         container: str = str(graphic.fold_id or '').lstrip('#')
         visited: set[str] = set()

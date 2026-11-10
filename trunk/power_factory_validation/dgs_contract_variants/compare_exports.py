@@ -48,6 +48,23 @@ def _display(value: str, limit: int) -> str:
     return value if len(value) <= limit else value[:limit] + "…"
 
 
+def object_path(fid: str, by_id: dict, paths: dict[str, str], visiting: set[str], path: Path) -> str:
+    if fid in paths:
+        return paths[fid]
+    if fid not in by_id:
+        return fid
+    if fid in visiting:
+        raise ValueError(f"{path}: cyclic folder references at FID {fid}")
+    visiting.add(fid)
+    table, row = by_id[fid]
+    parent = row.get("fold_id", "")
+    name = row.get("loc_name", row.get("Descr", fid))
+    result = f"{object_path(parent, by_id, paths, visiting, path)}/{table}:{name}" if parent else f"{table}:{name}"
+    visiting.remove(fid)
+    paths[fid] = result
+    return result
+
+
 def read_rows_by_path(path: Path) -> dict[tuple[str, str], dict[str, str]]:
     """Normalize native IDs and pointer columns using object hierarchy.
 
@@ -73,29 +90,13 @@ def read_rows_by_path(path: Path) -> dict[tuple[str, str], dict[str, str]]:
     paths: dict[str, str] = {}
     visiting: set[str] = set()
 
-    def object_path(fid: str) -> str:
-        if fid in paths:
-            return paths[fid]
-        if fid not in by_id:
-            return fid
-        if fid in visiting:
-            raise ValueError(f"{path}: cyclic folder references at FID {fid}")
-        visiting.add(fid)
-        table, row = by_id[fid]
-        parent = row.get("fold_id", "")
-        name = row.get("loc_name", row.get("Descr", fid))
-        result = f"{object_path(parent)}/{table}:{name}" if parent else f"{table}:{name}"
-        visiting.remove(fid)
-        paths[fid] = result
-        return result
-
     normalized = {}
     for (table, fid), row in rows.items():
-        key = (table, object_path(fid))
+        key = (table, object_path(fid, by_id, paths, visiting, path))
         if key in normalized:
             raise ValueError(f"{path}: ambiguous object path {key[1]}")
         normalized[key] = {
-            column: object_path(value) if column in reference_columns[table] else value
+            column: object_path(value, by_id, paths, visiting, path) if column in reference_columns[table] else value
             for column, value in row.items() if column not in {"FID", "ID"}
         }
     return normalized

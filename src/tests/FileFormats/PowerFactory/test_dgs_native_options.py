@@ -1,27 +1,36 @@
 """Regression coverage against untouched native PowerFactory 2024 exports."""
+
+from pathlib import Path
 import csv
 import hashlib
-import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, ElmDsl, ElmVsc, ElmVscmono
+from VeraGridEngine.IO.dgs.dgs_objects import ElmComp, ElmGenstat, BlkDef, ElmDsl, ElmVsc, ElmVscmono
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
+    DgsExpressionParser,
+    build_blkdef_statement_support_report,
     extract_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit,
 )
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import get_unsupported_dgs_vsc_options
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
+    convert_and_add_dgs_dynamic_templates_to_circuit,
+    DynamicModelImport,
+    get_unsupported_dgs_vsc_options,
+)
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
+from trunk.power_factory_validation.dgs_contract_variants import compare_exports as _comparison
+
 
 ROOT = Path(__file__).resolve().parents[4]
 DATA = ROOT / 'src/tests/data/grids/DGS/native_options_pf2024'
 MANIFEST = json.loads((DATA / 'manifest.json').read_text())
-_spec = importlib.util.spec_from_file_location(
-    'dgs_export_comparison', ROOT / 'trunk/power_factory_validation/dgs_contract_variants/compare_exports.py')
-_comparison = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_comparison)
 
 
 def read_circuit(name):
@@ -129,16 +138,14 @@ def test_scalar_and_vector_symbol_fields_preserve_order_and_declared_size():
     vector = BlkDef.parse_line('1;u;y;x;2;a;b;ignored;z', {
         'FID': 0, 'cInput:0': 1, 'cOutput:0': 2, 'cStates:0': 3,
         'cParams:SIZEROW': 4, 'cParams:0': 5, 'cParams:1': 6, 'cParams:2': 7, 'cIntern:0': 8})
-    for attr in ('inputs', 'outputs', 'states', 'params', 'internals'):
-        assert getattr(scalar, attr) == getattr(vector, attr)
+    assert (scalar.inputs, scalar.outputs, scalar.states, scalar.params, scalar.internals) == (
+        vector.inputs, vector.outputs, vector.states, vector.params, vector.internals)
     legacy = ElmDsl.parse_line('1;a,b;2;3;4', {
         'FID': 0, 'parameterNames': 1, 'params:SIZEROW': 2, 'params:0': 3, 'params:1': 4})
     assert legacy.get_parameter_map() == {'a': 3., 'b': 4.}
 
 
 def test_native_current_limit_symbols_keep_distinct_underscores():
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsExpressionParser
-    from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
     names = ['idpos_', 'idpos_sat', 'Iq_max', 'Iq_max_', 'Iq_max_0']
     symbols = {name: Var(name) for name in names}
@@ -151,7 +158,6 @@ def test_native_current_limit_symbols_keep_distinct_underscores():
 
 @pytest.mark.parametrize('filename', ['bess_base.dgs', 'nine_bus_avr_pss.dgs'])
 def test_native_statement_support_report_matches_parser(filename):
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import build_blkdef_statement_support_report
 
     circuit = read_circuit(filename)
     parsed = parse_dgs_block_definitions_from_circuit(circuit)
@@ -165,12 +171,6 @@ def test_native_statement_support_report_matches_parser(filename):
 @pytest.mark.parametrize('field', ['i_ctrl', 'i_mod', 'iVIsource'])
 def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field):
     """Exercise the importer gate using a known complete graph, changed in memory."""
-    from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-    from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-        convert_and_add_dgs_dynamic_templates_to_circuit,
-    )
-    from VeraGridEngine.basic_structures import Logger
-    from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 
     path = DATA.parent / 'hvdc_vsc_v1_complete_static_dynamic.dgs'
     circuit = DgsCircuit()
@@ -195,11 +195,6 @@ def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(fi
 ])
 def test_elmgenstat_native_model_selection_preserves_ownership(selected_root, outserv, expected):
     """Keep the incoming native workflow's class import and source selection."""
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmComp, ElmGenstat
-    from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
-    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-    from VeraGridEngine.basic_structures import Logger
-    from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 
     source = ElmGenstat()
     source.ID = 'static-generator'

@@ -10,6 +10,15 @@ from pathlib import Path
 import sys
 
 
+# Resolve the installation before loading the native binding.
+_binding_parser = argparse.ArgumentParser(add_help=False)
+_binding_parser.add_argument('--install', type=Path, default=Path(r'C:\Program Files\DIgSILENT\PowerFactory 2024'))
+_binding_args, _binding_unknown = _binding_parser.parse_known_args()
+PF_DLL_DIRECTORY = os.add_dll_directory(str(_binding_args.install))
+sys.path.insert(0, str(_binding_args.install / 'Python' / '3.12'))
+import powerfactory
+
+
 CASES = [('02-', 'classical'), ('03-', 'standard'),
          ('04-', 'avr_amplidyne'), ('08-', 'avr_pss')]
 OPTIONS = [('i_ctrl', 1, 'current_controller_on'),
@@ -25,11 +34,32 @@ def unique_named(objects, name):
     return matches[0]
 
 
+def export_native_case(app, definition, output, project, provenance, filename, variant):
+    """Export one case and record the exact native source context."""
+    command = app.GetFromStudyCase('ComExport')
+    command.dgsVer = 'V7.00'
+    command.dgsFormat = 'ASCII File'
+    command.pPer = definition
+    command.addoptions = '/external'
+    command.fFile = str((output / filename).resolve())
+    app.GetOutputWindow().Clear()
+    code = command.Execute()
+    messages = app.GetOutputWindow().GetContent()
+    provenance['exports'].append({
+        'file': filename, 'project': project.loc_name,
+        'study_case': app.GetActiveStudyCase().loc_name, 'variant': variant, 'code': code,
+        'errors': [message for message in messages if 'err ' in message.lower()],
+        'warnings': [message for message in messages if 'EXPORT_' in message],
+        'model_counts': {cls: len(app.GetCalcRelevantObjects('*.' + cls))
+                         for cls in ['ElmSym', 'ElmVscmono', 'ElmDsl', 'ElmComp']},
+    })
+    print(filename, code, flush=True)
+    if code != 0:
+        raise RuntimeError('Native export failed: ' + filename)
+
+
 def run(args):
     root = args.install
-    dll = os.add_dll_directory(str(root))
-    sys.path.insert(0, str(root / 'Python' / '3.12'))
-    import powerfactory
 
     app = powerfactory.GetApplicationExt()
     provenance = {'exports': [], 'definitions': {}, 'ok': False}
@@ -80,38 +110,15 @@ def run(args):
             if project.Activate() != 0:
                 raise RuntimeError(f'Could not activate {copy_name}')
 
-            def export(filename, variant):
-                command = app.GetFromStudyCase('ComExport')
-                command.dgsVer = 'V7.00'
-                command.dgsFormat = 'ASCII File'
-                command.pPer = definition
-                command.addoptions = '/external'
-                command.fFile = str((args.output / filename).resolve())
-                app.GetOutputWindow().Clear()
-                code = command.Execute()
-                messages = app.GetOutputWindow().GetContent()
-                provenance['exports'].append({
-                    'file': filename, 'project': project.loc_name,
-                    'study_case': app.GetActiveStudyCase().loc_name,
-                    'variant': variant, 'code': code,
-                    'errors': [m for m in messages if 'err ' in m.lower()],
-                    'warnings': [m for m in messages if 'EXPORT_' in m],
-                    'model_counts': {cls: len(app.GetCalcRelevantObjects('*.' + cls))
-                                     for cls in ['ElmSym', 'ElmVscmono', 'ElmDsl', 'ElmComp']},
-                })
-                print(filename, code, flush=True)
-                if code != 0:
-                    raise RuntimeError(f'Export failed: {filename}')
-
             if short == 'nine_bus':
                 cases = project.GetContents('*.IntCase', 1)
                 for prefix, name in CASES:
                     matches = [case for case in cases if case.loc_name.startswith(prefix)]
                     if len(matches) != 1 or matches[0].Activate() != 0:
                         raise RuntimeError(f'Ambiguous or unavailable study case {prefix}')
-                    export(f'nine_bus_{name}.dgs', 'native study case')
+                    export_native_case(app, definition, args.output, project, provenance, f'nine_bus_{name}.dgs', 'native study case')
             else:
-                export('bess_base.dgs', 'baseline')
+                export_native_case(app, definition, args.output, project, provenance, 'bess_base.dgs', 'baseline')
                 targets = app.GetCalcRelevantObjects('*.ElmVscmono')
                 if len(targets) != 1:
                     raise RuntimeError('Expected exactly one active monopolar converter')
@@ -120,7 +127,7 @@ def run(args):
                     old = target.GetAttribute(field)
                     try:
                         target.SetAttribute(field, value)
-                        export(f'bess_{name}.dgs', {
+                        export_native_case(app, definition, args.output, project, provenance, f'bess_{name}.dgs', {
                             'attribute': field, 'before': old,
                             'after': target.GetAttribute(field), 'target': target.GetFullName()})
                     finally:
@@ -136,7 +143,7 @@ def run(args):
                 values[index] = 1.0
                 try:
                     target.params = values
-                    export('bess_virtual_admittance_dynamic.dgs', {
+                    export_native_case(app, definition, args.output, project, provenance, 'bess_virtual_admittance_dynamic.dgs', {
                         'attribute': f'params:{index}', 'parameter': 'va_mode',
                         'before': old[index], 'after': values[index], 'target': target.GetFullName()})
                 finally:
@@ -145,7 +152,7 @@ def run(args):
     finally:
         (args.output / 'provenance.json').write_text(json.dumps(provenance, indent=2), encoding='utf-8')
         del app
-        dll.close()
+        PF_DLL_DIRECTORY.close()
 
 
 if __name__ == '__main__':

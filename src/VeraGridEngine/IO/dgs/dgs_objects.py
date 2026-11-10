@@ -397,6 +397,8 @@ class ElmDsl(DGSElement):
         "pelm",
         "signal",
         "parameter_names",
+        "matrix",
+        "matrix2",
     )
     element_type = 'ElmDsl'
     properties_list = [
@@ -417,6 +419,8 @@ class ElmDsl(DGSElement):
         self.pelm: List[str | None] = list()
         self.signal: List[str] = list()
         self.parameter_names: List[str] = list()
+        self.matrix: List[List[float]] = []
+        self.matrix2: List[List[float]] = []
 
     def get_parameter_map(self) -> Dict[str, float | str | None]:
         """
@@ -428,6 +432,29 @@ class ElmDsl(DGSElement):
             name: value
             for name, value in zip(self.parameter_names, self.params)
         }
+
+    def get_lookup_arrays(self, definition: BlkDef) -> Dict[str, List[List[float]]]:
+        """Associate internal lookup columns with this instance's declared array names.
+
+        PowerFactory stores each array in two columns. Row zero stores its
+        point count in the first column, followed by the x/y pairs. Knot order is retained exactly;
+        repeated abscissae need explicit interpolation semantics downstream.
+        """
+        names = [name for name in definition.params if name.startswith('array_')]
+        arrays: Dict[str, List[List[float]]] = {}
+        if not names:
+            return arrays
+        if not self.matrix or len(self.matrix[0]) < 2 * len(names):
+            raise ValueError('Missing native lookup columns for ' + self.loc_name)
+        for index, name in enumerate(names):
+            column = 2 * index
+            count = self.matrix[0][column]
+            if not math.isfinite(count) or count != int(count) or count < 0:
+                raise ValueError('Invalid native lookup size for ' + name)
+            if count + 1 > len(self.matrix):
+                raise ValueError('Truncated native lookup data for ' + name)
+            arrays[name] = [row[column:column + 2] for row in self.matrix[1:int(count) + 1]]
+        return arrays
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
@@ -457,6 +484,8 @@ class ElmDsl(DGSElement):
             if raw_sig != '' and raw_sig != '*':
                 obj.signal.append(raw_sig)
 
+        obj.matrix = _dgs_numeric_matrix(parts, header_map, 'matrix')
+        obj.matrix2 = _dgs_numeric_matrix(parts, header_map, 'matrix2')
         raw_params = _dgs_symbol_text(parts, header_map, 'parameterNames')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.parameter_names = [item.strip() for item in raw_params.split(',') if item.strip()]
@@ -466,6 +495,7 @@ class ElmDsl(DGSElement):
 
 class BlkFrom(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "sSig_SIZEROW",
@@ -475,6 +505,7 @@ class BlkFrom(DGSElement):
     )
     element_type = 'BlkFrom'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('sSig:SIZEROW', 'i', 'DGS field sSig:SIZEROW (i)', py_name='sSig_SIZEROW'),
@@ -483,6 +514,7 @@ class BlkFrom(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.sSig_SIZEROW: int = 0
@@ -501,6 +533,7 @@ class BlkFrom(DGSElement):
 
 class BlkGoto(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -510,6 +543,7 @@ class BlkGoto(DGSElement):
     )
     element_type = 'BlkGoto'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
@@ -518,6 +552,7 @@ class BlkGoto(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -592,6 +627,7 @@ class BlkGoto(DGSElement):
 class BlkDiv(DGSElement):
     """Represent one native graphical division node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -606,6 +642,7 @@ class BlkDiv(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical division record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -614,6 +651,7 @@ class BlkDiv(DGSElement):
 class BlkMul(DGSElement):
     """Represent one native graphical multiplication node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -628,6 +666,7 @@ class BlkMul(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical multiplication record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -636,6 +675,7 @@ class BlkMul(DGSElement):
 class BlkSwt(DGSElement):
     """Represent one native graphical switch node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -652,6 +692,7 @@ class BlkSwt(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical switch record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -660,6 +701,7 @@ class BlkSwt(DGSElement):
 
 class BlkRef(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "typ_id",
@@ -672,6 +714,7 @@ class BlkRef(DGSElement):
     )
     element_type = 'BlkRef'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('typ_id', 'p', 'DGS field typ_id (p)', py_name='typ_id'),
@@ -679,6 +722,7 @@ class BlkRef(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.typ_id: str = ''
@@ -733,6 +777,7 @@ class BlkRef(DGSElement):
 
 class BlkSig(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "inodfrom",
@@ -745,6 +790,7 @@ class BlkSig(DGSElement):
     )
     element_type = 'BlkSig'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('inodfrom', 'i', 'DGS field inodfrom (i)', py_name='inodfrom'),
@@ -757,6 +803,7 @@ class BlkSig(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.inodfrom: int = 0
@@ -770,6 +817,7 @@ class BlkSig(DGSElement):
 
 class BlkSlot(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -780,6 +828,7 @@ class BlkSlot(DGSElement):
     )
     element_type = 'BlkSlot'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
@@ -788,6 +837,7 @@ class BlkSlot(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -821,6 +871,7 @@ class BlkSlot(DGSElement):
 
 class BlkSum(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -835,31 +886,33 @@ class BlkSum(DGSElement):
     )
     element_type = 'BlkSum'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
         DgsProperty('iInput0', 'i', 'DGS field iInput0 (i)', py_name='iInput0'),
-        DgsProperty('iInput0:act', 'i', 'DGS field iInput0:act (i)', py_name='iInput0_act'),
+        DgsProperty('iInput0:act', 'i', 'DGS field iInput0:act (i)', py_name='iInput0_act', optional=True),
         DgsProperty('iInput1', 'i', 'DGS field iInput1 (i)', py_name='iInput1'),
-        DgsProperty('iInput1:act', 'i', 'DGS field iInput1:act (i)', py_name='iInput1_act'),
+        DgsProperty('iInput1:act', 'i', 'DGS field iInput1:act (i)', py_name='iInput1_act', optional=True),
         DgsProperty('iInput3', 'i', 'DGS field iInput3 (i)', py_name='iInput3'),
-        DgsProperty('iInput3:act', 'i', 'DGS field iInput3:act (i)', py_name='iInput3_act'),
+        DgsProperty('iInput3:act', 'i', 'DGS field iInput3:act (i)', py_name='iInput3_act', optional=True),
         DgsProperty('iInput2', 'i', 'DGS field iInput2 (i)', py_name='iInput2'),
-        DgsProperty('iInput2:act', 'i', 'DGS field iInput2:act (i)', py_name='iInput2_act'),
+        DgsProperty('iInput2:act', 'i', 'DGS field iInput2:act (i)', py_name='iInput2_act', optional=True),
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
         self.iInput0: int = 0
-        self.iInput0_act: int = 0
+        self.iInput0_act: int | None = None
         self.iInput1: int = 0
-        self.iInput1_act: int = 0
+        self.iInput1_act: int | None = None
         self.iInput3: int = 0
-        self.iInput3_act: int = 0
+        self.iInput3_act: int | None = None
         self.iInput2: int = 0
-        self.iInput2_act: int = 0
+        self.iInput2_act: int | None = None
 
 
 class ElmAsm(DGSElement):
@@ -1042,6 +1095,14 @@ class PowerFactoryGeneratorTechnology(IntEnum):
 
 class ElmGenstat(DGSElement):
     __slots__ = (
+        "uonthr",
+        "Tondelay",
+        "uk",
+        "Pcu",
+        "umin",
+        "Tdelay",
+        "iDelay",
+        "iSimModel",
         "ID",
         "loc_name",
         "fold_id",
@@ -1055,6 +1116,7 @@ class ElmGenstat(DGSElement):
         "av_mode",
         "mode_inp",
         "ip_ctrl",
+        "iAstabint",
         "cCategory",
         "c_pmod",
         "ddroop",
@@ -1072,6 +1134,14 @@ class ElmGenstat(DGSElement):
     )
     element_type = 'ElmGenstat'
     properties_list = [
+        DgsProperty('uonthr', 'r', 'Minimum voltage switch-on threshold', py_name='uonthr', optional=True),
+        DgsProperty('Tondelay', 'r', 'Minimum voltage switch-on delay in seconds', py_name='Tondelay', optional=True),
+        DgsProperty('uk', 'r', 'Series reactor short-circuit impedance in percent', py_name='uk', optional=True),
+        DgsProperty('Pcu', 'r', 'Series reactor copper losses in kW', py_name='Pcu', optional=True),
+        DgsProperty('umin', 'r', 'Minimum operating voltage switch-off threshold', py_name='umin', optional=True),
+        DgsProperty('Tdelay', 'r', 'Internal dq-reference delay time constant in seconds', py_name='Tdelay', optional=True),
+        DgsProperty('iDelay', 'i', 'Enable internal dq-reference angle delay', py_name='iDelay', optional=True),
+        DgsProperty('iSimModel', 'i', 'Native RMS model selector', py_name='iSimModel', optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -1085,6 +1155,7 @@ class ElmGenstat(DGSElement):
         DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
         DgsProperty('mode_inp', 'a:6', 'Dispatch: Input mode', py_name='mode_inp'),
         DgsProperty('ip_ctrl', 'i', 'Reference Machine Flag', py_name='ip_ctrl'),
+        DgsProperty('iAstabint', 'i', 'A-stable integration algorithm', py_name='iAstabint', optional=True),
         DgsProperty('cCategory', 'a:40', 'plant types', py_name='cCategory'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
         DgsProperty('ddroop', 'r', 'Voltage droop value [%]', py_name='ddroop'),
@@ -1102,6 +1173,14 @@ class ElmGenstat(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.uonthr: float | None = None
+        self.Tondelay: float | None = None
+        self.uk: float | None = None
+        self.Pcu: float | None = None
+        self.umin: float | None = None
+        self.Tdelay: float | None = None
+        self.iDelay: int | None = None
+        self.iSimModel: int | None = None
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
@@ -1115,6 +1194,7 @@ class ElmGenstat(DGSElement):
         self.av_mode: str = ""
         self.mode_inp: str = ""
         self.ip_ctrl: int = 0
+        self.iAstabint: int | None = None
         self.cCategory: str = ""
         self.c_pmod: str = ""
         self.ddroop: float = 0.0
@@ -5395,6 +5475,34 @@ def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | No
     if 0 <= idx < len(parts):
         return parts[idx]
     return None
+
+
+def _dgs_numeric_matrix(parts: List[str], header_map: Dict[str, int], name: str) -> List[List[float]]:
+    """Read native matrix cells using per-instance dimensions, excluding export padding."""
+    raw_rows = _dgs_get(parts, header_map, name + ':SIZEROW')
+    raw_columns = _dgs_get(parts, header_map, name + ':SIZECOL')
+    if raw_rows is None and raw_columns is None:
+        return []
+    try:
+        rows, columns = int(raw_rows), int(raw_columns)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f'Invalid {name} dimensions') from error
+    if rows < 0 or columns < 0:
+        raise ValueError(f'Negative {name} dimensions')
+    if rows > len(header_map) or rows * columns > len(header_map):
+        raise ValueError(f'{name} dimensions exceed exported cell count')
+    matrix: List[List[float]] = []
+    for row in range(rows):
+        values: List[float] = []
+        for column in range(columns):
+            raw_value = _dgs_get(parts, header_map, f'{name}:{row}:{column}')
+            try:
+                value = float(raw_value.replace(',', '.'))
+            except (AttributeError, ValueError) as error:
+                raise ValueError(f'Missing or invalid {name} cell ({row}, {column})') from error
+            values.append(value)
+        matrix.append(values)
+    return matrix
 
 
 def _dgs_symbol_text(parts: List[str], header_map: Dict[str, int], name: str) -> str | None:

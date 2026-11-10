@@ -85,3 +85,54 @@ between otherwise equivalent exports.
    physical model.
 4. Extend paired native coverage to static generators, SVCs and other families
    as their specific options are implemented. This corpus is not exhaustive.
+
+## ElmVsc / ElmGenstat extension — 10 November 2026
+
+A second corpus at `src/tests/data/grids/DGS/native_equipment_options_pf2024/`
+contains **19 additional native exports**: three baselines and sixteen exact
+single-field variants. Its README and `import_audit.json` document dropped
+Genstat model selectors, parallel-unit fallback behavior, unsupported controller
+DSL and VSC control-mode limitations. An RMS winding-dispatch crash exposed by
+the native VSC network was fixed and regression-tested.
+
+`export_equipment_options.py` with `equipment_options.json` reproduces these
+exports in the dedicated PowerFactory projects. `audit_equipment_options.py`
+compares their fields and exercises full RMS import. Its report explicitly
+separates a completed import call from a successfully assembled physical model.
+
+### Follow-up: delay and native assembly
+
+The equipment corpus now contains **22 exports**, including three Genstat delay
+fixtures reproduced by `genstat_delay_options.json`. Genstat model selectors are
+now preserved; the current audit and corpus README supersede the earlier
+selector-loss findings. The dated original-corpus audit records clean catalogue
+assembly after BESS ownership and AVR pin/empty-slot repairs. Full physical
+validation remains incomplete; see `review_mrosesgh_20261110.md` for the current
+AVR initialization residual and unsupported converter/controller contracts.
+
+## Follow-up implementation
+
+Genstat selectors and metadata are now retained. Current, impedance and power
+fallback laws follow the selected model for every declared parallel unit;
+unavailable voltage-source/reference modes and unresolved automatic selections
+remain inactive with diagnostics. Native `picontrol`/`picontrol_const` parsing
+now includes output limiting and integral-state freezing.
+
+`lookup_exports.json` adds the native ElmDsl `matrix` and `matrix2` fields to
+two additional exports under `src/tests/data/grids/DGS/native_lookup_pf2024/`.
+The parser preserves the instance payload and associates internal array names
+with their column pairs. Interpolation and propagation of table references
+through nested controller macros remain open work.
+
+### Genstat protection and voltage-source follow-up
+
+`native_genstat_protection_pf2024` adds native voltage/reactor/protection fields,
+protected source-law variants and an isolated two-bus benchmark with PowerFactory
+fault traces. Genstat now supports positive-sequence voltage-source equations and
+umin blocking with uonthr/Tondelay reconnection. See that corpus README for exact
+validation scope and the failed native constant-power zero-voltage case.
+
+The AVR runtime audit now includes successful algebraic projection and a finite,
+converged first step. The state-alias and summation-sign parser fixes are described
+in `review_mrosesgh_20261110.md`; residual machine equilibrium drift remains visible
+in the audit.

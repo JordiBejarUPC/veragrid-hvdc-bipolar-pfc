@@ -1361,16 +1361,13 @@ def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
     equations. The load-flow-only modulation limit and EMT selector do not
     change the RMS adapter and are deliberately excluded here.
     """
-    descriptions = {
-        "i_ctrl": "integrated current controller",
-        "iVIsource": "independent AC/DC sources",
-        "i_mod": "modulation variant",
-    }
-    return [
-        f"{name}={getattr(source, name)} ({description})"
-        for name, description in descriptions.items()
-        if getattr(source, name) not in (None, 0)
-    ]
+    options = (
+        ('i_ctrl', source.i_ctrl, 'integrated current controller'),
+        ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
+        ('i_mod', source.i_mod, 'modulation variant'),
+    )
+    return [f'{name}={value} ({description})' for name, value, description in options
+            if value not in (None, 0)]
 
 
 class DynamicModelImport:
@@ -2936,7 +2933,7 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
                 input_vars_by_uid[input_var.uid] = input_var
 
         for output_var in child_block.out_vars:
-            if output_var.uid in output_vars_by_uid or input_var in intern_connected_vars_list:
+            if output_var.uid in output_vars_by_uid or output_var in intern_connected_vars_list:
                 pass
             else:
                 output_vars_by_uid[output_var.uid] = output_var

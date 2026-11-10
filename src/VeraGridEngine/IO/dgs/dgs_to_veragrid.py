@@ -8190,6 +8190,10 @@ def dgs_to_circuit(path: str,
     else:
         frequency = 50.0
 
+    # Native equipment construction and RMS initialization read the circuit
+    # base as well as individual device frequencies. Keep both consistent.
+    grid.fBase = frequency
+
     # StaCubic dictionaries
     sta_cubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
     phase_map = _build_phase_map(stacubics=dgs_grid.stacubics, logger=logger)
