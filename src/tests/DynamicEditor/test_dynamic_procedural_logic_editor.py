@@ -54,7 +54,7 @@ from VeraGridEngine.Utils.procedural_logic import (
 )
 from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
-    get_editor_ready_basic_block_catalog_descriptors,
+    get_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
 
@@ -255,7 +255,7 @@ def test_every_catalogue_runtime_entry_opens_as_a_valid_typed_draft() -> None:
     """Every draggable catalogue block with procedural logic must validate in the modal editor."""
     validated_entry_count: int = 0
     descriptor: BasicBlockTemplateDescriptor
-    for descriptor in get_editor_ready_basic_block_catalog_descriptors():
+    for descriptor in get_basic_block_catalog_descriptors():
         var_factory: VarFactory = VarFactory()
         template: EmtModelTemplate = load_basic_block_catalog_template(
             descriptor=descriptor,

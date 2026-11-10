@@ -2,32 +2,53 @@
 """Engine-owned RMS, EMT, and basic-block template catalogues."""
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Dict, List, Sequence
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import (BlockType, DeviceType, DynamicDeviceTemplateType,
-                                         DynamicSimulationMode, InternationalStandardModel)
+                                         DynamicSimulationMode, InternationalStandardModel,
+                                         ProceduralLogicType)
 from VeraGridEngine.Templates.template_types import (TEMPLATEPROP_TYPES, TemplateDefinition,
                                                      TemplateProp)
+from VeraGridEngine.Utils.procedural_logic import (
+    ConditionalDiagnosticLogic,
+    DelayedSwitchEventLogic,
+    DelayedThresholdLatchLogic,
+    TimedPulseLogic,
+    ProceduralLogicBase,
+    ThreePhaseCarrierPwmLogic,
+    ThreePhaseCarrierSampledModulationLogic,
+    ValveStateLogic,
+    aflipflop,
+    delay,
+    fixed_sample,
+    flipflop,
+    gradlim_const,
+    hard_saturation,
+    movingavg,
+    pickup_dropoff,
+    reset,
+    sampled_value,
+    startup_handover,
+    wrapped_derivative,
+)
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 
 BasicBlockTemplateBuilder = Callable[[VarFactory, str | None], EmtModelTemplate]
 
 
-def get_template_builder_by_module_name(
-        module_name: str,
-) -> BasicBlockTemplateBuilder | None:
-    """Return the generated builder registered under one module name.
+def get_template_builder_by_module_name(module_name: str) -> BasicBlockTemplateBuilder | None:
+    """Resolve one generated builder by its standalone module name.
 
     :param module_name: Standalone generated module stem.
-    :return: Matching builder, or ``None`` when the catalogue has no match.
+    :return: Matching builder, or ``None`` when it is not registered.
     """
-    builders_by_module_name: dict[str, BasicBlockTemplateBuilder] = (
-        get_template_builders_by_module_name()
-    )
-    return builders_by_module_name.get(module_name, None)
-
+    builders_by_module_name: dict[str, BasicBlockTemplateBuilder] = get_template_builders_by_module_name()
+    template_builder: BasicBlockTemplateBuilder | None = builders_by_module_name.get(module_name, None)
+    return template_builder
 
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_2__a_x_c1_x_c2 import build_typ_2__a_x_c1_x_c2_template
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_3__ax_2_bx_c import build_typ_3__ax_2_bx_c_template
@@ -581,9 +602,6 @@ from VeraGridEngine.Templates.Functions.measurements_and_conversions.unit_conver
 from VeraGridEngine.Templates.Functions.measurements_and_conversions.per_unit_conversions.typ_563__rpm_p_u import build_typ_563__rpm_p_u_template
 from VeraGridEngine.Templates.Functions.measurements_and_conversions.unit_conversions.typ_564__rpm_rad_s import build_typ_564__rpm_rad_s_template
 
-BasicBlockTemplateBuilder = Callable[[VarFactory, str | None], EmtModelTemplate]
-
-@lru_cache(maxsize=1)
 def get_template_builders_by_module_name() -> dict[str, BasicBlockTemplateBuilder]:
     """
     Return the static template-builder lookup indexed by standalone module name.
@@ -1147,7 +1165,6 @@ def get_template_builders_by_module_name() -> dict[str, BasicBlockTemplateBuilde
     builders_by_module_name['typ_564__rpm_rad_s'] = build_typ_564__rpm_rad_s_template
 
     return builders_by_module_name
-
 from VeraGridEngine.Templates.basic_block_runtime import (
     BasicBlockTemplateDescriptor,
     get_basic_block_catalog_templates_dir,
@@ -1187,45 +1204,6 @@ from VeraGridEngine.Templates.basic_block_runtime import (
     build_lookup_matrix_linear_runtime_template,
     build_lookup_matrix_spline_runtime_template,
 )
-
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
-
-"""Typed catalogue of standalone blocks backed by procedural logic."""
-
-
-from typing import Dict, List, Sequence
-
-from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.enumerations import DeviceType, ProceduralLogicType
-from VeraGridEngine.Utils.procedural_logic import (
-    ConditionalDiagnosticLogic,
-    DelayedSwitchEventLogic,
-    DelayedThresholdLatchLogic,
-    TimedPulseLogic,
-    ProceduralLogicBase,
-    ThreePhaseCarrierPwmLogic,
-    ThreePhaseCarrierSampledModulationLogic,
-    ValveStateLogic,
-    aflipflop,
-    delay,
-    fixed_sample,
-    flipflop,
-    gradlim_const,
-    hard_saturation,
-    movingavg,
-    pickup_dropoff,
-    reset,
-    sampled_value,
-    startup_handover,
-    wrapped_derivative,
-)
-from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-
 
 class ProceduralBlockParameterSpec:
     """Describe one editable numeric parameter owned by a procedural block.
@@ -1702,21 +1680,6 @@ def build_procedural_block_catalog_template(
         name=template_name,
     )
     return template
-
-
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
-"""Typed catalog of international-standard RMS dynamic models."""
-
-
-from typing import Sequence
-
-from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.enumerations import DeviceType, InternationalStandardModel
-from VeraGridEngine.Utils.Symbolic.block import Block
 
 
 def expose_runtime_connector_block(template: RmsModelTemplate) -> RmsModelTemplate:
@@ -2754,33 +2717,6 @@ def get_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor,
         for descriptors in BASIC_BLOCK_CATALOGUE.values()
         for descriptor in descriptors
     )
-
-
-def get_editor_ready_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor, ...]:
-    """Return blocks that the editor may present for drag and drop.
-
-    :return: The complete centralized basic-block catalogue.
-    """
-    return get_basic_block_catalog_descriptors()
-
-
-def get_pending_basic_block_catalog_descriptors() -> tuple[BasicBlockTemplateDescriptor, ...]:
-    """Return basic blocks withheld from the editor.
-
-    :return: No blocks; unsupported legacy placeholders are not catalogued.
-    """
-    return tuple()
-
-
-def get_basic_block_catalog_pending_template_reason(
-        descriptor: BasicBlockTemplateDescriptor,
-) -> str | None:
-    """Return a withheld-template explanation when one exists.
-
-    :param descriptor: Basic-block descriptor being queried.
-    :return: ``None`` because catalogue entries are materializable.
-    """
-    return None
 
 
 def get_template_catalogue_entries(mode: DynamicSimulationMode) -> list[TemplateCatalogueEntry]:

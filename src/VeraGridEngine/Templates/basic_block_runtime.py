@@ -17,8 +17,8 @@ from VeraGridEngine import X_Y_Z_Matrix
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateBuilder
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.template_catalogue import get_template_builder_by_module_name
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, CmpOp, Expr, Var
@@ -729,6 +729,7 @@ def load_basic_block_catalog_template(
         previous_diff_var_identities=previous_diff_var_identities,
     )
     return template
+
 def _build_lookup_comparison(lhs: Expr, op: CmpOp, rhs: Expr) -> Expr:
     """
     Build one boolean-like expression used to activate a lookup segment.
