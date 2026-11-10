@@ -54,11 +54,11 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     build_exact_mathematical_block_template,
     load_basic_block_catalog_template,
 )
-from VeraGridEngine.Templates.procedural_logic_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
-from VeraGridEngine.Templates.international_standards_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
@@ -105,7 +105,7 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicsResultsHandler,
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_materialization import (
     create_block_of_type,
     create_default_template_builder,
     create_structural_template_builder,
@@ -148,7 +148,7 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph

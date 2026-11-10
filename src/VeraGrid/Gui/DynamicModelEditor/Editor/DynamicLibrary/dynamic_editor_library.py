@@ -23,11 +23,11 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_descriptors,
 )
-from VeraGridEngine.Templates.procedural_logic_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockParameterSpec,
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.international_standards_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
@@ -105,12 +105,13 @@ from VeraGridEngine.enumerations import (
     InternationalStandardModel,
     ProceduralLogicType,
 )
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_materialization import (
     create_block_of_type,
     create_default_template_builder,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition
-from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCK_CATALOGUE, get_template_catalogue_entries
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition
+from VeraGridEngine.Templates.template_catalogue import (BASIC_BLOCK_CATALOGUE, build_dynamic_library_device_template,
+                                                       get_template_catalogue_entries)
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 
@@ -1742,195 +1743,6 @@ def get_dynamic_library_device_specs(mode: DynamicSimulationMode) -> List[Librar
             compatible_device_types=entry.compatible_device_types,
         ))
     return specs
-
-
-def build_dynamic_library_device_template(
-        spec: LibraryDeviceTemplateSpec,
-        var_factory: VarFactory,
-) -> RmsModelTemplate | EmtModelTemplate | None:
-    """Materialize one complete device template from its Library registration.
-
-    :param spec: Canonical device-template specification.
-    :param var_factory: Factory allocating the symbolic variables.
-    :return: Fresh RMS or EMT template, or ``None`` when unsupported.
-    """
-    source: DynamicDeviceTemplateType | BlockType | InternationalStandardTemplateDescriptor = spec.source
-    if isinstance(source, InternationalStandardTemplateDescriptor):
-        template: RmsModelTemplate | EmtModelTemplate | None = load_international_standard_template(
-            descriptor=source,
-            var_factory=var_factory,
-        )
-    elif isinstance(source, BlockType):
-        builder: TemplateDefinition | None = create_default_template_builder(
-            var_factory=var_factory,
-            block_type=source,
-            item_name=spec.label,
-            api_object=None,
-        )
-        built_object: object | None
-        if builder is not None:
-            built_object = builder.eval()
-        else:
-            built_object = create_block_of_type(
-                var_factory=var_factory,
-                block_type=source,
-                item_name=spec.label,
-                api_object=None,
-            )
-        if isinstance(built_object, (RmsModelTemplate, EmtModelTemplate)):
-            template = built_object
-        elif isinstance(built_object, Block):
-            if spec.mode == DynamicSimulationMode.RMS:
-                rms_template: RmsModelTemplate = RmsModelTemplate()
-                rms_template.name = spec.label
-                rms_template.tpe = spec.device_type
-                rms_template.block = built_object
-                template = rms_template
-            elif spec.mode == DynamicSimulationMode.EMT:
-                emt_template: EmtModelTemplate = EmtModelTemplate()
-                emt_template.name = spec.label
-                emt_template.tpe = spec.device_type
-                emt_template.block = built_object
-                template = emt_template
-            else:
-                template = None
-        else:
-            template = None
-    elif source == DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR:
-        template = get_complete_generator_template_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GENCLS:
-        template = get_gencls_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GENQEC:
-        template = get_genqec_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GENROW:
-        template = get_genrow_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_LINE:
-        template = get_line_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_DC_LINE:
-        template = build_dc_line_rms_v2(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_LOAD:
-        template = get_load_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_TRANSFORMER_2W:
-        template = get_transformer2w_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_SHUNT:
-        template = get_shunt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1:
-        template = get_pvd1_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_COMPLETE:
-        template = get_pvd1_complete_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT:
-        template = get_pvd1_dc_mppt_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT:
-        template = get_pvd1_dc_link_mppt_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS:
-        template = get_pvd1_dc_link_bess_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_ESD1:
-        template = get_esd1_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_VOLTAGE_SOURCE:
-        template = VoltageSourceBuild(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GFL_CONVERTER:
-        template = get_gfl_converter_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL:
-        template = build_hvdc_vsc_gfl_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_CANTILEVER_TRANSFORMER:
-        template = get_cantilever_transformer_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_EPRI_GFM:
-        template = get_epri_gfm_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_UPC_GFM:
-        template = get_upc_gfm_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_FLYWHEEL:
-        template = get_flywheel_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_IEC_TYPE3_WIND_TURBINE:
-        template = get_iec_type3_wind_turbine_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_L2EP_GFL:
-        template = get_l2ep_rms_gfl_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PI_EQUIVALENT_LINE:
-        template = get_pi_equivalent_line_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_RTE_AVERAGE_VSC_HVDC:
-        template = get_rte_average_vsc_hvdc_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_SFRM_UFLS:
-        template = get_sfrm_ufls_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR:
-        template = get_single_cage_induction_motor_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR:
-        template = get_static_compensator_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_UPC_FULL_PHASOR_GFL:
-        template = get_upc_full_phasor_gfl_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_I0_GFL:
-        template = get_upc_phasor_i0_gfl_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_I1_GFL:
-        template = get_upc_phasor_i1_gfl_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_UPC_PHASOR_PQ1_GFL:
-        template = get_upc_phasor_pq1_gfl_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR:
-        template = get_wecc_rotor_flux_induction_motor_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
-        template = get_complete_generator_template_emt(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_THEVENIN_GENERATOR:
-        template = get_generator_thevenin_rl_emt_template_with_ref(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER:
-        template = get_emt_ideal_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_FULL_PSEUDO_CONVERTER:
-        template = get_full_pseudo_emt_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER:
-        template = get_switched_emt_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DC_LOAD:
-        template = get_dc_load_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DC_LINE:
-        template = get_dc_line_with_power_input_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_TRANSFORMER:
-        template = get_transformer_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_XFMR:
-        template = get_xfmr_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_C_ABC:
-        template = get_shunt_c_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_L_ABC:
-        template = get_shunt_l_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_R_ABC:
-        template = get_shunt_r_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC:
-        template = get_exponential_load_emt(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC:
-        template = get_load_ZIP_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_PI_LINE_ABC:
-        template = get_pi_line_emt_template(var_factory, False, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_BERGERON_LINE_ABC:
-        template = get_bergeron_line_emt_template(var_factory, False, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR:
-        template = get_induction_motor_single_cage_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR:
-        template = get_induction_motor_double_cage_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_BESS:
-        template = get_bess_avm_grid_following_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_PV_GRID_FOLLOWING:
-        template = get_pv_avm_grid_following_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_GFM:
-        template = get_gfm_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_CONSTANT_PARAMETER_LINE:
-        template = get_constant_parameter_line_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_FREQUENCY_DEPENDENT_LINE:
-        template = get_frequency_dependent_line_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_SM1:
-        template = get_sm1_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_STATCOM_GFL:
-        template = get_statcom_gfl_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_UPC_GFL:
-        template = get_upc_gfl_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_UPC_POINT_TO_POINT_HVDC:
-        template = get_upc_point_to_point_hvdc_emt_template(var_factory)
-    else:
-        template = None
-
-    if template is not None:
-        # A device registration is authoritative for host compatibility even
-        # when the underlying block builder is also usable as a control block.
-        # The same registration also owns the user-facing catalogue label. A
-        # builder's internal symbolic name must not leak into device selectors.
-        template.name = spec.label
-        template.tpe = spec.device_type
-    else:
-        pass
-    return template
 
 
 def build_basic_branch_skeleton() -> Dict[str, object]:
