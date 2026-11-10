@@ -14,6 +14,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
@@ -5421,6 +5422,8 @@ def build_direct_root_elmcomp_block(
             parent_block=root_block,
         )
     )
+    # Only a complete root exposes all consumers of private polar intermediates.
+    simplify_dgs_cartesian_rotations(root_block)
     return DgsDirectRootBuildResult(
         root_block=root_block,
         child_block_by_slot_id=child_block_by_slot_id,
