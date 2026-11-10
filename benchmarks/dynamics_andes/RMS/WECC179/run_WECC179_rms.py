@@ -18,7 +18,7 @@ from benchmarks.dynamics_andes.RMS.rms_simulation import rms_timing_phase_names
 from benchmarks.dynamics_andes.RMS.rms_simulation import run_veragrid_rms_benchmark
 from benchmarks.dynamics_andes.RMS.rms_simulation import save_rms_timing_repetitions
 from benchmarks.dynamics_andes.RMS.rms_results_comparison import compare_rms_case
-from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_benchmark_case import build_wecc179_rms_benchmark_grid
+from benchmarks.dynamics_andes.fixtures import load_benchmark_grid
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import get_wecc179_andes_style_state_labels
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import load_wecc179_dynamic_tables
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import Wecc179DynamicTables
@@ -65,7 +65,7 @@ def main() -> None:
         print(f"\nWECC179 base: repetition {repetition_index + 1}/{repetitions}")
         workflow_start: float = time.perf_counter()
         build_start: float = time.perf_counter()
-        grid: gce.MultiCircuit = build_wecc179_rms_benchmark_grid()
+        grid: gce.MultiCircuit = load_benchmark_grid("WECC179")
         build_seconds: float = time.perf_counter() - build_start
         base_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
             grid=grid,
@@ -88,7 +88,7 @@ def main() -> None:
         print(f"\nWECC179 event: repetition {repetition_index + 1}/{repetitions}")
         workflow_start = time.perf_counter()
         build_start = time.perf_counter()
-        grid = build_wecc179_rms_benchmark_grid()
+        grid = load_benchmark_grid("WECC179")
         build_seconds = time.perf_counter() - build_start
         event_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
             grid=grid,

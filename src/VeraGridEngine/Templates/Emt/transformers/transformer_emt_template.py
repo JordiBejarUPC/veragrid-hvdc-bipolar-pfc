@@ -15,7 +15,7 @@ from VeraGridEngine.enumerations import (
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_grounding_link_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, Var, Expr
 

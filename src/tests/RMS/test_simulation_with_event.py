@@ -211,6 +211,8 @@ def test_simulation_with_event(sparse_solver: SparseSolver) -> None:
     )
 
     t, y, well_initialized, converged = solver.simulate()
+    assert well_initialized, "GenQEC RMS initialization failed"
+    assert converged, "GenQEC RMS simulation did not converge"
 
     if counter is not None:
         # Chord Newton keeps the native factors across corrections and substeps, so one

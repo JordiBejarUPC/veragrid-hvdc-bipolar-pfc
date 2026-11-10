@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import ast
+import re
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, BlkGoto, BlkSig, IntGrf, IntGrfgroup, IntGrfnet
+
+
+def _routed_signal_name(label: str) -> str:
+    """Signal name of a cable label without PowerFactory's duplicate-name suffix.
+
+    PowerFactory names a second line carrying ``Vt_filt`` as ``Vt_filt(1)``.
+
+    :param label: Exported cable name.
+    :return: Signal name.
+    """
+    return re.sub(r"\(\d+\)$", "", label.strip())
 
 
 def build_graphical_node_scopes(circuit: DgsCircuit) -> dict[str, set[str]]:
@@ -30,6 +42,12 @@ def build_graphical_node_scopes(circuit: DgsCircuit) -> dict[str, set[str]]:
         else:
             pass
     result: dict[str, set[str]] = dict()
+    # Native exports provide lexical ownership even when diagrams are absent.
+    definitions = {definition.ID for definition in circuit.blkdefs}
+    for element in circuit.get_all_elements_iter():
+        owner = str(getattr(element, 'fold_id', '') or '').lstrip('#')
+        if element.element_type.startswith('Blk') and owner in definitions:
+            result.setdefault(element.ID, set()).add(owner)
     for graphic in circuit.intgrfs:
         container: str = str(graphic.fold_id or '').lstrip('#')
         visited: set[str] = set()
@@ -166,7 +184,7 @@ def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
 class DgsGraphicalRoutingResolver:
     """Follow routing wires without treating their labels as global aliases."""
 
-    __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'incoming', 'gotos',
+    __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'cables', 'incoming', 'gotos',
                  'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owner_candidates')
 
     def __init__(self, circuit: DgsCircuit, root_id: str,
@@ -191,6 +209,7 @@ class DgsGraphicalRoutingResolver:
         for writer in circuit.blkgotos:
             self.nodes[writer.ID] = writer
         self.gotos: list[BlkGoto] = circuit.blkgotos
+        self.cables: list[BlkSig] = circuit.blksigs
         self.incoming: dict[str, list[BlkSig]] = dict()
         self.outgoing: dict[str, list[BlkSig]] = dict()
         self.adjacency: dict[str, set[str]] = dict()
@@ -340,16 +359,33 @@ class DgsGraphicalRoutingResolver:
                 for writer in self.gotos:
                     for incoming in self.incoming.get(writer.ID, list()):
                         # Older DGS exports omit sSig on Goto. In that case
-                        # its incoming cable supplies the routed tag.
+                        # the Goto name or its incoming cable supplies the routed
+                        # tag (GB: Goto "freeze_Voltage_Dip" fed by "Voltage_Dip(1)").
                         labels: list[str] = writer.signals
                         if len(labels) == 0:
-                            labels = list((incoming.loc_name.strip(),))
+                            labels = list((writer.loc_name.strip(), _routed_signal_name(incoming.loc_name)))
                         else:
                             pass
                         if tag in labels and self._is_local(writer.ID, expected):
                             candidates.append(incoming)
                         else:
                             pass
+                if len(candidates) == 0 and tag not in self.root_inputs:
+                    # Without a Goto, a From reads the named signal line of its own macro
+                    # instance (GB REEC_D: From "Ip_unlim" reads the cable "Ip_unlim" of its limiter)
+                    producers: dict[tuple[str, int], BlkSig] = dict()
+                    named: BlkSig
+                    for named in self.cables:
+                        producer: str = str(named.pnodfrom or '').lstrip('#')
+                        if (producer and producer not in self.nodes and producer in self.selected
+                                and _routed_signal_name(named.loc_name) == tag
+                                and self._is_local(producer, expected)):
+                            producers.setdefault((producer, int(named.inodfrom)), named)
+                        else:
+                            pass
+                    candidates = list(producers.values())
+                else:
+                    pass
                 if len(candidates) == 0 and tag in self.root_inputs:
                     # A From may read a declared macro input directly. Its
                     # exact boundary port is evidence, unlike an arbitrary alias.

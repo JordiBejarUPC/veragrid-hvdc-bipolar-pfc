@@ -11,6 +11,8 @@ from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
+from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     _resolve_direct_slot_runtime_input_indices,
@@ -18,10 +20,13 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
+    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_source_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import add_native_vsc_dq_interface
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Var
 from VeraGridEngine.basic_structures import Logger
@@ -275,7 +280,7 @@ def construct_native_dgs_equipment(
         if host.bus_dc_n is None or float(host.rate) <= 0.0:
             raise ValueError("Native three-terminal VSC requires two DC poles and a positive rating")
         elif plan.converter_type == PowerFactoryVscType.TwoLevel:
-            return build_dgs_elmvsc_two_level_block(
+            equipment = build_dgs_elmvsc_two_level_block(
                 system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
                 float(host.bus_dc_n.Vnom), float(host.r_series), float(host.x_series),
                 float(host.alpha1), float(host.alpha2),
@@ -284,7 +289,7 @@ def construct_native_dgs_equipment(
             if host.mmc_consider_arm_reactor_dc:
                 raise ValueError("Native MMC does not support the DC-side arm-reactor option")
             else:
-                return build_dgs_elmvsc_block(
+                equipment = build_dgs_elmvsc_block(
                     system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
                     float(host.bus_dc_n.Vnom), float(host.dc_voltage_base), float(host.mmc_arm_capacitance_uf),
                     float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
@@ -295,6 +300,47 @@ def construct_native_dgs_equipment(
             return build_dgs_elmgenstat_voltage_block(system_base_mva, float(host.Snom))
         else:
             return build_dgs_elmgenstat_block(system_base_mva, float(host.Snom))
+        inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
+            equipment = add_native_vsc_dq_interface(equipment, system_base_mva, float(host.rate))
+        return equipment
+    elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
+        sources = [source for source in dgs_circuit.elmgenstats
+                   if str(source.ID).lstrip('#') == str(plan.entry.element_id).lstrip('#')]
+        if len(sources) != 1:
+            raise ValueError("Native ElmGenstat requires one exact source row")
+        source = sources[0]
+        equipment_base = float(host.Snom) if isinstance(host, Generator) else float(source.sgn)
+        if source.iSimModel not in (None, 0, 1, 2) or source.ip_ctrl == 1:
+            raise ValueError(f"Unsupported native ElmGenstat RMS model: iSimModel={source.iSimModel}, ip_ctrl={source.ip_ctrl}")
+        commands = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        voltage_commands = commands & {'u1r_in', 'u1i_in'}
+        # "According to connected input signals": connected current references select the
+        # current source, which ignores cabled voltage references (TechRef Static Generator, section 6)
+        current_commands = commands & {'id_ref', 'iq_ref'}
+        voltage_source = source.iSimModel == 2 or (source.iSimModel == 0 and bool(voltage_commands)
+                                                   and not current_commands)
+        if voltage_source:
+            if source.iSimModel == 0 and voltage_commands != {'u1r_in', 'u1i_in'}:
+                raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
+            if source.uk is None or source.Pcu is None:
+                raise ValueError("ElmGenstat voltage source requires exported uk and Pcu")
+            block = build_dgs_elmgenstat_voltage_source_block(
+                system_base_mva, equipment_base, source.uk, source.Pcu)
+            return apply_genstat_voltage_protection(block, source.umin or 0., source.uonthr, source.Tondelay)
+        commands = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        external_reference = bool(commands & {'cosref', 'sinref', 'cosphi', 'sinphi'})
+        if external_reference:
+            raise ValueError("Native ElmGenstat external dq-reference inputs require explicit equipment binding")
+        if source.iDelay not in (None, 0, 1):
+            raise ValueError(f"Unsupported native ElmGenstat iDelay={source.iDelay}")
+        delay = 0.0
+        if source.iDelay == 1:
+            if source.Tdelay is None or not 0.0 < source.Tdelay < float('inf'):
+                raise ValueError("Native ElmGenstat enabled angle delay requires a positive finite Tdelay")
+            delay = source.Tdelay
+        block = build_dgs_elmgenstat_block(system_base_mva, equipment_base, angle_delay_seconds=delay)
+        return apply_genstat_voltage_protection(block, source.umin or 0., source.uonthr, source.Tondelay)
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(host, Generator):
         if machine_parameters is None:
             raise ValueError("Native ElmSym requires exact source machine/type parameters")
@@ -350,6 +396,10 @@ def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
     if plan.kind == NativeDgsEquipmentKind.MonopolarVsc:
         return ("Pmd", "Pmq", "cosref", "sinref")
     elif plan.kind == NativeDgsEquipmentKind.BipolarVsc:
+        inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
+            commands = ('Pmd', 'Pmq', 'cosref', 'sinref')
+            return commands if plan.converter_type == PowerFactoryVscType.TwoLevel else commands + ('mdc',)
         if plan.converter_type == PowerFactoryVscType.TwoLevel:
             return ("Pmr", "Pmi")
         else:
@@ -409,6 +459,12 @@ def _remove_equipment_owned_control_aliases(control: Block, equipment: Block) ->
     owned: set[int] = set(variable.uid for variable in equipment.algebraic_vars)
     owned.update(variable.uid for variable in equipment.state_vars)
     owned.update(variable.uid for variable in equipment.parameters)
+    # A meter may expose a voltage magnitude as an algebraic output. After
+    # binding it to the physical terminal input, the bus owns that variable;
+    # retaining the meter's output equation would internalize the bus voltage.
+    owned.update(variable.uid for variable in equipment.in_vars
+                 if variable.ref is not None
+                 and equipment.external_mapping.get(variable.ref) is variable)
     seeded: set[int] = set(variable.uid for variable in equipment.init_eqs)
     child: Block
     for child in control.get_all_blocks():
@@ -463,6 +519,23 @@ def _slot_input_variables(entry: ElmCompInstanceEntry, child: Block, connector: 
             return result
 
 
+def _native_vsc_holds_initial_modulation(plan: NativeDgsEquipmentPlan,
+                                        circuit: DgsCircuit) -> bool:
+    """PF2024 PWM section 5.5: current references with i_ctrl=0 hold modulation.
+
+    Require the exact exported selector and connected current-reference pair.
+    Missing source rows or selector data cannot establish this default.
+    """
+    if plan.kind != NativeDgsEquipmentKind.MonopolarVsc:
+        return False
+    sources = [source for source in circuit.elmvscmonos
+               if str(source.ID).lstrip('#') == str(plan.entry.element_id).lstrip('#')]
+    inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+    return (len(sources) == 1 and sources[0].i_ctrl == 0
+            and {'id_ref', 'iq_ref'}.issubset(inputs)
+            and not inputs.intersection({'Pmd', 'Pmq', 'Pmr', 'Pmi', 'Pm_in'}))
+
+
 def assemble_native_dgs_model(
         plan: NativeDgsEquipmentPlan,
         equipment: Block,
@@ -488,8 +561,21 @@ def assemble_native_dgs_model(
     commands: set[int] = set()
     control_substitutions: dict[Var, Var] = dict()
     equipment_substitutions: dict[Var, Var] = dict()
+    # A converter reference can arrive through a scoped From/Goto route.
+    # Resolve those exact producer ports before matching executable child pins.
+    frame_ids = {slot.fold_id for slot in dgs_circuit.blkslots
+                 if slot.ID == plan.entry.slot_id and slot.fold_id}
+    routing = None
+    if (plan.kind in (NativeDgsEquipmentKind.MonopolarVsc, NativeDgsEquipmentKind.BipolarVsc)
+            and len(frame_ids) == 1):
+        routing = DgsGraphicalRoutingResolver(
+            dgs_circuit, next(iter(frame_ids)), [], set(entries))
     # Resolve all endpoints before substitutions change the controller interfaces.
-    for cable in dgs_circuit.blksigs:
+    for source_cable in dgs_circuit.blksigs:
+        cable = source_cable
+        if (routing is not None
+                and str(cable.pnodto).lstrip('#') == plan.entry.slot_id):
+            cable = routing.resolve(cable)
         source_slot: str = str(cable.pnodfrom).lstrip("#")
         target_slot: str = str(cable.pnodto).lstrip("#")
         if source_slot == plan.entry.slot_id:
@@ -501,11 +587,13 @@ def assemble_native_dgs_model(
             else:
                 labels: list[str] = groups[int(cable.inodfrom)]
                 target_variables: list[Var] = _slot_input_variables(other, child, int(cable.inodto))
+                # The cable name lists its signals element by element, so it names a vector connector too
+                cable_labels: list[str] = str(cable.loc_name).split(";")
                 if len(target_variables) == len(labels):
-                    for label, target_variable in zip(labels, target_variables):
+                    for position, (label, target_variable) in enumerate(zip(labels, target_variables)):
                         physical: Var | None = signals.get(label, None)
-                        if physical is None and len(labels) == 1:
-                            physical = signals.get(cable.loc_name, None)
+                        if physical is None and len(cable_labels) == len(labels):
+                            physical = signals.get(cable_labels[position], None)
                         else:
                             pass
                         if physical is None:
@@ -525,14 +613,18 @@ def assemble_native_dgs_model(
                 pass
             else:
                 labels = groups[int(cable.inodto)]
+                cable_labels = str(cable.loc_name).split(";")
+                consumed: list[Var | None] = list(
+                    signals.get(label, signals.get(cable_labels[position], None) if len(cable_labels) == len(labels)
+                                else None) for position, label in enumerate(labels))
                 indices = _resolve_direct_slot_runtime_output_indices(other, child, int(cable.inodfrom))
-                if len(indices) == len(labels):
-                    for label, index in zip(labels, indices):
-                        physical = signals.get(label, None)
-                        if physical is None and len(labels) == 1:
-                            physical = signals.get(cable.loc_name, None)
-                        else:
-                            pass
+                if all(physical is None for physical in consumed):
+                    # A port no physical implementation consumes needs no producer: the current
+                    # source ignores cabled voltage references (TechRef Static Generator, section 6)
+                    logger.add_info(msg="Native auxiliary command is outside the physical contract",
+                                    device=plan.entry.element_name, value=str(cable.loc_name))
+                elif len(indices) == len(labels):
+                    for label, index, physical in zip(labels, indices, consumed):
                         if physical is None:
                             # Preserve the current supported equipment contract:
                             # some native frames advertise auxiliary commands
@@ -547,14 +639,48 @@ def assemble_native_dgs_model(
         else:
             pass
     # Older exports may declare a direct scalar relation without BlkSig records.
-    for command_name in _required_command_names(plan):
+    required_commands = (_required_command_names(plan) if plan.kind != NativeDgsEquipmentKind.StaticGenerator
+                         else tuple(variable.name for variable in equipment.in_vars if variable.ref is None))
+    for command_name in required_commands:
         command: Var = signals[command_name]
         if command.uid in commands:
             pass
         else:
             producer: Var | None = _declared_producer(direct_result, command_name)
             if producer is None:
-                raise ValueError(f"No exact producer for native command {command_name}")
+                # PF2024 ElmSym reference, section 6.1.2.7: a generator
+                # without mechanical inputs initializes pt from equilibrium.
+                # Require an exact cable from a resolved, explicitly empty
+                # governor slot; broken/missing references are not defaults.
+                empty_governor = any(
+                    entry.slot_reference_is_resolved and entry.element_id is None
+                    and entry.slot_index is not None
+                    and bool(set(entry.get_slot_signal_components(DgsSlotSignalDirection.Output)) & {'pt', 'PT'})
+                    and any(str(cable.pnodfrom).lstrip('#') == entry.slot_id
+                            and str(cable.pnodto).lstrip('#') == plan.entry.slot_id
+                            for cable in dgs_circuit.blksigs)
+                    for entry in direct_result.direct_entries)
+                sources = [source for source in dgs_circuit.elmsyms
+                           if str(source.ID).lstrip('#') == str(plan.entry.element_id).lstrip('#')]
+                if (command_name in ('Pmd', 'Pmq')
+                        and _native_vsc_holds_initial_modulation(plan, dgs_circuit)
+                        and command in equipment.init_eqs):
+                    equipment.event_dict[command] = equipment.init_eqs[command]
+                    commands.add(command.uid)
+                    logger.add_info(
+                        msg="Native VSC modulation held at initialized value (integrated controller disabled)",
+                        device=plan.entry.element_name, value=command_name)
+                elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
+                        and command_name == 'pt' and empty_governor
+                        # Motor mode too: a synchronous condenser (GB i_mot=1) keeps its
+                        # initialized mechanical input when the governor slot is empty
+                        and len(sources) == 1 and sources[0].i_mot in (0, 1)
+                        and 'xmdm' not in plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input)
+                        and command in equipment.init_eqs):
+                    equipment.event_dict[command] = equipment.init_eqs[command]
+                    commands.add(command.uid)
+                else:
+                    raise ValueError(f"No exact producer for native command {command_name}")
             else:
                 equipment_substitutions[command] = producer
                 commands.add(command.uid)

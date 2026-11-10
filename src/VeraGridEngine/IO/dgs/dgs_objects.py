@@ -325,6 +325,68 @@ class ChaVec(DGSElement):
         self.vector_2: float = 0.0
 
 
+class IntQlim(DGSElement):
+    """Capability curve. Read only: its points are not written back to DGS."""
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "inputmod",
+        "voltagedep",
+        "active_power",
+        "reactive_power_min",
+        "reactive_power_max",
+    )
+    element_type = 'IntQlim'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
+        DgsProperty('inputmod', 'i', 'Input mode: 1 in p.u. of the machine, 0 in MW and Mvar', py_name='inputmod'),
+        DgsProperty('voltagedep', 'i', 'Voltage-dependent capability', py_name='voltagedep'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.inputmod: int = 0
+        self.voltagedep: int = 0
+        self.active_power: List[float] = list()
+        self.reactive_power_min: List[float] = list()
+        self.reactive_power_max: List[float] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntQlim":
+        """Read the capability points in the units the curve declares.
+
+        A curve with a missing point is left empty, so its machines keep their
+        declared limits instead of the import failing on an optional table.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed capability curve.
+        """
+        obj: IntQlim = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        suffix: str
+        if obj.inputmod == 1:
+            suffix = "pu"
+        else:
+            suffix = ""
+        active_power: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_P{suffix}")
+        reactive_power_min: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmn{suffix}")
+        reactive_power_max: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmx{suffix}")
+        if (len(active_power) == len(reactive_power_min) == len(reactive_power_max)
+                and None not in active_power + reactive_power_min + reactive_power_max):
+            obj.active_power = active_power
+            obj.reactive_power_min = reactive_power_min
+            obj.reactive_power_max = reactive_power_max
+        else:
+            pass
+        return obj
+
+
 class ElmComp(DGSElement):
     __slots__ = (
         "ID",
@@ -397,6 +459,9 @@ class ElmDsl(DGSElement):
         "pelm",
         "signal",
         "parameter_names",
+        "matrix",
+        "matrix2",
+        "oarrmat",
     )
     element_type = 'ElmDsl'
     properties_list = [
@@ -417,6 +482,13 @@ class ElmDsl(DGSElement):
         self.pelm: List[str | None] = list()
         self.signal: List[str] = list()
         self.parameter_names: List[str] = list()
+        # Internal ``array_`` characteristics ("Advanced 1" page): every array
+        # owns two adjacent columns and states its point count in row 0.
+        self.matrix: List[List[float | None]] = list()
+        # Second internal matrix (two-dimensional characteristics), retained as exported.
+        self.matrix2: List[List[float | None]] = list()
+        # External ``oarray_`` characteristics: references to child IntMat objects.
+        self.oarrmat: List[str] = list()
 
     def get_parameter_map(self) -> Dict[str, float | str | None]:
         """
@@ -432,7 +504,7 @@ class ElmDsl(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
         raw_params_size = _dgs_get(parts, header_map, 'params:SIZEROW')
         n_params = int(float(
@@ -457,15 +529,56 @@ class ElmDsl(DGSElement):
             if raw_sig != '' and raw_sig != '*':
                 obj.signal.append(raw_sig)
 
-        raw_params = _dgs_get(parts, header_map, 'parameterNames')
+        raw_params = _dgs_symbol_text(parts, header_map, 'parameterNames')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.parameter_names = [item.strip() for item in raw_params.split(',') if item.strip()]
 
+        obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='matrix')
+        obj.matrix2 = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='matrix2')
+
+        n_oarrmat = _parse_dgs_size(_dgs_get(parts, header_map, 'oarrmat:SIZEROW'))
+        for i in range(n_oarrmat):
+            raw_ptr = _dgs_get(parts, header_map, f'oarrmat:{i}')
+            raw_ptr = raw_ptr.strip() if raw_ptr is not None else ''
+            if raw_ptr != '' and raw_ptr != '*':
+                obj.oarrmat.append(raw_ptr)
+
+        return obj
+
+
+class IntMat(DGSElement):
+    """PowerFactory matrix object holding an external ``oarray_``/``omatrix_`` characteristic."""
+
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "matrix",
+    )
+    element_type = 'IntMat'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'Owning object, e.g. the ElmDsl using the characteristic', py_name='fold_id'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.matrix: List[List[float | None]] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]):
+        parts = _split_dgs_line(line)
+        obj = super().parse_line(";".join(parts), header_map)
+        obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='M')
         return obj
 
 
 class BlkFrom(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "sSig_SIZEROW",
@@ -475,6 +588,7 @@ class BlkFrom(DGSElement):
     )
     element_type = 'BlkFrom'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('sSig:SIZEROW', 'i', 'DGS field sSig:SIZEROW (i)', py_name='sSig_SIZEROW'),
@@ -483,6 +597,7 @@ class BlkFrom(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.sSig_SIZEROW: int = 0
@@ -501,6 +616,7 @@ class BlkFrom(DGSElement):
 
 class BlkGoto(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -510,6 +626,7 @@ class BlkGoto(DGSElement):
     )
     element_type = 'BlkGoto'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
@@ -518,6 +635,7 @@ class BlkGoto(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -592,6 +710,7 @@ class BlkGoto(DGSElement):
 class BlkDiv(DGSElement):
     """Represent one native graphical division node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -606,6 +725,7 @@ class BlkDiv(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical division record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -614,6 +734,7 @@ class BlkDiv(DGSElement):
 class BlkMul(DGSElement):
     """Represent one native graphical multiplication node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -628,6 +749,7 @@ class BlkMul(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical multiplication record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -636,6 +758,7 @@ class BlkMul(DGSElement):
 class BlkSwt(DGSElement):
     """Represent one native graphical switch node from an ASCII DGS file."""
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -652,6 +775,7 @@ class BlkSwt(DGSElement):
 
     def __init__(self) -> None:
         """Initialize an empty native graphical switch record."""
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -660,6 +784,7 @@ class BlkSwt(DGSElement):
 
 class BlkRef(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "typ_id",
@@ -672,6 +797,7 @@ class BlkRef(DGSElement):
     )
     element_type = 'BlkRef'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('typ_id', 'p', 'DGS field typ_id (p)', py_name='typ_id'),
@@ -679,6 +805,7 @@ class BlkRef(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.typ_id: str = ''
@@ -692,9 +819,9 @@ class BlkRef(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
-        raw_upper_limit_params = _dgs_get(parts, header_map, 'sUpLimPar:0')
+        raw_upper_limit_params = _dgs_symbol_text(parts, header_map, 'sUpLimPar')
         if (
                 raw_upper_limit_params is not None
                 and raw_upper_limit_params.strip() not in {'', '*'}
@@ -705,7 +832,7 @@ class BlkRef(DGSElement):
                 if item.strip()
             ]
 
-        raw_lower_limit_params = _dgs_get(parts, header_map, 'sLowLimPar:0')
+        raw_lower_limit_params = _dgs_symbol_text(parts, header_map, 'sLowLimPar')
         if (
                 raw_lower_limit_params is not None
                 and raw_lower_limit_params.strip() not in {'', '*'}
@@ -716,15 +843,15 @@ class BlkRef(DGSElement):
                 if item.strip()
             ]
 
-        raw_params = _dgs_get(parts, header_map, 'sParams:0')
+        raw_params = _dgs_symbol_text(parts, header_map, 'sParams')
         if raw_params is not None and raw_params.strip() not in {'', '*'}:
             obj.params = [item.strip() for item in raw_params.split(',') if item.strip()]
 
-        raw_states = _dgs_get(parts, header_map, 'sStates:0')
+        raw_states = _dgs_symbol_text(parts, header_map, 'sStates')
         if raw_states is not None and raw_states.strip() not in {'', '*'}:
             obj.states = [item.strip() for item in raw_states.split(',') if item.strip()]
 
-        raw_internals = _dgs_get(parts, header_map, 'sIntern:0')
+        raw_internals = _dgs_symbol_text(parts, header_map, 'sIntern')
         if raw_internals is not None and raw_internals.strip() not in {'', '*'}:
             obj.internals = [item.strip() for item in raw_internals.split(',') if item.strip()]
 
@@ -733,6 +860,7 @@ class BlkRef(DGSElement):
 
 class BlkSig(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "inodfrom",
@@ -745,6 +873,7 @@ class BlkSig(DGSElement):
     )
     element_type = 'BlkSig'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('inodfrom', 'i', 'DGS field inodfrom (i)', py_name='inodfrom'),
@@ -757,6 +886,7 @@ class BlkSig(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.inodfrom: int = 0
@@ -770,6 +900,7 @@ class BlkSig(DGSElement):
 
 class BlkSlot(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -780,6 +911,7 @@ class BlkSlot(DGSElement):
     )
     element_type = 'BlkSlot'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
@@ -788,6 +920,7 @@ class BlkSlot(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
@@ -810,10 +943,10 @@ class BlkSlot(DGSElement):
             obj.filtmod = raw_filter.strip()
         else:
             pass
-        raw_outputs = _dgs_get(parts, header_map, 'sOutput:0')
+        raw_outputs = _dgs_symbol_text(parts, header_map, 'sOutput')
         if raw_outputs is not None and raw_outputs.strip() not in {'', '*'}:
             obj.outputs = [item.strip() for item in raw_outputs.split(',') if item.strip()]
-        raw_inputs = _dgs_get(parts, header_map, 'sInput:0')
+        raw_inputs = _dgs_symbol_text(parts, header_map, 'sInput')
         if raw_inputs is not None and raw_inputs.strip() not in {'', '*'}:
             obj.inputs = [item.strip() for item in raw_inputs.split(',') if item.strip()]
         return obj
@@ -821,6 +954,7 @@ class BlkSlot(DGSElement):
 
 class BlkSum(DGSElement):
     __slots__ = (
+        "fold_id",
         "ID",
         "OP",
         "loc_name",
@@ -835,31 +969,33 @@ class BlkSum(DGSElement):
     )
     element_type = 'BlkSum'
     properties_list = [
+        DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
         DgsProperty('iInput0', 'i', 'DGS field iInput0 (i)', py_name='iInput0'),
-        DgsProperty('iInput0:act', 'i', 'DGS field iInput0:act (i)', py_name='iInput0_act'),
+        DgsProperty('iInput0:act', 'i', 'DGS field iInput0:act (i)', py_name='iInput0_act', optional=True),
         DgsProperty('iInput1', 'i', 'DGS field iInput1 (i)', py_name='iInput1'),
-        DgsProperty('iInput1:act', 'i', 'DGS field iInput1:act (i)', py_name='iInput1_act'),
+        DgsProperty('iInput1:act', 'i', 'DGS field iInput1:act (i)', py_name='iInput1_act', optional=True),
         DgsProperty('iInput3', 'i', 'DGS field iInput3 (i)', py_name='iInput3'),
-        DgsProperty('iInput3:act', 'i', 'DGS field iInput3:act (i)', py_name='iInput3_act'),
+        DgsProperty('iInput3:act', 'i', 'DGS field iInput3:act (i)', py_name='iInput3_act', optional=True),
         DgsProperty('iInput2', 'i', 'DGS field iInput2 (i)', py_name='iInput2'),
-        DgsProperty('iInput2:act', 'i', 'DGS field iInput2:act (i)', py_name='iInput2_act'),
+        DgsProperty('iInput2:act', 'i', 'DGS field iInput2:act (i)', py_name='iInput2_act', optional=True),
     ]
 
     def __init__(self) -> None:
+        self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
         self.loc_name: str = ''
         self.iInput0: int = 0
-        self.iInput0_act: int = 0
+        self.iInput0_act: int | None = None
         self.iInput1: int = 0
-        self.iInput1_act: int = 0
+        self.iInput1_act: int | None = None
         self.iInput3: int = 0
-        self.iInput3_act: int = 0
+        self.iInput3_act: int | None = None
         self.iInput2: int = 0
-        self.iInput2_act: int = 0
+        self.iInput2_act: int | None = None
 
 
 class ElmAsm(DGSElement):
@@ -1042,6 +1178,14 @@ class PowerFactoryGeneratorTechnology(IntEnum):
 
 class ElmGenstat(DGSElement):
     __slots__ = (
+        "uonthr",
+        "Tondelay",
+        "uk",
+        "Pcu",
+        "umin",
+        "Tdelay",
+        "iDelay",
+        "iSimModel",
         "ID",
         "loc_name",
         "fold_id",
@@ -1055,11 +1199,16 @@ class ElmGenstat(DGSElement):
         "av_mode",
         "mode_inp",
         "ip_ctrl",
+        "iAstabint",
         "cCategory",
         "c_pmod",
         "iSimModel",
         "iDelay",
         "Tdelay",
+        "pQlimType",
+        "scale0",
+        "scaleQmin",
+        "scaleQmax",
         "ddroop",
         "usp_max",
         "usp_min",
@@ -1075,6 +1224,14 @@ class ElmGenstat(DGSElement):
     )
     element_type = 'ElmGenstat'
     properties_list = [
+        DgsProperty('uonthr', 'r', 'Minimum voltage switch-on threshold', py_name='uonthr', optional=True),
+        DgsProperty('Tondelay', 'r', 'Minimum voltage switch-on delay in seconds', py_name='Tondelay', optional=True),
+        DgsProperty('uk', 'r', 'Series reactor short-circuit impedance in percent', py_name='uk', optional=True),
+        DgsProperty('Pcu', 'r', 'Series reactor copper losses in kW', py_name='Pcu', optional=True),
+        DgsProperty('umin', 'r', 'Minimum operating voltage switch-off threshold', py_name='umin', optional=True),
+        DgsProperty('Tdelay', 'r', 'Internal dq-reference delay time constant in seconds', py_name='Tdelay', optional=True),
+        DgsProperty('iDelay', 'i', 'Enable internal dq-reference angle delay', py_name='iDelay', optional=True),
+        DgsProperty('iSimModel', 'i', 'Native RMS model selector', py_name='iSimModel', optional=True),
         DgsProperty("iSimModel", "i", "Native RMS source realization", py_name="iSimModel", optional=True),
         DgsProperty("iDelay", "i", "Native command delay selector", py_name="iDelay", optional=True),
         DgsProperty("Tdelay", "r", "Native command delay in seconds", py_name="Tdelay", optional=True),
@@ -1091,8 +1248,15 @@ class ElmGenstat(DGSElement):
         DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
         DgsProperty('mode_inp', 'a:6', 'Dispatch: Input mode', py_name='mode_inp'),
         DgsProperty('ip_ctrl', 'i', 'Reference Machine Flag', py_name='ip_ctrl'),
+        DgsProperty('iAstabint', 'i', 'A-stable integration algorithm', py_name='iAstabint', optional=True),
         DgsProperty('cCategory', 'a:40', 'plant types', py_name='cCategory'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
+        DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('scale0', 'r', 'DGS field scale0 (r)', py_name='scale0'),
+        DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
+                    optional=True),
+        DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
+                    optional=True),
         DgsProperty('ddroop', 'r', 'Voltage droop value [%]', py_name='ddroop'),
         DgsProperty('usp_max', 'r', 'Maximum voltage setpoint [pu]', py_name='usp_max'),
         DgsProperty('usp_min', 'r', 'Minimum voltage setpoint [pu]', py_name='usp_min'),
@@ -1108,6 +1272,14 @@ class ElmGenstat(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.uonthr: float | None = None
+        self.Tondelay: float | None = None
+        self.uk: float | None = None
+        self.Pcu: float | None = None
+        self.umin: float | None = None
+        self.Tdelay: float | None = None
+        self.iDelay: int | None = None
+        self.iSimModel: int | None = None
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
@@ -1121,8 +1293,13 @@ class ElmGenstat(DGSElement):
         self.av_mode: str = ""
         self.mode_inp: str = ""
         self.ip_ctrl: int = 0
+        self.iAstabint: int | None = None
         self.cCategory: str = ""
         self.c_pmod: str = ""
+        self.pQlimType: str | None = None
+        self.scale0: float = 1.0
+        self.scaleQmin: float | None = None
+        self.scaleQmax: float | None = None
         self.iSimModel: int = 0
         self.iDelay: int = 0
         self.Tdelay: float = 0.0
@@ -1179,6 +1356,16 @@ class ElmVsc(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
         "m_p_busac",
         "m_q_busac",
     )
@@ -1214,6 +1401,16 @@ class ElmVsc(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
+        DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
+        DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
+        DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
+        DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
+        DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
+        DgsProperty("Kq", "r", "Integrated current controller q-axis proportional gain", py_name="Kq", optional=True),
+        DgsProperty("Tq", "r", "Integrated current controller q-axis integration time constant", py_name="Tq", optional=True),
+        DgsProperty("i_det", "i", "Native two-level EMT model selector", py_name="i_det", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1258,6 +1455,16 @@ class ElmVsc(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.i_ctrl: int | None = None
+        self.i_mod: int | None = None
+        self.iVIsource: int | None = None
+        self.iVacMax: int | None = None
+        self.Pmmax: float | None = None
+        self.Kd: float | None = None
+        self.Td: float | None = None
+        self.Kq: float | None = None
+        self.Tq: float | None = None
+        self.i_det: int | None = None
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
 
@@ -1296,6 +1503,16 @@ class ElmVscmono(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
         "m_p_busac",
         "m_q_busac",
         "m_p_busdc",
@@ -1333,6 +1550,16 @@ class ElmVscmono(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
+        DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
+        DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
+        DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
+        DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
+        DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
+        DgsProperty("Kq", "r", "Integrated current controller q-axis proportional gain", py_name="Kq", optional=True),
+        DgsProperty("Tq", "r", "Integrated current controller q-axis integration time constant", py_name="Tq", optional=True),
+        DgsProperty("i_det", "i", "Native two-level EMT model selector", py_name="i_det", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1385,6 +1612,16 @@ class ElmVscmono(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.i_ctrl: int | None = None
+        self.i_mod: int | None = None
+        self.iVIsource: int | None = None
+        self.iVacMax: int | None = None
+        self.Pmmax: float | None = None
+        self.Kd: float | None = None
+        self.Td: float | None = None
+        self.Kq: float | None = None
+        self.Tq: float | None = None
+        self.i_det: int | None = None
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
         self.m_p_busdc: float | None = None
@@ -2068,6 +2305,8 @@ class ElmSvs(DGSElement):
         "nncap",
         "tcrqact",
         "qsetp",
+        "uset_mode",
+        "cpCtrlNode",
     )
     element_type = 'ElmSvs'
     properties_list = [
@@ -2101,6 +2340,9 @@ class ElmSvs(DGSElement):
         DgsProperty('nncap', 'i', 'Actual number of capacitors', py_name='nncap'),
         DgsProperty('tcrqact', 'r', 'Actual value of TCR [Mvar]', py_name='tcrqact'),
         DgsProperty('qsetp', 'r', 'Reactive Power Setpoint [Mvar]', py_name='qsetp'),
+        DgsProperty('uset_mode', 'i', 'Voltage setpoint source: 0 usetp, 1 target of the controlled node',
+                    py_name='uset_mode', optional=True),
+        DgsProperty('cpCtrlNode', 'p', 'Controlled node', py_name='cpCtrlNode', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2136,6 +2378,8 @@ class ElmSvs(DGSElement):
         self.nncap: int = 0  # Actual number of capacitors
         self.tcrqact: float = 0.0  # Actual value of TCR [Mvar]
         self.qsetp: float = 0.0  # Reactive Power Setpoint [Mvar]
+        self.uset_mode: int | None = None  # Voltage setpoint source
+        self.cpCtrlNode: str | None = None  # Controlled node
 
 
 class ElmSite(DGSElement):
@@ -2251,6 +2495,9 @@ class ElmSym(DGSElement):
         "phtech",
         "ip_ctrl",
         "c_pmod",
+        "pQlimType",
+        "scaleQmin",
+        "scaleQmax",
         "excitation_base_mode",
         "excitation_current_base",
         "excitation_voltage_base_ratio",
@@ -2284,6 +2531,11 @@ class ElmSym(DGSElement):
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
         DgsProperty('ip_ctrl', 'i', 'Reference machine', py_name='ip_ctrl'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
+        DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
+                    optional=True),
+        DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
+                    optional=True),
         DgsProperty('ifdBaseType', 'a:10', 'Field-current base selector', py_name='excitation_base_mode', optional=True),
         DgsProperty('ifdBaseValue', 'r', 'Field-current base value', py_name='excitation_current_base', optional=True),
         DgsProperty('efdBaseRatio', 'r', 'Field-voltage base ratio', py_name='excitation_voltage_base_ratio', optional=True),
@@ -2317,6 +2569,9 @@ class ElmSym(DGSElement):
         self.phtech: int = 0
         self.ip_ctrl: int = 0
         self.c_pmod: str = ""
+        self.pQlimType: str | None = None
+        self.scaleQmin: float | None = None
+        self.scaleQmax: float | None = None
         self.excitation_base_mode: str | None = None
         self.excitation_current_base: float | None = None
         self.excitation_voltage_base_ratio: float | None = None
@@ -2449,6 +2704,7 @@ class ElmTr2(DGSElement):
         "mTaps_SIZECOL",
         "i_eahv",
         "i_ealv",
+        "c_nntap",
     )
     element_type = 'ElmTr2'
     properties_list = [
@@ -2478,6 +2734,8 @@ class ElmTr2(DGSElement):
         DgsProperty('mTaps_SIZECOL', 'i', 'Number of Stored Tap Table Columns', py_name='mTaps_SIZECOL'),
         DgsProperty('i_eahv', 'i', 'HV-side, phase 2 internally grounded.', py_name='i_eahv'),
         DgsProperty('i_ealv', 'i', 'LV-side, phase 2 internally grounded.', py_name='i_ealv'),
+        DgsProperty('c:nntap', 'i', 'Optional tap position solved by the exported load flow', py_name='c_nntap',
+                    optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2486,6 +2744,7 @@ class ElmTr2(DGSElement):
         self.fold_id: str = ""
         self.typ_id: str = ""
         self.outserv: int = 0
+        self.c_nntap: int | None = None
         self.nntap: int = 0
         self.sernum: str = ""
         self.constr: int = 0
@@ -3218,24 +3477,39 @@ class BlkDef(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
         is_macro = _dgs_get(parts, header_map, 'isMacro')
         level = _dgs_get(parts, header_map, 'level')
         obj.isMacro = int(float(is_macro.replace(',', '.'))) if is_macro is not None and is_macro.strip() != '' else 0
         obj.level = int(float(level.replace(',', '.'))) if level is not None and level.strip() != '' else 0
 
-        obj.outputs = cls._split_symbol_field(_dgs_get(parts, header_map, 'cOutput'))
-        obj.inputs = cls._split_symbol_field(_dgs_get(parts, header_map, 'cInput'))
-        obj.states = cls._split_symbol_field(_dgs_get(parts, header_map, 'cStates'))
-        obj.params = cls._split_symbol_field(_dgs_get(parts, header_map, 'cParams'))
-        obj.internals = cls._split_symbol_field(_dgs_get(parts, header_map, 'cIntern'))
+        obj.outputs = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cOutput')
+            or _dgs_symbol_text(parts, header_map, 'sOutput')
+        )
+        obj.inputs = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cInput')
+            or _dgs_symbol_text(parts, header_map, 'sInput')
+        )
+        obj.states = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cStates')
+            or _dgs_symbol_text(parts, header_map, 'sStates')
+        )
+        obj.params = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cParams')
+            or _dgs_symbol_text(parts, header_map, 'sParams')
+        )
+        obj.internals = cls._split_symbol_field(
+            _dgs_symbol_text(parts, header_map, 'cIntern')
+            or _dgs_symbol_text(parts, header_map, 'sIntern')
+        )
 
         # PowerFactory exports limiter parameters separately from cParams through upper/lower limit fields.
-        cls._append_unique_symbols(obj.upper_limit_params, _dgs_get(parts, header_map, 'sUpLimPar:0'))
-        cls._append_unique_symbols(obj.lower_limit_params, _dgs_get(parts, header_map, 'sLowLimPar:0'))
-        cls._append_unique_symbols(obj.upper_limit_inputs, _dgs_get(parts, header_map, 'sUpLimInp:0'))
-        cls._append_unique_symbols(obj.lower_limit_inputs, _dgs_get(parts, header_map, 'sLowLimInp:0'))
+        cls._append_unique_symbols(obj.upper_limit_params, _dgs_symbol_text(parts, header_map, 'sUpLimPar'))
+        cls._append_unique_symbols(obj.lower_limit_params, _dgs_symbol_text(parts, header_map, 'sLowLimPar'))
+        cls._append_unique_symbols(obj.upper_limit_inputs, _dgs_symbol_text(parts, header_map, 'sUpLimInp'))
+        cls._append_unique_symbols(obj.lower_limit_inputs, _dgs_symbol_text(parts, header_map, 'sLowLimInp'))
         for param_name in obj.upper_limit_params:
             if param_name not in obj.params:
                 obj.params.append(param_name)
@@ -5360,6 +5634,55 @@ class TypTr4(DGSElement):
 # ----------------------------------------------------------------------------------------------------------------------
 
 
+def _parse_dgs_size(raw: str | None) -> int:
+    """Read one exported container size, treating a malformed value as empty.
+
+    :param raw: Raw DGS text.
+    :return: Non-negative size, or 0 when the cell is empty or not a finite integer.
+    """
+    value: float | str | None = _parse_elm_dsl_param_value(raw)
+    if isinstance(value, float) and math.isfinite(value) and value >= 0.0 and value == int(value):
+        return int(value)
+    else:
+        return 0
+
+
+def _parse_dgs_real_matrix(
+        parts: List[str],
+        header_map: Dict[str, int],
+        field_name: str,
+) -> List[List[float | None]]:
+    """Read one exported ``name:SIZEROW``/``name:SIZECOL`` real matrix.
+
+    :param parts: Split DGS row.
+    :param header_map: Column index by exported header key.
+    :param field_name: Matrix attribute name, e.g. ``matrix`` or ``M``.
+    :return: Rows of values; an empty or malformed cell is ``None``.
+    """
+    n_rows: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZEROW'))
+    n_cols: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZECOL'))
+    rows: List[List[float | None]] = list()
+    if n_rows * n_cols > len(header_map):
+        # Sizes beyond the exported cells are malformed and read as empty
+        return rows
+    else:
+        pass
+    for i in range(n_rows):
+        row: List[float | None] = list()
+        for j in range(n_cols):
+            # A malformed cell is unknown: the characteristic using it is then
+            # left out and only its root fails closed.
+            value: float | str | None = _parse_elm_dsl_param_value(
+                _dgs_get(parts, header_map, f'{field_name}:{i}:{j}')
+            )
+            if isinstance(value, float):
+                row.append(value)
+            else:
+                row.append(None)
+        rows.append(row)
+    return rows
+
+
 def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | None:
     """Get the raw column value for a given DGS key."""
     idx = header_map.get(key)
@@ -5368,6 +5691,31 @@ def _dgs_get(parts: List[str], header_map: Dict[str, int], key: str) -> str | No
     if 0 <= idx < len(parts):
         return parts[idx]
     return None
+
+
+def _dgs_symbol_text(parts: List[str], header_map: Dict[str, int], name: str) -> str | None:
+    """Read symbol lists exported either as a scalar or a string vector.
+
+    PF export definitions can encode the same symbol list in ``cInput`` or
+    ``cInput:0`` (and further rows). Prefer the nonempty scalar when both are
+    present. Honor a declared row count so padding cannot introduce symbols.
+    """
+    scalar = _dgs_get(parts, header_map, name)
+    if scalar is not None and scalar.strip() not in {'', '*'}:
+        return scalar
+    raw_size = _dgs_get(parts, header_map, name + ':SIZEROW')
+    try:
+        size = max(0, int(float(raw_size))) if raw_size is not None else None
+    except (ValueError, OverflowError):
+        size = None
+    if size is None:
+        size = _infer_dgs_vector_size(header_map, name)
+    values = []
+    for index in range(size):
+        value = _dgs_get(parts, header_map, f'{name}:{index}')
+        if value is not None and value.strip() not in {'', '*'}:
+            values.append(value)
+    return ','.join(values) if values else None
 
 
 def _infer_dgs_vector_size(header_map: Dict[str, int], vector_name: str) -> int:

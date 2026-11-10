@@ -130,6 +130,7 @@ from VeraGridEngine.enumerations import (
 )
 
 from VeraGridEngine.IO.dgs.dgs_import_metadata import (
+    assign_import_template,
     DgsImportMetadata,
     set_import_field,
 )
@@ -1369,6 +1370,23 @@ def is_dgs_dynamic_block_runtime_assignable(
     return result
 
 
+def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
+    """Identify native selections outside the current coupled-voltage adapter.
+
+    Missing columns retain the legacy slot-based import behavior. Explicit
+    nondefault selections must not silently acquire the existing voltage-source
+    equations. The load-flow-only modulation limit and EMT selector do not
+    change the RMS adapter and are deliberately excluded here.
+    """
+    options = (
+        ('i_ctrl', source.i_ctrl, 'integrated current controller'),
+        ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
+        ('i_mod', source.i_mod, 'modulation variant'),
+    )
+    return [f'{name}={value} ({description})' for name, value, description in options
+            if value not in (None, 0)]
+
+
 class DynamicModelImport:
     """Own one DGS-to-template conversion and its exact physical assignments.
 
@@ -2405,12 +2423,25 @@ class DynamicModelImport:
                     )
                     activated = False
                 else:
-                    if isinstance(template_obj, RmsModelTemplate):
-                        host_device.rms_template = template_obj
+                    try:
+                        assign_import_template(host_device, template_obj)
+                        activated = True
+                    except (TypeError, ValueError, KeyError) as error:
+                        # A rejected template stays inspectable, but it must not
+                        # appear in the assignable device-template catalogue.
+                        template_obj.tpe = DeviceType.DynamicModelHostDevice
+                        self._logger.add_warning(
+                            msg="DGS dynamic host rejected its template",
+                            device=source_element_name,
+                            device_class=source_element_class,
+                            value=str(error),
+                        )
+                        activated = False
+
+                    if activated and isinstance(template_obj, RmsModelTemplate):
                         self.register_imported_rms_model_metadata(host_device, source_element_class)
                     else:
-                        host_device.emt_template = template_obj
-                    activated = True
+                        pass
         return activated
 
     def _get_unique_dgs_dynamic_roots_by_id(self,
@@ -2557,6 +2588,26 @@ class DynamicModelImport:
                 host_identity = None
             else:
                 pass
+            source_vsc: ElmVsc | ElmVscmono | None = None
+            unsupported_vsc_options: List[str] = []
+            if host_identity is not None and host_identity[2] in {"ElmVsc", "ElmVscmono"}:
+                sources = (self._dgs_circuit.elmvscs if host_identity[2] == "ElmVsc"
+                           else self._dgs_circuit.elmvscmonos)
+                matches = [source for source in sources if source.ID == host_identity[0]]
+                if len(matches) == 1:
+                    source_vsc = matches[0]
+                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(source_vsc)
+                if unsupported_vsc_options:
+                    self._logger.add_warning(
+                        msg="DGS converter options require an unsupported RMS equipment model",
+                        device=host_identity[3],
+                        device_class=host_identity[2],
+                        value="; ".join(unsupported_vsc_options),
+                    )
+            if unsupported_vsc_options:
+                # Keep the parsed controller available, without constructing
+                # equipment equations for a native option we do not implement.
+                host_identity = None
             source_block: Block | None
             direct_result: DgsDirectRootBuildResult | None = None
             try:
@@ -3115,23 +3166,10 @@ class DynamicModelImport:
                 if host_identity is None or not self._is_selected_dgs_root_for_host(root_element, host_identity):
                     pass
                 else:
-                    if (
-                            template_obj.tpe == DeviceType.VscDevice
-                            and host_identity[1] == DeviceType.VscDevice
-                            and host_identity[2] == "ElmVscmono"
-                    ):
-                        native_kind: NativeDgsEquipmentKind | None = (
-                            NativeDgsEquipmentKind.MonopolarVsc
-                        )
-                    else:
-                        if (
-                                template_obj.tpe == DeviceType.VscDevice
-                                and host_identity[1] == DeviceType.VscDevice
-                                and host_identity[2] == "ElmVsc"
-                        ):
-                            native_kind = NativeDgsEquipmentKind.BipolarVsc
-                        else:
-                            native_kind = None
+                    # Each native family is named by its source class, so the host class selects it
+                    native_kinds: Dict[str, NativeDgsEquipmentKind] = dict(
+                        (kind.value, kind) for kind in NativeDgsEquipmentKind)
+                    native_kind: NativeDgsEquipmentKind | None = native_kinds.get(host_identity[2], None)
                     try:
                         activated: bool = self._activate_dgs_direct_template(
                             template_obj=template_obj, host_identity=host_identity, native_kind=native_kind)

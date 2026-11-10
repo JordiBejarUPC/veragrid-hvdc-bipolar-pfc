@@ -1137,6 +1137,26 @@ def get_shunt_data(
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
+            if elm.control_mode == ShuntControlMode.QVDroop and data.active[ii]:
+                # The droop sets B from the control voltage and keeps it in [Bmin, Bmax]; the bus stays PQ
+                if (not np.all(np.isfinite((elm.Qdroop, elm.Bmin, elm.Bmax, data.vset[ii])))
+                        or elm.Qdroop <= 0.0 or elm.Bmin > elm.Bmax or data.vset[ii] <= 0.0):
+                    raise ValueError('Shunt Q-V droop requires a positive Qdroop, Bmin <= Bmax and a positive Vset: '
+                                     + elm.name)
+                elif elm.bus.is_dc:
+                    raise ValueError('Shunt Q-V droop requires an AC bus: ' + elm.name)
+                else:
+                    scale: float = 1000.0 if elm.use_kw else 1.0
+                    data.q_droop[ii] = elm.Qdroop / scale
+                    data.qmin[ii] = elm.Bmin / scale
+                    data.qmax[ii] = elm.Bmax / scale
+                    if elm.control_bus is not None:
+                        data.controllable_bus_idx[ii] = bus_dict[elm.control_bus]
+                    else:
+                        data.controllable_bus_idx[ii] = i
+            else:
+                pass
+
             if elm.use_kw:
                 # pass kW to MW
                 data.Y[ii] /= 1000.0

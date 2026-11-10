@@ -47,23 +47,23 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
-from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import signal_pair
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_template,
     load_basic_block_catalog_template,
 )
-from VeraGridEngine.Templates.procedural_logic_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
-from VeraGridEngine.Templates.international_standards_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
 
-import VeraGridEngine.Templates.BasicBlockCatalog as BasicBlockTemplates
+import VeraGridEngine.Templates.template_catalogue as BasicBlockTemplates
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Utils.Symbolic.block import (Block,
                                                  find_connections,
@@ -85,7 +85,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     LibraryDeviceTemplateSpec,
     LibraryTreeFilterProxyModel,
     build_dynamic_library_device_template,
-    get_catalogue_template_block_type,
     is_supported_library_payload,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
@@ -109,7 +108,7 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicsResultsHandler,
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_catalogue import (
     create_block_of_type,
     create_default_template_builder,
     create_structural_template_builder,
@@ -152,7 +151,7 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
@@ -5667,7 +5666,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             item_name=template.name,
             x_pos=x_pos,
             y_pos=y_pos,
-            block_type=get_catalogue_template_block_type(template=template, mode=self.mode),
         )
 
     @QtCore.Slot()

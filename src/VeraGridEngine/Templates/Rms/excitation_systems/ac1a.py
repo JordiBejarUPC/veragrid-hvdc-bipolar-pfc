@@ -8,7 +8,7 @@ Maintainable international-standard module for 'Ac1a'.
 
 This is the runtime implementation shipped by VeraGrid.
 It exposes the imported public interface, explicit symbolic equations, and
-recovered BasicBlockCatalog structures for incremental maintenance.
+recovered native basic-block structures for incremental maintenance.
 """
 
 from __future__ import annotations

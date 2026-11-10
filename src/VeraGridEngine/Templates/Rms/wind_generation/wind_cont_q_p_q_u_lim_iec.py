@@ -10,7 +10,7 @@ from typing import Sequence
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.template_catalogue import (
     _build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization

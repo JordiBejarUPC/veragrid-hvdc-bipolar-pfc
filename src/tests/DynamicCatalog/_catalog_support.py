@@ -5,12 +5,12 @@ from typing import Sequence
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_templates_dir
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import get_pending_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
+from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_templates_dir
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 
 
 def build_templates_dir() -> Path:
@@ -50,7 +50,7 @@ def descriptor_lookup_by_key() -> dict[str, BasicBlockTemplateDescriptor]:
     :returns: Descriptor lookup by semantic key.
     """
 
-    return get_basic_block_catalog_descriptor_by_key()
+    return {descriptor.template_key: descriptor for descriptor in descriptor_entries()}
 
 
 def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescriptor:
@@ -73,7 +73,7 @@ def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescripto
     if template_identifier.isdigit():
         candidate: BasicBlockTemplateDescriptor
         for candidate in descriptor_entries():
-            if candidate.typ_id == template_identifier:
+            if candidate.module_name.startswith(f"typ_{template_identifier}__"):
                 return candidate
             else:
                 pass
