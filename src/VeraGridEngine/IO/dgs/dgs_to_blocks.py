@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import keyword
 import math
 import re
 from enum import IntEnum
@@ -1779,6 +1780,8 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_boundary_parameter_uids",
         "_boundary_expression_by_name",
         "_replacement_map",
+        "_symbol_aliases",
+        "_symbol_pattern",
         "_procedural_mode_defaults",
         "_procedural_logic_entries",
         "_deferred_assignment_logic",
@@ -1801,9 +1804,12 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._boundary_parameter_uids = set(boundary_parameter_uids)
         self._boundary_expression_by_name: Dict[str, Expr] = dict()
         self._replacement_map: Dict[str, str] = dict()
+        self._symbol_aliases: Dict[str, str] = dict()
+        self._symbol_pattern: re.Pattern[str] | None = None
         original_name: str
-        for original_name in symbol_table.keys():
-            self._replacement_map[_safe_name(original_name)] = original_name
+        variable: Var
+        for original_name, variable in tuple(symbol_table.items()):
+            self.register_symbol(original_name, variable)
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
         self._deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
@@ -1868,14 +1874,32 @@ class DgsExpressionParser(ast.NodeVisitor):
         :return: None.
         """
         self.symbol_table[original_name] = variable
-        self._replacement_map[_safe_name(original_name)] = original_name
+        alias: str | None = self._symbol_aliases.get(original_name, None)
+        if alias is None:
+            alias = _safe_name(original_name)
+            if (keyword.iskeyword(alias)
+                    or alias in self._replacement_map
+                    or (alias != original_name and alias in self.symbol_table)):
+                # Reserve original names too, including names registered later
+                # in this table. Aliases belong to parsing, never to model Vars.
+                index: int = len(self._symbol_aliases)
+                alias = f"__dgs_var_{index}"
+                while alias in self.symbol_table or alias in self._replacement_map:
+                    index += 1
+                    alias = f"__dgs_var_{index}"
+            else:
+                pass
+            self._symbol_aliases[original_name] = alias
+            self._replacement_map[alias] = original_name
+            self._symbol_pattern = None
+        else:
+            pass
 
     def _new_procedural_mode_var(self, prefix: str) -> Var:
         base_name = f"{self.block_name}__proc_{prefix}_{self._procedural_counter}" if self.block_name else f"proc_{prefix}_{self._procedural_counter}"
         self._procedural_counter += 1
         var = Var(name=base_name)
-        self.symbol_table[base_name] = var
-        self._replacement_map[_safe_name(base_name)] = base_name
+        self.register_symbol(base_name, var)
         self._procedural_mode_defaults[var] = Const(0.0)
         return var
 
@@ -2130,22 +2154,52 @@ class DgsExpressionParser(ast.NodeVisitor):
         return diagnostics
 
     def preprocess(self, expr: str) -> str:
+        """Translate DSL tokens without renaming Vars or rewriting substrings.
+
+        :param expr: Original PowerFactory expression or procedural statement.
+        :return: Python-compatible expression with reversible symbol aliases.
+        """
         text: str = expr.strip()
-        text = text.replace('^', '**')
-        text = text.replace('<>', '!=')
-        text = text.replace('.and.', ' and ')
-        text = text.replace('.or.', ' or ')
-        text = text.replace('.not.', ' not ')
-        text = re.sub(r'(?<![<>=!])=(?!=)', '==', text)
-
-        replacements: List[Tuple[str, str]] = list()
-        for name in sorted(self.symbol_table.keys(), key=len, reverse=True):
-            replacements.append((name, _safe_name(name)))
-
-        for original, safe in replacements:
-            text = re.sub(re.escape(original), safe, text)
-
-        return text
+        if self._symbol_pattern is None:
+            # Match strings and DSL operators before symbols. In particular,
+            # '.and.' must stay an operator if a variable is named 'and'.
+            pattern: str = (
+                r"(?P<quoted>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")"
+                r"|(?P<operator>\.(?:and|or|not|nor|nand|eor)\.|<>|\^|(?<![<>=!])=(?!=))"
+            )
+            if len(self._symbol_aliases) > 0:
+                alternatives: str = '|'.join(re.escape(name) for name in
+                                             sorted(self._symbol_aliases, key=len, reverse=True))
+                pattern += r"|(?P<symbol>(?<!\w)(?:" + alternatives + r")(?!\w))"
+            else:
+                pass
+            self._symbol_pattern = re.compile(pattern)
+        else:
+            pass
+        operators: Dict[str, str] = dict((
+            ('^', '**'), ('<>', '!='), ('=', '=='),
+            ('.and.', ' and '), ('.or.', ' or '), ('.not.', ' not '),
+        ))
+        parts: List[str] = list()
+        position: int = 0
+        match: re.Match[str]
+        for match in self._symbol_pattern.finditer(text):
+            parts.append(text[position:match.start()])
+            token: str = match.group()
+            if match.lastgroup == 'symbol':
+                if token.isidentifier() and text[match.end():].lstrip().startswith('('):
+                    # A declared variable may share a built-in function name.
+                    # Calls keep their DSL spelling; bare symbols use aliases.
+                    parts.append(token)
+                else:
+                    parts.append(self._symbol_aliases[token])
+            elif match.lastgroup == 'operator':
+                parts.append(operators.get(token, token))
+            else:
+                parts.append(token)
+            position = match.end()
+        parts.append(text[position:])
+        return ''.join(parts)
 
     def parse(self, expr: str) -> Expr | Comparison:
         for token in ['.nor.', '.nand.', '.eor.']:
