@@ -6,7 +6,7 @@
 import math
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_current_meter_outputs_from_pq,
     build_rms_physical_signal_meter_block,
     build_rms_power_meter_outputs_from_pq,

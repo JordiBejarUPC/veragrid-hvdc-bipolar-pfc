@@ -6,7 +6,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_voltage_transducer import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_voltage_transducer import (
     build_ac9c_voltage_transducer_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

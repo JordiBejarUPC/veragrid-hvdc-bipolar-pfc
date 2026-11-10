@@ -52,7 +52,7 @@ from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivati
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,

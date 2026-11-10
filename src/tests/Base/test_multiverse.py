@@ -49,18 +49,18 @@ from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transforme
 from VeraGridEngine.Templates.Emt.valve_emt_template import get_valve_emt_template
 from VeraGridEngine.Templates.Emt.vsc_gfm_emt import get_gfm_emt_template
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import (
     get_complete_generator_template_rms,
     get_exciter_rms,
     get_genqec_rms,
     get_governor_rms,
     get_stabilizer_rms,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.pvd1_rms_template import get_pvd1_rms_template
-from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_rms_template import get_pvd1_rms_template
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate

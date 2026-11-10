@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
+from VeraGridEngine.Templates.Rms.renewable_controls.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
 
 
 def test_l2ep_template_retains_transformer_current_dynamics() -> None:

@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.static_compensator_rms_template import (
+from VeraGridEngine.Templates.Rms.voltage_compensators.static_compensator_rms_template import (
     get_static_compensator_rms_template,
 )
 

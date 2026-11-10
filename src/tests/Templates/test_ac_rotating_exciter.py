@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.ac_rotating_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac_rotating_exciter import (
     build_ac_rotating_exciter_template,
 )
 

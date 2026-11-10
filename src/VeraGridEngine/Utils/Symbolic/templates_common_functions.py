@@ -2631,7 +2631,7 @@ def connect_bus_variables_rms(device: "DynamicDevice",
     :param var_factory: Shared symbolic variable factory, when available.
     :return: None.
     """
-    from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+    from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
     if device.device_type == DeviceType.VscDevice:
         # A VeraGrid VSC is oriented from its positive DC bus to its AC bus.

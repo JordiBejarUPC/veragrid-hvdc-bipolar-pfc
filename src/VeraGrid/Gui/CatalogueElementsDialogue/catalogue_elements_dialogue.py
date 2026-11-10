@@ -312,16 +312,16 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         :return: Dynamic Library device category for the builder.
         """
         classification_text: str = f'{module_name} {builder_name}'.lower()
-        if 'pvd' in classification_text or 'pv' in classification_text:
+        if any(token in classification_text for token in ('wt', 'wpp', 'wtg', 'wind', 'turbine')):
+            return 'Wind turbines'
+        elif 'pvd' in classification_text or 'pv' in classification_text:
             return 'PV generators'
-        elif 'wind' in classification_text or 'turbine' in classification_text:
-            return 'Wind generators'
         elif 'source' in classification_text:
             return 'Sources'
         elif 'generator' in classification_text or 'gen' in classification_text:
             return 'Synchronous and other generators'
         elif 'motor' in classification_text:
-            return 'Motors'
+            return 'Induction machines'
         elif any(token in classification_text for token in ('ground', 'resistor', 'shunt')):
             return 'Shunts'
         elif 'load' in classification_text:
@@ -550,7 +550,7 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
             return DeviceType.GeneratorDevice
         elif category_name in ('Batteries',):
             return DeviceType.BatteryDevice
-        elif category_name in ('Loads', 'Motors'):
+        elif category_name in ('Loads', 'Motors', 'Induction machines'):
             return DeviceType.LoadDevice
         elif category_name in ('Shunts',):
             return DeviceType.ShuntDevice

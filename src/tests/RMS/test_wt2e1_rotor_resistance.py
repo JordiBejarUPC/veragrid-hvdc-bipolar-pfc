@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt2e1_rotor_resistance import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt2e1_rotor_resistance import (
     Wt2e1Settings,
     build_wt2e1_rotor_resistance_template,
 )

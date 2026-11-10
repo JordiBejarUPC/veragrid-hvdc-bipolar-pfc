@@ -2,7 +2,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentpj import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.gentpj import (
     build_gentpj_template,
 )
 

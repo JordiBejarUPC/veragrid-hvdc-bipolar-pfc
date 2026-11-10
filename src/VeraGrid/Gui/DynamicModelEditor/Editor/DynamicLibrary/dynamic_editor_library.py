@@ -32,10 +32,10 @@ from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     get_international_model_builders,
 )
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import (
     get_complete_generator_template_rms,
     get_genqec_rms,
 )
@@ -62,35 +62,35 @@ from VeraGridEngine.Templates.Emt.upc_gfl_emt_template import get_upc_gfl_emt_te
 from VeraGridEngine.Templates.Emt.upc_point_to_point_hvdc_emt_template import get_upc_point_to_point_hvdc_emt_template
 from VeraGridEngine.Templates.Emt.vsc_gfm_emt import get_gfm_emt_template
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
-from VeraGridEngine.Templates.Rms.basic_devices import get_gfl_converter_rms
-from VeraGridEngine.Templates.Rms.cantilever_transformer_rms_template import get_cantilever_transformer_rms_template
-from VeraGridEngine.Templates.Rms.colib_gfm_rms_templates import get_epri_gfm_rms_template, get_upc_gfm_rms_template
-from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2, build_dc_line_rms_v2
-from VeraGridEngine.Templates.Rms.esd1_rms_template import get_esd1_rms_template
-from VeraGridEngine.Templates.Rms.flywheel_rms_template import get_flywheel_rms_template
-from VeraGridEngine.Templates.Rms.gencls_rms_template import get_gencls_rms_template
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
-from VeraGridEngine.Templates.Rms.iec_type3_wind_turbine_rms_template import get_iec_type3_wind_turbine_rms_template
-from VeraGridEngine.Templates.Rms.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.pi_equivalent_line_rms_template import get_pi_equivalent_line_rms_template
-from VeraGridEngine.Templates.Rms.pvd1_rms_template import get_pvd1_complete_rms_template, get_pvd1_dc_link_bess_rms_template, get_pvd1_dc_link_mppt_rms_template, get_pvd1_dc_mppt_rms_template, get_pvd1_rms_template
-from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
-from VeraGridEngine.Templates.Rms.rte_average_vsc_hvdc_rms_template import get_rte_average_vsc_hvdc_rms_template
-from VeraGridEngine.Templates.Rms.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
-from VeraGridEngine.Templates.Rms.single_cage_induction_motor_rms_template import get_single_cage_induction_motor_rms_template
-from VeraGridEngine.Templates.Rms.static_compensator_rms_template import get_static_compensator_rms_template
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
-from VeraGridEngine.Templates.Rms.upc_full_phasor_gfl_rms_template import get_upc_full_phasor_gfl_rms_template
-from VeraGridEngine.Templates.Rms.upc_phasor_gfl_rms_templates import (
+from VeraGridEngine.Templates.Rms.common.basic_devices import get_gfl_converter_rms
+from VeraGridEngine.Templates.Rms.transformers.cantilever_transformer_rms_template import get_cantilever_transformer_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.colib_gfm_rms_templates import get_epri_gfm_rms_template, get_upc_gfm_rms_template
+from VeraGridEngine.Templates.Rms.dc_line.dc_line_rms_template_v2 import build_dc_line_rms_v2
+from VeraGridEngine.Templates.Rms.battery_energy_storage.esd1_rms_template import get_esd1_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.flywheel_rms_template import get_flywheel_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import get_gencls_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
+from VeraGridEngine.Templates.Rms.wind_generation.iec_type3_wind_turbine_rms_template import get_iec_type3_wind_turbine_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.line.pi_equivalent_line_rms_template import get_pi_equivalent_line_rms_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_rms_template import get_pvd1_complete_rms_template, get_pvd1_dc_link_bess_rms_template, get_pvd1_dc_link_mppt_rms_template, get_pvd1_dc_mppt_rms_template, get_pvd1_rms_template
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.dc_line.rte_average_vsc_hvdc_rms_template import get_rte_average_vsc_hvdc_rms_template
+from VeraGridEngine.Templates.Rms.protection_relays.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
+from VeraGridEngine.Templates.Rms.induction_machines.single_cage_induction_motor_rms_template import get_single_cage_induction_motor_rms_template
+from VeraGridEngine.Templates.Rms.voltage_compensators.static_compensator_rms_template import get_static_compensator_rms_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_full_phasor_gfl_rms_template import get_upc_full_phasor_gfl_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_phasor_gfl_rms_templates import (
     get_upc_phasor_i0_gfl_rms_template,
     get_upc_phasor_i1_gfl_rms_template,
     get_upc_phasor_pq1_gfl_rms_template,
 )
-from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
-from VeraGridEngine.Templates.Rms.wecc_rotor_flux_induction_motor_rms_template import get_wecc_rotor_flux_induction_motor_rms_template
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.induction_machines.wecc_rotor_flux_induction_motor_rms_template import get_wecc_rotor_flux_induction_motor_rms_template
 from VeraGridEngine.enumerations import (
     BlockType,
     DerivativeInactiveBehavior,
@@ -1061,7 +1061,7 @@ def get_generator_technology_category(label: str) -> tuple[str, ...]:
     if "pvd" in label_text or "pv" in label_text:
         return ("PV generators",)
     elif "wind" in label_text or "turbine" in label_text:
-        return ("Wind generators",)
+        return ("Wind turbines",)
     elif "source" in label_text:
         return ("Sources",)
     else:
@@ -1157,7 +1157,7 @@ def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
                                   "Loads", DynamicDeviceTemplateType.RMS_SFRM_UFLS.value),
         _build_native_device_spec("Single-cage induction motor", DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR,
                                   DynamicSimulationMode.RMS, DeviceType.LoadDevice,
-                                  "Motors", DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR.value),
+                                  "Induction machines", DynamicDeviceTemplateType.RMS_SINGLE_CAGE_INDUCTION_MOTOR.value),
         _build_native_device_spec("Static compensator", DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR,
                                   DynamicSimulationMode.RMS, DeviceType.ShuntDevice,
                                   "Shunts", DynamicDeviceTemplateType.RMS_STATIC_COMPENSATOR.value),
@@ -1175,7 +1175,7 @@ def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
                                   "Converters and VSC", DynamicDeviceTemplateType.RMS_UPC_PHASOR_PQ1_GFL.value),
         _build_native_device_spec("WECC rotor-flux induction motor", DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR,
                                   DynamicSimulationMode.RMS, DeviceType.LoadDevice,
-                                  "Motors", DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR.value),
+                                  "Induction machines", DynamicDeviceTemplateType.RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR.value),
     ))
 
 
@@ -2092,15 +2092,19 @@ def get_international_standard_device_category(
     :param descriptor: International-standard model registration.
     :return: Device branch category shared with native models.
     """
-    if descriptor.device_type == DeviceType.GeneratorDevice:
-        return get_generator_technology_category(label=descriptor.display_label)
+    if descriptor.category_path[0] == "Induction machines":
+        return ("Induction machines",)
+    elif descriptor.device_type == DeviceType.GeneratorDevice:
+        if descriptor.category_path[0] == "Wind generation":
+            return ("Wind turbines",)
+        elif descriptor.category_path[0] == "Solar PV generation":
+            return ("PV generators",)
+        else:
+            return get_generator_technology_category(label=descriptor.display_label)
     elif descriptor.device_type == DeviceType.BatteryDevice:
         return ("Batteries",)
     elif descriptor.device_type == DeviceType.LoadDevice:
-        if descriptor.category_path[0] == "Induction machines":
-            return ("Motors",)
-        else:
-            return ("Loads",)
+        return ("Loads",)
     else:
         return ("Other devices",)
 

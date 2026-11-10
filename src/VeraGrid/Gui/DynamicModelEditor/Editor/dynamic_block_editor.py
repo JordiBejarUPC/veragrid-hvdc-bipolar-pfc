@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QPointF, Signal
 
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
@@ -134,7 +134,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ProceduralLogicBase,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
     connect_models_by_reference,

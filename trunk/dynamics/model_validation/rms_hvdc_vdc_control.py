@@ -27,11 +27,11 @@ import numpy as np
 import VeraGridEngine.api as vge
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
-from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
-from VeraGridEngine.Templates.Rms.vsc_gfl import TrafoGflBuild
-from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl import TrafoGflBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae

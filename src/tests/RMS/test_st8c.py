@@ -6,12 +6,12 @@ import pytest
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st8c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.st8c import (
     St8cLimiterLocation,
     St8cParameters,
     build_st8c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_sources import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_sources import (
     Ac9cPotentialSourceSelection,
 )
 

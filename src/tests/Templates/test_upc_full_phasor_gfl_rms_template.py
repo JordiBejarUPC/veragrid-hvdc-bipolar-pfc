@@ -1,7 +1,7 @@
 """Construction checks for the Colib UPC full-phasor GFL VSC."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.upc_full_phasor_gfl_rms_template import (
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_full_phasor_gfl_rms_template import (
     get_upc_full_phasor_gfl_rms_template,
 )
 

@@ -8,11 +8,11 @@ from tests.RMS.test_rms_terminal_power_assembly import (
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.api import power_flow
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Templates.Rms.bus_rms_template import BusRmsTemplate
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import BusRmsTemplate
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults

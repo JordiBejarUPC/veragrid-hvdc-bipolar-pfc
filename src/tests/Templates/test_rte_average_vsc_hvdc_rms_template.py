@@ -1,7 +1,7 @@
 """Construction checks for the Colib RTE average VSC-HVDC template."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.rte_average_vsc_hvdc_rms_template import (
+from VeraGridEngine.Templates.Rms.dc_line.rte_average_vsc_hvdc_rms_template import (
     get_rte_average_vsc_hvdc_rms_template,
 )
 

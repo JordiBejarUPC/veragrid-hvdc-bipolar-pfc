@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1 import (
+from VeraGridEngine.Templates.Rms.governors.ieeeg1 import (
     MultiStageSteamGovernorParameters, build_ieeeg1_template)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller, linearized_response

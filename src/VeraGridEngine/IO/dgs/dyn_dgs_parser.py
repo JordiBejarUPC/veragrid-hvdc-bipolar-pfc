@@ -22,7 +22,7 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     DgsImportField,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     initialize_bus_rms,
     promote_dc_bus_voltage_to_capacitive_state,
 )

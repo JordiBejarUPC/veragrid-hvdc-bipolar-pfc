@@ -13,8 +13,8 @@ from VeraGridEngine.Templates.international_standards_catalog import (
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_international_standard_descriptors,
 )
-from VeraGridEngine.Templates.Rms.international_standards import InternationalStandardModel
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import InternationalStandardModel
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 def test_psse_mins_trip_relays_have_distinct_native_templates() -> None:
     """Materialize source-specific FRQTPAT and VTGTPAT relay templates.
 

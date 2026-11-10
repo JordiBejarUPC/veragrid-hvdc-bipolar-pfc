@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_voltage_measurement import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_voltage_measurement import (
     Dera1VoltageMeasurementSettings,
     build_dera1_voltage_measurement_template,
 )

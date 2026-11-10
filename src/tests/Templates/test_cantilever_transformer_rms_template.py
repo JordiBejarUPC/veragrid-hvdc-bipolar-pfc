@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.cantilever_transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.transformers.cantilever_transformer_rms_template import (
     get_cantilever_transformer_rms_template,
 )
 

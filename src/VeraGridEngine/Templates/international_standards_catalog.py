@@ -16,32 +16,32 @@ from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
     RotorKind,
     SynchronousMachineModelKind,
 )
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.load_characteristics.load_generic_non_linear import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_generic_non_linear import (
     build_load_generic_non_linear_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.synchronous_machine_time_constant_reactance import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.synchronous_machine_time_constant_reactance import (
     build_synchronous_machine_time_constant_reactance_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_curr_lim_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_curr_lim_iec import (
     build_wind_cont_curr_lim_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_p_type3_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_p_type3_iec import (
     build_wind_cont_p_type3_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_q_p_q_u_lim_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_q_p_q_u_lim_iec import (
     build_wind_cont_q_p_q_u_lim_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_cont_rotor_r_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_rotor_r_iec import (
     build_wind_cont_rotor_r_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_pitch_cont_power_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_pitch_cont_power_iec import (
     build_wind_pitch_cont_power_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_plant_freq_pcontrol_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_plant_freq_pcontrol_iec import (
     build_wind_plant_freq_pcontrol_i_e_c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wind_protection_iec import (
+from VeraGridEngine.Templates.Rms.wind_generation.wind_protection_iec import (
     build_wind_protection_i_e_c_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

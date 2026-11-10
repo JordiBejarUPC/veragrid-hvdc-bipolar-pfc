@@ -88,26 +88,26 @@ from VeraGridEngine.Templates.Emt.pv_emt_template import (
     get_pv_avm_boost_grid_following_emt_template,
     get_pv_avm_grid_following_emt_template,
 )
-from VeraGridEngine.Templates.Rms.basic_devices import (
+from VeraGridEngine.Templates.Rms.common.basic_devices import (
     get_gfl_converter_rms,
     get_pi_current_controller,
     get_pi_power_controller,
     get_pll_transform_rms,
 )
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import (
     get_exciter_rms,
     get_genqec_rms,
     get_governor_rms,
     get_stabilizer_rms,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
-from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
-from VeraGridEngine.Templates.Rms.voltage_source_template import VoltageSourceBuild
-from VeraGridEngine.Templates.Rms.dc_line_rms_template_v2 import DcLineRmsTemplateV2
-from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_line_rms_template_v2 import DcLineRmsTemplateV2
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import (
     HvdcVscGflRmsTemplate,
     VscActiveControlRmsTemplate,
     VscReactiveControlRmsTemplate,

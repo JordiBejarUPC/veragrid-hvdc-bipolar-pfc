@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.colib_gfm_rms_templates import (
+from VeraGridEngine.Templates.Rms.renewable_controls.colib_gfm_rms_templates import (
     get_epri_gfm_rms_template,
     get_upc_gfm_rms_template,
 )

@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wtara1_aerodynamic import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wtara1_aerodynamic import (
     Wtara1AerodynamicSettings,
     build_wtara1_aerodynamic_template,
 )

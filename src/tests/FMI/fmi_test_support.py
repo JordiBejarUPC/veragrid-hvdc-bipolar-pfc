@@ -43,11 +43,11 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model, set_rms_model
 from VeraGridEngine.Utils.procedural_logic import flipflop
 from VeraGridEngine.enumerations import (
@@ -627,7 +627,7 @@ def execute_test_rms_fmu_case(
     load: Load
     grid, load = build_test_rms_grid()
     if semi_explicit_grid:
-        from VeraGridEngine.Templates.Rms.gencls_rms_template import get_complete_gencls_rms_template
+        from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import get_complete_gencls_rms_template
         grid.generators[0].rms_template = get_complete_gencls_rms_template(grid.var_factory)
 
     load.P = float(static_active_power_mw)

@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12a1_pseudo_governor import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12a1_pseudo_governor import (
     Wt12a1Settings,
     build_wt12a1_pseudo_governor_template,
 )

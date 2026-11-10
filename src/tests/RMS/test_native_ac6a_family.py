@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import InternationalStandardModel
 from tests.RMS.test_native_turbine_governors import initialized_values

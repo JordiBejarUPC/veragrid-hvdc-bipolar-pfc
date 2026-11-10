@@ -34,28 +34,28 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     DgsImportField,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
     get_ideal_ac_connector_rms_template,
     get_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.load_rms_template import (
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import (
     get_load_rms_template,
     get_voltage_dependent_power_rms_template,
 )
 from VeraGridEngine.enumerations import VoltageDependentPowerModel
-from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
-from VeraGridEngine.Templates.Rms.transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_ideal_transformer2w_rms,
     get_transformer2w_rms,
 )
-from VeraGridEngine.Templates.Rms.voltage_source_template import (
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import (
     VoltageSourceBuild,
     build_thevenin_voltage_source,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     initialize_bus_rms,
     promote_dc_bus_voltage_to_capacitive_state,
 )

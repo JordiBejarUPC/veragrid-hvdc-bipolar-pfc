@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st5b import ParallelChannelExciterParameters, build_st5b_template
+from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
+from VeraGridEngine.Templates.Rms.excitation_systems.st5b import ParallelChannelExciterParameters, build_st5b_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response, evaluate_controller

@@ -28,7 +28,7 @@ the detailed review below. **Absent** means no dedicated template was found.
 | AC6C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC6C/index.qmd` | `excitation_systems/ac6c.py` | Exact identifier |
 | AC7C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC7C/index.qmd` | `excitation_systems/ac7c.py` | Exact identifier |
 | AC8C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AC8C/index.qmd` | `excitation_systems/ac8c.py` | Exact identifier |
-| AcRotatingExciter | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AcRotatingExciter/index.qmd` | `Rms/ac_rotating_exciter.py` | Implemented; exponential saturation and dynamic upper limit |
+| AcRotatingExciter | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/AcRotatingExciter/index.qmd` | `Rms/excitation_systems/ac_rotating_exciter.py` | Implemented; exponential saturation and dynamic upper limit |
 | BBSEX1 | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/BBSEX1/index.qmd` | `excitation_systems/bbsex1.py` | Exact identifier |
 | DC1C | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/DC1C/index.qmd` | `excitation_systems/dc1c.py` | Exact identifier |
 | IEEEX2 | `models/1-SynchronousMachines/ExciterAndVoltageRegulator/IEEEX2/index.qmd` | `excitation_systems/ieeex2.py` | Exact identifier |
@@ -88,7 +88,7 @@ the detailed review below. **Absent** means no dedicated template was found.
 | Pi-equivalent line | `models/6-NetworkComponents/Line/piLine/index.qmd` | `Rms/pi_equivalent_line_rms_template.py` | Implemented; RMS phasor series and half-shunt admittances |
 | Constant-parameter line | `models/6-NetworkComponents/Line/cpLine/index.qmd` | `Emt/constant_parameter_line_emt_template.py` | Implemented; three-phase Bergeron travel-time history |
 | Frequency-dependent line | `models/6-NetworkComponents/Line/FDLine/index.qmd` | `Emt/frequency_dependent_line_emt_template.py` | Implemented; JMARTI modal frequency-sample runtime |
-| Cantilever transformer | `models/6-NetworkComponents/Transformers/CantileverTransformer/index.qmd` | `Rms/cantilever_transformer_rms_template.py` | Implemented; fixed-ratio series and magnetizing branches |
+| Cantilever transformer | `models/6-NetworkComponents/Transformers/CantileverTransformer/index.qmd` | `Rms/transformers/cantilever_transformer_rms_template.py` | Implemented; fixed-ratio series and magnetizing branches |
 | Machine protection | `models/7-Protection/MachineProtection/index.qmd` | `wind_protection_iec.py`, relay templates | Blocked: Colib category page has no model specification |
 | Line protection | `models/7-Protection/LineProtection/index.qmd` | No dedicated template | Blocked: Colib category page has no model specification |
 | Transformer protection | `models/7-Protection/TransformerProtection/index.qmd` | No dedicated template | Blocked: Colib category page has no model specification |
@@ -153,7 +153,7 @@ maintainers to triage.
 | --- | --- | --- |
 | `GENTPF/GENTPJ` | `international_standards/synchronous_machines/gentpf.py`, `gentpj.py` | Validate parameter mapping and transient initialization. |
 | `SM1` | `Emt/sm1_emt_template.py` | Validate initialization and parameter mapping of the physical-winding superset. |
-| `AcRotatingExciter` | `Rms/ac_rotating_exciter.py` | Validate its transient response against Dynawo/Colib cases. |
+| `AcRotatingExciter` | `Rms/excitation_systems/ac_rotating_exciter.py` | Validate its transient response against Dynawo/Colib cases. |
 | Simple motor and WECC rotor-flux motor | `Rms/single_cage_induction_motor_rms_template.py`, `induction_machines/load_motor.py` | Validate parameter/base mapping and the WECC interface. |
 | Capacitors | `Rms/shunt_template.py` | Colib publishes only a category listing, not a capacitor model contract. |
 | Grid-following VSC models (L2EP, UPC EMT, UPC RMS I0/I1/PQ1) | `Rms/upc_phasor_gfl_rms_templates.py`, `Rms/vsc_gfl.py`, `Emt/vsc_gfl_emt.py` | Validate L2EP/EMT-specific limits and DC-link treatment. |

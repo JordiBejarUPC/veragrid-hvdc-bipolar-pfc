@@ -6,9 +6,9 @@ import pytest
 
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_ideal_transformer2w_rms
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_ideal_transformer2w_rms
 from VeraGridEngine.Devices.Branches.line import Line
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate

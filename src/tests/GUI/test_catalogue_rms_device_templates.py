@@ -23,7 +23,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     get_dynamic_library_device_specs,
 )
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import HvdcVscGflRmsTemplate
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import HvdcVscGflRmsTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
 from VeraGridEngine.enumerations import BlockType, ConverterControlType, DeviceType, DynamicSimulationMode
@@ -308,7 +308,7 @@ def test_catalogue_retains_dynamic_library_category_paths(
     assert "Native" not in rms_categories
     assert "International standards" not in rms_categories
     assert "PV generators" in rms_categories
-    assert "Wind generators" in rms_categories
+    assert "Wind turbines" in rms_categories
     assert "Synchronous and other generators" in rms_categories
     assert "Additional templates" not in rms_categories
     assert rms_categories.isdisjoint(set(("Controls", "Basic", "Procedural logic")))
