@@ -2235,6 +2235,55 @@ class ElmShnt(DGSElement):
         self.cgnd: int = 0
 
 
+class ElmStactrl(DGSElement):
+    """Station controller. Read only: only the sources it drives and its control mode are imported, and
+    its sources are not written back to DGS. Without an exported control mode it controls nothing (-1)."""
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "outserv",
+        "i_ctrl",
+        "psym",
+    )
+    element_type = 'ElmStactrl'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('i_ctrl', 'i', 'Control mode: 0 voltage control', py_name='i_ctrl'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.outserv: int = 0
+        self.i_ctrl: int = -1
+        self.psym: List[str] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "ElmStactrl":
+        """Read the controller and the reactive power sources it acts on.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed station controller.
+        """
+        obj: ElmStactrl = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        n_sources: int = _parse_dgs_size(_dgs_get(parts, header_map, 'psym:SIZEROW'))
+        i: int
+        for i in range(n_sources):
+            raw_ptr: str | None = _dgs_get(parts, header_map, f'psym:{i}')
+            if raw_ptr is None or raw_ptr.strip() in {'', '*'}:
+                pass
+            else:
+                obj.psym.append(raw_ptr.strip())
+        return obj
+
+
 class ElmSvs(DGSElement):
     __slots__ = (
         "ID",

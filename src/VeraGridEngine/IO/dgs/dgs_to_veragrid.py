@@ -6434,6 +6434,25 @@ def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) 
         battery.freq = frequency
 
 
+def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit) -> Set[str]:
+    """
+    Get the sources driven by an in-service station controller in voltage control.
+
+    :param dgs_grid: Parsed DGS circuit.
+    :return: Identifiers of the reactive power sources those controllers act on.
+    """
+    controlled: Set[str] = set()
+    controller: ElmStactrl
+    for controller in dgs_grid.elmstactrls:
+        if bool(controller.outserv) or controller.i_ctrl != 0:
+            pass
+        else:
+            source_id: str
+            for source_id in controller.psym:
+                controlled.add(_ref_id(source_id))
+    return controlled
+
+
 def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             stacubic_dict: Dict[str, List[int]],
@@ -6456,14 +6475,19 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
+    station_controlled: Set[str] = _get_voltage_station_controlled_ids(dgs_grid=dgs_grid)
     for elmgenstat in dgs_grid.elmgenstats:
+        # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
+        # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
+        voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
+                                    or (not bool(elmgenstat.outserv) and _ref_id(elmgenstat.ID) in station_controlled))
         parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
         for parallel_index in range(parallel_count):
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
             if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
                     and (use_vsc_for_injections or use_complete_models_for_injections
                          or has_wecc_vdl_lookup
-                         or elmgenstat.av_mode != 'constv')):
+                         or not voltage_controlled)):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
@@ -6565,7 +6589,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                 grid.add_bus(dc_bus)
                 grid.add_vsc(vsc)
 
-            elif elmgenstat.av_mode == 'constv':
+            elif voltage_controlled:
                 bus, gen = convert_dgs_staticgen_to_gen(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,

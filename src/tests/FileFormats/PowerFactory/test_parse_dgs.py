@@ -14,7 +14,8 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec, ElmSvs, ElmTerm, TypTr2
+from VeraGridEngine.IO.dgs.dgs_objects import (ElmGenstat, ElmSind, ElmLne, ElmLnesec, ElmStactrl, ElmSvs, ElmTerm,
+                                               TypTr2)
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _apply_elmtow_tower_coupling,
                                                   convert_dgs_svs_to_droop_shunt, convert_dgs_to_line)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
@@ -132,6 +133,120 @@ def test_dgs_static_generator_voltage_control_mapping(
                 assert device.control2_droop_val_max == source.usp_max
             else:
                 pass
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize(
+    "category,control_mode,controller_outserv,i_ctrl,source_outserv,option,expected_device,expected_mode",
+    (("Wind", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Solar", "constq", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Storage", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Wind", "vdroop", 1, 0, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 1, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 0, 1, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Storage", "constq", 0, 0, 0, "", DeviceType.BatteryDevice, GeneratorControlMode.Q),
+     ("Wind", "vdroop", 0, 0, 0, "vsc", DeviceType.VscDevice, None),
+     ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
+     ("Wind", "vdroop", 0, 0, 0, "wecc", DeviceType.GeneratorDevice, GeneratorControlMode.Q)),
+)
+def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
+        category: str, control_mode: str, controller_outserv: int, i_ctrl: int, source_outserv: int,
+        option: str, expected_device: DeviceType,
+        expected_mode: GeneratorControlMode | StaticGeneratorControlMode | None,
+        parallel_count: int,
+) -> None:
+    """A voltage station controller has priority over the local mode of a static PV path (TechRef Static
+    Generator, 3.3); dynamic hosts keep their own law and a source outside the controller is unaffected.
+
+    :param category: Technology label in the DGS element.
+    :param control_mode: Local PowerFactory voltage/reactive-power mode of the source.
+    :param controller_outserv: Station controller out of service.
+    :param i_ctrl: Station controller mode, 0 for voltage control.
+    :param source_outserv: Source element out of service.
+    :param option: Import option: "" static, "vsc", "complete" models or "wecc" lookup.
+    :param expected_device: Expected VeraGrid device category of the controlled source.
+    :param expected_mode: Expected control mode, None when not checked.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "controlled-source"
+    source.loc_name = "Controlled source"
+    source.cCategory = category
+    source.av_mode = control_mode
+    source.outserv = source_outserv
+    source.ngnum = parallel_count
+    source.pgini, source.qgini, source.sgn, source.usetp = 19.2, 0.0, 50.0, 1.02
+    dgs_grid.elmgenstats.append(source)
+    free: ElmGenstat = ElmGenstat()
+    free.ID = "free-source"
+    free.loc_name = "Free source"
+    free.cCategory = category
+    free.av_mode = control_mode
+    free.pgini, free.qgini, free.sgn, free.usetp = 10.0, 0.0, 20.0, 1.0
+    dgs_grid.elmgenstats.append(free)
+    controller: ElmStactrl = ElmStactrl()
+    controller.ID = "station-controller"
+    controller.outserv = controller_outserv
+    controller.i_ctrl = i_ctrl
+    controller.psym = list(("controlled-source",))
+    dgs_grid.elmstactrls.append(controller)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))), (free.ID, list((0,))))),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+
+    devices: list = list(device for device in grid.get_elements_by_type(device_type=expected_device)
+                         if str(device.idtag).startswith(source.ID))
+    assert len(devices) == parallel_count
+    device: dev.Generator | dev.StaticGenerator | dev.VSC
+    for device in devices:
+        if expected_mode is None:
+            pass
+        else:
+            assert device.control_mode == expected_mode
+        if expected_mode == GeneratorControlMode.V:
+            assert device.Vset == source.usetp
+        else:
+            pass
+
+    # The source outside the controller maps exactly as it does without any station controller.
+    reference: dev.MultiCircuit = dev.MultiCircuit()
+    reference.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    alone: DgsCircuit = DgsCircuit()
+    alone.elmgenstats.append(free)
+    _add_elmgenstat_devices(
+        dgs_grid=alone, grid=reference,
+        stacubic_dict=dict(((free.ID, list((0,))),)),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+    expected_free: list = list((type(d).__name__, str(d.control_mode)) for d in reference.get_injection_devices())
+    actual_free: list = list((type(d).__name__, str(d.control_mode)) for d in grid.get_injection_devices()
+                             if str(d.idtag).startswith(free.ID))
+    assert actual_free == expected_free
+
+
+def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
+    """Only the declared, non-empty source pointers of a station controller are kept.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0", header_map)
+    assert controller.ID == "4134" and controller.loc_name == "Zone 1"
+    assert controller.outserv == 0 and controller.i_ctrl == 0
+    assert controller.psym == ["3898"]
 
 
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))

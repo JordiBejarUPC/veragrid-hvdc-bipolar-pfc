@@ -130,7 +130,8 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert sum(count for name, count in counts.items() if name.startswith("WECC HVDC")) == 7
     assert grid.fBase == 50.0
     assert all(generator.freq == 50.0 for generator in grid.generators)
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 242
+    # Z13 and Z16 Solar (constq) are driven by voltage station controllers, so they are PV with their curve
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
     transformers: Dict[str, float] = {branch.idtag: branch.tap_module for branch in grid.transformers2w}
     assert transformers["5817"] == pytest.approx(0.988888, abs=1e-6)
     assert all(branch.tap_module_control_mode != TapModuleControl.Vm for branch in grid.transformers2w)
