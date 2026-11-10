@@ -11,7 +11,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assi
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Templates.Emt.transformer_emt_template import get_series_transformer_emt_template
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_series_transformer_emt_template
 from VeraGridEngine.Topology.admittance_matrices import AdmittanceMatrices, compute_admittances
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, eval_uid
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType

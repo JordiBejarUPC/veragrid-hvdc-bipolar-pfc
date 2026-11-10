@@ -3,8 +3,8 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter
-from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import get_emt_ideal_converter_multilinear
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_emt_ideal_converter
+from VeraGridEngine.Templates.Emt.converters.converter_emt_multilinear_template import get_emt_ideal_converter_multilinear
 
 
 @pytest.mark.parametrize('factory', [get_emt_ideal_converter, get_emt_ideal_converter_multilinear])

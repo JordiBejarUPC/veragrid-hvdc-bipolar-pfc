@@ -3,7 +3,7 @@
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.constant_parameter_line_emt_template import (
+from VeraGridEngine.Templates.Emt.line.constant_parameter_line_emt_template import (
     get_constant_parameter_line_emt_template,
 )
 

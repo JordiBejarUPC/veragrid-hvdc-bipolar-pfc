@@ -40,7 +40,7 @@ from VeraGridEngine.enumerations import (
     PlotSimulationType,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_algebraic_vars
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate

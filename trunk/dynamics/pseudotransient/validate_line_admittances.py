@@ -20,10 +20,10 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import (
 )
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import build_jmarti_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_block_fit_bundle
-from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import (
+from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import (
     BergeronHistoryRuntime, get_bergeron_line_emt_template,
 )
-from VeraGridEngine.Templates.Emt.jmarti_line_emt_template import get_jmarti_line_emt_template
+from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import get_jmarti_line_emt_template
 
 
 def build_line(case: str):

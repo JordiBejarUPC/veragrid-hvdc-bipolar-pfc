@@ -28,7 +28,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Emt.converter_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import (
     _converter_control_type_code,
     get_full_pseudo_emt_converter,
 )

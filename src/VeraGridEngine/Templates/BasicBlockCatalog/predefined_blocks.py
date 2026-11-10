@@ -125,7 +125,7 @@ def adder(var_factory: VarFactory, minuend_inputs: int = 1, subtrahend_inputs: i
     """
 
     :param var_factory:
-    :param item_name:
+    :param name:
     :param minuend_inputs:
     :param subtrahend_inputs:
     :return:

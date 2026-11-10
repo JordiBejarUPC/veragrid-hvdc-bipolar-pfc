@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import (
+from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import (
     _build_line_parameter_matrices_from_template_or_balanced_data,
 )
 

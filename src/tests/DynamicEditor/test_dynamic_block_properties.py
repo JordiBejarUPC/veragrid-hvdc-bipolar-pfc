@@ -122,8 +122,8 @@ from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ProceduralLogicCodec,
 )
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_governor_emt
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp

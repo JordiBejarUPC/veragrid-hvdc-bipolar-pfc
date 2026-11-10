@@ -1,7 +1,7 @@
 """Construction checks for the Colib UPC point-to-point EMT HVDC template."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.upc_point_to_point_hvdc_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.upc_point_to_point_hvdc_emt_template import (
     get_upc_point_to_point_hvdc_emt_template,
 )
 
