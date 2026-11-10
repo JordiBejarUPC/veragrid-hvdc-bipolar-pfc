@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Deterministic ownership and factory wiring for multi-device DGS roots."""
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import NativeDgsEquipmentPlan
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Utils.Symbolic.symbolic_io import _collect_block_vars_by_non_mutable_uid
+from VeraGridEngine.Utils.Symbolic.symbolic_io import collect_block_vars_by_non_mutable_uid
 
 
 class DgsModelPartition:
@@ -160,7 +164,7 @@ def connect_dgs_partitions(parts: list[DgsModelPartition], factory: VarFactory) 
                         owners[variable.uid] = part
     for part in parts:
         grouped: dict[str, list[int]] = dict()
-        referenced: dict[int, Var] = _collect_block_vars_by_non_mutable_uid(part.template.block)
+        referenced: dict[int, Var] = collect_block_vars_by_non_mutable_uid(part.template.block)
         for variable in referenced.values():
             producer: DgsModelPartition | None = owners.get(variable.uid, None)
             if producer is not None and producer is not part:
