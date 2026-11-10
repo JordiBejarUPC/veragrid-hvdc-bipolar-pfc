@@ -759,6 +759,11 @@ class DynamicEditorLibrary:
             LibraryLeafSpec("Generic device", BlockType.GENERIC),
         ))
 
+        if mode == DynamicSimulationMode.RMS:
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Interconnection", BlockType.INTERCONNECTION))
+        else:
+            pass
+
         if self.templates_list:
             self.tree_structure["Templates"] = dict((("Available", [LibraryLeafSpec(template.name, template, template.name) for template in
                               self.templates_list]),))
@@ -3635,6 +3640,8 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Configurable EMT short-circuit fault with selectable phases and ground connection"
     elif block_type == BlockType.SWITCH_EMT:
         description = "Controlled ideal electrical switch for opening or closing an EMT branch"
+    elif block_type == BlockType.INTERCONNECTION:
+        description = "Exposes selected variables from another device dynamic model"
     elif block_type.name.startswith("MEASUREMENTS_"):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:
@@ -3803,7 +3810,7 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))
-        elif payload == BlockType.INPUT_CONN or payload.name.startswith("MEASUREMENTS_"):
+        elif payload in (BlockType.INPUT_CONN, BlockType.INTERCONNECTION) or payload.name.startswith("MEASUREMENTS_"):
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))
         elif payload == BlockType.SUM:
             item.setIcon(QtGui.QIcon(":/Icons/icons/plus.png"))
