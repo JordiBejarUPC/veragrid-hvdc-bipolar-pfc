@@ -8518,6 +8518,10 @@ def dgs_to_circuit(path: str,
                 imported_template_ids: Set[int] = set(
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
                 )
+                imported_template_ids.update(
+                    id(part.template)
+                    for parts in dgs_dyn_parser.conversion_result.partitions_by_root_dgs_id.values()
+                    for part in parts if part.template is not None)
                 missing_dgs_models: List[str] = list(
                     host.name for host in complete_injection_hosts
                     if host.rms_template is None
@@ -8535,6 +8539,10 @@ def dgs_to_circuit(path: str,
                 pass
 
             dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            if not dgs_dyn_parser.dynamic_model_import.finalize_partitioned_roots():
+                dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            else:
+                pass
             if use_complete_models_for_injections:
                 for host in complete_injection_hosts:
                     base_template: RmsModelTemplate | None = host.rms_template

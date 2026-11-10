@@ -7,9 +7,10 @@ from typing import Iterable
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     _resolve_direct_slot_runtime_input_indices,
@@ -17,7 +18,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
-    build_dgs_elmgenstat_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
+    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
@@ -37,20 +38,33 @@ class NativeDgsEquipmentKind(Enum):
     StaticVarSystem = "ElmSvs"
 
 
+class NativeDgsStaticSourceModel(Enum):
+    """Exported ElmGenstat iSimModel realizations supported by native builders."""
+
+    InferFromSignals = 0
+    Current = 1
+    Voltage = 2
+    Impedance = 3
+    Power = 4
+
+
 class NativeDgsEquipmentPlan:
     """One construction requirement identified by an exact native slot and FID."""
 
-    __slots__ = ("kind", "entry", "converter_type")
+    __slots__ = ("kind", "entry", "converter_type", "static_source_model")
 
     def __init__(self, kind: NativeDgsEquipmentKind, entry: ElmCompInstanceEntry,
-                 converter_type: PowerFactoryVscType | None = None) -> None:
+                 converter_type: PowerFactoryVscType | None = None,
+                 static_source_model: NativeDgsStaticSourceModel = NativeDgsStaticSourceModel.Current) -> None:
         """Retain source evidence without allocating or mutating a symbolic block.
 
         :param kind: Physical equation family selected from the source class.
         :param entry: Resolved native equipment slot in the selected root.
         :param converter_type: Exact converter topology when exported by the source.
+        :param static_source_model: Native current or voltage command realization.
         :return: None.
         """
+        self.static_source_model: NativeDgsStaticSourceModel = static_source_model
         self.kind: NativeDgsEquipmentKind = kind
         self.entry: ElmCompInstanceEntry = entry
         self.converter_type: PowerFactoryVscType | None = converter_type
@@ -101,7 +115,34 @@ def detect_native_dgs_equipment(
                         converter_type = PowerFactoryVscType(sources[0].vsctype)
                 else:
                     pass
-                plans.append(NativeDgsEquipmentPlan(kind, entry, converter_type))
+                static_model: NativeDgsStaticSourceModel = NativeDgsStaticSourceModel.Current
+                if kind == NativeDgsEquipmentKind.StaticGenerator:
+                    labels: set[str] = set(label for group in entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
+                                           for label in group)
+                    if dgs_circuit is not None:
+                        native_sources: list[ElmGenstat] = list(source for source in dgs_circuit.elmgenstats if source.ID == entry.element_id)
+                        if len(native_sources) == 1:
+                            static_model = NativeDgsStaticSourceModel(native_sources[0].iSimModel)
+                        else:
+                            pass
+                    else:
+                        pass
+                    if static_model == NativeDgsStaticSourceModel.InferFromSignals:
+                        static_model = (NativeDgsStaticSourceModel.Voltage
+                                        if {"u1r_in", "u1i_in"}.issubset(labels)
+                                        else NativeDgsStaticSourceModel.Current)
+                    elif static_model in (NativeDgsStaticSourceModel.Impedance, NativeDgsStaticSourceModel.Power):
+                        raise ValueError("Native ElmGenstat impedance/power realization is unsupported")
+                    else:
+                        pass
+                    if (static_model == NativeDgsStaticSourceModel.Voltage and dgs_circuit is not None
+                            and any(source.ID == entry.element_id and source.iDelay != 0 for source in dgs_circuit.elmgenstats)):
+                        raise ValueError("Native ElmGenstat voltage command delay is unsupported")
+                    else:
+                        pass
+                else:
+                    pass
+                plans.append(NativeDgsEquipmentPlan(kind, entry, converter_type, static_model))
     return tuple(plans)
 
 
@@ -249,8 +290,11 @@ def construct_native_dgs_equipment(
                     float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
         else:
             raise ValueError("Native ElmVsc construction requires its detected converter topology")
-    elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, Generator):
-        return build_dgs_elmgenstat_block(system_base_mva, float(host.Snom))
+    elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
+        if plan.static_source_model == NativeDgsStaticSourceModel.Voltage:
+            return build_dgs_elmgenstat_voltage_block(system_base_mva, float(host.Snom))
+        else:
+            return build_dgs_elmgenstat_block(system_base_mva, float(host.Snom))
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(host, Generator):
         if machine_parameters is None:
             raise ValueError("Native ElmSym requires exact source machine/type parameters")
@@ -313,7 +357,10 @@ def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine:
         return ("pt", "ve")
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator:
-        return ("id_ref", "iq_ref")
+        if plan.static_source_model == NativeDgsStaticSourceModel.Voltage:
+            return ("u1r_in", "u1i_in")
+        else:
+            return ("id_ref", "iq_ref")
     else:
         return ("bsvs",)
 
@@ -422,6 +469,7 @@ def assemble_native_dgs_model(
         direct_result: DgsDirectRootBuildResult,
         dgs_circuit: DgsCircuit,
         logger: Logger,
+        controller_scope: Block | None = None,
 ) -> Block:
     """Connect native equipment by exact BlkSig endpoints and slot port ordinals.
 
@@ -430,6 +478,7 @@ def assemble_native_dgs_model(
     :param direct_result: Imported controller with exact direct-slot relations.
     :param dgs_circuit: Authoritative graphical cable records.
     :param logger: Import diagnostic sink.
+    :param controller_scope: All partition controls receiving native output substitutions.
     :return: Final physical equipment and controller hierarchy.
     """
     control: Block = direct_result.root_block
@@ -519,11 +568,12 @@ def assemble_native_dgs_model(
                 control_substitutions[variable] = physical
             else:
                 pass
-    control.update_model_bulk(control_substitutions)
+    scope: Block = control if controller_scope is None else controller_scope
+    scope.update_model_bulk(control_substitutions)
     equipment_substitutions = dict((target, control_substitutions.get(source, source))
                                     for target, source in equipment_substitutions.items())
     equipment.update_model_bulk(equipment_substitutions)
-    _remove_equipment_owned_control_aliases(control, equipment)
+    _remove_equipment_owned_control_aliases(scope, equipment)
     protected_count: int = construct_protected_native_dgs_blocks(control)
     equipment.children = list((control,))
     equipment.name = control.name
@@ -539,7 +589,12 @@ def assemble_native_dgs_model(
             known_inputs.add(variable.uid)
         else:
             pass
-    equipment.in_vars = external_inputs
+    if controller_scope is None:
+        equipment.in_vars = external_inputs
+    else:
+        # In a partition the native equipment is drawn as a child block, so
+        # command ports remain visible for local and interconnection cables.
+        pass
     logger.add_info(msg="DGS native equipment constructed and assembled", device=plan.entry.element_name,
                     device_class=plan.entry.element_kind, value=plan.entry.element_id,
                     expected_value=f"{plan.kind.name}; protected_blocks={protected_count}")

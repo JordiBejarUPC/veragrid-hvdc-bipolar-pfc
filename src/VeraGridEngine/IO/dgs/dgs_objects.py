@@ -1057,6 +1057,9 @@ class ElmGenstat(DGSElement):
         "ip_ctrl",
         "cCategory",
         "c_pmod",
+        "iSimModel",
+        "iDelay",
+        "Tdelay",
         "ddroop",
         "usp_max",
         "usp_min",
@@ -1072,6 +1075,9 @@ class ElmGenstat(DGSElement):
     )
     element_type = 'ElmGenstat'
     properties_list = [
+        DgsProperty("iSimModel", "i", "Native RMS source realization", py_name="iSimModel", optional=True),
+        DgsProperty("iDelay", "i", "Native command delay selector", py_name="iDelay", optional=True),
+        DgsProperty("Tdelay", "r", "Native command delay in seconds", py_name="Tdelay", optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -1117,6 +1123,9 @@ class ElmGenstat(DGSElement):
         self.ip_ctrl: int = 0
         self.cCategory: str = ""
         self.c_pmod: str = ""
+        self.iSimModel: int = 0
+        self.iDelay: int = 0
+        self.Tdelay: float = 0.0
         self.ddroop: float = 0.0
         self.usp_max: float = 0.0
         self.usp_min: float = 0.0

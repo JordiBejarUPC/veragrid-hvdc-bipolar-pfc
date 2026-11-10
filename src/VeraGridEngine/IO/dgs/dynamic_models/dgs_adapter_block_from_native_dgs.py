@@ -240,6 +240,52 @@ def build_dgs_elmgenstat_block(
     )
 
 
+def build_dgs_elmgenstat_voltage_block(system_base_mva: float, equipment_base_mva: float,
+                                     name: str = "ElmGenstat voltage source") -> Block:
+    """Build an ideal positive-sequence voltage source with terminal power unknowns.
+
+    The external DGS network contains the series impedances; none is invented
+    inside this native source. Current outputs remain on the equipment base.
+
+    :param system_base_mva: Network apparent-power base.
+    :param equipment_base_mva: Native source apparent-power base.
+    :param name: Block display name.
+    :return: Native block commanded by u1r_in and u1i_in.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva), tuple())
+    vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vm)
+    va: Var = Var("Va", reference=VarPowerFlowReferenceType.Va)
+    er: Var = Var("u1r_in")
+    ei: Var = Var("u1i_in")
+    pg: Var = Var("Pg", reference=VarPowerFlowReferenceType.P)
+    qg: Var = Var("Qg", reference=VarPowerFlowReferenceType.Q)
+    pe: Var = Var("Pe")
+    qe: Var = Var("Qgen")
+    ur: Var = Var("Vt_r")
+    ui: Var = Var("Vt_i")
+    ir: Var = Var("It_r")
+    ii: Var = Var("It_i")
+    gain: float = equipment_base_mva / system_base_mva
+    cosine: Expr = sym.cos(va)
+    sine: Expr = sym.sin(va)
+    # Two voltage constraints replace prescribed-current equations. P/Q and
+    # terminal currents are determined jointly by the connected network.
+    equations: list[Expr] = list((pg - gain * vm * (ir * cosine + ii * sine),
+                                  qg - gain * vm * (ir * sine - ii * cosine),
+                                  pe - pg / gain, qe - qg / gain,
+                                  ur - vm * cosine, ui - vm * sine, ur - er, ui - ei))
+    initial: dict[Var, Expr] = dict(((pe, pg / gain), (qe, qg / gain),
+        (ur, vm * cosine), (ui, vm * sine),
+        (ir, (pg * cosine + qg * sine) / (gain * vm)),
+        (ii, (pg * sine - qg * cosine) / (gain * vm)), (er, vm * cosine), (ei, vm * sine)))
+    return Block(name=name, in_vars=list((vm, va, er, ei)),
+                 out_vars=list((pg, qg, pe, qe, ur, ui, ir, ii)),
+                 algebraic_vars=list((pg, qg, pe, qe, ur, ui, ir, ii)), algebraic_eqs=equations,
+                 init_eqs=initial, post_init_seed_eqs=dict(initial),
+                 external_mapping=dict(((VarPowerFlowReferenceType.Vm, vm), (VarPowerFlowReferenceType.Va, va),
+                                        (VarPowerFlowReferenceType.P, pg), (VarPowerFlowReferenceType.Q, qg))))
+
+
 def build_dgs_elmsvs_block(
         system_base_mva: float,
         reactor_mvar: float,
