@@ -4175,19 +4175,49 @@ def assign_series_reactance_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
 ) -> None:
-    """
-    Intentionally leave series-reactance static mapping as a no-op.
+    """Map a series reactor to its physical RMS series admittance.
 
-    Reachability exists in the EMT builder, but there is no established EMT
-    template/static-key contract for ``SeriesReactance`` yet.
-
-    :param series_reactance: Series-reactance device.
-    :param mdl: EMT block.
-    :param problem_mapping: Dictionary with static parameters and their values
-    :param logger: Optional logger.
+    :param series_reactance: Static reactor on the circuit per-unit base.
+    :param mdl: Symbolic block exposing the requested static parameters.
+    :param problem_mapping: Resolved parameter initial values.
+    :param logger: Optional initialization diagnostics.
     :return: None.
     """
-    pass
+    device_name: str = str(series_reactance.name)
+    resistance: float = float(series_reactance.R)
+    reactance: float = float(series_reactance.X)
+    impedance_square: float = resistance * resistance + reactance * reactance
+    assign_common_branch_static_api_mapping(
+        device=series_reactance, mdl=mdl, problem_mapping=problem_mapping, logger=logger)
+    # Series reactors have no shunt admittance or nominal-voltage tap ratio.
+    # Populate only requested keys, preserving the shared mapper's ownership checks.
+    key: ParamPowerFlowReferenceType
+    value: float
+    for key, value in (
+            (ParamPowerFlowReferenceType.r, resistance),
+            (ParamPowerFlowReferenceType.l, reactance),
+            (ParamPowerFlowReferenceType.bsh, 0.0),
+            (ParamPowerFlowReferenceType.shunt_g_pu, 0.0),
+            (ParamPowerFlowReferenceType.vtap_f, 1.0),
+            (ParamPowerFlowReferenceType.vtap_t, 1.0)):
+        assign_api_mapping_value_if_present(
+            mdl=mdl, key=key, value=value, logger=logger,
+            device_name=device_name, problem_mapping=problem_mapping)
+    if impedance_square > 0.0:
+        for key, value in (
+                (ParamPowerFlowReferenceType.g, resistance / impedance_square),
+                (ParamPowerFlowReferenceType.b, -reactance / impedance_square)):
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=key, value=value, logger=logger,
+                device_name=device_name, problem_mapping=problem_mapping)
+    elif logger is not None and api_mapping_has_any_key(
+            mdl, list((ParamPowerFlowReferenceType.g, ParamPowerFlowReferenceType.b))):
+        # A zero-impedance branch needs the ideal-connector equations; a finite
+        # admittance fallback would silently change the physical circuit.
+        logger.add_error(msg="Zero-impedance series reactor requires an ideal connector model",
+                         device=device_name)
+    else:
+        pass
 
 
 def assign_switch_static_api_mapping(

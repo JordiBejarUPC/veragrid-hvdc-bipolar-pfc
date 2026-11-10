@@ -5534,6 +5534,60 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
             grid.add_generator(bus=bus, api_obj=gen)
 
 
+def _add_elmvac_voltage_source(
+        source: ElmVac,
+        grid: dev.MultiCircuit,
+        terminal: dev.Bus,
+        logger: Logger,
+) -> None:
+    """Represent an AC source and its explicit impedance in PF and RMS.
+
+    :param source: Native voltage source with impedances in ohms.
+    :param grid: Receiving circuit, whose RMS preparation runs after import.
+    :param terminal: Physical source terminal resolved through its cubicle.
+    :param logger: Import diagnostics.
+    :return: None.
+    """
+    active: bool = source.outserv == 0
+    nominal_kv: float = source.Unom if source.Unom > 0.0 else terminal.Vnom
+    if terminal.Vnom <= 0.0 or grid.Sbase <= 0.0:
+        logger.add_error(msg="AC voltage source requires positive voltage and power bases", device=source.loc_name)
+        return
+    else:
+        pass
+    source_bus: dev.Bus = terminal
+    impedance_base: float = terminal.Vnom * terminal.Vnom / grid.Sbase
+    angle: float = math.radians(source.phisetp)
+    magnitude: float = source.usetp * nominal_kv / terminal.Vnom
+    if source.R1 != 0.0 or source.X1 != 0.0:
+        # Both endpoints use the terminal voltage base. The internal source
+        # target carries the nominal-voltage conversion, avoiding a fictitious tap.
+        source_bus = dev.Bus(
+            name=f"{source.loc_name} internal", idtag=f"{_ref_id(source.ID)}:internal",
+            Vnom=terminal.Vnom, Vm0=magnitude, Va0=angle,
+            active=active, is_slack=active)
+        grid.add_bus(source_bus)
+        impedance: dev.SeriesReactance = dev.SeriesReactance(
+            name=f"{source.loc_name} impedance", idtag=f"{_ref_id(source.ID)}:impedance",
+            bus_from=source_bus, bus_to=terminal, active=active,
+            r=source.R1 / impedance_base, x=source.X1 / impedance_base,
+            r0=source.R0 / impedance_base, x0=source.X0 / impedance_base,
+            r2=source.R2 / impedance_base, x2=source.X2 / impedance_base)
+        grid.add_series_reactance(impedance)
+    else:
+        # An ideal source attaches directly; never manufacture an impedance.
+        pass
+    boundary: dev.ExternalGrid = dev.ExternalGrid(
+        name=source.loc_name, idtag=_ref_id(source.ID), active=active,
+        mode=ExternalGridMode.VD, Vm=magnitude, Va=angle)
+    grid.add_external_grid(bus=source_bus, api_obj=boundary)
+    if source.freq > 0.0 and abs(source.freq - grid.fBase) > 1.0e-9:
+        logger.add_warning(msg="AC voltage source nominal frequency differs from the circuit base frequency",
+                           device=source.loc_name, value=source.freq, expected_value=grid.fBase)
+    else:
+        pass
+
+
 def _add_elmvac_loads(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
@@ -5552,7 +5606,12 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmvac in dgs_grid.elmvacs:
-        if elmvac.itype == 2:
+        if elmvac.itype == 0:
+            terminal: dev.Bus = get_injection_bus(
+                elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            _add_elmvac_voltage_source(elmvac, grid, terminal, logger)
+        elif elmvac.itype == 2:
             bus, load = convert_dgs_ward_equivalent_to_load(
                 elmvac=elmvac,
                 stacubic_dict=stacubic_dict,
@@ -5562,6 +5621,9 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_load(bus=bus, api_obj=load)
+        else:
+            logger.add_warning(msg="Unsupported AC voltage source type", device=elmvac.loc_name,
+                               value=elmvac.itype)
 
 
 def _add_elmlod_loads(dgs_grid: DgsCircuit,

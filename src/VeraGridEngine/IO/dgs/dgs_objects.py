@@ -1699,6 +1699,19 @@ class ElmVac(DGSElement):
         "fold_id",
         "outserv",
         "itype",
+        "usetp",
+        "phisetp",
+        "R1",
+        "X1",
+        "R0",
+        "X0",
+        "R2",
+        "X2",
+        "Unom",
+        "freq",
+        "contbar",
+        "c_pmod",
+
         "Pload",
         "Qload",
         "Pgen",
@@ -1719,6 +1732,19 @@ class ElmVac(DGSElement):
                     '0=Voltage Source, 1=Ideal RC-Source, 2=Ward Equivalent, 3=Extended Ward Equivalent',
                     py_name='itype'),
 
+        DgsProperty('usetp', 'r', 'Internal positive-sequence voltage magnitude in p.u.', py_name='usetp'),
+        DgsProperty('phisetp', 'r', 'Internal positive-sequence voltage angle in degrees', py_name='phisetp'),
+        DgsProperty('R1', 'r', 'Positive-sequence resistance in ohms', py_name='R1'),
+        DgsProperty('X1', 'r', 'Positive-sequence reactance in ohms', py_name='X1'),
+        DgsProperty('R0', 'r', 'Zero-sequence resistance in ohms', py_name='R0'),
+        DgsProperty('X0', 'r', 'Zero-sequence reactance in ohms', py_name='X0'),
+        DgsProperty('R2', 'r', 'Negative-sequence resistance in ohms', py_name='R2'),
+        DgsProperty('X2', 'r', 'Negative-sequence reactance in ohms', py_name='X2'),
+        DgsProperty('Unom', 'r', 'Nominal line-to-line voltage in kV', py_name='Unom'),
+        DgsProperty('freq', 'r', 'Nominal source frequency in Hz', py_name='freq'),
+        DgsProperty('contbar', 'p', 'Controlled ElmTerm reference', py_name='contbar'),
+        DgsProperty('c_pmod', 'p', 'Associated ElmComp reference', py_name='c_pmod'),
+
         DgsProperty('Pload', 'r', 'Constant P Load - Active Power in MW', py_name='Pload'),
         DgsProperty('Qload', 'r', 'Constant Q Load - Reactive Power in Mvar', py_name='Qload'),
         DgsProperty('Pgen', 'r', 'Generated Active Power in MW', py_name='Pgen'),
@@ -1736,6 +1762,19 @@ class ElmVac(DGSElement):
 
         self.outserv: int = 0
         self.itype: int = 0
+        self.usetp: float = 1.0
+        self.phisetp: float = 0.0
+        self.R1: float = 0.0
+        self.X1: float = 0.0
+        self.R0: float = 0.0
+        self.X0: float = 0.0
+        self.R2: float = 0.0
+        self.X2: float = 0.0
+        self.Unom: float = 0.0
+        self.freq: float = 0.0
+        self.contbar: str = ''
+        self.c_pmod: str = ''
+
 
         self.Pload: float = 0.0
         self.Qload: float = 0.0

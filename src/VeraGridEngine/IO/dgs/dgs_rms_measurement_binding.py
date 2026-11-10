@@ -927,10 +927,10 @@ def _build_voltage_alias_expressions(
 
     for signal_name in signal_names:
         normalized_name = signal_name.lower()
-        if "u1r" in normalized_name or normalized_name == "ur":
+        if "u1r" in normalized_name or normalized_name in ("ur", "xr_pos", "alpha"):
             source_expression = native_outputs["ur"]
         else:
-            if "u1i" in normalized_name or normalized_name == "ui":
+            if "u1i" in normalized_name or normalized_name in ("ui", "xi_pos", "beta"):
                 source_expression = native_outputs["ui"]
             else:
                 if normalized_name.startswith("cosphi"):
@@ -1198,10 +1198,10 @@ def _build_current_alias_expressions(
 
     for signal_name in signal_names:
         normalized_name = signal_name.lower()
-        if "i1r" in normalized_name or normalized_name == "ir":
+        if "i1r" in normalized_name or normalized_name in ("ir", "xr_pos", "alpha"):
             alias_expressions[signal_name] = Const(current_scale) * native_outputs["ir"]
         else:
-            if "i1i" in normalized_name or normalized_name == "ii":
+            if "i1i" in normalized_name or normalized_name in ("ii", "xi_pos", "beta"):
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["ii"]
             else:
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["i"]

@@ -12,6 +12,7 @@ from enum import IntEnum
 from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
 
@@ -4411,6 +4412,75 @@ def _resolve_deferred_dgs_state_events(
     return resolved
 
 
+class DgsGraphicalInitialization:
+    """Keep instance initialization expressions pending until wiring is complete."""
+
+    __slots__ = ("factory", "pending", "symbols", "held_candidates")
+
+    def __init__(self) -> None:
+        """Allocate transient assembly state.
+
+        :return: None.
+        """
+        self.factory: VarFactory = VarFactory()
+        self.pending: List[Tuple[Block, List[Tuple[Var, Expr]]]] = list()
+        self.symbols: Dict[int, Dict[str, Var]] = dict()
+        self.held_candidates: Set[int] = set()
+
+    def connect(self, target: Var, source: Var) -> None:
+        """Align existing symbolic objects through the ordinary factory graph.
+
+        :param target: Provisional alias receiving the executable identity.
+        :param source: Executable variable providing that identity.
+        :return: None.
+        """
+        # These are the actual objects referenced by pending expressions, rather
+        # than newly allocated copies with the same identity.
+        variable: Var
+        for variable in (target, source):
+            self.factory.get_vars_dict()[variable.non_mutable_uid] = variable
+        self.factory.add_connection(var_to_subs=target, incoming_var=source)
+
+    def materialize(self, root: Block) -> None:
+        """Build initialization dictionaries only after every alias is wired.
+
+        :param root: Completed hierarchy including graphical arithmetic blocks.
+        :return: None.
+        """
+        owner: Block
+        conditions: List[Tuple[Var, Expr]]
+        variable: Var
+        expression: Expr
+        canonical_variables: Dict[int, Var] = dict()
+        collection: List[Var]
+        # Reuse executable objects, not only their effective UIDs: later template
+        # duplication allocates variables by their stable identities.
+        owners: List[Block] = root.get_all_blocks()
+        for owner in owners:
+            for collection in (owner.state_vars, owner.algebraic_vars, owner.diff_vars):
+                for variable in collection:
+                    canonical_variables[variable.uid] = variable
+        for owner in owners:
+            for collection in (owner.in_vars, owner.out_vars, list(owner.event_dict), list(owner.mode_dict)):
+                for variable in collection:
+                    canonical_variables.setdefault(variable.uid, variable)
+        for owner, conditions in self.pending:
+            # Materialize both sides using the final executable variables. The
+            # pending lists never used mutable-UID variables as dictionary keys.
+            for variable, expression in conditions:
+                operands: Dict[Var, Var] = dict()
+                dependency: Var
+                for dependency in expression.get_vars():
+                    operands[dependency] = canonical_variables.get(dependency.uid, dependency)
+                canonical: Var = canonical_variables.get(variable.uid, variable)
+                if variable.non_mutable_uid in self.held_candidates and variable.uid not in canonical_variables:
+                    # A truly private initialized helper has no executable
+                    # producer. Wired internal signals remain initial conditions.
+                    owner.event_dict[canonical] = expression.subs(operands)
+                else:
+                    owner.init_eqs[canonical] = expression.subs(operands)
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
@@ -4418,6 +4488,7 @@ def _build_block_from_parsed(
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] | None = None,
     instance_dgs_id: str | None = None,
     reference: BlkRef | None = None,
+    initialization: DgsGraphicalInitialization | None = None,
 ) -> Block:
     """
     Materialize one parsed DGS block into a runtime Block.
@@ -4427,6 +4498,7 @@ def _build_block_from_parsed(
     :param parameter_values: Optional instance values obtained from ElmDsl rows.
     :param event_targets_by_slot_name: Exact physical switch targets for this root instance.
     :param instance_dgs_id: Exact dynamic instance FID used to own event modes.
+    :param initialization: Optional pending graphical initialization assembly.
     :param reference: Exact graphical occurrence used for deferred state-event aliases.
     :return: Runtime block ready to be composed or exported.
     """
@@ -4513,7 +4585,7 @@ def _build_block_from_parsed(
     for param_name, param_var in param_var_map.items():
         event_dict[param_var] = Const(resolved_parameter_values.get(param_name, None), name=param_name)
 
-    init_eqs: Dict[Var, Expr] = dict()
+    initial_conditions: List[Tuple[Var, Expr]] = list()
     for lhs_name, rhs_expr in parsed.init_rhs.items():
         lhs_var: Var
         if lhs_name in symbol_table:
@@ -4527,7 +4599,7 @@ def _build_block_from_parsed(
             var_mapping[old_lhs_var] = lhs_var
             var_mapping[old_lhs_var.name] = lhs_var
 
-        init_eqs[lhs_var] = rhs_expr.subs(var_mapping)
+        initial_conditions.append((lhs_var, rhs_expr.subs(var_mapping)))
 
     mode_dict: Dict[Var, Expr | Const] = dict()
     for mode_var, rhs_expr in parsed.mode_dict.items():
@@ -4563,16 +4635,22 @@ def _build_block_from_parsed(
     )
     init_only_var: Var
     init_only_expression: Expr
-    for init_only_var, init_only_expression in list(init_eqs.items()):
+    retained_initial_conditions: List[Tuple[Var, Expr]] = list()
+    for init_only_var, init_only_expression in initial_conditions:
         if (
                 init_only_var.uid in internal_init_uids
                 and init_only_var.uid not in declared_runtime_uids
         ):
-            event_dict[init_only_var] = init_only_expression
-            init_eqs.pop(init_only_var, None)
-            declared_runtime_uids.add(init_only_var.uid)
+            if initialization is None:
+                event_dict[init_only_var] = init_only_expression
+                declared_runtime_uids.add(init_only_var.uid)
+            else:
+                # Whether this is a held helper or a child-produced signal is
+                # known only after the graphical cables have been connected.
+                initialization.held_candidates.add(init_only_var.non_mutable_uid)
+                retained_initial_conditions.append((init_only_var, init_only_expression))
         else:
-            pass
+            retained_initial_conditions.append((init_only_var, init_only_expression))
 
     procedural_logic = clone_procedural_logic_entries(parsed.procedural_logic, var_mapping)
     procedural_logic.extend(_resolve_deferred_dgs_state_events(parsed, reference, symbol_table, var_mapping))
@@ -4673,7 +4751,7 @@ def _build_block_from_parsed(
         for parameter_limit in parsed.parameter_limits
     ]
 
-    return Block(
+    runtime_block: Block = Block(
         name=parsed.blkdef.loc_name,
         state_vars=effective_state_vars,
         state_eqs=state_eqs,
@@ -4705,9 +4783,17 @@ def _build_block_from_parsed(
         out_vars=[shared_signals[name] for name in parsed.blkdef.outputs if name in shared_signals],
         event_dict=event_dict,
         mode_dict=mode_dict,
-        init_eqs=init_eqs,
+        init_eqs=None,
         procedural_logic=procedural_logic,
     )
+
+    # Formula-only callers have no subsequent graphical wiring stage.
+    if initialization is None:
+        runtime_block.init_eqs = dict(retained_initial_conditions)
+    else:
+        initialization.pending.append((runtime_block, retained_initial_conditions))
+        initialization.symbols[id(runtime_block)] = symbol_table
+    return runtime_block
 
 
 def _internalize_initialized_dgs_slot_inputs(
@@ -5126,7 +5212,8 @@ def build_direct_root_elmcomp_block(
     shared_signals: Dict[str, Var] = dict()
     root_interface_vars: List[Var] = list(result.root_block.in_vars)
     root_interface_vars.extend(result.root_block.out_vars)
-    root_interface_vars.extend(result.root_block.algebraic_vars)
+    # Frame internals are cable labels, not shared child ports. Their exact
+    # source and destination are established by the direct BlkSig wiring.
     root_var: Var
     for root_var in root_interface_vars:
         existing_root_var: Var | None = shared_signals.get(root_var.name, None)
@@ -5243,11 +5330,12 @@ def build_direct_root_elmcomp_block(
                 )
 
                 if graphical_tree is None:
-                    # Formula blocks share the exact root interface variables
-                    # while retaining their instance-specific parameters.
+                    # Seed only the explicit root interface. Each slot gets its
+                    # own table: identical local port names in sibling instances
+                    # do not establish a cable or a shared measurement.
                     child_block: Block = _build_block_from_parsed(
                         parsed_block,
-                        shared_signals,
+                        dict(shared_signals),
                         parameter_values=entry.parameter_values,
                         event_targets_by_slot_name=event_targets_by_slot_name,
                         instance_dgs_id=entry.element_id,
@@ -6040,6 +6128,7 @@ def _connect_graphical_parent_internal_signals(
     connections: List[GraphicConnectionInstruction],
     routed_source_signal_names: Set[str],
     node_by_id: Dict[str, object],
+    initialization: DgsGraphicalInitialization | None = None,
 ) -> DgsGraphicalParentBindingResult:
     """Bind parent ``inc()`` dependencies to exact graphical child values.
 
@@ -6058,12 +6147,15 @@ def _connect_graphical_parent_internal_signals(
     :param routed_source_signal_names: Signals read by selected ``BlkFrom``
         nodes.
     :param node_by_id: Parsed graphical objects keyed by identifier.
+    :param initialization: Pending conditions whose aliases are wired by the factory.
     :return: Typed binding result for review and contract tests.
     """
-    parent_internal_vars: Dict[str, Var] = _build_parent_internal_var_lookup(
-        selected_block=selected_block,
-        parent_block=parent_block,
-    )
+    parent_internal_vars: Dict[str, Var]
+    if initialization is None:
+        parent_internal_vars = _build_parent_internal_var_lookup(
+            selected_block=selected_block, parent_block=parent_block)
+    else:
+        parent_internal_vars = initialization.symbols[id(parent_block)]
     parent_internal_names: Set[str] = set(selected_block.blkdef.internals)
     resolved_internal_names: Set[str] = set()
     disconnected_input_names: Set[str] = set()
@@ -6140,7 +6232,10 @@ def _connect_graphical_parent_internal_signals(
             pass
         else:
             source_output_var: Var = source_block.out_vars[source_output_index]
-            parent_block.update_model(parent_internal_var, source_output_var)
+            if initialization is None:
+                parent_block.update_model(parent_internal_var, source_output_var)
+            else:
+                initialization.connect(parent_internal_var, source_output_var)
             resolved_internal_names.add(signal_name)
 
     for graphical_signal in graphical_signals:
@@ -6212,7 +6307,10 @@ def _connect_graphical_parent_internal_signals(
             consumer_input_var: Var = consumer_block.in_vars[
                 consumer_runtime_index
             ]
-            parent_block.update_model(parent_internal_var, consumer_input_var)
+            if initialization is None:
+                parent_block.update_model(parent_internal_var, consumer_input_var)
+            else:
+                initialization.connect(parent_internal_var, consumer_input_var)
             consumer_block.event_dict[consumer_input_var] = Const(0.0)
             resolved_internal_names.add(signal_name)
             disconnected_input_names.add(signal_name)
@@ -8171,6 +8269,7 @@ def _extract_graphical_instance_tree(
         graphical_indexes: DgsGraphicalIndexes | None,
         reference: BlkRef | None = None,
         active_definition_ids: Tuple[str, ...] = tuple(),
+        initialization: DgsGraphicalInitialization | None = None,
 ) -> DgsGraphicTreeResult | None:
     """Materialize an exact graphical occurrence, including nested BlkRefs.
 
@@ -8183,9 +8282,16 @@ def _extract_graphical_instance_tree(
     :param selection: Exact definition and instance to materialize.
     :param graphical_indexes: Reusable source topology indexes.
     :param reference: Graphical occurrence supplying local state aliases.
+    :param initialization: Shared pending conditions across nested occurrences.
     :param active_definition_ids: Definitions enclosing this occurrence.
     :return: Executable hierarchy, or None for a formula-only occurrence.
     """
+
+    owns_initialization: bool = initialization is None
+    if initialization is None:
+        initialization = DgsGraphicalInitialization()
+    else:
+        pass
 
     resolved_graphical_indexes: DgsGraphicalIndexes
     if graphical_indexes is None:
@@ -8307,6 +8413,7 @@ def _extract_graphical_instance_tree(
         parameter_values=selection.instance_entry.parameter_values,
         reference=reference,
         instance_dgs_id=selection.instance_entry.element_id,
+        initialization=initialization,
     )
     root_parameter_vars: Dict[str, Var] = dict()
     root_parameter_name: str
@@ -8479,9 +8586,11 @@ def _extract_graphical_instance_tree(
                         parameter_values=parameter_values)
                     nested_tree: DgsGraphicTreeResult | None = _extract_graphical_instance_tree(
                         circuit, result, DgsBlockInstanceSelection(nested_entry, parsed),
-                        resolved_graphical_indexes, reference=node_obj, active_definition_ids=occurrence_path)
+                        resolved_graphical_indexes, reference=node_obj, active_definition_ids=occurrence_path,
+                        initialization=initialization)
                     if nested_tree is None:
-                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj)
+                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj,
+                                                       initialization=initialization)
                     else:
                         if len(nested_tree.parent_bindings.unresolved_input_names) > 0:
                             raise ValueError(f"Nested graphical BlkRef {node_obj.ID} has unresolved live inputs: "
@@ -8589,6 +8698,35 @@ def _extract_graphical_instance_tree(
                     f"type: {node_id} ({unsupported_child_kind})"
                 )
 
+    # sStates exports child states to the enclosing macro independently of
+    # signal cables. Resolve them before creating any initialization dictionary.
+    parent_symbols: Dict[str, Var] = initialization.symbols[id(selected_runtime_block)]
+    state_sources: Dict[str, Var] = dict()
+    for node_id in child_node_ids:
+        state_reference: object | None = node_by_id.get(node_id, None)
+        if isinstance(state_reference, BlkRef):
+            state_definition: ParsedDgsBlockDefinition = result.parsed_blocks[state_reference.typ_id]
+            child_symbols: Dict[str, Var] = initialization.symbols[id(child_blocks_by_node[node_id])]
+            if len(state_reference.states) > 0 and len(state_reference.states) != len(state_definition.blkdef.states):
+                raise ValueError(f"Incomplete sStates binding in BlkRef {state_reference.ID}")
+            else:
+                pass
+            alias: str
+            local_name: str
+            for alias, local_name in zip(state_reference.states, state_definition.blkdef.states):
+                parent_state: Var | None = parent_symbols.get(alias, None)
+                child_state: Var = child_symbols[local_name]
+                previous_source: Var | None = state_sources.get(alias, None)
+                if previous_source is not None and previous_source.uid != child_state.uid:
+                    raise ValueError(f"Ambiguous state alias '{alias}' in {selection.parsed_block.blkdef.ID}")
+                elif parent_state is not None:
+                    state_sources[alias] = child_state
+                    initialization.connect(parent_state, child_state)
+                else:
+                    pass
+        else:
+            pass
+
     # Collapse From/Goto paths only for executable consumers and the macro
     # boundary. The original topology remains authoritative for scope and views.
     resolved_graphical_signals: List[BlkSig] = list()
@@ -8635,10 +8773,8 @@ def _extract_graphical_instance_tree(
             if original_root_output.uid == resolved_root_output.uid:
                 pass
             else:
-                selected_runtime_block.update_model(
-                    original_root_output,
-                    resolved_root_output,
-                )
+                initialization.connect(original_root_output, resolved_root_output)
+                selected_runtime_block.update_model(original_root_output, resolved_root_output)
                 if resolved_output_count_by_uid.get(
                     resolved_root_output.uid,
                     0,
@@ -8675,6 +8811,7 @@ def _extract_graphical_instance_tree(
             if instruction.source_kind == "block_output" and instruction.source_node_id is not None and instruction.source_output_index is not None:
                 producer_block = child_lookup[instruction.source_node_id]
                 if instruction.source_output_index < len(producer_block.out_vars):
+                    initialization.connect(consumer_var, producer_block.out_vars[instruction.source_output_index])
                     consumer_block.connect([consumer_var], [producer_block.out_vars[instruction.source_output_index]])
                 else:
                     raise ValueError(
@@ -8684,6 +8821,7 @@ def _extract_graphical_instance_tree(
             elif instruction.source_kind == "root_input" and instruction.source_root_name is not None:
                 root_var = root_in_lookup.get(instruction.source_root_name, None)
                 if root_var is not None:
+                    initialization.connect(consumer_var, root_var)
                     consumer_block.connect([consumer_var], [root_var])
                 else:
                     raise ValueError(
@@ -8714,6 +8852,7 @@ def _extract_graphical_instance_tree(
                 )
             ),
             node_by_id=node_by_id,
+            initialization=initialization,
         )
     )
 
@@ -8727,9 +8866,26 @@ def _extract_graphical_instance_tree(
         ),
         event_dict=selected_runtime_block.event_dict,
         mode_dict=selected_runtime_block.mode_dict,
-        init_eqs=selected_runtime_block.init_eqs,
+        init_eqs=None,
         procedural_logic=selected_runtime_block.procedural_logic,
     )
+
+    # The view replaces the structural parent; retain its pending declarations
+    # under the final owner, and expose its state aliases to enclosing macros.
+    initialization.symbols[id(view_block)] = parent_symbols
+    pending_index: int
+    for pending_index in range(len(initialization.pending)):
+        pending_owner: Block
+        pending_conditions: List[Tuple[Var, Expr]]
+        pending_owner, pending_conditions = initialization.pending[pending_index]
+        if pending_owner is selected_runtime_block:
+            initialization.pending[pending_index] = (view_block, pending_conditions)
+        else:
+            pass
+    if owns_initialization:
+        initialization.materialize(view_block)
+    else:
+        pass
 
     return DgsGraphicTreeResult(
         selected_block=selection.parsed_block,
