@@ -166,7 +166,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicCodec,
     SampledValueLogic,
 )
-from VeraGridEngine.Templates.lookup_runtime_templates import (
+from VeraGridEngine.Templates.basic_block_runtime import (
     build_lookup_array_linear_runtime_template,
 )
 from VeraGridEngine.Templates.Rms.line.line_rms_template import (
