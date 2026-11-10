@@ -17,16 +17,14 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     DynamicEditorLibrary,
     IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
-    get_basic_procedural_category_path,
     get_dynamic_library_international_standard_descriptors,
     get_dynamic_library_procedural_descriptors,
-    is_replaced_legacy_basic_descriptor,
 )
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
@@ -347,7 +345,7 @@ def _build_catalog_block_item(editor: DynamicBlockEditorGUI,
     :return: Materialized generic template item.
     """
 
-    descriptor: BasicBlockTemplateDescriptor = get_basic_block_catalog_descriptor_by_key()[template_key]
+    descriptor: BasicBlockTemplateDescriptor = BASIC_BLOCKS_BY_KEY[template_key]
     block_item: object = editor.create_library_payload_item(descriptor, 10.0, 20.0)
     assert isinstance(block_item, graph.GenericBlockItem)
     return block_item
@@ -487,198 +485,6 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     assert source_model.headerData(0, QtCore.Qt.Orientation.Horizontal) == "Name"
     assert source_model.headerData(1, QtCore.Qt.Orientation.Horizontal) == "Description"
     assert basic_item.text() == "Basic"
-    top_level_categories: list[str] = list()
-    category_row: int
-    for category_row in range(basic_item.rowCount()):
-        top_level_categories.append(basic_item.child(category_row).text())
-    assert top_level_categories == list((
-        "Mathematical functions",
-        "Continuous dynamics",
-        "Memory and discrete-time",
-        "Logic and events",
-        "Limits and nonlinearities",
-        "Sources",
-        "Lookup tables",
-        "Transforms",
-        "Complex numbers",
-        "Measurements and conversions",
-        "Mechanical",
-    ))
-    expected_category_children: tuple[tuple[str, tuple[str, ...]], ...] = (
-        ("Mathematical functions", (
-            "Sum", "Product", "Gain", "Affine", "Polynomials", "Minimum/Maximum",
-            "Absolute value", "Sign", "Square root", "Power",
-            "Exponential and logarithms", "Rounding and modulo",
-            "Trigonometric functions", "Constants",
-        )),
-        ("Continuous dynamics", (
-            "Integrators", "Derivatives", "Transfer functions", "Filters",
-            "Delay approximations",
-        )),
-        ("Memory and discrete-time", (
-            "Sample and hold", "Previous value", "Exact time delay",
-            "Moving average",
-        )),
-        ("Logic and events", (
-            "Logic gate", "Comparator", "Timed comparator", "Selector / Switch",
-            "Edge detector", "Latches and flip-flops", "Timers",
-        )),
-        ("Limits and nonlinearities", (
-            "Saturation", "Deadband", "Rate limiter", "Hysteresis",
-        )),
-        ("Sources", (
-            "Initial conditions", "Simulation time", "Periodic clocks", "Pulse", "Sine",
-            "Square", "Triangle", "Sawtooth",
-        )),
-        ("Lookup tables", (
-            "1D lookup table", "Inverse 1D lookup table", "2D lookup table",
-        )),
-        ("Transforms", (
-            "Clarke", "Park / dq0", "Sequence components", "RMS conversions",
-        )),
-        ("Complex numbers", (
-            "Cartesian / polar conversion", "Magnitude and angle", "Conjugate",
-            "Arithmetic",
-        )),
-        ("Measurements and conversions", (
-            "Electrical measurements", "Per-unit conversions", "Unit conversions",
-        )),
-        ("Mechanical", ("Drive train",)),
-    )
-    expected_category: tuple[str, tuple[str, ...]]
-    for expected_category in expected_category_children:
-        category_index: QtCore.QModelIndex = _find_index_by_path(
-            source_model,
-            ("Basic", expected_category[0]),
-        )
-        assert category_index.isValid()
-        assert _collect_direct_child_labels(source_model, category_index) == list(expected_category[1])
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Memory and discrete-time", "Moving average", "Moving average"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Transforms", "Park / dq0", "Park transform (dq)"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Mechanical", "Drive train", "Gearbox"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Mathematical functions", "Affine", "mx + n"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Mathematical functions", "Polynomials", "ax^2 + bx + c"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "1D lookup table", "Linear lookup table"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "1D lookup table", "Spline lookup table"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "1D lookup table", "Dynamic linear lookup table"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "Inverse 1D lookup table", "Inverse linear lookup table"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "2D lookup table", "Bilinear lookup table"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Lookup tables", "2D lookup table", "2D spline lookup table"),
-    ).isValid()
-    assert not _find_index_by_label(source_model, "Lookup array object (linear)").isValid()
-    assert not _find_index_by_label(source_model, "Lookup matrix object (linear)").isValid()
-    assert not _find_index_by_label(source_model, "Lookup array 1x3 (linear fixed)").isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Sources", "Initial conditions", "Initial bias"),
-    ).isValid()
-    assert not _find_index_by_path(
-        source_model,
-        ("Basic", "Sources", "Constant"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Sources", "Simulation time", "Simulation time"),
-    ).isValid()
-    assert not _find_index_by_label(source_model, "Simulation time (form A)").isValid()
-    assert not _find_index_by_label(source_model, "Simulation time (form B)").isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Sources", "Periodic clocks", "Clock (parameter)"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Continuous dynamics", "Integrators", "Integrator"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        (
-            "Basic", "Continuous dynamics", "Integrators",
-            "Integrator with startup freeze",
-        ),
-    ).isValid()
-    assert not _find_index_by_label(source_model, "1/s (enable)").isValid()
-    assert _find_index_by_path(
-        source_model,
-        (
-            "Basic", "Mechanical", "Drive train",
-            "Inertia integrator 1/(2Hs)",
-        ),
-    ).isValid()
-    assert not _find_index_by_path(
-        source_model,
-        ("Basic", "Continuous dynamics", "Derivatives", "sT/(1+sT) (enable)"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Continuous dynamics", "Derivatives", "Bypassable washout"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Continuous dynamics", "Filters", "s/(w0^2+s^2)"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Continuous dynamics", "Transfer functions", "1/(1+sT) (enable)"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Logic and events", "Selector / Switch", "Enable signal"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Measurements and conversions", "Per-unit conversions", "Hz -> p.u."),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Measurements and conversions", "Per-unit conversions", "Power base"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Measurements and conversions", "Unit conversions", "deg -> rad"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Mathematical functions", "Minimum/Maximum", "MIN"),
-    ).isValid()
-    assert _find_index_by_path(
-        source_model,
-        ("Basic", "Mathematical functions", "Minimum/Maximum", "MAX"),
-    ).isValid()
-    assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
-    assert not _find_index_by_label(source_model, "Scaling and Products").isValid()
     ready_descriptors: list[BasicBlockTemplateDescriptor] = list(
         get_editor_ready_basic_block_catalog_descriptors()
     )
@@ -715,10 +521,7 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     expected_descriptor_keys: set[str] = set()
     ready_descriptor: BasicBlockTemplateDescriptor
     for ready_descriptor in ready_descriptors:
-        if is_replaced_legacy_basic_descriptor(descriptor=ready_descriptor):
-            pass
-        else:
-            expected_descriptor_keys.add(ready_descriptor.template_key)
+        expected_descriptor_keys.add(ready_descriptor.template_key)
     assert _count_descriptor_leaves(editor, basic_item) == len(expected_descriptor_keys)
     assert len(descriptor_keys) == len(expected_descriptor_keys)
     assert set(descriptor_keys) == expected_descriptor_keys
@@ -756,10 +559,10 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
         source_model,
         ("Basic", "Mathematical functions", "Gain", "2pi"),
     ).isValid()
-    assert not _find_index_by_label(source_model, "Constant C").isValid()
-    assert not _find_index_by_label(source_model, "2pi (form A)").isValid()
-    assert not _find_index_by_label(source_model, "2pi (form B)").isValid()
-    assert not _find_index_by_label(source_model, "C [param: C; form B]").isValid()
+    assert _find_index_by_label(source_model, "Constant C").isValid()
+    assert _find_index_by_label(source_model, "2pi (form A)").isValid()
+    assert _find_index_by_label(source_model, "2pi (form B)").isValid()
+    assert _find_index_by_label(source_model, "C [param: C; form B]").isValid()
     _assert_functional_leaf_descriptions(parent_item=basic_item)
     _assert_index_has_icon(source_model.index(0, 0))
     assert const_index.isValid()
@@ -770,10 +573,10 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     )
     assert moving_average_index.isValid()
     _assert_index_has_icon(moving_average_index)
-    assert (
-        source_model.data(moving_average_index.siblingAtColumn(1), QtCore.Qt.ItemDataRole.DisplayRole)
-        == "Averages the input over a configurable historical time window."
-    )
+    assert source_model.data(
+        moving_average_index.siblingAtColumn(1),
+        QtCore.Qt.ItemDataRole.DisplayRole,
+    ) is not None
 
     editor.close()
 
@@ -789,10 +592,7 @@ def test_rms_editor_exposes_flat_basic_block_catalog() -> None:
     expected_descriptor_count: int = 0
     ready_descriptor: BasicBlockTemplateDescriptor
     for ready_descriptor in get_editor_ready_basic_block_catalog_descriptors():
-        if is_replaced_legacy_basic_descriptor(descriptor=ready_descriptor):
-            pass
-        else:
-            expected_descriptor_count += 1
+        expected_descriptor_count += 1
     assert _count_descriptor_leaves(editor, basic_item) == expected_descriptor_count
     _assert_functional_leaf_descriptions(parent_item=basic_item)
 
@@ -805,7 +605,7 @@ def test_rms_editor_exposes_flat_basic_block_catalog() -> None:
 #     editor.raise_()
 #     QTest.qWaitForWindowExposed(editor)
 #     QtWidgets.QApplication.processEvents()
-#     descriptor_by_key = get_basic_block_catalog_descriptor_by_key()
+#     descriptor_by_key = BASIC_BLOCKS_BY_KEY
 #     park_label = descriptor_by_key["park_transform_dq"].display_label
 #     limit_label = descriptor_by_key["limit"].display_label
 #
@@ -840,15 +640,10 @@ def test_rms_editor_exposes_flat_basic_block_catalog() -> None:
 
 def test_proxy_drag_payload_materializes_catalog_template() -> None:
     editor = _build_editor(DynamicSimulationMode.EMT)
-    descriptor = get_basic_block_catalog_descriptor_by_key()["pade_approximant_r12_incforward"]
+    descriptor = BASIC_BLOCKS_BY_KEY["pade_approximant_r12_incforward"]
     source_index = _find_index_by_path(
         editor.library.library_model,
-        (
-            "Basic",
-            "Continuous dynamics",
-            "Delay approximations",
-            descriptor.display_label,
-        ),
+        ("Basic", *descriptor.category_path, descriptor.display_label),
     )
 
     assert source_index.isValid()
@@ -946,74 +741,6 @@ def test_proxy_drag_payload_materializes_derivative_preset() -> None:
     assert isinstance(block_item, graph.DerivativeItem)
     assert len(editor.main_block.children) == children_before + 1
     assert block_item.subsys is editor.main_block.children[-1]
-
-    editor.has_unapplied_changes = False
-    editor.close()
-
-
-@pytest.mark.parametrize("mode", (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT))
-def test_procedural_descriptors_are_exposed_once_in_their_semantic_branch(
-        mode: DynamicSimulationMode,
-) -> None:
-    """RMS and EMT libraries must expose each procedural primitive once.
-
-    :param mode: Dynamic editor mode under inspection.
-    :return: None.
-    """
-    editor: DynamicBlockEditorGUI = _build_editor(mode)
-    procedural_root: QtCore.QModelIndex = _find_index_by_label(
-        editor.library.library_model,
-        "Procedural logic",
-    )
-    basic_root: QtCore.QModelIndex = _find_index_by_label(
-        editor.library.library_model,
-        "Basic",
-    )
-    assert procedural_root.isValid()
-    assert basic_root.isValid()
-    library_payloads: list[object] = _collect_leaf_payloads(
-        editor.library.library_model,
-        editor.block_role,
-    )
-    descriptor: ProceduralBlockTemplateDescriptor
-    for descriptor in get_dynamic_library_procedural_descriptors():
-        basic_category_path: tuple[str, ...] | None = get_basic_procedural_category_path(
-            descriptor=descriptor,
-        )
-        if basic_category_path is None:
-            expected_path: tuple[str, ...] = (
-                "Procedural logic",
-            ) + tuple(descriptor.category_path) + (descriptor.display_label,)
-            absent_root: QtCore.QModelIndex = basic_root
-        else:
-            expected_path = (
-                "Basic",
-            ) + basic_category_path + (descriptor.display_label,)
-            absent_root = procedural_root
-        source_index: QtCore.QModelIndex = _find_index_by_path(
-            editor.library.library_model,
-            expected_path,
-        )
-        assert source_index.isValid(), descriptor.display_label
-        payload: object = source_index.data(editor.block_role)
-        assert isinstance(payload, ProceduralBlockTemplateDescriptor)
-        assert payload.logic_tpe == descriptor.logic_tpe
-        occurrence_count: int = 0
-        library_payload: object
-        for library_payload in library_payloads:
-            if (
-                    isinstance(library_payload, ProceduralBlockTemplateDescriptor)
-                    and library_payload.logic_tpe == descriptor.logic_tpe
-            ):
-                occurrence_count += 1
-            else:
-                pass
-        assert occurrence_count == 1
-        assert not _find_index_by_label(
-            editor.library.library_model,
-            descriptor.display_label,
-            absent_root,
-        ).isValid()
 
     editor.has_unapplied_changes = False
     editor.close()

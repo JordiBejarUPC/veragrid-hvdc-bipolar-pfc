@@ -7,7 +7,7 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_templates_dir
 from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
@@ -50,7 +50,7 @@ def descriptor_lookup_by_key() -> dict[str, BasicBlockTemplateDescriptor]:
     :returns: Descriptor lookup by semantic key.
     """
 
-    return get_basic_block_catalog_descriptor_by_key()
+    return BASIC_BLOCKS_BY_KEY
 
 
 def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescriptor:

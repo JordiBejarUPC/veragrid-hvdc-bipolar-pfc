@@ -129,10 +129,10 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template impor
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.BasicBlockCatalog import (
     BasicBlockTemplateDescriptor,
-    get_basic_block_catalog_descriptor_by_key,
     get_editor_ready_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
     build_lookup_array_spline_runtime_template,
     build_lookup_matrix_linear_runtime_template,
@@ -265,7 +265,7 @@ def build_catalog_block_item_for_properties(
     :return: Materialized graphics item containing the symbolic block.
     """
     descriptor: BasicBlockTemplateDescriptor = (
-        get_basic_block_catalog_descriptor_by_key()[template_key]
+        BASIC_BLOCKS_BY_KEY[template_key]
     )
     block_item: object = editor.create_library_payload_item(
         descriptor,
@@ -3028,7 +3028,7 @@ def test_emt_library_templates_declare_each_static_parameter_once() -> None:
                 assert stable_uid is not None
                 previous_owner: Block | None = parameter_owner_by_uid.get(stable_uid, None)
                 assert previous_owner is None, (
-                    f"{template_spec.unique_key}: parameter '{parameter_variable.name}' "
+                    f"{template_spec.label}: parameter '{parameter_variable.name}' "
                     + f"is declared by both '{previous_owner.name}' and '{owner_block.name}'"
                 )
                 parameter_owner_by_uid[stable_uid] = owner_block
@@ -3072,7 +3072,7 @@ def test_library_template_api_mappings_are_owned_locally(
             mapping_target: Var | None
             for mapping_key, mapping_target in owner_block.api_obj_mapping.items():
                 mapping_context: str = (
-                    f"{template_spec.unique_key}: block '{owner_block.name}', "
+                    f"{template_spec.label}: block '{owner_block.name}', "
                     + f"mapping '{mapping_key.name}'"
                 )
                 assert mapping_target is not None, mapping_context

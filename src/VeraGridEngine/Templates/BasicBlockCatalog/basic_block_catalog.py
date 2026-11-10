@@ -668,22 +668,6 @@ def get_pending_basic_block_catalog_descriptors() -> Sequence[BasicBlockTemplate
     return tuple(pending_descriptors)
 
 
-@lru_cache(maxsize=1)
-def get_basic_block_catalog_descriptor_by_key() -> dict[str, BasicBlockTemplateDescriptor]:
-    """
-    Return the descriptor lookup indexed by semantic key.
-
-    :returns: Descriptor lookup by semantic key.
-    """
-    descriptor_lookup: dict[str, BasicBlockTemplateDescriptor] = dict()
-    descriptor: BasicBlockTemplateDescriptor
-
-    for descriptor in get_basic_block_catalog_descriptors():
-        descriptor_lookup[descriptor.template_key] = descriptor
-
-    return descriptor_lookup
-
-
 def _build_python_symbol_name(raw_name: str) -> str:
     """Convert one catalogue variable name into a valid Python identifier.
 

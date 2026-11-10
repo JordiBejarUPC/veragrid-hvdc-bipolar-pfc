@@ -209,10 +209,6 @@ class CatalogueAction:
             obj = self._function_ptr(*self._args)
 
         if isinstance(obj, RmsModelTemplate):
-            # Persist the catalogue action identity on the reusable template.
-            # The display name may be edited later, while this stable code lets
-            # subsequent catalogue imports recognize the original entry.
-            obj.code = self._unique_key
             circuit.add_rms_model(obj)
         else:
             pass
@@ -235,9 +231,6 @@ class CatalogueAction:
             obj = self._function_ptr(*self._args)
 
         if isinstance(obj, EmtModelTemplate):
-            # RMS and EMT catalogue entries use the same stable-identity
-            # contract so duplicate prevention is independent of display names.
-            obj.code = self._unique_key
             circuit.add_emt_model(obj)
         else:
             pass
