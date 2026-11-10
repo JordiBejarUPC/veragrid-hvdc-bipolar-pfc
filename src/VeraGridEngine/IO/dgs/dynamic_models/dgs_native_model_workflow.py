@@ -12,7 +12,6 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     _resolve_direct_slot_runtime_input_indices,
@@ -21,7 +20,6 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
     build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_source_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
-    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
@@ -122,26 +120,36 @@ def detect_native_dgs_equipment(
                     pass
                 static_model: NativeDgsStaticSourceModel = NativeDgsStaticSourceModel.Current
                 if kind == NativeDgsEquipmentKind.StaticGenerator:
-                    labels: set[str] = set(label for group in entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
-                                           for label in group)
+                    labels: set[str] = set(entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
                     if dgs_circuit is not None:
                         native_sources: list[ElmGenstat] = list(source for source in dgs_circuit.elmgenstats if source.ID == entry.element_id)
                         if len(native_sources) == 1:
-                            static_model = NativeDgsStaticSourceModel(native_sources[0].iSimModel)
+                            selector: int | None = native_sources[0].iSimModel
+                            static_model = (NativeDgsStaticSourceModel.Current if selector is None
+                                            else NativeDgsStaticSourceModel(selector))
                         else:
                             pass
                     else:
                         pass
                     if static_model == NativeDgsStaticSourceModel.InferFromSignals:
-                        static_model = (NativeDgsStaticSourceModel.Voltage
-                                        if {"u1r_in", "u1i_in"}.issubset(labels)
-                                        else NativeDgsStaticSourceModel.Current)
+                        # Detection and construction must select the same law:
+                        # a connected current order takes precedence over voltage.
+                        current_orders: set[str] = labels & {'id_ref', 'iq_ref'}
+                        voltage_orders: set[str] = labels & {'u1r_in', 'u1i_in'}
+                        if current_orders:
+                            static_model = NativeDgsStaticSourceModel.Current
+                        elif voltage_orders == {'u1r_in', 'u1i_in'}:
+                            static_model = NativeDgsStaticSourceModel.Voltage
+                        elif voltage_orders:
+                            raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
+                        else:
+                            static_model = NativeDgsStaticSourceModel.Current
                     elif static_model in (NativeDgsStaticSourceModel.Impedance, NativeDgsStaticSourceModel.Power):
                         raise ValueError("Native ElmGenstat impedance/power realization is unsupported")
                     else:
                         pass
                     if (static_model == NativeDgsStaticSourceModel.Voltage and dgs_circuit is not None
-                            and any(source.ID == entry.element_id and source.iDelay != 0 for source in dgs_circuit.elmgenstats)):
+                            and any(source.ID == entry.element_id and source.iDelay not in (None, 0) for source in dgs_circuit.elmgenstats)):
                         raise ValueError("Native ElmGenstat voltage command delay is unsupported")
                     else:
                         pass
@@ -295,14 +303,12 @@ def construct_native_dgs_equipment(
                     float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
         else:
             raise ValueError("Native ElmVsc construction requires its detected converter topology")
-    elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
-        if plan.static_source_model == NativeDgsStaticSourceModel.Voltage:
-            return build_dgs_elmgenstat_voltage_block(system_base_mva, float(host.Snom))
-        else:
-            return build_dgs_elmgenstat_block(system_base_mva, float(host.Snom))
-        inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        # Complete the VSC realization before entering another equipment family.
+        inputs: set[str] = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
         if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
             equipment = add_native_vsc_dq_interface(equipment, system_base_mva, float(host.rate))
+        else:
+            pass
         return equipment
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
         sources = [source for source in dgs_circuit.elmgenstats

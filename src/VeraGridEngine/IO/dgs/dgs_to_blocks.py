@@ -16,7 +16,6 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
@@ -4864,7 +4863,25 @@ def _get_block_computed_uids(block: Block) -> Set[int]:
     :param block: Materialized block.
     :return: State and algebraic variable UIDs.
     """
-    return set(var.uid for var in list(block.state_vars) + list(block.algebraic_vars))
+    return set(var.uid for collection in (block.state_vars, block.algebraic_vars) for var in collection)
+
+
+def _has_graphical_initialization(block: Block, variable: Var,
+                                  initialization: DgsGraphicalInitialization | None) -> bool:
+    """Read initialization ownership without prematurely materializing init_eqs.
+
+    :param block: Exact instance that may own an initial condition.
+    :param variable: Instance variable being bound.
+    :param initialization: Pending conditions, or None for materialized callers.
+    :return: Whether this instance initializes the variable.
+    """
+    if variable in block.init_eqs or variable in block.diff_init_eqs or variable in block.event_dict:
+        return True
+    elif initialization is not None:
+        return any(target.uid == variable.uid for owner, conditions in initialization.pending
+                   if owner is block for target, expression in conditions)
+    else:
+        return False
 
 
 def _bind_graphical_reference_internals(
@@ -4873,6 +4890,7 @@ def _bind_graphical_reference_internals(
     child_block: Block,
     parsed_parent: ParsedDgsBlockDefinition,
     parent_block: Block,
+    initialization: DgsGraphicalInitialization | None = None,
 ) -> None:
     """Identify child internals with the enclosing variables named on ``BlkRef``.
 
@@ -4890,6 +4908,7 @@ def _bind_graphical_reference_internals(
     :param child_block: Materialized child updated in place.
     :param parsed_parent: Parsed enclosing definition.
     :param parent_block: Materialized enclosing block updated in place.
+    :param initialization: Shared pending symbolic conditions during graphical assembly.
     :return: None.
     """
     if len(reference.internals) == 0:
@@ -4917,8 +4936,17 @@ def _bind_graphical_reference_internals(
             continue
         else:
             pass
-        child_matches: List[Var] = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
-        parent_matches: List[Var] = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        child_matches: List[Var]
+        parent_matches: List[Var]
+        if initialization is None:
+            child_matches = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
+            parent_matches = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        else:
+            # Raw aliases are scoped by the exact BlkRef, not by globally unique labels.
+            child_symbol: Var | None = initialization.symbols[id(child_block)].get(child_internal_name.strip(), None)
+            parent_symbol: Var | None = initialization.symbols[id(parent_block)].get(parent_name.strip(), None)
+            child_matches = list() if child_symbol is None else list((child_symbol,))
+            parent_matches = list() if parent_symbol is None else list((parent_symbol,))
         if len(child_matches) > 1 or len(parent_matches) > 1:
             raise ValueError(f"Graphical BlkRef internal binding is ambiguous: {binding_label}")
         elif len(child_matches) == 0 or len(parent_matches) == 0:
@@ -4938,8 +4966,8 @@ def _bind_graphical_reference_internals(
 
         child_computes: bool = child_var.uid in child_computed_uids
         parent_computes: bool = parent_var.uid in parent_computed_uids
-        child_initializes: bool = child_var in child_block.event_dict or child_var in child_block.init_eqs
-        parent_initializes: bool = parent_var in parent_block.event_dict or parent_var in parent_block.init_eqs
+        child_initializes: bool = _has_graphical_initialization(child_block, child_var, initialization)
+        parent_initializes: bool = _has_graphical_initialization(parent_block, parent_var, initialization)
         if child_computes and parent_computes:
             raise ValueError(
                 "Graphical BlkRef internal is computed by both the child and "
@@ -4954,18 +4982,27 @@ def _bind_graphical_reference_internals(
             # An enclosing ``inc()`` of a child-computed internal is its
             # initial value, not a second runtime parameter.
             parent_initial_value: Expr | Const | None = parent_block.event_dict.pop(parent_var, None)
-            parent_block.update_model(parent_var, child_var)
+            if initialization is None:
+                parent_block.update_model(parent_var, child_var)
+            else:
+                initialization.connect(parent_var, child_var)
             if parent_initial_value is None:
                 pass
             else:
-                parent_block.init_eqs[child_var] = parent_initial_value
+                if initialization is None:
+                    parent_block.init_eqs[child_var] = parent_initial_value
+                else:
+                    initialization.pending.append((parent_block, list(((child_var, parent_initial_value),))))
         elif parent_computes and child_initializes:
             raise ValueError(
                 "Graphical BlkRef internal is initialized by the child but "
                 f"computed by the enclosing block: {binding_label}"
             )
         else:
-            child_block.update_model(child_var, parent_var)
+            if initialization is None:
+                child_block.update_model(child_var, parent_var)
+            else:
+                initialization.connect(child_var, parent_var)
 
 
 def _bind_graphical_reference_states(
@@ -4974,6 +5011,7 @@ def _bind_graphical_reference_states(
     child_block: Block,
     parsed_parent: ParsedDgsBlockDefinition,
     parent_block: Block,
+    initialization: DgsGraphicalInitialization | None = None,
 ) -> None:
     """Identify child states with the enclosing states named on ``BlkRef``.
 
@@ -4993,6 +5031,7 @@ def _bind_graphical_reference_states(
     :param child_block: Materialized child updated in place.
     :param parsed_parent: Parsed enclosing definition.
     :param parent_block: Materialized enclosing block updated in place.
+    :param initialization: Shared pending symbolic conditions during graphical assembly.
     :return: None.
     """
     if len(reference.states) == 0:
@@ -5005,7 +5044,7 @@ def _bind_graphical_reference_states(
     else:
         pass
 
-    child_state_uids: Set[int] = set(var.uid for var in child_block.state_vars)
+    child_state_uids: Set[int] = set(var.uid for owner in child_block.get_all_blocks() for var in owner.state_vars)
     parent_computed_uids: Set[int] = _get_block_computed_uids(block=parent_block)
     parent_port_uids: Set[int] = set(var.uid for var in list(parent_block.in_vars) + list(parent_block.out_vars))
     child_state_name: str
@@ -5018,8 +5057,17 @@ def _bind_graphical_reference_states(
             continue
         else:
             pass
-        child_matches: List[Var] = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
-        parent_matches: List[Var] = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        child_matches: List[Var]
+        parent_matches: List[Var]
+        if initialization is None:
+            child_matches = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
+            parent_matches = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        else:
+            # Raw aliases are scoped by the exact BlkRef, not by globally unique labels.
+            child_symbol: Var | None = initialization.symbols[id(child_block)].get(child_state_name.strip(), None)
+            parent_symbol: Var | None = initialization.symbols[id(parent_block)].get(parent_name.strip(), None)
+            child_matches = list() if child_symbol is None else list((child_symbol,))
+            parent_matches = list() if parent_symbol is None else list((parent_symbol,))
         if len(child_matches) > 1 or len(parent_matches) > 1:
             raise ValueError(f"Graphical BlkRef state binding is ambiguous: {binding_label}")
         elif len(child_matches) == 0 or len(parent_matches) == 0:
@@ -5043,11 +5091,8 @@ def _bind_graphical_reference_states(
             )
         elif parent_var in parent_block.event_dict:
             raise ValueError(f"Graphical BlkRef state names an enclosing parameter: {binding_label}")
-        elif (parent_var in parent_block.init_eqs or parent_var in parent_block.diff_init_eqs) and (
-                child_var in child_block.init_eqs
-                or child_var in child_block.diff_init_eqs
-                or child_var in child_block.event_dict
-        ):
+        elif _has_graphical_initialization(parent_block, parent_var, initialization) and _has_graphical_initialization(
+                child_block, child_var, initialization):
             raise ValueError(
                 "Graphical BlkRef state is initialized by both the child and "
                 f"the enclosing block: {binding_label}"
@@ -5055,27 +5100,35 @@ def _bind_graphical_reference_states(
         else:
             pass
 
-        # update_model re-keys initial values by object identity, while the
-        # enclosing inc() may be keyed by another object with the same UID, so
-        # each initial value is moved by UID and its own reference rewritten.
-        # update_model also rebuilds both dictionaries, so they are read back
-        # by name afterwards.
-        initial_value_fields: Tuple[str, str] = ("init_eqs", "diff_init_eqs")
-        moved_values: List[Expr | Const | None] = [
-            getattr(parent_block, field).pop(parent_var, None) for field in initial_value_fields
-        ]
-        parent_block.update_model(parent_var, child_var)
-        field: str
-        moved_value: Expr | Const | None
-        for field, moved_value in zip(initial_value_fields, moved_values):
-            if moved_value is None:
-                pass
-            elif isinstance(moved_value, Expr):
-                getattr(parent_block, field)[child_var] = moved_value.subs({parent_var: child_var})
+        if initialization is not None:
+            previous: Var | None
+            previous, _ = initialization.factory.find_var_conn_upstream(parent_var)
+            if previous is not None and previous.uid != child_var.uid:
+                raise ValueError(f"Ambiguous state alias '{parent_name}' in BlkRef {reference.ID}")
             else:
-                getattr(parent_block, field)[child_var] = moved_value
-        _initialize_circular_state_at_equilibrium(child_block=child_block, child_var=child_var,
-                                                  parent_block=parent_block)
+                initialization.connect(parent_var, child_var)
+        else:
+            # update_model re-keys initial values by object identity, while the
+            # enclosing inc() may be keyed by another object with the same UID, so
+            # each initial value is moved by UID and its own reference rewritten.
+            # update_model also rebuilds both dictionaries, so they are read back
+            # by name afterwards.
+            initial_values: Tuple[Dict[Var, Expr], Dict[Var, Expr]] = (
+                parent_block.init_eqs, parent_block.diff_init_eqs)
+            moved_values: List[Expr | Const | None] = list(
+                values.pop(parent_var, None) for values in initial_values)
+            parent_block.update_model(parent_var, child_var)
+            updated_values: Tuple[Dict[Var, Expr], Dict[Var, Expr]] = (
+                parent_block.init_eqs, parent_block.diff_init_eqs)
+            values: Dict[Var, Expr]
+            moved_value: Expr | Const | None
+            for values, moved_value in zip(updated_values, moved_values):
+                if moved_value is None:
+                    pass
+                else:
+                    values[child_var] = moved_value.subs({parent_var: child_var})
+            _initialize_circular_state_at_equilibrium(child_block=child_block, child_var=child_var,
+                                                      parent_block=parent_block)
 
 
 def _initialize_circular_state_at_equilibrium(child_block: Block, child_var: Var, parent_block: Block) -> None:
@@ -5257,6 +5310,17 @@ class DgsGraphicalInitialization:
                     owner.event_dict[canonical] = expression.subs(operands)
                 else:
                     owner.init_eqs[canonical] = expression.subs(operands)
+
+        # A parent may initialize a child lag from that lag's own output. Only
+        # after materialization can its existing equilibrium rule resolve it.
+        state_owners: Dict[int, Block] = dict((variable.uid, owner) for owner in owners for variable in owner.state_vars)
+        for owner in owners:
+            for variable in list(owner.init_eqs):
+                state_owner: Block | None = state_owners.get(variable.uid, None)
+                if state_owner is not None:
+                    _initialize_circular_state_at_equilibrium(state_owner, variable, owner)
+                else:
+                    pass
 
 
 def _build_block_from_parsed(
@@ -7000,45 +7064,6 @@ def _build_parent_internal_var_lookup(
             else:
                 parent_internal_vars[internal_name] = runtime_internal_var
     return parent_internal_vars
-
-
-def _bind_graphical_reference_initialization_aliases(
-        selected: ParsedDgsBlockDefinition, parent: Block,
-        children: Dict[str, Block], nodes: Dict[str, object],
-        parsed_blocks: Dict[str, ParsedDgsBlockDefinition]) -> None:
-    """Bind exported sStates/sInternals aliases to their exact child identities.
-
-    A graphical macro can declare inc(xr) while its child owns state x with
-    sStates=xr. Without this relation the initializer seeds an unused parent Var
-    and leaves the executable child state at zero.
-    """
-    parent_vars = _build_parent_internal_var_lookup(selected, parent)
-    substitutions: Dict[Var, Var] = {}
-    owners: Dict[str, int] = {}
-    for identifier, child in children.items():
-        reference = nodes.get(identifier)
-        if not isinstance(reference, BlkRef):
-            continue
-        definition = parsed_blocks[reference.typ_id]
-        variables = list(child.state_vars) + list(child.algebraic_vars) + list(child.event_dict) + list(child.init_eqs)
-        for expression in child.init_eqs.values():
-            variables.extend(expression.get_vars())
-        by_name = _build_name_to_var_map(variables)
-        for local_names, aliases in ((definition.blkdef.states, reference.states),
-                                     (definition.blkdef.internals, reference.internals)):
-            if aliases and len(local_names) != len(aliases):
-                raise ValueError(f'Incomplete initialization alias vector on BlkRef {identifier}')
-            for local, alias in zip(local_names, aliases):
-                parent_variable = parent_vars.get(alias)
-                parsed_variable = definition.symbol_table.get(local)
-                runtime = by_name.get(parsed_variable.name) if parsed_variable is not None else None
-                if parent_variable is not None and runtime is not None:
-                    if alias in owners and owners[alias] != runtime.uid:
-                        raise ValueError(f'Ambiguous graphical initialization alias {alias}')
-                    owners[alias] = runtime.uid
-                    substitutions[parent_variable] = runtime
-    if substitutions:
-        parent.update_model_bulk(substitutions)
 
 
 def _connect_graphical_parent_internal_signals(
@@ -9269,35 +9294,6 @@ def _extract_graphical_instance_tree(
     else:
         pass
 
-    return _build_graphical_tree_from_selection(
-        circuit=circuit,
-        result=result,
-        selection=selection,
-        graphical_indexes=graphical_indexes,
-        enclosing_type_ids=tuple(),
-    )
-
-
-def _build_graphical_tree_from_selection(
-    circuit: DgsCircuit,
-    result: DgsRootBlockResult,
-    selection: DgsBlockInstanceSelection,
-    graphical_indexes: DgsGraphicalIndexes | None,
-    enclosing_type_ids: Tuple[str, ...],
-) -> DgsGraphicTreeResult | None:
-    """Build the graphical tree of one selected macro definition.
-
-    A graphical child whose own definition is a macro drawn with internal
-    nodes is built with this same function, so the REGC_C ``PLL`` and
-    ``vol_stator_voltage_REGC_C`` children keep the blocks drawn inside them.
-
-    :param circuit: Parsed DGS circuit.
-    :param result: Parsed root selection result.
-    :param selection: Selected definition with its instance values.
-    :param graphical_indexes: Optional shared graphical indexes.
-    :param enclosing_type_ids: Definitions already being built around this one.
-    :return: Graphical tree result or ``None`` for a non-graphical slot.
-    """
     resolved_graphical_indexes: DgsGraphicalIndexes
     if graphical_indexes is None:
         resolved_graphical_indexes = build_dgs_graphical_indexes(
@@ -9318,7 +9314,7 @@ def _build_graphical_tree_from_selection(
         # by the ordinary parser rather than replaced by an empty graph shell.
         return None
     elif root_node_id in active_definition_ids:
-        raise ValueError(f"Recursive graphical BlkRef containment: {' -> '.join(active_definition_ids)} -> {root_node_id}")
+        raise ValueError(f"Recursive graphical BlkRef containment: {' -> '.join(active_definition_ids)} -> {root_node_id}; references an enclosing macro definition")
     else:
         pass
     occurrence_path: Tuple[str, ...] = active_definition_ids + (root_node_id,)
@@ -9340,7 +9336,7 @@ def _build_graphical_tree_from_selection(
         # Mislabelled graphical containers must remain restricted to exact
         # connectivity because their common signal names are not ownership.
         node_ids: set[str] = explicit_component
-    elif len(explicit_component) <= 1 or len(enclosing_type_ids) > 0:
+    elif len(explicit_component) <= 1 or len(active_definition_ids) > 0:
         # A nested macro shares the signal names of its enclosing macro, so a
         # rescue by name would pull in the enclosing nodes; its own cables
         # are the whole drawing.
@@ -9599,58 +9595,20 @@ def _build_graphical_tree_from_selection(
                         instance_entry=instance_entry,
                         root_lookup_tables=selection.instance_entry.lookup_tables,
                     )
-                    if (
-                            parsed.blkdef.isMacro == 1
-                            and len(_graphic_connected_component(adjacency, str(parsed.blkdef.ID))) > 1
-                    ):
-                        if str(parsed.blkdef.ID) in enclosing_type_ids + (root_node_id,):
-                            raise ValueError(
-                                f"Graphical BlkRef {node_obj.ID} references an enclosing macro definition: "
-                                f"{parsed.blkdef.loc_name}"
-                            )
-                        else:
-                            pass
-                        nested_tree: DgsGraphicTreeResult | None = _build_graphical_tree_from_selection(
-                            circuit=circuit,
-                            result=result,
-                            selection=DgsBlockInstanceSelection(
-                                instance_entry=ElmCompInstanceEntry(
-                                    slot_id=None,
-                                    slot_name=None,
-                                    element_id=None,
-                                    element_name=None,
-                                    element_kind=None,
-                                    element_outserv=None,
-                                    type_id=str(parsed.blkdef.ID),
-                                    type_name=parsed.blkdef.loc_name,
-                                    parameter_values=parameter_values,
-                                    lookup_tables=lookup_tables,
-                                ),
-                                parsed_block=parsed,
-                            ),
-                            graphical_indexes=resolved_graphical_indexes,
-                            enclosing_type_ids=enclosing_type_ids + (root_node_id,),
-                        )
-                        # Only a definition without a drawing returns None,
-                        # and the isMacro guard above excludes that case.
-                        blk = nested_tree.view_block
-                    else:
-                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
-                                                       reference=node_obj, lookup_tables=lookup_tables)
                     nested_entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
                         slot_id=node_obj.ID, slot_name=node_obj.cdisName,
                         element_id=node_obj.ID if instance_entry is None else instance_entry.element_id,
                         element_name=node_obj.cdisName, element_kind="BlkRef" if instance_entry is None else instance_entry.element_kind,
                         element_outserv=None if instance_entry is None else instance_entry.element_outserv,
                         type_id=parsed.blkdef.ID, type_name=parsed.blkdef.loc_name,
-                        parameter_values=parameter_values)
+                        parameter_values=parameter_values, lookup_tables=lookup_tables)
                     nested_tree: DgsGraphicTreeResult | None = _extract_graphical_instance_tree(
                         circuit, result, DgsBlockInstanceSelection(nested_entry, parsed),
                         resolved_graphical_indexes, reference=node_obj, active_definition_ids=occurrence_path,
                         initialization=initialization)
                     if nested_tree is None:
                         blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj,
-                                                       initialization=initialization)
+                                                       initialization=initialization, lookup_tables=lookup_tables)
                     else:
                         if len(nested_tree.parent_bindings.unresolved_input_names) > 0:
                             raise ValueError(f"Nested graphical BlkRef {node_obj.ID} has unresolved live inputs: "
@@ -9754,34 +9712,7 @@ def _build_graphical_tree_from_selection(
                     f"type: {node_id} ({unsupported_child_kind})"
                 )
 
-    # sStates exports child states to the enclosing macro independently of
-    # signal cables. Resolve them before creating any initialization dictionary.
     parent_symbols: Dict[str, Var] = initialization.symbols[id(selected_runtime_block)]
-    state_sources: Dict[str, Var] = dict()
-    for node_id in child_node_ids:
-        state_reference: object | None = node_by_id.get(node_id, None)
-        if isinstance(state_reference, BlkRef):
-            state_definition: ParsedDgsBlockDefinition = result.parsed_blocks[state_reference.typ_id]
-            child_symbols: Dict[str, Var] = initialization.symbols[id(child_blocks_by_node[node_id])]
-            if len(state_reference.states) > 0 and len(state_reference.states) != len(state_definition.blkdef.states):
-                raise ValueError(f"Incomplete sStates binding in BlkRef {state_reference.ID}")
-            else:
-                pass
-            alias: str
-            local_name: str
-            for alias, local_name in zip(state_reference.states, state_definition.blkdef.states):
-                parent_state: Var | None = parent_symbols.get(alias, None)
-                child_state: Var = child_symbols[local_name]
-                previous_source: Var | None = state_sources.get(alias, None)
-                if previous_source is not None and previous_source.uid != child_state.uid:
-                    raise ValueError(f"Ambiguous state alias '{alias}' in {selection.parsed_block.blkdef.ID}")
-                elif parent_state is not None:
-                    state_sources[alias] = child_state
-                    initialization.connect(parent_state, child_state)
-                else:
-                    pass
-        else:
-            pass
 
     # Collapse From/Goto paths only for executable consumers and the macro
     # boundary. The original topology remains authoritative for scope and views.
@@ -9829,6 +9760,9 @@ def _build_graphical_tree_from_selection(
             if original_root_output.uid == resolved_root_output.uid:
                 pass
             else:
+                # Factory alignment also changes the alias name. Preserve the
+                # public declaration before propagating the producer identity.
+                original_output_name: str = original_root_output.name
                 initialization.connect(original_root_output, resolved_root_output)
                 selected_runtime_block.update_model(original_root_output, resolved_root_output)
                 if resolved_output_count_by_uid.get(
@@ -9837,7 +9771,7 @@ def _build_graphical_tree_from_selection(
                 ) == 1 and resolved_root_output.uid not in root_input_uids:
                     # A unique producer inherits the public macro label while
                     # retaining its executable equation and runtime identity.
-                    resolved_root_output.name = original_root_output.name
+                    resolved_root_output.name = original_output_name
                 else:
                     # One producer may feed several public aliases, so its
                     # private label remains less misleading than one alias.
@@ -9890,9 +9824,6 @@ def _build_graphical_tree_from_selection(
                     f"consumer {instruction.consumer_node_id}"
                 )
 
-    _bind_graphical_reference_initialization_aliases(
-        selection.parsed_block, selected_runtime_block, child_lookup, node_by_id, result.parsed_blocks)
-
     # Parent initialization now consumes the final connected child UIDs. Only
     # exact blank-source pins become zero; live routed gaps remain unresolved.
     parent_bindings: DgsGraphicalParentBindingResult = (
@@ -9926,6 +9857,7 @@ def _build_graphical_tree_from_selection(
                 child_block=child_lookup[node_id],
                 parsed_parent=selection.parsed_block,
                 parent_block=selected_runtime_block,
+                initialization=initialization,
             )
             _bind_graphical_reference_states(
                 reference=internal_reference,
@@ -9933,6 +9865,7 @@ def _build_graphical_tree_from_selection(
                 child_block=child_lookup[node_id],
                 parsed_parent=selection.parsed_block,
                 parent_block=selected_runtime_block,
+                initialization=initialization,
             )
         else:
             pass

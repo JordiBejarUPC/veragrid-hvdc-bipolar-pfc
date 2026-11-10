@@ -8421,8 +8421,6 @@ def dgs_to_circuit(path: str,
             frequency = float(frnom)
     else:
         frequency = 50.0
-    grid.fBase = frequency
-
     # Native equipment construction and RMS initialization read the circuit
     # base as well as individual device frequencies. Keep both consistent.
     grid.fBase = frequency

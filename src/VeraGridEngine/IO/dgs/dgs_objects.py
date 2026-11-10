@@ -1202,9 +1202,6 @@ class ElmGenstat(DGSElement):
         "iAstabint",
         "cCategory",
         "c_pmod",
-        "iSimModel",
-        "iDelay",
-        "Tdelay",
         "pQlimType",
         "scale0",
         "scaleQmin",
@@ -1232,9 +1229,6 @@ class ElmGenstat(DGSElement):
         DgsProperty('Tdelay', 'r', 'Internal dq-reference delay time constant in seconds', py_name='Tdelay', optional=True),
         DgsProperty('iDelay', 'i', 'Enable internal dq-reference angle delay', py_name='iDelay', optional=True),
         DgsProperty('iSimModel', 'i', 'Native RMS model selector', py_name='iSimModel', optional=True),
-        DgsProperty("iSimModel", "i", "Native RMS source realization", py_name="iSimModel", optional=True),
-        DgsProperty("iDelay", "i", "Native command delay selector", py_name="iDelay", optional=True),
-        DgsProperty("Tdelay", "r", "Native command delay in seconds", py_name="Tdelay", optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -1277,9 +1271,6 @@ class ElmGenstat(DGSElement):
         self.uk: float | None = None
         self.Pcu: float | None = None
         self.umin: float | None = None
-        self.Tdelay: float | None = None
-        self.iDelay: int | None = None
-        self.iSimModel: int | None = None
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""

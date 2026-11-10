@@ -6,6 +6,7 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
 from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     build_dgs_elmgenstat_block, build_dgs_elmvsc_block, build_dgs_elmvscmono_block,
@@ -121,7 +122,13 @@ def test_physical_construction_uses_host_bases() -> None:
     host: Generator = Generator(idtag="equipment", Snom=50.0)
     plan: NativeDgsEquipmentPlan = NativeDgsEquipmentPlan(
         NativeDgsEquipmentKind.StaticGenerator, _entry("equipment", "ElmGenstat", list(), list()))
-    block: Block = construct_native_dgs_equipment(plan, host, DgsCircuit(), 100.0, 50.0)
+    circuit: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "equipment"
+    source.sgn = 50.0
+    source.iSimModel = 1
+    circuit.elmgenstats.append(source)
+    block: Block = construct_native_dgs_equipment(plan, host, circuit, 100.0, 50.0)
     assert len(block.children) == 0
     assert len(block.in_vars) == 4
     assert len(block.algebraic_eqs) == 8
