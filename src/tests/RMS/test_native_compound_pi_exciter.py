@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4b import CompoundPiExciterParameters, build_st4b_template
+from VeraGridEngine.Templates.Rms.excitation_systems.st4b import CompoundPiExciterParameters, build_st4b_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller, linearized_response

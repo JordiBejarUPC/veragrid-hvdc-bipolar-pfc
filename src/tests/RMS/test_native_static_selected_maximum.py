@@ -5,11 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esst1a import (
+from VeraGridEngine.Templates.Rms.excitation_systems.esst1a import (
     TerminalFedExciterParameters, StaticMinimumExcitationLocation,
     StaticMaximumExcitationLocation, StaticStabilizerLocation,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st1c import build_st1c_template
+from VeraGridEngine.Templates.Rms.excitation_systems.st1c import build_st1c_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response, evaluate_controller
 

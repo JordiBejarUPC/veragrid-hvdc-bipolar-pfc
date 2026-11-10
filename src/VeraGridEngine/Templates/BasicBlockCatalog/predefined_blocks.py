@@ -9,7 +9,7 @@ from typing import Tuple, Sequence, List
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (
     BlockType,
@@ -125,7 +125,7 @@ def adder(var_factory: VarFactory, minuend_inputs: int = 1, subtrahend_inputs: i
     """
 
     :param var_factory:
-    :param item_name:
+    :param name:
     :param minuend_inputs:
     :param subtrahend_inputs:
     :return:

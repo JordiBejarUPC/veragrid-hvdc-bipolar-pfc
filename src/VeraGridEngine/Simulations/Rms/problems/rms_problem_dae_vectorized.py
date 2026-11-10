@@ -46,7 +46,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
-from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu.co_simulation import (
@@ -380,8 +380,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_rhs_algeb_energy_balance_fn",
         "_j11_fn_by_types",
         "_j12_fn_by_types",
+        "_j13_fn_by_types",
         "_j21_fn_by_types",
         "_j22_fn_by_types",
+        "_j23_fn_by_types",
         "_jbalance_fn",
         "_jbalance_state_fn",
         "_balance_equations",
@@ -427,6 +429,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_dx_gather_idx",
         "_vp_gather_idx",
         "_cp_gather_idx",
+        "_rhs_state_scatter_idx",
+        "_rhs_algeb_scatter_idx",
         "_input_matrices_by_model",
         "_model_algebraic_eq_start_idx",
         "_model_state_eq_start_idx",
@@ -512,11 +516,15 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
         self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
         self._raw_partial_fns_by_type = {}
+        self._j13_fn_by_types = {}
+        self._j23_fn_by_types = {}
         self._raw_balance_fns = None
 
         # mapping from model uid â†’ global start index of its state equations
         self._model_state_eq_start_idx: Dict[int, int] = dict()
         self._model_algebraic_eq_start_idx: Dict[int, int] = dict()
+        self._rhs_state_scatter_idx: Dict[int, np.ndarray] = dict()
+        self._rhs_algeb_scatter_idx: Dict[int, np.ndarray] = dict()
 
         # when vectorizing this will be a list of lists
         self._state_vars: List[Var] = list()
@@ -1447,6 +1455,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
                      "j21_raw", "j22_raw", "j23_raw")
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
+        self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
+        self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
         for model_type in self.equivalence_dict.keys():
             if (self._algebraic_eqs_equiv_class_dict.get(model_type)
                     or self._state_eqs_equiv_class_dict.get(model_type)):
@@ -1545,9 +1555,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         variable_parameters_init = np.ones(self.get_variable_parameter_number())
 
-        # TODO: think about this thing of calling twice here
         self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-        self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -1727,14 +1735,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         )
         self._block_boundary_updater = self._procedural_logic_updater
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
-        """Advance due manufacturer controllers after an accepted RMS step.
+        """Commit procedural assignments and native controllers after an accepted RMS step.
 
         :param t: Accepted RMS boundary time.
         :param x: Accepted state and algebraic vector.
         :return: None.
         """
         updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
-        if updater is not None and self._manufacturer_native_runtime_session is not None:
+        if updater is not None:
             if self._constant_params is None:
                 constant_params: Vec = np.zeros(0, dtype=float)
             else:
@@ -2195,7 +2203,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             mode_snapshot = ev_param[runtime_mode_slice].copy()
 
         updated = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if runtime_mode_slice.start == runtime_mode_slice.stop:
             return updated
@@ -3016,6 +3023,20 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 var_equiv[eq_list[0]] = eq_list
 
             n_inst = len(self.equivalence_dict.get(model_type, [])) + 1
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            for equations, starts, target in (
+                (self._state_eqs_equiv_class_dict, self._model_state_eq_start_idx,
+                 self._rhs_state_scatter_idx),
+                (self._algebraic_eqs_equiv_class_dict, self._model_algebraic_eq_start_idx,
+                 self._rhs_algeb_scatter_idx),
+            ):
+                n_eqs = len(equations.get(model_type, ()))
+                target[model_type] = (
+                    np.asarray(
+                        [np.arange(starts[uid], starts[uid] + n_eqs) for uid in model_uids],
+                        dtype=np.intp,
+                    ).T if n_eqs else np.empty((0, n_inst), dtype=np.intp)
+                )
 
             # x variables
             n_vars = len(self._uid2idx_vars_vec.get(model_type, {}))
@@ -3091,11 +3112,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 if rhs_state.ndim == 1:
                     rhs_state = rhs_state.reshape(-1, 1)
                 # fill complete_rhs_state
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_eqs = rhs_state.shape[0]
-                for inst_idx, uid in enumerate(model_uids):
-                    start = self._model_state_eq_start_idx[uid]
-                    complete_rhs_state[start:start + n_eqs] = rhs_state[:, inst_idx]
+                complete_rhs_state[self._rhs_state_scatter_idx[model_type]] = rhs_state
                 self._prof_timings['rhs_state_filler_total'] = self._prof_timings.get('rhs_state_filler_total', 0.0) + _t1 - _t0
                 self._prof_timings['rhs_state_scatter_total'] = self._prof_timings.get('rhs_state_scatter_total', 0.0) + time.time() - _t1
 
@@ -3117,11 +3134,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             _t1 = time.time()
             if rhs_algeb.ndim == 1:
                 rhs_algeb = rhs_algeb.reshape(-1, 1)
-            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-            n_eqs = rhs_algeb.shape[0]
-            for inst_idx, uid in enumerate(model_uids):
-                start = self._model_algebraic_eq_start_idx[uid]
-                complete_rhs_algeb[start:start + n_eqs] = rhs_algeb[:, inst_idx]
+            complete_rhs_algeb[self._rhs_algeb_scatter_idx[model_type]] = rhs_algeb
             self._prof_timings['rhs_algeb_filler_total'] = self._prof_timings.get('rhs_algeb_filler_total', 0.0) + _t1 - _t0
             self._prof_timings['rhs_algeb_scatter_total'] = self._prof_timings.get('rhs_algeb_scatter_total', 0.0) + time.time() - _t1
 
@@ -3292,7 +3305,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         )
 
         n_states = self.get_states_number()
-        n_diff = self.get_diff_var_number()
         vp = self._variable_parameters_values
         cp = self._constant_params
 
@@ -3300,7 +3312,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         E_value = np.zeros((n_vars, n_vars))
         E_partial = E_call(x, dx, vp, cp, h=0).toarray()
 
-        E_value[:, :n_diff] = E_partial
+        for j, dvar in enumerate(xdot):
+            col_idx = self._uid2idx_vars[dvar.base_var.uid]
+            E_value[:, col_idx] += E_partial[:, j]
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value

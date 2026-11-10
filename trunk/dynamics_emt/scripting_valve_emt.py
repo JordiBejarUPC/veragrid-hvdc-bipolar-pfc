@@ -29,7 +29,7 @@ else:
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import BoundaryUpdateWrapper, JitSymbolicSolver
-from VeraGridEngine.Templates.Emt.valve_emt_template import get_valve_emt_template
+from VeraGridEngine.Templates.Emt.common.valve_emt_template import get_valve_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block

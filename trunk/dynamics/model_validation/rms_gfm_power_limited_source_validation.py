@@ -13,13 +13,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 import VeraGridEngine.api as vge
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, VarPowerFlowReferenceType
-from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCPowerLimitedSource
-from VeraGridEngine.Templates.Rms.transformer_rms_template import initialize_trafo_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Templates.Rms.load_zip_template import ZIPLoadBuild
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCPowerLimitedSource
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import initialize_trafo_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.load_characteristics.load_zip_template import ZIPLoadBuild
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent

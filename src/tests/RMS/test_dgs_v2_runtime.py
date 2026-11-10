@@ -88,14 +88,16 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     assert len(phase_meters) == 1
     assert set(variable.name for variable in phase_meters[0].out_vars) == set(("cosphi", "sinphi"))
     phase_output_uids: set[int] = set(variable.uid for variable in phase_meters[0].out_vars)
-    consumer_name: str
-    for consumer_name in ("Vxy_To_dqFrame", "VSC Converter"):
-        consumers: list[Block] = list(block for block in master_blocks if block.name == consumer_name)
-        assert len(consumers) == 1
+    # Native converter physics lives on the assembled root; the coordinate
+    # transform remains a controller child. Both must use the same meter outputs.
+    transforms: list[Block] = list(block for block in master_blocks if block.name == "Vxy_To_dqFrame")
+    assert len(transforms) == 1
+    consumer: Block
+    for consumer in (transforms[0], master_models[0]):
         consumed_uids: set[int] = set()
         equations: list[Expr]
         equation: Expr
-        for equations in (consumers[0].algebraic_eqs, consumers[0].state_eqs):
+        for equations in (consumer.algebraic_eqs, consumer.state_eqs):
             for equation in equations:
                 consumed_uids.update(variable.uid for variable in get_expression_vars(equation))
         assert phase_output_uids.issubset(consumed_uids)

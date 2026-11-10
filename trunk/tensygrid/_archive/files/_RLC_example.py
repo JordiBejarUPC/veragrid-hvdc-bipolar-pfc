@@ -8,9 +8,9 @@ from typing import List
 import VeraGridEngine.api as gce
 
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_tensygrid import (
     RmsProblemTensygrid,

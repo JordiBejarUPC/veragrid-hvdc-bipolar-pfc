@@ -10,6 +10,10 @@ The benchmark does not start Julia. It loads committed `.veragrid` models,
 runs a fresh VeraGrid power flow and RMS analysis, then compares the calculated
 modes or event trajectories with Julia CSV reference results.
 
+## RMS timing results
+
+The [WECC 240 five-second benchmark](RESULTS.md) presents ten runs per engine, the measured timing phases, accuracy, and a results plot. The [ten-run timing report](results/ten_run_timing/RESULTS.md) covers all four event cases. Each results page links to separate methods and reproduction instructions.
+
 ## Cases and files
 
 | Case | Shared finite modes | Model |

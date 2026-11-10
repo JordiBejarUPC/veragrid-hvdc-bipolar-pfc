@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.enumerations import InternationalStandardModel
@@ -56,7 +56,7 @@ def test_native_control_graph_round_trip(model: InternationalStandardModel) -> N
 @pytest.mark.parametrize('field_coefficient', (1.0, 2.0))
 def test_brushless_native_graph_equilibrium(model: InternationalStandardModel, field_coefficient: float) -> None:
     """Native catalogue graphs are square and initialize consistently without an import adapter."""
-    from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import set_rms_model_parameter
+    from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import set_rms_model_parameter
     from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import collect_direct_algebraic_initializers
     from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr
     from VeraGridEngine.enumerations import DeviceType
@@ -114,7 +114,7 @@ def test_brushless_field_memory_lower_stop(model: InternationalStandardModel) ->
 @pytest.mark.parametrize('model', (InternationalStandardModel.EXAC1, InternationalStandardModel.EXAC1A, InternationalStandardModel.ESAC1A))
 def test_brushless_native_live_current_loading(model: InternationalStandardModel) -> None:
     """Rectifier drop and field demagnetization consume live current without an import adapter."""
-    from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import set_rms_model_parameter
+    from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import set_rms_model_parameter
     from tests.RMS.test_native_turbine_governors import initialized_values, evaluate_controller
     vf: VarFactory = VarFactory()
     block: Block = build_international_standard_template(model, vf, 'current').block

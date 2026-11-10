@@ -2,10 +2,10 @@
 """Check connected DERA1 current-control assembly and persistence."""
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_controller import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_controller import (
     build_dera1_controller_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_protection import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_protection import (
     Dera1ProtectionSettings,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

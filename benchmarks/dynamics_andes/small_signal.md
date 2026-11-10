@@ -6,11 +6,11 @@ This benchmark compares the RMS linearization calculated by VeraGrid with
 saved results from ANDES. It covers the Kundur two-area system, IEEE14,
 IEEE39, NPCC140 and WECC179.
 
-Each case has one explicit runner in its own system folder. Running that file builds
-the case, solves the VeraGrid power flow, calculates the complete small-signal
+Each case has one explicit runner in its own system folder. Running that file loads
+the saved case, solves the VeraGrid power flow, calculates the complete small-signal
 spectrum, writes the VeraGrid results and compares them with the saved ANDES
-results for the same case. The cases are constructed by the runners, so only
-numerical results and figures are stored; no `.veragrid` fixture is used.
+results for the same case. The `.veragrid` fixtures are stored in `src/tests/data/dynamics_andes/` and
+created by the separate `generate_fixtures.py` authoring script.
 
 ## Directory layout
 
@@ -140,8 +140,7 @@ artifacts transcribed from the generated comparison CSV files. They report
 The exact phase boundaries are:
 
 1. **Case/model preparation (excluded prerequisite):** ANDES loads the case and
-   creates model objects; VeraGrid builds the `MultiCircuit` and attaches the
-   RMS models.
+   creates model objects; VeraGrid loads the saved `MultiCircuit` and RMS models.
 2. **Warm power flow (excluded prerequisite):** both engines execute one
    excluded solve and use the second solve to produce the operating point.
 3. **Engine-specific post-power-flow preparation:** ANDES `system.setup()`,

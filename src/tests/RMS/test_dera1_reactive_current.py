@@ -6,7 +6,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_reactive_current import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_reactive_current import (
     Dera1ReactiveCurrentSettings,
     build_dera1_reactive_current_template,
 )

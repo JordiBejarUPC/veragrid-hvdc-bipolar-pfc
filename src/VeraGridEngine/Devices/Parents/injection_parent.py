@@ -9,6 +9,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Associations.association import Associations
+from VeraGridEngine.Devices.Aggregation.market_unit import MarketUnit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (BuildStatus, DeviceType, SubObjectType, ShuntConnectionType, PrpCat,
                                          ParamPowerFlowReferenceType)
@@ -53,6 +54,7 @@ class InjectionParent(DynamicDevice):
         "_phB",
         "_phC",
         'color',
+        '_market_unit',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -140,6 +142,13 @@ class InjectionParent(DynamicDevice):
             definition='Technologies associations to injections',
             display=False,
             cat=[PrpCat.OPF],
+        ),
+        GCProp(
+            prop_name='market_unit',
+            units='',
+            tpe=DeviceType.MarketUnitDevice,
+            definition='Market unit associated to this device',
+            display=True,
         ),
         GCProp(
             prop_name='scalable',
@@ -257,7 +266,7 @@ class InjectionParent(DynamicDevice):
         :param mttf: mean time to failure (h)
         :param mttr: mean time to recovery (h)
         :param capex: capital expenditures (investment cost)
-        :param opex: operational expenditures (maintainance cost)
+        :param opex: operational expenditures (maintenance cost)
         :param build_status: BuildStatus
         :param device_type: DeviceType
         """
@@ -312,6 +321,9 @@ class InjectionParent(DynamicDevice):
         self.bus_pos: int = 0
 
         self.color = color if color is not None else "#909090"  # light gray
+
+        self._market_unit: MarketUnit | None = None
+
 
     @property
     def bus(self) -> Bus | None:
@@ -799,3 +811,22 @@ class InjectionParent(DynamicDevice):
             self._phC = val
         else:
             raise ValueError(f'{val} is not an bool.')
+
+
+    @property
+    def market_unit(self) -> MarketUnit | None:
+        """
+        Bus
+        :return: MarketUnit
+        """
+        return self._market_unit
+
+    @market_unit.setter
+    def market_unit(self, val: MarketUnit | None):
+        if val is None:
+            self._market_unit = val
+        else:
+            if isinstance(val, MarketUnit):
+                self._market_unit = val
+            else:
+                raise Exception(str(type(val)) + 'not supported to be set into a market_unit')

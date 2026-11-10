@@ -58,8 +58,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import BlkSlot
 from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
 from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
@@ -77,25 +76,14 @@ from VeraGridEngine.IO.dynamic_model_import_types import (
     _emit_dynamic_model_import_progress,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_dynamic_association import infer_dgs_dynamic_association_role
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmvsc_runtime_adapter import (
-    build_dgs_elmvscmono_rms_runtime_template,
-    build_dgs_elmvsc_rms_runtime_template,
-    configure_dgs_elmvscmono_runtime_template_for_device,
-    configure_dgs_elmvsc_runtime_template_for_device,
-    is_dgs_elmvscmono_slot_contract,
-    is_dgs_elmvsc_slot_contract,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import (
-    DgsElmSymMachineParameters,
-    build_dgs_elmsym_machine_parameters,
-    build_dgs_elmsym_rms_runtime_template,
-    configure_dgs_elmsym_runtime_template_for_device,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmgenstat_runtime_adapter import (
-    build_dgs_elmgenstat_rms_runtime_template,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsvs_runtime_adapter import (
-    build_dgs_elmsvs_rms_runtime_template,
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import DgsElmSymMachineParameters
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_machine_parameters import build_dgs_elmsym_machine_parameters
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
+    NativeDgsEquipmentKind,
+    NativeDgsEquipmentPlan,
+    assemble_native_dgs_model,
+    construct_native_dgs_equipment,
+    detect_native_dgs_equipment,
 )
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
@@ -136,17 +124,6 @@ from VeraGridEngine.IO.dgs.dgs_import_metadata import (
 
 class DgsDynamicParserContractError(RuntimeError):
     """Report that the dynamic DGS parser boundary is incomplete."""
-
-
-class _DgsRuntimeAdapterKind(Enum):
-    """Identify the typed runtime-adapter contract queried by the importer."""
-
-    VSC_MONOPOLAR = auto()
-    VSC_BIPOLAR = auto()
-    SYNCHRONOUS_MACHINE_PENDING = auto()
-    SYNCHRONOUS_MACHINE = auto()
-    STATIC_GENERATOR = auto()
-    STATIC_VAR_SYSTEM = auto()
 
 
 class _DgsRmsMeasurementConnection:
@@ -1282,7 +1259,7 @@ def get_dgs_dynamic_host_device_tpe(source_element_class: str | None) -> DeviceT
 def is_dgs_dynamic_block_runtime_assignable(
         block: Block,
         device_tpe: DeviceType,
-        adapter_kind: _DgsRuntimeAdapterKind | None = None,
+        native_kind: NativeDgsEquipmentKind | None = None,
 ) -> bool:
     """
     Check that an imported root exposes a complete VeraGrid runtime contract.
@@ -1291,12 +1268,11 @@ def is_dgs_dynamic_block_runtime_assignable(
     built-in PowerFactory equipment equations. Promotion therefore requires the
     external power-flow outputs and bus-facing inputs consumed by VeraGrid's
     device compiler. Unsupported families remain catalogue-only until their
-    typed adapters are implemented and validated.
+    native physical blocks are implemented and validated.
 
     :param block: Imported domain-neutral symbolic block.
     :param device_tpe: Exact physical host type inferred from DGS.
-    :param adapter_kind: Import-local adapter classification. ``None`` retains
-        compatibility with catalogue callers that inspect legacy templates.
+    :param native_kind: Native equipment family for boundary validation, when known.
     :return: ``True`` only for a complete supported runtime interface.
     """
     mapping_refs: Set[VarPowerFlowReferenceType] = set(block.external_mapping)
@@ -1317,7 +1293,7 @@ def is_dgs_dynamic_block_runtime_assignable(
             VarPowerFlowReferenceType.Qt,
         )
         is_monopolar_vsc: bool = (
-                adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+                native_kind == NativeDgsEquipmentKind.MonopolarVsc
         )
         if is_monopolar_vsc:
             required_input_values = (
@@ -1377,160 +1353,21 @@ def is_dgs_dynamic_block_runtime_assignable(
     return result
 
 
-def _get_dgs_direct_runtime_adapter_kind(
-        direct_result: DgsDirectRootBuildResult,
-        host_identity: Tuple[str, DeviceType, str, str | None],
-) -> _DgsRuntimeAdapterKind | None:
-    """Classify one physical adapter from an exact typed DGS slot.
+def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
+    """Identify native selections outside the current coupled-voltage adapter.
 
-    The source equipment FID and class must match exactly one resolved direct
-    relation. Signal names are then checked only inside that relation's declared
-    input/output lists, including uniqueness and direction. Recursive names in
-    unrelated controller children cannot establish an equipment contract.
-
-    :param direct_result: Materialized root plus its validated transient slots.
-    :param host_identity: Exact FID, device type, source class and source name.
-    :return: Structurally proven direct adapter, or ``None``.
+    Missing columns retain the legacy slot-based import behavior. Explicit
+    nondefault selections must not silently acquire the existing voltage-source
+    equations. The load-flow-only modulation limit and EMT selector do not
+    change the RMS adapter and are deliberately excluded here.
     """
-    host_source_id: str = host_identity[0]
-    host_device_tpe: DeviceType = host_identity[1]
-    host_source_class: str = host_identity[2]
-    matching_entries: List[ElmCompInstanceEntry] = list()
-    direct_entry: ElmCompInstanceEntry
-    for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.element_reference_is_resolved
-                and direct_entry.element_id == host_source_id
-                and direct_entry.element_kind == host_source_class
-        ):
-            matching_entries.append(direct_entry)
-        else:
-            pass
-
-    if len(matching_entries) != 1:
-        adapter_kind: _DgsRuntimeAdapterKind | None = None
-    else:
-        equipment_entry: ElmCompInstanceEntry = matching_entries[0]
-        host_matches_declared_equipment: bool = (
-            equipment_entry.accepts_element_kind(
-                element_kind=host_source_class,
-            )
-        )
-        output_components: List[str] = equipment_entry.get_slot_signal_components(
-            direction=DgsSlotSignalDirection.Output,
-        )
-        input_components: List[str] = equipment_entry.get_slot_signal_components(
-            direction=DgsSlotSignalDirection.Input,
-        )
-        output_names: Set[str] = set(output_components)
-        input_names: Set[str] = set(input_components)
-        contract_output_names: Set[str] = set(output_names)
-        contract_output_names.update(
-            equipment_entry.get_connected_signal_components(
-                direction=DgsSlotSignalDirection.Output,
-            )
-        )
-        contract_input_names: Set[str] = set(input_names)
-        contract_input_names.update(
-            equipment_entry.get_connected_signal_components(
-                direction=DgsSlotSignalDirection.Input,
-            )
-        )
-        contract_is_unique_and_directional: bool = bool(
-            len(output_names) == len(output_components)
-            and len(input_names) == len(input_components)
-            and output_names.isdisjoint(input_names)
-            and host_matches_declared_equipment
-        )
-        if not contract_is_unique_and_directional:
-            adapter_kind = None
-        else:
-            if host_source_class == "ElmVscmono":
-                required_outputs: Set[str] = set(("id", "iq", "uDC"))
-                required_inputs: Set[str] = set(("Pmd", "Pmq"))
-                has_angle_inputs: bool = bool(
-                    {"cosref", "sinref"}.issubset(input_names)
-                    or {"cosphi", "sinphi"}.issubset(input_names)
-                )
-                if (
-                        required_outputs.issubset(output_names)
-                        and required_inputs.issubset(input_names)
-                        and has_angle_inputs
-                ):
-                    adapter_kind = _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-                else:
-                    adapter_kind = None
-            else:
-                if host_source_class == "ElmVsc":
-                    required_inputs = set(("Pmr", "Pmi", "mdc"))
-                    current_output_count: int = int("iDC" in output_names) + int(
-                        "idc" in output_names
-                    )
-                    cell_voltage_output_count: int = int(
-                        "yUcell" in output_names
-                    ) + int("Ucap" in output_names)
-                    if (
-                            required_inputs.issubset(input_names)
-                            and current_output_count == 1
-                            and cell_voltage_output_count == 1
-                    ):
-                        adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
-                    else:
-                        adapter_kind = None
-                else:
-                    if (
-                            host_source_class == "ElmSym"
-                            and host_device_tpe == DeviceType.GeneratorDevice
-                    ):
-                        required_outputs = set([
-                            "ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT",
-                            "VTD", "VTQ", "cosn", "speed",
-                        ])
-                        required_inputs = set(["pt", "ve"])
-                        if (
-                                required_outputs.issubset(contract_output_names)
-                                and required_inputs.issubset(contract_input_names)
-                        ):
-                            adapter_kind = (
-                                _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                            )
-                        else:
-                            adapter_kind = None
-                    else:
-                        if (
-                                host_source_class == "ElmGenstat"
-                                and host_device_tpe == DeviceType.GeneratorDevice
-                        ):
-                            required_inputs = set(["id_ref", "iq_ref"])
-                            if required_inputs.issubset(input_names):
-                                adapter_kind = _DgsRuntimeAdapterKind.STATIC_GENERATOR
-                            else:
-                                adapter_kind = None
-                        else:
-                            if (
-                                    host_source_class == "ElmSvs"
-                                    and host_device_tpe in {
-                                DeviceType.ControllableShuntDevice,
-                                DeviceType.StaticGeneratorDevice,
-                            }
-                            ):
-                                required_outputs = set([
-                                    "ysvs", "qreact", "qcap", "qfixcap",
-                                    "nxcap", "nfixcap",
-                                ])
-                                required_inputs = set(["bsvs"])
-                                if (
-                                        required_outputs.issubset(contract_output_names)
-                                        and required_inputs.issubset(contract_input_names)
-                                ):
-                                    adapter_kind = (
-                                        _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM
-                                    )
-                                else:
-                                    adapter_kind = None
-                            else:
-                                adapter_kind = None
-    return adapter_kind
+    options = (
+        ('i_ctrl', source.i_ctrl, 'integrated current controller'),
+        ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
+        ('i_mod', source.i_mod, 'modulation variant'),
+    )
+    return [f'{name}={value} ({description})' for name, value, description in options
+            if value not in (None, 0)]
 
 
 class DynamicModelImport:
@@ -1544,7 +1381,8 @@ class DynamicModelImport:
                  "block_metadata", "_import_metadata")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
-                 target_domain: DynamicSimulationMode | None, logger: Logger) -> None:
+                 target_domain: DynamicSimulationMode | None, logger: Logger,
+                 ) -> None:
         """Retain the source graph, destination and diagnostics for one import.
 
         :param dgs_circuit: Parsed DGS object graph shared with static import.
@@ -2152,13 +1990,83 @@ class DynamicModelImport:
                 if id(root_input) not in replaced_input_object_ids
             )
 
+    def _native_runtime_validation_kind(self, direct_result: DgsDirectRootBuildResult) -> NativeDgsEquipmentKind | None:
+        """Resolve the physical boundary contract from native equipment detection.
+
+        :param direct_result: Root whose native requirements are being detected.
+        :return: Physical boundary kind required for final host assignment.
+        """
+        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result, self._dgs_circuit)
+        if len(plans) == 0:
+            return None
+        elif len(plans) != 1:
+            raise ValueError("A native dynamic root must resolve one exact physical host")
+        else:
+            return plans[0].kind
+
+    def _construct_native_runtime_template(
+            self, template: RmsModelTemplate, direct_result: DgsDirectRootBuildResult,
+            host_device: DynamicDevice | None,
+            measurement_specs: List[_DgsRmsMeasurementSpec],
+    ) -> RmsModelTemplate:
+        """Build and assemble fully configured native physical equipment.
+
+        :param template: Imported controller with required measurements attached.
+        :param direct_result: Exact source slots and their controller instances.
+        :param host_device: Physical host already resolved from source FID.
+        :param measurement_specs: Existing measurements with exact source provenance.
+        :return: Complete native template, or the unchanged controller-only root.
+        """
+        plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result, self._dgs_circuit)
+        if len(plans) == 0:
+            return template
+        elif len(plans) != 1 or host_device is None:
+            raise ValueError("Native construction requires one exact equipment host")
+        else:
+            plan: NativeDgsEquipmentPlan = plans[0]
+            if str(plan.entry.element_id).lstrip("#") != str(host_device.idtag).lstrip("#"):
+                raise ValueError("Native equipment FID does not match its resolved host")
+            else:
+                pass
+            machine_parameters: DgsElmSymMachineParameters | None = None
+            if plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(host_device, Generator):
+                machine_parameters = self._build_exact_dgs_elmsym_machine_parameters(
+                    str(plan.entry.element_id), host_device)
+            else:
+                pass
+            # Register already materialized meters as exact slot producers. No
+            # second measurement graph or recursive signal-name lookup is needed.
+            for entry in direct_result.direct_entries:
+                if entry.slot_id is None or entry.slot_id in direct_result.child_block_by_slot_id:
+                    pass
+                else:
+                    meter_targets: Dict[str, List[Var]] = _build_exact_meter_targets(
+                        self._dgs_circuit, entry.slot_id, direct_result.child_block_by_slot_id)
+                    cable_target_uids: Set[int] = set(variable.uid for variables in meter_targets.values()
+                                                     for variable in variables)
+                    for spec in measurement_specs:
+                        source_ids: Set[str] = set((entry.slot_id, str(entry.element_id)))
+                        target_uids: Set[int] = set(connection.target_var.uid for connection in spec.connections)
+                        if spec.source_fid not in source_ids and len(target_uids & cable_target_uids) == 0:
+                            pass
+                        else:
+                            for child in template.block.children:
+                                output_uids: Set[int] = set(variable.uid for variable in child.out_vars)
+                                if child.name == spec.source_name and len(target_uids & output_uids) > 0:
+                                    direct_result.child_block_by_slot_id[entry.slot_id] = child
+                                else:
+                                    pass
+            equipment: Block = construct_native_dgs_equipment(
+                plan, host_device, self._dgs_circuit, float(self._circuit.Sbase),
+                float(self._circuit.fBase), machine_parameters)
+            template.block = assemble_native_dgs_model(plan, equipment, direct_result, self._dgs_circuit, self._logger)
+            return template
+
     def _build_dgs_direct_runtime_template(self,
                                            source_block: Block,
                                            template_name: str,
                                            device_tpe: DeviceType,
-                                           adapter_kind: _DgsRuntimeAdapterKind | None,
                                            direct_result: DgsDirectRootBuildResult | None,
-                                           source_svs: ElmSvs | None,
                                            host_device: DynamicDevice | None,
                                            native_measurement_specs: List[_DgsRmsMeasurementSpec],
                                            ) -> RmsModelTemplate | EmtModelTemplate:
@@ -2171,9 +2079,7 @@ class DynamicModelImport:
         :param source_block: Direct root block owned by this conversion.
         :param template_name: Final reusable-template display name.
         :param device_tpe: Exact physical host family or generic dynamic host.
-        :param adapter_kind: Import-local runtime adapter classification.
         :param direct_result: Transient direct-root conversion context, if present.
-        :param source_svs: Exact transient ElmSvs source, when adapting an SVC.
         :param host_device: Exact static host used to resolve measurement terminals.
         :param native_measurement_specs: Native meters resolved from the DGS graph.
         :return: Final RMS or EMT template ready for circuit registration.
@@ -2187,7 +2093,7 @@ class DynamicModelImport:
 
         # Native PowerFactory meters are not executable ElmDsl children. Replace
         # their missing signals with explicit VeraGrid measurements before the root
-        # interface is finalized for the editor and runtime adapter.
+        # interface is finalized for the editor and physical assembly.
         if (
                 self._target_domain == DynamicSimulationMode.RMS
                 and host_device is not None
@@ -2222,57 +2128,12 @@ class DynamicModelImport:
             rms_template.comment = template_comment
             adapted_template: RmsModelTemplate | None
 
-            # Runtime wrappers consume the same block directly; cloning here would
-            # create the forbidden second semantic model during a massive import.
-            if adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR:
-                adapted_template = build_dgs_elmvscmono_rms_runtime_template(
-                    control_template=rms_template,
-                    clone_control_block=False,
-                )
+            # Native equipment receives its physical parameters before assembly.
+            if direct_result is not None:
+                adapted_template = self._construct_native_runtime_template(
+                    rms_template, direct_result, host_device, native_measurement_specs)
             else:
-                if adapter_kind == _DgsRuntimeAdapterKind.VSC_BIPOLAR:
-                    adapted_template = build_dgs_elmvsc_rms_runtime_template(
-                        control_template=rms_template,
-                        clone_control_block=False,
-                    )
-                else:
-                    if (
-                            adapter_kind
-                            == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                    ):
-                        adapted_template = build_dgs_elmsym_rms_runtime_template(
-                            control_template=rms_template,
-                            clone_control_block=False,
-                            direct_result=direct_result,
-
-                        )
-                    else:
-                        if adapter_kind == _DgsRuntimeAdapterKind.STATIC_GENERATOR:
-                            adapted_template = (
-                                build_dgs_elmgenstat_rms_runtime_template(
-                                    control_template=rms_template,
-                                    clone_control_block=False,
-                                    direct_result=direct_result,
-
-                                )
-                            )
-                        else:
-                            if (
-                                    adapter_kind
-                                    == _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM
-                            ):
-                                adapted_template = (
-                                    build_dgs_elmsvs_rms_runtime_template(
-                                        control_template=rms_template,
-                                        clone_control_block=False,
-                                        direct_result=direct_result,
-                                        source_svs=source_svs,
-                                        host_device_tpe=device_tpe,
-
-                                    )
-                                )
-                            else:
-                                adapted_template = rms_template
+                adapted_template = rms_template
 
             if adapted_template is None:
                 # Preserve the declarative root for inspection, but never expose an
@@ -2282,6 +2143,50 @@ class DynamicModelImport:
             else:
                 result = adapted_template
         return result
+
+    def _is_selected_dgs_root_for_host(
+            self, root_element: ElmComp,
+            host_identity: Tuple[str, DeviceType, str, str | None],
+    ) -> bool:
+        """Respect native model ownership and service state before assembly.
+
+        :param root_element: Candidate composite declaration.
+        :param host_identity: Exact physical host resolved through its native slot.
+        :return: Whether this is the unique active model selected for the host.
+        """
+        if root_element.outserv != 0:
+            return False
+        else:
+            pass
+        source_index: Dict[str, DGSElement] = _build_dgs_element_index(self._dgs_circuit)
+        source: DGSElement | None = source_index.get(host_identity[0], None)
+        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)):
+            if source.outserv != 0:
+                return False
+            else:
+                pass
+            selected_root: str = "" if source.c_pmod is None else str(source.c_pmod).strip().lstrip("#")
+            if selected_root != "":
+                return selected_root == str(root_element.ID).strip().lstrip("#")
+            else:
+                # Older exports omit c_pmod. Retain compatibility only when one
+                # active direct relation establishes an unambiguous owner.
+                candidates: List[str] = list()
+                candidate: ElmComp
+                for candidate in self._dgs_circuit.elmcomps:
+                    if candidate.outserv == 0:
+                        identity: Tuple[str, DeviceType, str, str | None] | None = self._resolve_dgs_direct_root_host_identity(candidate)
+                        if identity is not None and identity[:3] == host_identity[:3]:
+                            candidates.append(candidate.ID)
+                        else:
+                            pass
+                    else:
+                        pass
+                return len(candidates) == 1 and candidates[0] == root_element.ID
+        else:
+            # Other existing host families retain their direct typed binding;
+            # their native source contracts do not expose this selector here.
+            return True
 
     def _resolve_dgs_direct_root_host_identity(self,
                                                root_element: ElmComp,
@@ -2422,13 +2327,13 @@ class DynamicModelImport:
     def _activate_dgs_direct_template(self,
                                       template_obj: RmsModelTemplate | EmtModelTemplate,
                                       host_identity: Tuple[str, DeviceType, str, str | None],
-                                      adapter_kind: _DgsRuntimeAdapterKind | None,
+                                      native_kind: NativeDgsEquipmentKind | None,
                                       ) -> bool:
         """Configure and assign one template to the exact imported device FID.
 
         :param template_obj: Registered direct template.
         :param host_identity: Exact FID, VeraGrid type, source class and source name.
-        :param adapter_kind: Import-local runtime adapter classification.
+        :param native_kind: Native equipment family used for boundary validation.
         :return: ``True`` when the exact host owns this template after the call.
         """
         source_element_id: str = host_identity[0]
@@ -2446,70 +2351,25 @@ class DynamicModelImport:
         else:
             host_device = None
 
-        adapter_configuration_ready: bool = True
+        runtime_equipment_kind: NativeDgsEquipmentKind | None = native_kind
         if (
-                isinstance(template_obj, RmsModelTemplate)
-                and isinstance(host_device, VSC)
-                and adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-        ):
-            adapter_configuration_ready = (
-                configure_dgs_elmvscmono_runtime_template_for_device(
-                    template=template_obj,
-                    device=host_device,
-                    system_base_mva=float(self._circuit.Sbase),
-                )
-            )
-        else:
-            if (
-                    isinstance(template_obj, RmsModelTemplate)
-                    and isinstance(host_device, VSC)
-                    and adapter_kind == _DgsRuntimeAdapterKind.VSC_BIPOLAR
-            ):
-                adapter_configuration_ready = (
-                    configure_dgs_elmvsc_runtime_template_for_device(
-                        template=template_obj,
-                        device=host_device,
-                        system_base_mva=float(self._circuit.Sbase),
-                    )
-                )
-            else:
-                if (
-                        isinstance(template_obj, RmsModelTemplate)
-                        and isinstance(host_device, Generator)
-                        and adapter_kind
-                        == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                ):
-                    adapter_configuration_ready = (
-                        configure_dgs_elmsym_runtime_template_for_device(
-                            template=template_obj,
-                            machine_parameters=None,
-                            system_base_mva=float(self._circuit.Sbase),
-
-                        )
-                    )
-                else:
-                    pass
-
-        runtime_adapter_kind: _DgsRuntimeAdapterKind | None = adapter_kind
-        if (
-                runtime_adapter_kind is None
+                runtime_equipment_kind is None
                 and source_element_class == "ElmVscmono"
         ):
             # A native monopolar block may already expose the complete equipment
-            # boundary and therefore need no wrapper, but its voltage contract is
+            # boundary and its voltage contract is
             # still monopolar during the final fail-closed assignment check.
-            runtime_adapter_kind = _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+            runtime_equipment_kind = NativeDgsEquipmentKind.MonopolarVsc
         else:
             pass
 
         runtime_contract_ready: bool = (
                 host_device is not None
                 and template_obj.tpe == host_device_tpe
-                and adapter_configuration_ready
                 and is_dgs_dynamic_block_runtime_assignable(
             block=template_obj.block,
             device_tpe=host_device_tpe,
-            adapter_kind=runtime_adapter_kind,
+            native_kind=runtime_equipment_kind,
         )
         )
         if not runtime_contract_ready or host_device is None:
@@ -2519,7 +2379,7 @@ class DynamicModelImport:
             self._logger.add_warning(
                 msg=(
                     "DGS dynamic host retained without activation because exact "
-                    "resolution or its runtime adapter contract is incomplete"
+                    "resolution or its native physical contract is incomplete"
                 ),
                 device=source_element_name,
                 device_class=source_element_class,
@@ -2690,6 +2550,33 @@ class DynamicModelImport:
                     root_element=root_element,
                 )
             )
+            if host_identity is not None and not self._is_selected_dgs_root_for_host(root_element, host_identity):
+                self._logger.add_info(
+                    msg="DGS secondary or out-of-service root retained without physical assembly",
+                    device=root_element.loc_name, device_class="ElmComp", value=root_id)
+                host_identity = None
+            else:
+                pass
+            source_vsc: ElmVsc | ElmVscmono | None = None
+            unsupported_vsc_options: List[str] = []
+            if host_identity is not None and host_identity[2] in {"ElmVsc", "ElmVscmono"}:
+                sources = (self._dgs_circuit.elmvscs if host_identity[2] == "ElmVsc"
+                           else self._dgs_circuit.elmvscmonos)
+                matches = [source for source in sources if source.ID == host_identity[0]]
+                if len(matches) == 1:
+                    source_vsc = matches[0]
+                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(source_vsc)
+                if unsupported_vsc_options:
+                    self._logger.add_warning(
+                        msg="DGS converter options require an unsupported RMS equipment model",
+                        device=host_identity[3],
+                        device_class=host_identity[2],
+                        value="; ".join(unsupported_vsc_options),
+                    )
+            if unsupported_vsc_options:
+                # Keep the parsed controller available, without constructing
+                # equipment equations for a native option we do not implement.
+                host_identity = None
             source_block: Block | None
             direct_result: DgsDirectRootBuildResult | None = None
             try:
@@ -2725,170 +2612,98 @@ class DynamicModelImport:
             if source_block is None or direct_result is None:
                 pass
             else:
-                source_svs: ElmSvs | None = None
-                host_device_for_measurements: DynamicDevice | None = None
-                if host_identity is None:
-                    resolved_device_tpe: DeviceType = (
-                        DeviceType.DynamicModelHostDevice
-                    )
-                    adapter_kind: _DgsRuntimeAdapterKind | None = None
-                else:
-                    host_device_tpe: DeviceType = host_identity[1]
-                    adapter_kind = _get_dgs_direct_runtime_adapter_kind(
-                        direct_result=direct_result,
-                        host_identity=host_identity,
-                    )
-                    native_runtime_ready: bool = (
-                        is_dgs_dynamic_block_runtime_assignable(
-                            block=source_block,
-                            device_tpe=host_device_tpe,
-                            adapter_kind=adapter_kind,
+                try:
+                    host_device_for_measurements: DynamicDevice | None = None
+                    if host_identity is None:
+                        resolved_device_tpe: DeviceType = (
+                            DeviceType.DynamicModelHostDevice
                         )
-                    )
-                    adapter_supported: bool = (
-                            self._target_domain == DynamicSimulationMode.RMS
-                            and adapter_kind is not None
-                    )
-                    typed_vsc_contract_ready: bool = bool(
-                        host_device_tpe != DeviceType.VscDevice
-                        or adapter_kind is not None
-                    )
-                    if (
-                            typed_vsc_contract_ready
-                            and (native_runtime_ready or adapter_supported)
-                    ):
-                        resolved_device_tpe = host_device_tpe
+                        native_kind: NativeDgsEquipmentKind | None = None
                     else:
-                        resolved_device_tpe = DeviceType.DynamicModelHostDevice
-                        self._logger.add_warning(
-                            msg=(
-                                "DGS dynamic root retained as a generic template "
-                                "because its physical runtime contract is unsupported"
-                            ),
-                            device=root_element.loc_name,
-                            device_class="ElmComp",
-                            value=root_id,
-                        )
-
-                    if host_identity[2] == "ElmSvs":
-                        candidate_source_svs: ElmSvs
-                        source_svs_is_ambiguous: bool = False
-                        for candidate_source_svs in self._dgs_circuit.elmsvss:
-                            if candidate_source_svs.ID == host_identity[0]:
-                                if source_svs is None:
-                                    source_svs = candidate_source_svs
-                                else:
-                                    source_svs = None
-                                    source_svs_is_ambiguous = True
-                            else:
-                                pass
-                        else:
-                            pass
-                        if source_svs_is_ambiguous:
-                            source_svs = None
-                        else:
-                            pass
-                    else:
-                        pass
-
-                    exact_host_devices_for_measurements: List[DynamicDevice] = (
-                        _find_exact_dgs_dynamic_host_devices(
-                            circuit=self._circuit,
-                            source_element_dgs_id=host_identity[0],
-                            device_tpe=host_identity[1],
-                            source_element_class=host_identity[2],
-                        )
-                    )
-                    if len(exact_host_devices_for_measurements) == 1:
-                        host_device_for_measurements = (
-                            exact_host_devices_for_measurements[0]
-                        )
-                    else:
-                        pass
-
-                native_measurement_specs: List[_DgsRmsMeasurementSpec] = (
-                    self._collect_native_dgs_rms_measurement_specs(
-                        root_element=root_element,
-                        direct_result=direct_result,
-                        host_device=host_device_for_measurements,
-                    )
-                )
-                template_obj: RmsModelTemplate | EmtModelTemplate = (
-                    self._build_dgs_direct_runtime_template(
-                        source_block=source_block,
-                        template_name=root_element.loc_name,
-                        device_tpe=resolved_device_tpe,
-                        adapter_kind=adapter_kind,
-                        direct_result=direct_result,
-                        source_svs=source_svs,
-                        host_device=host_device_for_measurements,
-                        native_measurement_specs=native_measurement_specs,
-                    )
-                )
-                if (
-                        adapter_kind
-                        == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                        and isinstance(template_obj, RmsModelTemplate)
-                        and host_identity is not None
-                ):
-                    exact_host_devices: List[DynamicDevice] = (
-                        _find_exact_dgs_dynamic_host_devices(
-                            circuit=self._circuit,
-                            source_element_dgs_id=host_identity[0],
-                            device_tpe=host_identity[1],
-                            source_element_class=host_identity[2],
-                        )
-                    )
-                    exact_host_device: DynamicDevice | None = None
-                    if len(exact_host_devices) == 1:
-                        exact_host_device = exact_host_devices[0]
-                    else:
-                        pass
-                    if isinstance(exact_host_device, Generator):
-                        machine_parameters: DgsElmSymMachineParameters | None = (
-                            self._build_exact_dgs_elmsym_machine_parameters(
-                                source_machine_id=host_identity[0],
-                                host_device=exact_host_device,
+                        host_device_tpe: DeviceType = host_identity[1]
+                        native_kind = self._native_runtime_validation_kind(direct_result)
+                        native_runtime_ready: bool = (
+                            is_dgs_dynamic_block_runtime_assignable(
+                                block=source_block,
+                                device_tpe=host_device_tpe,
+                                native_kind=native_kind,
                             )
                         )
-                        elmsym_configuration_ready: bool = (
-                            configure_dgs_elmsym_runtime_template_for_device(
-                                template=template_obj,
-                                machine_parameters=machine_parameters,
-                                system_base_mva=float(self._circuit.Sbase),
-                                direct_result=direct_result,
+                        native_construction_supported: bool = (
+                                self._target_domain == DynamicSimulationMode.RMS
+                                and native_kind is not None
+                        )
+                        typed_vsc_contract_ready: bool = bool(
+                            host_device_tpe != DeviceType.VscDevice
+                            or native_kind is not None
+                        )
+                        if (
+                                typed_vsc_contract_ready
+                                and (native_runtime_ready or native_construction_supported)
+                        ):
+                            resolved_device_tpe = host_device_tpe
+                        else:
+                            resolved_device_tpe = DeviceType.DynamicModelHostDevice
+                            self._logger.add_warning(
+                                msg=(
+                                    "DGS dynamic root retained as a generic template "
+                                    "because its physical runtime contract is unsupported"
+                                ),
+                                device=root_element.loc_name,
+                                device_class="ElmComp",
+                                value=root_id,
+                            )
 
+                        exact_host_devices_for_measurements: List[DynamicDevice] = (
+                            _find_exact_dgs_dynamic_host_devices(
+                                circuit=self._circuit,
+                                source_element_dgs_id=host_identity[0],
+                                device_tpe=host_identity[1],
+                                source_element_class=host_identity[2],
                             )
                         )
-                    else:
-                        elmsym_configuration_ready = False
-                    if elmsym_configuration_ready:
-                        pass
-                    else:
-                        template_obj.tpe = DeviceType.DynamicModelHostDevice
-                        self._logger.add_warning(
-                            msg=(
-                                "DGS ElmSym template retained as generic because "
-                                "exact runtime configuration failed"
-                            ),
-                            device=root_element.loc_name,
-                            device_class="ElmComp",
-                            value=root_id,
+                        if len(exact_host_devices_for_measurements) == 1:
+                            host_device_for_measurements = (
+                                exact_host_devices_for_measurements[0]
+                            )
+                        else:
+                            pass
+
+                    native_measurement_specs: List[_DgsRmsMeasurementSpec] = (
+                        self._collect_native_dgs_rms_measurement_specs(
+                            root_element=root_element,
+                            direct_result=direct_result,
+                            host_device=host_device_for_measurements,
                         )
-                else:
-                    pass
-                registered: bool = self._register_dgs_direct_template(
-                    template_obj=template_obj,
-                    root_dgs_id=root_id,
-                    existing_names=existing_names,
-                )
-                if registered:
-                    templates_by_root_dgs_id[root_id] = template_obj
-                    self._conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
-                        dict(direct_result.child_block_by_slot_id)
                     )
-                    materialized_count += 1
-                else:
+                    template_obj: RmsModelTemplate | EmtModelTemplate = (
+                        self._build_dgs_direct_runtime_template(
+                            source_block=source_block,
+                            template_name=root_element.loc_name,
+                            device_tpe=resolved_device_tpe,
+                            direct_result=direct_result if host_identity is not None else None,
+                            host_device=host_device_for_measurements,
+                            native_measurement_specs=native_measurement_specs,
+                        )
+                    )
+                    registered: bool = self._register_dgs_direct_template(
+                        template_obj=template_obj,
+                        root_dgs_id=root_id,
+                        existing_names=existing_names,
+                    )
+                    if registered:
+                        templates_by_root_dgs_id[root_id] = template_obj
+                        self._conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
+                            dict(direct_result.child_block_by_slot_id)
+                        )
+                        materialized_count += 1
+                    else:
+                        failed_count += 1
+
+                except (DgsDynamicParserContractError, KeyError, TypeError, UnsupportedDgsExpression, ValueError) as error:
+                    self._logger.add_warning(
+                        msg="DGS dynamic root could not be assembled",
+                        device=root_element.loc_name, device_class="ElmComp", value=str(error))
                     failed_count += 1
 
         # Isolated BlkRef occurrences are valid reusable DGS definitions even when
@@ -2953,9 +2768,7 @@ class DynamicModelImport:
                                 source_block=standalone_block,
                                 template_name=parsed_standalone.blkdef.loc_name,
                                 device_tpe=DeviceType.DynamicModelHostDevice,
-                                adapter_kind=None,
                                 direct_result=None,
-                                source_svs=None,
                                 host_device=None,
                                 native_measurement_specs=list(),
                             )
@@ -3025,7 +2838,7 @@ class DynamicModelImport:
 
                     root_element=root_element,
                 )
-                if host_identity is None:
+                if host_identity is None or not self._is_selected_dgs_root_for_host(root_element, host_identity):
                     pass
                 else:
                     if (
@@ -3033,8 +2846,8 @@ class DynamicModelImport:
                             and host_identity[1] == DeviceType.VscDevice
                             and host_identity[2] == "ElmVscmono"
                     ):
-                        adapter_kind: _DgsRuntimeAdapterKind | None = (
-                            _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+                        native_kind: NativeDgsEquipmentKind | None = (
+                            NativeDgsEquipmentKind.MonopolarVsc
                         )
                     else:
                         if (
@@ -3042,14 +2855,20 @@ class DynamicModelImport:
                                 and host_identity[1] == DeviceType.VscDevice
                                 and host_identity[2] == "ElmVsc"
                         ):
-                            adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
+                            native_kind = NativeDgsEquipmentKind.BipolarVsc
                         else:
-                            adapter_kind = None
-                    if self._activate_dgs_direct_template(
-                            template_obj=template_obj,
-                            host_identity=host_identity,
-                            adapter_kind=adapter_kind,
-                    ):
+                            native_kind = None
+                    try:
+                        activated: bool = self._activate_dgs_direct_template(
+                            template_obj=template_obj, host_identity=host_identity, native_kind=native_kind)
+                    except (DgsDynamicParserContractError, KeyError, TypeError, UnsupportedDgsExpression, ValueError) as error:
+                        activated = False
+                        self._logger.add_warning(
+                            msg="DGS dynamic root could not be activated",
+                            device=root_element.loc_name, device_class="ElmComp", value=str(error))
+                    else:
+                        pass
+                    if activated:
                         hosts: List[DynamicDevice] = _find_exact_dgs_dynamic_host_devices(
                             self._circuit, host_identity[0], host_identity[1], host_identity[2],
                         )
@@ -3114,7 +2933,7 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
                 input_vars_by_uid[input_var.uid] = input_var
 
         for output_var in child_block.out_vars:
-            if output_var.uid in output_vars_by_uid or input_var in intern_connected_vars_list:
+            if output_var.uid in output_vars_by_uid or output_var in intern_connected_vars_list:
                 pass
             else:
                 output_vars_by_uid[output_var.uid] = output_var
@@ -3767,37 +3586,9 @@ def _build_selected_template_from_import_entry(
             rms_template.block = cloned_block
             rms_template.name = template_name
             rms_template.comment = template_comment
-            if (
-                    entry.get_source_tpe() == DynamicModelImportSource.PowerFactoryDgs
-                    and selection_request.get_device_tpe() == DeviceType.VscDevice
-                    and (
-                    is_dgs_elmvsc_slot_contract(cloned_block)
-                    or is_dgs_elmvscmono_slot_contract(cloned_block)
-            )
-            ):
-                if is_dgs_elmvscmono_slot_contract(cloned_block):
-                    adapted_template: RmsModelTemplate | None = (
-                        build_dgs_elmvscmono_rms_runtime_template(
-                            control_template=rms_template,
-                            clone_control_block=clone_source_block,
-                        )
-                    )
-                else:
-                    adapted_template = (
-                        build_dgs_elmvsc_rms_runtime_template(
-                            control_template=rms_template,
-                            clone_control_block=clone_source_block,
-                        )
-                    )
-                if adapted_template is None:
-                    return rms_template
-                else:
-                    return adapted_template
-            else:
-                # Detached catalogue blocks do not carry the transient FID
-                # relation required by equipment adapters. Keep them generic
-                # and fail closed until a direct DGS conversion supplies it.
-                return rms_template
+            # Detached catalogue blocks have no exact equipment FID or static
+            # host. Physical assembly is performed only by the direct importer.
+            return rms_template
         else:
             return None
 

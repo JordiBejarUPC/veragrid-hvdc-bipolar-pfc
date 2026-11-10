@@ -60,20 +60,20 @@ from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import (
     get_generator_thevenin_rl_emt_template_with_ref,
 )
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.pv_emt_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import (
     PvEmtModelLevel,
     get_pv_grid_following_emt_template,
 )
-from VeraGridEngine.Templates.Emt.transformer_emt_template import get_series_transformer_emt_template
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_series_transformer_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Templates.Emt.bus_emt_template import BusEmtTemplate, get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import BusEmtTemplate, get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 

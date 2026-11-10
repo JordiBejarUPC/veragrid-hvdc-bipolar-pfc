@@ -46,7 +46,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ValveStateLogic,
     WrappedDerivativeLogic,
 )
-from VeraGridEngine.Templates.procedural_logic_catalog import ProceduralBlockTemplateDescriptor
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_procedural_descriptors,
 )

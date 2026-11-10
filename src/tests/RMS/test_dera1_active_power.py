@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_active_power import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_active_power import (
     Dera1ActivePowerSettings,
     build_dera1_active_power_template,
 )

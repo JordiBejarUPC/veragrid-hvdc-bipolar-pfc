@@ -29,7 +29,6 @@ class BasicBlockTemplateDescriptor:
 
     __slots__ = (
         "_template_key",
-        "_typ_id",
         "_blkdef_name",
         "_sample_display_name",
         "_display_label",
@@ -47,7 +46,6 @@ class BasicBlockTemplateDescriptor:
     def __init__(
         self,
         template_key: str,
-        typ_id: str,
         blkdef_name: str,
         sample_display_name: str,
         display_label: str,
@@ -65,7 +63,6 @@ class BasicBlockTemplateDescriptor:
         Store one immutable catalog descriptor.
 
         :param template_key: Stable semantic lookup key.
-        :param typ_id: Imported numeric type identifier.
         :param blkdef_name: Raw source block name.
         :param sample_display_name: Clean human-facing source name.
         :param display_label: Unique label exposed in the editor.
@@ -81,7 +78,6 @@ class BasicBlockTemplateDescriptor:
         :returns: None.
         """
         self._template_key = template_key
-        self._typ_id = typ_id
         self._blkdef_name = blkdef_name
         self._sample_display_name = sample_display_name
         self._display_label = display_label
@@ -103,15 +99,6 @@ class BasicBlockTemplateDescriptor:
         :returns: Template lookup key.
         """
         return self._template_key
-
-    @property
-    def typ_id(self) -> str:
-        """
-        Return the imported numeric type identifier.
-
-        :returns: Imported type identifier.
-        """
-        return self._typ_id
 
     @property
     def blkdef_name(self) -> str:
@@ -244,12 +231,11 @@ class BasicBlockTemplateDescriptor:
         category_name: str
 
         # The search index mixes the stable human-facing fields so one filter can
-        # match label, source name, semantic key, imported type id, or category.
+        # match label, source name, semantic key, or category.
         tokens.append(self._display_label)
         tokens.append(self._blkdef_name)
         tokens.append(self._sample_display_name)
         tokens.append(self._template_key)
-        tokens.append(self._typ_id)
         tokens.append(self._description)
 
         for category_name in self._category_path:
@@ -262,8 +248,8 @@ def build_basic_block_catalog_functional_description(record: BasicBlockCatalogSt
     """Build a functional description for one imported basic-block record.
 
     The shipped catalogue contains hundreds of variants whose labels encode
-    their equations and optional behaviours. This function turns that stable
-    metadata into useful Library text while explicit hand-written descriptions
+    their equations and optional behaviors. This function turns that stable
+    metadata into useful Library text while explicit handwritten descriptions
     remain authoritative for exceptional blocks.
 
     :param record: Static catalogue record requiring a description.
@@ -549,14 +535,14 @@ def get_basic_block_catalog_pending_template_reason() -> str:
     return build_basic_block_catalog_pending_template_reason()
 
 
-def _descriptor_sort_key(descriptor: BasicBlockTemplateDescriptor) -> tuple[int, str]:
+def _descriptor_sort_key(descriptor: BasicBlockTemplateDescriptor) -> str:
     """
     Build the deterministic sort key for one descriptor.
 
     :param descriptor: Catalog descriptor.
-    :returns: Sort key ordered by type identifier and module name.
+    :returns: Sort key ordered by semantic template key.
     """
-    return int(descriptor.typ_id), descriptor.module_name
+    return descriptor.template_key
 
 
 def _build_descriptor_from_static_record(record: BasicBlockCatalogStaticRecord) -> BasicBlockTemplateDescriptor:
@@ -575,7 +561,6 @@ def _build_descriptor_from_static_record(record: BasicBlockCatalogStaticRecord) 
 
     return BasicBlockTemplateDescriptor(
         template_key=record.template_key,
-        typ_id=record.typ_id,
         blkdef_name=record.blkdef_name,
         sample_display_name=record.sample_display_name,
         display_label=record.display_label,
@@ -668,22 +653,6 @@ def get_pending_basic_block_catalog_descriptors() -> Sequence[BasicBlockTemplate
     return tuple(pending_descriptors)
 
 
-@lru_cache(maxsize=1)
-def get_basic_block_catalog_descriptor_by_key() -> dict[str, BasicBlockTemplateDescriptor]:
-    """
-    Return the descriptor lookup indexed by semantic key.
-
-    :returns: Descriptor lookup by semantic key.
-    """
-    descriptor_lookup: dict[str, BasicBlockTemplateDescriptor] = dict()
-    descriptor: BasicBlockTemplateDescriptor
-
-    for descriptor in get_basic_block_catalog_descriptors():
-        descriptor_lookup[descriptor.template_key] = descriptor
-
-    return descriptor_lookup
-
-
 def _build_python_symbol_name(raw_name: str) -> str:
     """Convert one catalogue variable name into a valid Python identifier.
 
@@ -773,8 +742,13 @@ def _build_catalogue_local_symbol_name(
         pass
 
     safe_local_name: str = _build_python_symbol_name(raw_name=local_name)
-    if len(safe_local_name) > 32:
-        safe_local_name = f"{role_name}_{role_index + 1}"
+    # The local token and catalogue namespace form the persisted identifier;
+    # constrain their combined size so generated helper names remain editable.
+    maximum_local_name_length: int = 44 - len(
+        f"bb_{descriptor.module_name.removeprefix('typ_').split('__', 1)[0]}"
+    ) - 1
+    if len(safe_local_name) > maximum_local_name_length:
+        safe_local_name = f"{role_name[0]}{role_index + 1}"
     else:
         pass
     return safe_local_name
@@ -832,12 +806,33 @@ def _build_catalogue_preferred_symbol_names(
     :return: Preferred Python-safe names keyed by non-mutable variable identity.
     """
     preferred_names_by_identity: dict[int, str] = dict()
-    namespace: str = f"bb{descriptor.typ_id}"
+    namespace: str = f"bb_{descriptor.module_name.removeprefix('typ_').split('__', 1)[0]}"
     owner: Block
 
     # Public ports and states receive priority because these are the names that
     # users see most often in equations and on the block interface.
     for owner in root_block.get_all_blocks():
+        if owner is root_block:
+            input_index: int
+            for input_index, variable in enumerate(owner.in_vars):
+                if input_index < len(descriptor.inputs):
+                    preferred_names_by_identity[variable.non_mutable_uid] = (
+                        f"{descriptor.inputs[input_index]}_{namespace}"
+                    )
+                else:
+                    pass
+
+            output_index: int
+            for output_index, variable in enumerate(owner.out_vars):
+                if output_index < len(descriptor.outputs):
+                    preferred_names_by_identity[variable.non_mutable_uid] = (
+                        f"{descriptor.outputs[output_index]}_{namespace}"
+                    )
+                else:
+                    pass
+        else:
+            pass
+
         _register_catalogue_role_symbol_names(
             variables=owner.in_vars,
             descriptor=descriptor,
@@ -1028,7 +1023,7 @@ def _normalize_materialized_catalogue_symbol_names(
         root_block=root_block,
         template_name=template_name,
     )
-    namespace: str = f"bb{descriptor.typ_id}"
+    namespace: str = f"bb_{_build_python_symbol_name(descriptor.template_key)}"
     variable: Var
 
     # Existing symbols define the namespace that the new template must respect.

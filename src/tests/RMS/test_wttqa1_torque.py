@@ -4,7 +4,7 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wttqa1_torque import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wttqa1_torque import (
     Wttqa1TorqueMode,
     Wttqa1TorqueSettings,
     build_wttqa1_torque_template,

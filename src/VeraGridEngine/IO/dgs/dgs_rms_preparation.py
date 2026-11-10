@@ -8,6 +8,9 @@ from __future__ import annotations
 from typing import Dict, List, Set
 
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_source_block
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -34,28 +37,28 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     DgsImportField,
 )
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
     get_ideal_ac_connector_rms_template,
     get_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.load_rms_template import (
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import (
     get_load_rms_template,
     get_voltage_dependent_power_rms_template,
 )
 from VeraGridEngine.enumerations import VoltageDependentPowerModel
-from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
-from VeraGridEngine.Templates.Rms.transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_ideal_transformer2w_rms,
     get_transformer2w_rms,
 )
-from VeraGridEngine.Templates.Rms.voltage_source_template import (
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import (
     VoltageSourceBuild,
     build_thevenin_voltage_source,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     initialize_bus_rms,
     promote_dc_bus_voltage_to_capacitive_state,
 )
@@ -640,27 +643,91 @@ def _build_dgs_standard_vsc_rms_template(
     return template
 
 
+def resolve_dgs_elmgenstat_source(device_id: str, sources: List[ElmGenstat]) -> ElmGenstat | None:
+    """Resolve exact source FIDs and the static importer's numbered parallel units."""
+    matches = [source for source in sources if source.ID == device_id]
+    if not matches:
+        base, separator, index = device_id.rpartition(':')
+        if separator and index.isdigit() and str(int(index)) == index:
+            matches = [source for source in sources if source.ID == base
+                       and 1 <= int(index) <= max(1, int(source.ngnum))]
+    return matches[0] if len(matches) == 1 else None
+
+
 def _build_dgs_elmgenstat_rms_template(
         circuit: MultiCircuit,
         device_tpe: DeviceType,
+        model: int = 1,
 ) -> RmsModelTemplate:
-    """Build the supported ElmGenstat current-source RMS shell.
+    """Build the selected uncontrolled source law around its solved operating point.
 
-    Current DGS rows do not declare ``iSimModel``. The importer therefore
-    materializes only PowerFactory's documented legacy current-source default
-    instead of inventing an unavailable selector.
-
-    :param circuit: Circuit owning the shared variable factory.
-    :param device_tpe: Exact VeraGrid presentation type of the imported host.
-    :return: Standard constant-current RMS template.
+    Model 1 is constant current, 3 constant impedance and 4 constant power.
+    These fallback laws do not reconstruct missing controller dynamics.
     """
-    template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
+    if model not in (1, 3, 4):
+        raise ValueError(f'Unsupported ElmGenstat fallback model {model}')
+    label = {1: 'constant current', 3: 'constant impedance', 4: 'constant power'}[model]
+    template = get_voltage_dependent_power_rms_template(
         vfactory=circuit.var_factory,
-        voltage_model=VoltageDependentPowerModel.ConstantCurrent,
-        name="DGS ElmGenstat constant current RMS model",
+        voltage_model=(VoltageDependentPowerModel.ConstantImpedance if model == 3
+                       else VoltageDependentPowerModel.ConstantCurrent),
+        name=f'DGS ElmGenstat {label} RMS model',
     )
+    if model == 4:
+        block = template.block
+        power = block.external_mapping[VarPowerFlowReferenceType.P]
+        reactive = block.external_mapping[VarPowerFlowReferenceType.Q]
+        p0 = next(var for var, value in block.event_dict.items() if value is power)
+        q0 = next(var for var, value in block.event_dict.items() if value is reactive)
+        block.algebraic_eqs = [power - p0, reactive - q0]
     template.tpe = device_tpe
     return template
+
+
+def build_dgs_elmgenstat_fallback(
+        circuit: MultiCircuit, device: DynamicDevice, source: ElmGenstat, logger: Logger,
+        has_controller: bool = False,
+) -> RmsModelTemplate | None:
+    """Preserve explicit native source laws when a controller cannot be assembled."""
+    model = source.iSimModel
+    has_model = has_controller or bool(source.c_pmod and str(source.c_pmod).strip() not in ('*', '0'))
+    if source.ip_ctrl == 1:
+        reason = 'Reference-machine voltage-source equations are unavailable'
+    elif model == 2 and (source.uk is None or source.Pcu is None):
+        reason = 'Voltage-source model requires exported uk and Pcu'
+    elif model == 0 and has_model:
+        reason = 'Automatic model selection requires the unresolved controller input signals'
+    elif model in (None, 0, 1) and source.iDelay not in (None, 0):
+        reason = 'Enabled dq reference delay requires a complete current-source equipment model'
+    elif model not in (None, 0, 1, 2, 3, 4):
+        reason = f'Unknown native model selection {model}'
+    else:
+        if has_model:
+            logger.add_warning(
+                msg='DGS ElmGenstat controller unavailable; retaining only the selected source law',
+                device=device.name, device_class='ElmGenstat', value=f'iSimModel={model}')
+        try:
+            if model == 2:
+                block = build_dgs_elmgenstat_voltage_source_block(
+                    circuit.Sbase, source.sgn, source.uk, source.Pcu)
+                # No executable controller: hold its voltage boundary at the
+                # load-flow initialized internal phasor, not the terminal phasor.
+                for command in list(block.in_vars[2:]):
+                    block.event_dict[command] = block.init_eqs.pop(command)
+                block.in_vars = block.in_vars[:2]
+                template = RmsModelTemplate(name='DGS ElmGenstat fixed internal voltage RMS model')
+                template.block, template.tpe = block, device.device_type
+            else:
+                template = _build_dgs_elmgenstat_rms_template(circuit, device.device_type, model=model or 1)
+            if model != 3:
+                apply_genstat_voltage_protection(template.block, source.umin or 0., source.uonthr, source.Tondelay)
+            return template
+        except ValueError as error:
+            reason = str(error)
+    device.active = False
+    logger.add_warning(msg='DGS ElmGenstat RMS model unsupported; device kept inactive',
+                       device=device.name, device_class='ElmGenstat', value=reason)
+    return None
 
 
 def _build_dgs_elmsym_fixed_injection_rms_template(

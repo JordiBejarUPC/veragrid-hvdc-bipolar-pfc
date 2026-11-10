@@ -4,10 +4,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.dc_exciter import DcExciterParameters, RotatingLimiterLocation
-from VeraGridEngine.Templates.Rms.compound_excitation_supply import CompoundSupplyParameters
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4c import CompoundExcitationSource
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4c import build_dc4c_template
+from VeraGridEngine.Templates.Rms.excitation_systems.dc_exciter import DcExciterParameters, RotatingLimiterLocation
+from VeraGridEngine.Templates.Rms.excitation_systems.compound_excitation_supply import CompoundSupplyParameters
+from VeraGridEngine.Templates.Rms.excitation_systems.st4c import CompoundExcitationSource
+from VeraGridEngine.Templates.Rms.excitation_systems.dc4c import build_dc4c_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response, evaluate_controller

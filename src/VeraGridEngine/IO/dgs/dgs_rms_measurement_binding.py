@@ -42,7 +42,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     get_unambiguous_elmcomp_direct_instances,
     get_unique_elmcomp_slot_entries,
 )
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_current_meter_outputs_from_pq,
     build_rms_physical_signal_meter_block,
     build_rms_phase_locked_loop_block,
@@ -56,7 +56,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     build_name_to_vars_lookup,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     Const,

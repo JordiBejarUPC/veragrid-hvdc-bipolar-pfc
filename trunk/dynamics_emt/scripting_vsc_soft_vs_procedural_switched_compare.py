@@ -33,7 +33,7 @@ def ensure_repo_import_paths() -> None:
 ensure_repo_import_paths()
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
 
 from scripting_vsc_switched_emt_qaxis_compare import (
     COMPARISON_DIVERGENCE_THRESHOLD,

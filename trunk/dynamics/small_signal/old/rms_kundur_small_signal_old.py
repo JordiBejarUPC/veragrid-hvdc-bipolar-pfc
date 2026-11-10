@@ -18,12 +18,12 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDa
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 
-from VeraGridEngine.Templates.Rms.load1_rms_template import get_load1_rms_template
-from VeraGridEngine.Templates.Rms.load2_rms_template import get_load2_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load2_rms_template import get_load2_rms_template
 
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import SmallSignalStabilityRmsDriver
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions

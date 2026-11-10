@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss3b import QuadraticDualStabilizerParameters, build_pss3b_template
+from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss3b import QuadraticDualStabilizerParameters, build_pss3b_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response

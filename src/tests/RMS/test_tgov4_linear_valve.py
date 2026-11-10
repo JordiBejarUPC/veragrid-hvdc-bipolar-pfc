@@ -8,9 +8,9 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 from VeraGridEngine.enumerations import InternationalStandardModel
-from VeraGridEngine.Templates.Rms.international_standards.governors.tgov4 import (
+from VeraGridEngine.Templates.Rms.governors.tgov4 import (
     Tgov4SteamSettings,
     Tgov4BoilerSettings,
     Tgov4GovernorSettings,

@@ -118,7 +118,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsPhysicalMeterKind,
     RmsTerminalSide,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
@@ -140,13 +140,13 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicCodec,
     SampledValueLogic,
 )
-from VeraGridEngine.Templates.Rms.line_rms_template import (
+from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
 )
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_phase_locked_loop_block,
 )
-from VeraGridEngine.Templates.Rms.transformer_rms_template import (
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_transformer2w_rms,
 )
 from VeraGridEngine.basic_structures import LogEntry, Logger
@@ -1626,20 +1626,23 @@ def test_v1_early_native_measurements_preserve_power_and_phase_semantics() -> No
                     if has_stationary_cosine and has_stationary_sine:
                         found_stationary_phase_meter_count += 1
                     else:
-                        if candidate_block.name == "VSC Converter":
-                            found_vsc_converter_count += 1
-                            assert set(
-                                output_var.name
-                                for output_var in candidate_block.out_vars
-                            ) == {
-                                "id", "iq", "uDC", "Pdc", "Pac", "Qac",
-                            }
-                        else:
-                            pass
+                        pass
 
+        # The native physical block is now the assembled root and exposes its
+        # equipment signals directly, including current and DC conversion probes.
+        found_vsc_converter_count += 1
         assert set(
             output_var.name for output_var in converter.rms_model.out_vars
-        ) == {"Pdc", "Pac", "Qac"}
+        ) == {
+            "id", "iq", "uDC", "Pdc", "Pac", "Qac", "Iac",
+            "Idc_network", "Pdc_conversion",
+        }
+        assert set((
+            VarPowerFlowReferenceType.Pf,
+            VarPowerFlowReferenceType.Pt,
+            VarPowerFlowReferenceType.Qt,
+            VarPowerFlowReferenceType.Idc,
+        )).issubset(converter.rms_model.external_mapping)
 
     assert found_power_meter_names == expected_power_meter_names
     assert found_voltage_meter_names == expected_voltage_meter_names

@@ -23,7 +23,7 @@ def ensure_repo_import_paths() -> None:
 
 ensure_repo_import_paths()
 
-from VeraGridEngine.Templates.Emt.converter_switched_emt_multilinear_template import get_switched_emt_converter_multilinear
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_multilinear_template import get_switched_emt_converter_multilinear
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonTraceCollector
 from dynamics_emt.support.switched_converter_handover_case import (
     SwitchedConverterHandoverTrace,

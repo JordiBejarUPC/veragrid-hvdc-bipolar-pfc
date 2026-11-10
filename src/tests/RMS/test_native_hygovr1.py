@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.governors.hygovr1 import (
+from VeraGridEngine.Templates.Rms.governors.hygovr1 import (
     Hygovr1Parameters, build_hygovr1_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

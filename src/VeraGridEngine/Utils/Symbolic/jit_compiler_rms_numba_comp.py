@@ -46,10 +46,10 @@ from pathlib import Path
 import importlib.util
 import hashlib
 import scipy.sparse as sp
-from collections import defaultdict
+from collections import defaultdict, ChainMap
 
 #RMS
-from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
+from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars, event_parameter_assignments
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
@@ -3265,13 +3265,11 @@ class RMSCompiler(EquationCompiler):
             else:
                 pass
 
-        for i, eq in enumerate(eqs):
-            # Event-parameter expressions may reuse the same runtime variable many
-            # times, especially for piecewise ramps built from time-dependent
-            # expressions. The compiled expression must therefore use the alias-
-            # aware name map prepared above, otherwise the generated code can
-            # evaluate a simplified step-like path instead of the intended ramp.
-            expr_str = expression2numba(eq, final_names_dict)
+        for i, dependency_names in event_parameter_assignments(
+                eqs, self.compiler_names_dict, EVENT_PARAMS_NAME):
+            # Read dependent parameters from outputs already calculated in this
+            # call. A self-reference still reads the incoming runtime value.
+            expr_str = expression2numba(eqs[i], ChainMap(dependency_names, final_names_dict))
             lines.append(f"    out[{i}] = {expr_str}")
 
         lines.append("    return out")
@@ -3475,13 +3473,11 @@ class RMSCompilerVec(EquationCompiler):
             else:
                 pass
 
-        for i, eq in enumerate(eqs):
-            # Event-parameter expressions may reuse the same runtime variable many
-            # times, especially for piecewise ramps built from time-dependent
-            # expressions. The compiled expression must therefore use the alias-
-            # aware name map prepared above, otherwise the generated code can
-            # evaluate a simplified step-like path instead of the intended ramp.
-            expr_str = expression2numba(eq, final_names_dict)
+        for i, dependency_names in event_parameter_assignments(
+                eqs, self.compiler_names_dict, EVENT_PARAMS_NAME):
+            # Read dependent parameters from outputs already calculated in this
+            # call. A self-reference still reads the incoming runtime value.
+            expr_str = expression2numba(eqs[i], ChainMap(dependency_names, final_names_dict))
             lines.append(f"    out[{i}] = {expr_str}")
 
         lines.append("    return out")

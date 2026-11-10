@@ -8,11 +8,11 @@ from tests.RMS.test_rms_terminal_power_assembly import (
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.api import power_flow
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Templates.Rms.bus_rms_template import BusRmsTemplate
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import BusRmsTemplate
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -711,8 +711,7 @@ def test_phasor_initial_event_snapshot_matches_replay(
     dependent: Var = grid.var_factory.add_var("retained line expression")
     declaration: Expr = reactive + Const(-0.127)
     grid.lines[0].rms_model.event_dict[dependent] = declaration
-    # These unused line parameters expose a third-evaluation bug without
-    # changing the electrical fixture or its existing two-pass replay policy.
+    # The dependency-ordered event compiler resolves this chain in one pass.
     chain_a: Var = grid.var_factory.add_var("retained chain a")
     chain_b: Var = grid.var_factory.add_var("retained chain b")
     chain_c: Var = grid.var_factory.add_var("retained chain c")
@@ -740,7 +739,7 @@ def test_phasor_initial_event_snapshot_matches_replay(
     assert initial[problem.uid2idx_event_params[power.uid]] == pytest.approx(-0.16)
     assert initial[problem.uid2idx_event_params[dependent.uid]] == pytest.approx(-0.18)
     assert problem.event_parameters_eqs0[problem.uid2idx_event_params[dependent.uid]] is declaration
-    expected_chain: tuple[float, ...] = (3.0, 3.0, 2.0)
+    expected_chain: tuple[float, ...] = (4.0, 3.0, 2.0)
     expected_value: float
     for chain_variable, chain_declaration, expected_value in zip(chain_variables, chain_declarations, expected_chain):
         assert initial[problem.uid2idx_event_params[chain_variable.uid]] == expected_value

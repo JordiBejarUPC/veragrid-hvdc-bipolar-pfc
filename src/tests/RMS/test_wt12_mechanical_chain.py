@@ -4,10 +4,10 @@
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12_mechanical_chain import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12_mechanical_chain import (
     build_wt12_mechanical_chain,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12t1_drive_train import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12t1_drive_train import (
     Wt12t1DriveTrainSettings,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

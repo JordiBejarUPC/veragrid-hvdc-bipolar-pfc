@@ -17,7 +17,7 @@ import VeraGridEngine.api as gce
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_complex import RmsProblemComplex
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Templates.Rms.bus_complex_rms_template import initialize_bus_complex_rms
+from VeraGridEngine.Templates.Rms.buses.bus_complex_rms_template import initialize_bus_complex_rms
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializationMethod
 
 

@@ -32,7 +32,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
@@ -43,7 +43,7 @@ from VeraGridEngine.enumerations import (DynamicIntegrationMethod,
 import VeraGridEngine.api as gce
 
 # Import the VSC AC2AC model
-from VeraGridEngine.Templates.Rms.vsc_ac2ac import VscAc2acModel
+from VeraGridEngine.Templates.Rms.converters.vsc_ac2ac import VscAc2acModel
 
 
 def find_name_in_block(name: str, block: Block):

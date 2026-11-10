@@ -7,11 +7,11 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     InternationalStandardModel,
     build_international_standard_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12t1_drive_train import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12t1_drive_train import (
     Wt12t1DriveTrainSettings,
     build_wt12t1_drive_train_template,
 )

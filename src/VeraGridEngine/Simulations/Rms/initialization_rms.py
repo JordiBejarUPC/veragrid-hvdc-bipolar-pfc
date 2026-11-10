@@ -224,7 +224,21 @@ def solve_rms_newton_correction(
                 linear_solver=linear_solver)
             correction = column_scaling * equilibrated_correction
         else:
-            correction = sp.linalg.lsqr(jacobian, -residual)[0]
+            # Rectangular imported controller systems can mix very small
+            # machine constraints with high-gain controller equations. LSQR's
+            # default tolerances can stop before the Newton correction satisfies
+            # those constraints, stalling otherwise consistent initialization.
+            # Row scaling preserves the exact solution set and the minimum-norm
+            # choice for underdetermined systems; do not move fixed state values.
+            row_magnitudes = np.asarray(np.abs(jacobian).max(axis=1).toarray()).ravel()
+            row_magnitudes[row_magnitudes < 1.0e-14] = 1.0
+            row_scaling = 1.0 / row_magnitudes
+            correction = sp.linalg.lsqr(
+                sp.diags(row_scaling, format="csc") @ jacobian,
+                -residual * row_scaling,
+                atol=1.0e-12, btol=1.0e-12, conlim=1.0e12,
+                iter_lim=max(1000, 10 * min(row_count, column_count)),
+            )[0]
 
     return correction
 

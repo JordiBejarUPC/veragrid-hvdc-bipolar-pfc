@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.emt_gfm_converter import build_emt_gfm_aggregated_model
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import (
+from VeraGridEngine.Templates.Emt.converters.emt_gfm_converter import build_emt_gfm_aggregated_model
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import (
     get_generator_emt_type_template,
     get_simple_generator_emt_template,
 )
