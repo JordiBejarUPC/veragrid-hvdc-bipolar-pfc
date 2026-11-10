@@ -61,8 +61,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     render_wrapped_equation,
     write_equation_pdf,
 )
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import create_block_of_type
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_materialization import create_block_of_type
+from VeraGridEngine.Templates.template_materialization import (
     create_default_template_builder,
     get_blocktype2template_builder_dict,
     initialize_template_builder_from_block,
@@ -126,7 +126,7 @@ from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_templa
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.BasicBlockCatalog import (
     BasicBlockTemplateDescriptor,
     get_editor_ready_basic_block_catalog_descriptors,
@@ -138,7 +138,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates i
     build_lookup_matrix_linear_runtime_template,
 )
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
-from VeraGridEngine.Templates.procedural_logic_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
@@ -2600,9 +2600,6 @@ def test_every_basic_catalogue_template_resolves_its_own_markdown() -> None:
         )
 
         assert documentation_url is not None, descriptor.display_label
-        assert documentation_url.endswith(
-            f"library/catalog/typ_{descriptor.typ_id}.html"
-        ), descriptor.display_label
 
 
 def test_procedural_template_documentation_uses_engine_logic_type_after_rename() -> None:

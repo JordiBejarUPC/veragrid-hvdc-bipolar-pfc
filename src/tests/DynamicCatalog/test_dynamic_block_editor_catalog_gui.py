@@ -26,10 +26,10 @@ from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescrip
 from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.procedural_logic_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.international_standards_catalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     InternationalStandardTemplateDescriptor,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

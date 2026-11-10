@@ -14,7 +14,7 @@ from VeraGridEngine.Templates.Emt.sources.source_emt_template import _build_sour
 from VeraGridEngine.Templates.Emt.sources.source_emt_template import _get_active_nabc_labels
 from VeraGridEngine.Templates.Emt.sources.source_emt_template import _get_current_reference
 from VeraGridEngine.Templates.Emt.sources.source_emt_template import _get_voltage_reference
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Expr, Var
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison

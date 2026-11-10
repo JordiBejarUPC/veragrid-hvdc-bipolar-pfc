@@ -11,9 +11,9 @@ from typing import Callable, Tuple, Any
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Templates.template_catalogue import build_dynamic_library_device_template
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec,
-    build_dynamic_library_device_template,
 )
 
 

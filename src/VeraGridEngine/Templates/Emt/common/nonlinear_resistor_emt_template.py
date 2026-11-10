@@ -13,7 +13,7 @@ from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template imp
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType, V_I_CurveSequenceType
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
 
 

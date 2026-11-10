@@ -11,7 +11,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     _get_active_phases,
     _get_delta_branch_specs,
@@ -19,7 +19,7 @@ from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template imp
     wrap_delta_referenced_load_emt_template,
     wrap_ground_referenced_load_emt_template,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Expr, Var
 from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType, ShuntConnectionType, VarPowerFlowReferenceType
 

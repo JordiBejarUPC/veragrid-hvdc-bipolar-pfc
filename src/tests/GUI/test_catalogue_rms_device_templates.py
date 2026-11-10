@@ -11,7 +11,7 @@ from PySide6 import QtWidgets
 import VeraGridEngine.api as vg
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_actions import CatalogueAction
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.template_materialization import (
     create_default_template_builder,
     initialize_template_builder_from_block,
 )
