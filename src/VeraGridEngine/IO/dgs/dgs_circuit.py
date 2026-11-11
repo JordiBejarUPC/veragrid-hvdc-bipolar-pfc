@@ -96,6 +96,9 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     _split_dgs_line,
 )
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
+    DgsDynamicConnectionMap, build_dynamic_connection_map,
+)
 
 def parse_header(line: str) -> Tuple[str, Dict[str, int]]:
     """
@@ -715,3 +718,10 @@ class DgsCircuit:
             else:
                 element_by_id[element.ID] = element
         return element_by_id
+
+    def build_dynamic_connection_map(self) -> DgsDynamicConnectionMap:
+        """Inspect instance-scoped dynamic identities without creating symbolic models.
+
+        :return: Source variables, relationships, identity groups and diagnostics.
+        """
+        return build_dynamic_connection_map(self)
