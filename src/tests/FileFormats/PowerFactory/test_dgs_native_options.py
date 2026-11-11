@@ -122,7 +122,8 @@ def test_native_vsc_options_are_preserved_and_unsupported_modes_are_visible():
     controller = read_circuit('bess_current_controller_on.dgs').elmvscmonos[0]
     assert any('i_ctrl=1' in item for item in get_unsupported_dgs_vsc_options(controller))
     modulation = read_circuit('bess_modulation_1.dgs').elmvscmonos[0]
-    assert any('i_mod=1' in item for item in get_unsupported_dgs_vsc_options(modulation))
+    assert modulation.i_mod == 1
+    assert not any('i_mod=1' in item for item in get_unsupported_dgs_vsc_options(modulation))
 
 
 @pytest.mark.parametrize('kind', [ElmVsc, ElmVscmono])
@@ -168,15 +169,15 @@ def test_native_statement_support_report_matches_parser(filename):
                     if entry.status == 'unsupported']
 
 
-@pytest.mark.parametrize('field', ['i_ctrl', 'i_mod', 'iVIsource'])
-def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field):
+@pytest.mark.parametrize('field,selection', [('i_mod', 2), ('iVIsource', 1)])
+def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field, selection):
     """Exercise the importer gate using a known complete graph, changed in memory."""
 
     path = DATA.parent / 'hvdc_vsc_v1_complete_static_dynamic.dgs'
     circuit = DgsCircuit()
     circuit.parse_dgs(str(path))
     for converter in circuit.elmvscmonos:
-        setattr(converter, field, 1)
+        setattr(converter, field, selection)
     destination = dgs_to_circuit(path=str(path))
     logger = Logger()
     result = convert_and_add_dgs_dynamic_templates_to_circuit(
@@ -187,7 +188,7 @@ def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(fi
     warnings = [entry for entry in logger.entries
                 if entry.msg == 'DGS converter options require an unsupported RMS equipment model']
     assert len(warnings) == len(circuit.elmvscmonos)
-    assert all(field + '=1' in str(entry.value) for entry in warnings)
+    assert all(field + '=' + str(selection) in str(entry.value) for entry in warnings)
 
 
 @pytest.mark.parametrize('selected_root,outserv,expected', [

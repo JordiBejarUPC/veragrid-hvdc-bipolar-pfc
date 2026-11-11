@@ -750,9 +750,10 @@ class RmsProblemDae(RmsProblemTemplate):
                 operating_voltage = power_flow_voltage
 
             if elm.is_dc:
-                # DC bus: use Vdc (magnitude) - angle is not applicable for DC
+                # DC pole voltages are signed relative to ground. Taking an
+                # absolute value collapses a bipolar link's DC voltage span.
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(operating_voltage)))
+                                    float(np.real(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
@@ -967,10 +968,17 @@ class RmsProblemDae(RmsProblemTemplate):
                     pass
 
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Pf, Sf_vsc)
+                if elm.bus_dc_n is not None:
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Pfp_vsc,
+                                        self.power_flow_results.Pfp_vsc[i]/self.grid.Sbase)
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Pfn_vsc,
+                                        self.power_flow_results.Pfn_vsc[i]/self.grid.Sbase)
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Vt_dc,
+                                        float(self.power_flow_results.voltage[bus_dict[elm.bus_dc_n]].real))
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Pt, pt_init)
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Qt, qt_init)
                 dc_voltage_init: float = float(
-                    np.abs(self.power_flow_results.voltage[f])
+                    self.power_flow_results.voltage[f].real
                 )
                 dc_current_init: float = float(self.power_flow_results.If_vsc[i])
                 self.set_init_guess(
@@ -1003,6 +1011,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     reactive_power_balance=Q,
                     reactive_power_balance_used=Q_used,
                     ignore_dc_from_reactive=True,
+                    bus_dc_negative_index=None if elm.bus_dc_n is None else bus_dict[elm.bus_dc_n],
                 )
                 self.sys_block.add(mdl)
 

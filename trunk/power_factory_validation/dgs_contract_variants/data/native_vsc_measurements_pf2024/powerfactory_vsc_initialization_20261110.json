@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "models": [
+    {
+      "name": "Conv_Offshore",
+      "class": "ElmVsc",
+      "values": {
+        "outserv": 0,
+        "i_ctrl": 0,
+        "iVIsource": 0,
+        "i_acdc": 0,
+        "s:cosref": 1.0,
+        "s:sinref": 0.0,
+        "s:Pmd": 0.8519919577022331,
+        "s:Pmq": -0.2103733531036587,
+        "s:yUcell": 294.88339367946406,
+        "s:udc": {
+          "unavailable": "'DataObject' object has no attribute 's:udc'"
+        },
+        "m:P:busac": -398.87805678458903,
+        "m:Q:busac": -10.69582205713186
+      }
+    },
+    {
+      "name": "Conv_Onshore",
+      "class": "ElmVsc",
+      "values": {
+        "outserv": 0,
+        "i_ctrl": 0,
+        "iVIsource": 0,
+        "i_acdc": 3,
+        "s:cosref": -0.8148778778458158,
+        "s:sinref": -0.5796326804084647,
+        "s:Pmd": 0.643462291713201,
+        "s:Pmq": 0.2645145445276378,
+        "s:yUcell": 292.19999313391025,
+        "s:udc": {
+          "unavailable": "'DataObject' object has no attribute 's:udc'"
+        },
+        "m:P:busac": 388.8628762039889,
+        "m:Q:busac": 36.92758517909974
+      }
+    }
+  ],
+  "project": "VeraGrid Native HVDC_Offshore_Wind 20261",
+  "study_case": "01_Base_Case",
+  "simulation_mode": "rms",
+  "network_mode": "sym",
+  "initialization_code": 0,
+  "messages": [
+    "info - Element 'Conv_Onshore' is local reference in separated area of 'T_DC_Onshore_pos'",
+    "info - Element 'External Grid' is local reference in separated area of 'Onshore Slack'",
+    "info - Element 'Conv_Onshore' is local reference in separated area of 'T_DC_Onshore_neg'",
+    "info - Element 'Conv_Offshore' is local reference in separated area of 'T_AC  Offshore'",
+    "info - Grid split into 4 isolated areas",
+    "info - Calculating load flow...",
+    "info - -------------------------------------------------------------------------------------",
+    "info - Start Newton-Raphson Algorithm...",
+    "info - Load flow iteration: 0",
+    "info - Load flow iteration: 1",
+    "info - Load flow iteration: 2",
+    "info - Load flow iteration: 3",
+    "info - Newton-Raphson converged with 3 iterations.",
+    "info - -------------------------------------------------------------------------------------",
+    "info - Switching to 'Rounding Mode': Continuous controls are discretised.",
+    "info - -------------------------------------------------------------------------------------",
+    "info - Outer Loop: Iteration 1",
+    "info - Load flow iteration: 0",
+    "info - Load flow iteration: 1",
+    "info - Load flow iteration: 2",
+    "info - Newton-Raphson converged with 2 iterations.",
+    "info - Load flow calculation successful.",
+    "info - -------------------------------------------------------------------------------------\n            Report of Control Condition for Relevant Controllers\n       -------------------------------------------------------------------------------------",
+    "info - Control conditions for all controllers of interest are fulfilled.",
+    "info - Element 'Conv_Onshore' is local reference in separated area of 'T_DC_Onshore_pos'",
+    "info - Element 'External Grid' is local reference in separated area of 'Onshore Slack'",
+    "info - Element 'Conv_Onshore' is local reference in separated area of 'T_DC_Onshore_neg'",
+    "info - Element 'Conv_Offshore' is local reference in separated area of 'T_AC  Offshore'",
+    "info - Grid split into 4 isolated areas",
+    "info - Element 'Conv_Onshore' is reference in  0.0 Hz-system",
+    "info - Element 'External Grid' is reference in 50.0 Hz-system",
+    "info - Element 'Conv_Offshore' is reference in 50.0 Hz-system",
+    "info - (t=-100:000 ms) Initial conditions calculated."
+  ]
+}

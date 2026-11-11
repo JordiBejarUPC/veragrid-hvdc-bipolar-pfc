@@ -136,3 +136,51 @@ The AVR runtime audit now includes successful algebraic projection and a finite,
 converged first step. The state-alias and summation-sign parser fixes are described
 in `review_mrosesgh_20261110.md`; residual machine equilibrium drift remains visible
 in the audit.
+
+## BESS/VSC initialization and complete toggle exports — 2026-11-10
+
+The native_vsc_measurements_pf2024 corpus retains the native PLL and P/Q meter
+instances missing from earlier exports. Native_vsc_toggle_pf2024 adds five
+complete exports, including two-level, full-bridge and current-controller-flag
+variants. Those three native-valid contracts pass VeraGrid algebraic projection
+and one 1 ms step; full-network state equilibrium remains incomplete. The
+independent-source toggle is a negative fixture: its unchanged controller also
+fails native initialization. See the corpus READMEs for scope and provenance.
+
+Use audit_converter_initialization.py to distinguish import coverage, explicit
+startup, nonfinite Jacobians, projection, state equilibrium and the first step.
+Native BESS source checks are reproducible with pf_bess_initialization_reference.py;
+native VSC startup uses pf_vsc_initialization_reference.py. The BESS source has
+reported startup inconsistencies in unbalanced mode and fails native balanced
+initialization. A successful native return code alone is not equilibrium evidence.
+
+The native_vsc_modulation_pf2024 corpus adds three modulation-menu exports.
+Rectangular two-level modulation now selects sqrt(6)/pi in startup and runtime,
+matching the native pi/4 command ratio and passing projection plus one step.
+No-modulation operation remains unsupported; its native negative case also
+automatically changes i_acdc. Source restoration and every observed field change
+are recorded. The final parser/slicing/native AVR initialization run passed
+483 tests, with 4 skipped.
+
+
+## Validation layout
+
+Regression tests live under `src/tests/FileFormats/PowerFactory` and `src/tests/RMS`.
+Validation scripts remain in this trunk directory; new native export corpora and
+numerical simulation evidence remain in `data/`. Image artifacts are not generated.
+Some checks reuse older shared DGS fixtures under `src/tests/data/grids/DGS`.
+
+The event experiment is documented in
+`data/vsc_event_validation_20261110/README.md`; numerical comparison is provided
+by `compare_vsc_event_response.py`.
+
+
+## Isolated MMC startup checkpoint
+
+The native [isolated MMC case](data/native_mmc_isolated_pf2024/README.md) retains
+both converter controllers and a known offshore load. Its startup report records
+successful algebraic projection after correcting graphical initialization
+ownership, and the remaining state-equilibrium failure. The outstanding
+static/RMS no-load-loss contract must be resolved before accepting an MMC event
+comparison. The native probe `pf_mmc_pc_reference.py` uses the existing `PC`
+account with `/engine`; it requires company-network access.

@@ -358,6 +358,7 @@ def build_dgs_elmvscmono_block(
         reactance_pu: float,
         dc_capacitance_uf: float = 0.0,
         name: str = "ElmVscmono",
+        modulation_factor: float = math.sqrt(3.0/8.0),
 ) -> Block:
     """Build a monopolar bridge with equipment-base dq modulation inputs.
 
@@ -370,12 +371,13 @@ def build_dgs_elmvscmono_block(
     :param reactance_pu: Physical reactor reactance on the converter base.
     :param dc_capacitance_uf: DC terminal capacitance in microfarads; zero disables it.
     :param name: Block display name.
+    :param modulation_factor: Fundamental AC line voltage / DC voltage gain at unit modulation.
     :return: Inputs (Vdc, Vm, Va, Pmd, Pmq, cosref, sinref), outputs
         (id, iq, uDC, Pdc, Pac, Qac, Iac, Idc_network, Pdc_conversion).
         Positive terminal power is injected into the respective network.
     """
     _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
-                                 dc_bus_base_kv, dc_converter_base_kv, reactance_pu),
+                                 dc_bus_base_kv, dc_converter_base_kv, reactance_pu, modulation_factor),
                                 (resistance_pu, dc_capacitance_uf))
     vdc: Var = Var("Vdc", reference=VarPowerFlowReferenceType.Vf_dc)
     vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vmt)
@@ -398,7 +400,7 @@ def build_dgs_elmvscmono_block(
     voltage_d: Expr = voltage_real * cosref + voltage_imaginary * sinref
     voltage_q: Expr = -voltage_real * sinref + voltage_imaginary * cosref
     gain: float = equipment_base_mva / system_base_mva
-    modulation_gain: float = math.sqrt(3.0 / 8.0) * dc_converter_base_kv / ac_base_kv
+    modulation_gain: float = modulation_factor * dc_converter_base_kv / ac_base_kv
     dc_gain: float = dc_bus_base_kv / dc_converter_base_kv
     copper_loss: Expr = resistance_pu * (current_d * current_d + current_q * current_q) * gain
     # The bridge solves currents from modulation voltage and physical impedance;
@@ -465,6 +467,7 @@ def build_dgs_elmvsc_two_level_block(
         linear_loss_pu: float = 0.0,
         quadratic_loss_pu: float = 0.0,
         name: str = "ElmVsc two-level",
+        modulation_factor: float = math.sqrt(3.0/8.0),
 ) -> Block:
     """Build a two-level averaged PWM bridge between two DC poles and AC.
 
@@ -483,10 +486,11 @@ def build_dgs_elmvsc_two_level_block(
     :param linear_loss_pu: Linear AC-current loss coefficient.
     :param quadratic_loss_pu: Quadratic AC-current loss excluding the explicit series resistance.
     :param name: Physical block display name.
+    :param modulation_factor: Fundamental AC line voltage / DC voltage gain at unit modulation.
     :return: Algebraic bridge with Pmr/Pmi commands and physical terminal probes.
     """
     _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
-                                 dc_positive_base_kv, dc_negative_base_kv),
+                                 dc_positive_base_kv, dc_negative_base_kv, modulation_factor),
                                 (resistance_pu, reactance_pu, idle_loss_pu, linear_loss_pu, quadratic_loss_pu))
     positive: Var = Var("Vdc_positive", reference=VarPowerFlowReferenceType.Vf_dc)
     negative: Var = Var("Vdc_negative", reference=VarPowerFlowReferenceType.Vt_dc)
@@ -500,7 +504,7 @@ def build_dgs_elmvsc_two_level_block(
     iac: Var = Var("Iac", reference=VarPowerFlowReferenceType.Im)
     idc: Var = Var("Idc_network", reference=VarPowerFlowReferenceType.Idc)
     dc_span: Expr = positive * dc_positive_base_kv - negative * dc_negative_base_kv
-    dc_network_span: Expr = positive - negative
+    dc_network_span: Expr = positive - negative * (dc_negative_base_kv / dc_positive_base_kv)
     vr: Expr = vm * sym.cos(va)
     vi: Expr = vm * sym.sin(va)
     # AC current and terminal powers are positive into the converter, matching
@@ -511,7 +515,7 @@ def build_dgs_elmvsc_two_level_block(
     reactance: float = reactance_pu * system_base_mva / equipment_base_mva
     er: Expr = vr - resistance * ir + reactance * ii
     ei: Expr = vi - reactance * ir - resistance * ii
-    modulation_gain: float = math.sqrt(3.0 / 8.0) / ac_base_kv
+    modulation_gain: float = modulation_factor / ac_base_kv
     # Pcu is represented by the series impedance, not by an MMC arm capacitor.
     # Its dissipation must also appear in the bridge's steady energy balance.
     copper: Expr = resistance * (ir * ir + ii * ii)
@@ -601,7 +605,7 @@ def build_dgs_elmvsc_block(
     resistance: float = resistance_pu * base_ratio
     reactance: float = reactance_pu * base_ratio
     physical_span: Expr = positive_voltage * dc_positive_base_kv - negative_voltage * dc_negative_base_kv
-    network_span: Expr = positive_voltage - negative_voltage
+    network_span: Expr = positive_voltage - negative_voltage * (dc_negative_base_kv / dc_positive_base_kv)
     voltage_real: Expr = vm * sym.cos(va)
     voltage_imaginary: Expr = vm * sym.sin(va)
     current_real: Expr = (pac * voltage_real + qac * voltage_imaginary) / (vm * vm + 1e-9)
@@ -618,8 +622,8 @@ def build_dgs_elmvsc_block(
     initial: dict[Var, Expr] = dict((
         (cell_voltage, Const(nominal_cell_voltage_kv)),
         (mdc, physical_span / nominal_cell_voltage_kv),
-        (pmr, internal_real * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
-        (pmi, internal_imaginary * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
+        (pmr, internal_real * ac_base_kv / (math.sqrt(3.0 / 8.0) * cell_voltage)),
+        (pmi, internal_imaginary * ac_base_kv / (math.sqrt(3.0 / 8.0) * cell_voltage)),
         (iac, current_magnitude), (pdc, loss - pac),
         (idc, pdc / (network_span + 1e-9)),
         (controller_current, -idc * current_gain), (observer, controller_current),

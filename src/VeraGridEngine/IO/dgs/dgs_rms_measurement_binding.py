@@ -868,7 +868,7 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
     if isinstance(source_device, VSC):
         power_base_mva = float(source_device.rate)
     else:
-        if isinstance(source_device, Transformer2W):
+        if isinstance(source_device, (Transformer2W, Line, SeriesReactance)):
             power_base_mva = float(source_device.rate)
         else:
             if isinstance(source_device, Generator):
@@ -882,10 +882,60 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
         return power_base_mva
 
 
+
+def _get_ac_current_meter_unit_scale(meter: StaImea, measured_bus: Bus,
+                                     system_base_mva: float) -> float:
+    """Convert network AC current to native physical/user-defined output units.
+
+    PF2024 current measurement section 2: mode 0 outputs kA, mode 1 uses
+    the connected equipment rating, and mode 2 uses Inom (in kA). The latter
+    two physical-unit selections must not inherit the system per-unit base.
+    Mode 1 is resolved separately from the exact measured equipment contract.
+    """
+    if meter.i_mode == 1:
+        return 1.0
+    if meter.i_mode not in (0, 2):
+        raise ValueError('Unsupported native AC current meter output base')
+    if (not math.isfinite(system_base_mva) or system_base_mva <= 0.0
+            or not math.isfinite(measured_bus.Vnom) or measured_bus.Vnom <= 0.0):
+        raise ValueError('Native AC current meter requires positive system and voltage bases')
+    scale = system_base_mva/(math.sqrt(3.0)*float(measured_bus.Vnom))
+    if meter.i_mode == 2:
+        if not math.isfinite(meter.Inom) or meter.Inom <= 0.0:
+            raise ValueError('Native user-defined current meter requires positive Inom')
+        scale /= float(meter.Inom)
+    return scale
+
+def _native_meter_output_aliases(circuit: DgsCircuit, source_slot_id: str) -> Dict[str, str]:
+    """Use both native connector ordinals to map receiver names to native outputs."""
+    slots = {slot.ID: slot for slot in circuit.blkslots}
+    source = slots[source_slot_id]
+    aliases: Dict[str, str] = {}
+    for cable in circuit.blksigs:
+        if str(cable.pnodfrom).lstrip('#') != source_slot_id:
+            continue
+        target = slots.get(str(cable.pnodto).lstrip('#'))
+        if target is None:
+            continue
+        source_port, target_port = int(cable.inodfrom), int(cable.inodto)
+        if not 0 <= source_port < len(source.outputs) or not 0 <= target_port < len(target.inputs):
+            raise ValueError('Native meter cable has an invalid source or target port')
+        outputs = [name.strip() for name in source.outputs[source_port].split(';')]
+        inputs = [name.strip() for name in target.inputs[target_port].split(';')]
+        if len(outputs) != len(inputs):
+            raise ValueError('Native meter cable has mismatched vector sizes')
+        for name, output in zip(inputs, outputs):
+            if name in aliases and aliases[name] != output:
+                raise ValueError('Native meter receiver alias has conflicting output ports')
+            aliases[name] = output
+    return aliases
+
+
 def _build_voltage_alias_expressions(
         meter: StaVmea,
         signal_names: List[str],
         measured_bus: Bus,
+        output_channels: Dict[str, str] | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported voltage-slot aliases to physical bus expressions.
@@ -893,6 +943,7 @@ def _build_voltage_alias_expressions(
     :param meter: Parsed native voltage meter.
     :param signal_names: Scalar outgoing BlkSig aliases.
     :param measured_bus: Exact measured VeraGrid bus.
+    :param output_channels: Receiver-to-native output names proved by cable ordinals.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -928,7 +979,12 @@ def _build_voltage_alias_expressions(
     source_expression: Expr
 
     for signal_name in signal_names:
-        normalized_name = signal_name.lower()
+        native_channel = output_channels.get(signal_name, signal_name) if output_channels else signal_name
+        normalized_name = native_channel.lower()
+        native_name = next((name for name in native_outputs if name.lower() == normalized_name), None)
+        if native_name is not None and normalized_name not in ('fe', 'fref'):
+            alias_expressions[signal_name] = native_outputs[native_name]
+            continue
         if "u1r" in normalized_name or normalized_name == "ur":
             source_expression = native_outputs["ur"]
         else:
@@ -1105,6 +1161,7 @@ def _build_current_alias_expressions(
         source_terminal_index: int,
         system_base_mva: float,
         host_model: Block | None = None,
+        output_channels: Dict[str, str] | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported current-slot aliases to physical terminal expressions.
@@ -1116,6 +1173,7 @@ def _build_current_alias_expressions(
     :param source_terminal_index: Measured DGS terminal ordinal.
     :param system_base_mva: VeraGrid circuit power base in MVA.
     :param host_model: Imported consumer model declaring any input-base conversion.
+    :param output_channels: Receiver-to-native output names proved by cable ordinals.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -1161,7 +1219,7 @@ def _build_current_alias_expressions(
         p=active_power,
         q=reactive_power,
     )
-    current_scale: float = 1.0
+    current_scale: float = _get_ac_current_meter_unit_scale(meter, measured_bus, system_base_mva)
     device_power_base_mva: float | None = _get_device_power_base_mva(
         source_device=source_device,
     )
@@ -1201,7 +1259,12 @@ def _build_current_alias_expressions(
     normalized_name: str
 
     for signal_name in signal_names:
-        normalized_name = signal_name.lower()
+        native_channel = output_channels.get(signal_name, signal_name) if output_channels else signal_name
+        normalized_name = native_channel.lower()
+        native_name = next((name for name in native_outputs if name.lower() == normalized_name), None)
+        if native_name is not None:
+            alias_expressions[signal_name] = Const(current_scale) * native_outputs[native_name]
+            continue
         if "i1r" in normalized_name or normalized_name == "ir":
             alias_expressions[signal_name] = Const(current_scale) * native_outputs["ir"]
         else:
@@ -2032,7 +2095,11 @@ def _connect_meter_aliases(
         # placeholders with the established physical FID/side expressions.
         meter_block = early_meter_block
         output_by_alias_name = early_outputs
-        meter_block.in_vars = list()
+        meter_inputs = {}
+        for source_expression in connected_expressions.values():
+            for source_variable in source_expression.get_vars():
+                meter_inputs[source_variable.uid] = source_variable
+        meter_block.in_vars = list(meter_inputs.values())
         meter_block.algebraic_vars = list(early_outputs.values())
         meter_block.out_vars = list(early_outputs.values())
         meter_block.algebraic_eqs = list(
@@ -2043,6 +2110,7 @@ def _connect_meter_aliases(
             (early_outputs[alias_name], source_expression)
             for alias_name, source_expression in connected_expressions.items()
         )
+        meter_block.post_init_seed_eqs = dict(meter_block.init_eqs)
     elif prepared_meter_block is None:
         meter_block, output_by_alias_name = build_rms_physical_signal_meter_block(
             vf=var_factory,
@@ -2700,6 +2768,7 @@ def bind_dgs_rms_measurements(
                                 meter=meter_element,
                                 signal_names=signal_names,
                                 measured_bus=measured_bus,
+                                output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
                             )
                     else:
                         if isinstance(meter_element, StaImea):
@@ -2762,6 +2831,7 @@ def bind_dgs_rms_measurements(
                                         source_terminal_index=source_terminal_index,
                                         system_base_mva=float(circuit.Sbase),
                                         host_model=host_model,
+                                        output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
                                     )
                         else:
                             if isinstance(meter_element, StaPqmea):

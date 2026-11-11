@@ -18,17 +18,28 @@ from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     _build_dgs_element_index,
     _build_exact_meter_targets,
+    _build_voltage_alias_expressions,
+    _build_current_alias_expressions,
+    _build_power_alias_expressions,
+    _get_ac_current_meter_unit_scale,
+    _build_dynamic_device_index,
+    _build_bus_index,
+    _resolve_cubicle_source,
     _build_implicit_meter_target_by_slot,
     _get_native_source_target_signal_names,
     _get_veragrid_meter_name,
     _remove_meter_target_fallback_ownership,
     _resolve_native_pll_element,
+    _native_meter_output_aliases,
 )
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult,
@@ -85,6 +96,14 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
     construct_native_dgs_equipment,
     detect_native_dgs_equipment,
 )
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import get_native_vsc_modulation_factor
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
+    build_rms_phase_locked_loop_block, build_rms_current_meter_outputs_from_pq,
+)
+from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
+    _build_dgs_default_rms_template, _select_ideal_ac_connector_constraint_ids,
+)
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     RmsPhysicalMeterKind,
@@ -118,6 +137,7 @@ from VeraGridEngine.enumerations import (
 
 from VeraGridEngine.IO.dgs.dgs_import_metadata import (
     DgsImportMetadata,
+    assign_import_template,
     set_import_field,
 )
 
@@ -164,6 +184,9 @@ class _DgsRmsMeasurementSpec:
         "meter_element",
         "connections",
         "use_stationary_reference",
+        "physical_references",
+        "output_names",
+        "host_device",
     )
 
     def __init__(
@@ -174,6 +197,9 @@ class _DgsRmsMeasurementSpec:
             meter_element: DGSElement | None,
             connections: List[_DgsRmsMeasurementConnection],
             use_stationary_reference: bool,
+            physical_references: List[VarPowerFlowReferenceType] | None = None,
+            output_names: List[str] | None = None,
+            host_device: DynamicDevice | None = None,
     ) -> None:
         """Store immutable-shape native measurement construction data.
 
@@ -183,8 +209,14 @@ class _DgsRmsMeasurementSpec:
         :param meter_element: Parsed native meter configuration, when exported.
         :param connections: Exact controller endpoints driven by the meter.
         :param use_stationary_reference: Whether an ElmPhi exports a fixed frame.
+        :param physical_references: Inputs proved by the native measured terminal.
+        :param output_names: Ordered native measurement output contract.
+        :param host_device: Exact physical owner resolved from the composite slot.
         :return: None.
         """
+        self.physical_references = list(physical_references or [])
+        self.output_names = list(output_names or [])
+        self.host_device = host_device
         self.source_fid: str = source_fid
         self.source_name: str = source_name
         self.meter_kind: RmsPhysicalMeterKind = meter_kind
@@ -1353,19 +1385,42 @@ def is_dgs_dynamic_block_runtime_assignable(
     return result
 
 
-def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono) -> List[str]:
-    """Identify native selections outside the current coupled-voltage adapter.
+def _native_vsc_connected_input_names(circuit: DgsCircuit, root: ElmComp, source_id: str) -> Set[str]:
+    """Read actual incoming equipment wires before selecting a runtime contract."""
+    entries = [entry for entry in extract_elmcomp_direct_instances(circuit, root)
+               if entry.element_id == source_id and entry.slot_reference_is_resolved]
+    if len(entries) != 1:
+        return set()
+    entry = entries[0]
+    groups = entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
+    nodes = {element.ID for element in circuit.get_all_elements_iter() if element.ID}
+    connected: Set[str] = set()
+    for cable in circuit.blksigs:
+        if (str(cable.pnodto).lstrip('#') == entry.slot_id
+                and str(cable.pnodfrom).lstrip('#') in nodes
+                and 0 <= int(cable.inodto) < len(groups)):
+            connected.update(groups[int(cable.inodto)])
+    return connected
 
-    Missing columns retain the legacy slot-based import behavior. Explicit
-    nondefault selections must not silently acquire the existing voltage-source
-    equations. The load-flow-only modulation limit and EMT selector do not
-    change the RMS adapter and are deliberately excluded here.
+
+def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono,
+                                    connected_inputs: Set[str] | None = None) -> List[str]:
+    """Identify selections outside the implemented coupled-voltage contract.
+
+    PF2024 PWM section 5.1 selects modulation by its connected input family.
+    An enabled internal current controller is not used when an exact Cartesian
+    or dq modulation pair is connected without current-reference inputs.
     """
-    options = (
-        ('i_ctrl', source.i_ctrl, 'integrated current controller'),
+    inputs = connected_inputs or set()
+    external_modulation = (bool({'Pmd', 'Pmq'}.issubset(inputs) or {'Pmr', 'Pmi'}.issubset(inputs))
+                           and not inputs.intersection({'id_ref', 'iq_ref'}))
+    options = [
         ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
-        ('i_mod', source.i_mod, 'modulation variant'),
-    )
+    ]
+    if get_native_vsc_modulation_factor(source) is None:
+        options.append(('i_mod', source.i_mod, 'modulation variant'))
+    if not (source.i_ctrl == 1 and external_modulation):
+        options.insert(0, ('i_ctrl', source.i_ctrl, 'integrated current controller'))
     return [f'{name}={value} ({description})' for name, value, description in options
             if value not in (None, 0)]
 
@@ -1599,6 +1654,28 @@ class DynamicModelImport:
                                     target_var=target_var,
                                 ))
 
+                    if (not connections and isinstance(meter_element, ElmPhi)
+                            and isinstance(host_device, VSC)
+                            and str(meter_element.pbusbar).lstrip('#') == str(host_device.bus_to.idtag).lstrip('#')):
+                        equipment_slots = {item.slot_id for item in direct_result.direct_entries
+                                           if str(item.element_id).lstrip('#') == str(host_device.idtag).lstrip('#')}
+                        source_slots = [slot for slot in self._dgs_circuit.blkslots if slot.ID == entry.slot_id]
+                        if len(source_slots) == 1:
+                            required_ports = {int(cable.inodfrom) for cable in self._dgs_circuit.blksigs
+                                              if str(cable.pnodfrom).lstrip('#') == entry.slot_id
+                                              and str(cable.pnodto).lstrip('#') in equipment_slots}
+                            for port in sorted(required_ports):
+                                if not 0 <= port < len(source_slots[0].outputs):
+                                    raise ValueError('Native meter cable has an invalid source port')
+                                for output in source_slots[0].outputs[port].split(';'):
+                                    # The equipment has not been constructed yet. This
+                                    # exact native output owns its future command wire.
+                                    connections.append(_DgsRmsMeasurementConnection(
+                                        alias_name=output.strip(), target_var=Var(output.strip())))
+                    if isinstance(meter_element, (StaVmea, StaImea, StaPqmea)):
+                        aliases = _native_meter_output_aliases(self._dgs_circuit, entry.slot_id)
+                        for connection in connections:
+                            connection.alias_name = aliases.get(connection.alias_name, connection.alias_name)
                     if len(connections) == 0:
                         pass
                     else:
@@ -1608,6 +1685,22 @@ class DynamicModelImport:
                                     meter_element.pbusbar is None
                                     or str(meter_element.pbusbar).strip() == ""
                             )
+                            # A disabled EMT PLL wired only to a frequency-driven
+                            # converter does not run in RMS. Native PF initializes
+                            # the equipment reference to cos=1/sin=0. Apply this
+                            # equipment default only when no executable controller
+                            # consumes the disabled meter and the exact polar
+                            # command family is present.
+                            if (isinstance(host_device, VSC) and meter_element.outserv != 0
+                                    and not targets_by_alias):
+                                equipment_inputs = set(
+                                    signal for item in direct_result.direct_entries
+                                    if str(item.element_id).lstrip('#') == str(host_device.idtag).lstrip('#')
+                                    for signal in item.get_connected_signal_components(DgsSlotSignalDirection.Input))
+                                if ({'Pm_in', 'f0'}.issubset(equipment_inputs)
+                                        and {connection.alias_name for connection in connections}.issubset(
+                                            {'cosphi', 'sinphi'})):
+                                    use_stationary_reference = True
                         else:
                             if is_pll_slot and isinstance(host_device, VSC):
                                 use_stationary_reference = (
@@ -1624,6 +1717,28 @@ class DynamicModelImport:
                             meter_kind=meter_kind,
                             source_fid=source_fid,
                         )
+                        physical_references: List[VarPowerFlowReferenceType] = []
+                        output_names: List[str] = []
+                        if isinstance(meter_element, (StaImea, StaPqmea)) and isinstance(host_device, VSC):
+                            cubicles = [cubicle for cubicle in self._dgs_circuit.stacubics
+                                        if cubicle.ID == str(meter_element.pcubic).lstrip('#')]
+                            if (len(cubicles) == 1 and str(cubicles[0].obj_id).lstrip('#') == host_device.idtag
+                                    and int(cubicles[0].obj_bus) == 0):
+                                physical_references = ([VarPowerFlowReferenceType.Vmt, VarPowerFlowReferenceType.Vat,
+                                                        VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt]
+                                                       if isinstance(meter_element, StaImea)
+                                                       else [VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt])
+                        if isinstance(meter_element, ElmPhi) and isinstance(host_device, VSC):
+                            terminal = str(meter_element.pbusbar or '').lstrip('#')
+                            if terminal and terminal == str(host_device.bus_to.idtag).lstrip('#'):
+                                physical_references = [VarPowerFlowReferenceType.Vat]
+                                declared_outputs = next(slot.outputs for slot in self._dgs_circuit.blkslots
+                                                        if slot.ID == entry.slot_id)
+                                output_names = [name.strip() for group in declared_outputs
+                                                for name in group.split(';') if name.strip()]
+                                aliases = _native_meter_output_aliases(self._dgs_circuit, entry.slot_id)
+                                for connection in connections:
+                                    connection.alias_name = aliases.get(connection.alias_name, connection.alias_name)
                         specs.append(_DgsRmsMeasurementSpec(
                             source_fid=source_fid,
                             source_name=source_name,
@@ -1631,22 +1746,45 @@ class DynamicModelImport:
                             meter_element=meter_element,
                             connections=connections,
                             use_stationary_reference=use_stationary_reference,
+                            physical_references=physical_references,
+                            output_names=output_names,
+                            host_device=host_device,
                         ))
         for nested_root, nested_result in direct_result.nested_results:
             specs.extend(self._collect_native_dgs_rms_measurement_specs(
                 nested_root, nested_result, host_device))
         return specs
 
+    def _prepare_native_passive_meter_source(self, source: DynamicDevice) -> bool:
+        """Prepare the exact measured passive branch before controller startup."""
+        if isinstance(source, (Transformer2W, Line, SeriesReactance)) and source.rms_model.empty():
+            if source.bus_from.is_dc or source.bus_to.is_dc:
+                return False
+            for terminal_bus in (source.bus_from, source.bus_to):
+                if terminal_bus.rms_model.empty():
+                    initialize_bus_rms(terminal_bus, self._circuit.var_factory)
+            branches = list(self._circuit.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True))
+            constraints = _select_ideal_ac_connector_constraint_ids(self._circuit, branches)
+            template = _build_dgs_default_rms_template(
+                self._circuit, source, set(), set(), set(), set(), constraints)
+            if template is None:
+                return False
+            assign_import_template(source, template)
+            self._circuit.add_rms_model(template)
+        return not source.rms_model.empty()
+
     def _build_native_dgs_measurement_expression(self,
                                                  spec: _DgsRmsMeasurementSpec,
                                                  alias_name: str,
                                                  physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
+                                                 host_model: Block | None = None,
                                                  ) -> Expr | None:
         """Build one native meter output expression from physical placeholders.
 
         :param spec: Resolved native measurement specification.
         :param alias_name: Exact producer alias connected to a controller input.
         :param physical_inputs_by_reference: Canonical early physical inputs.
+        :param host_model: Imported controller declaring any measurement-base conversion.
         :return: Native output expression, or ``None`` when unsupported.
         """
         normalized_name: str = alias_name.strip().lower()
@@ -1655,6 +1793,45 @@ class DynamicModelImport:
             _get_native_dgs_measurement_physical_references(spec=spec)
         )
 
+        if spec.meter_kind is RmsPhysicalMeterKind.VOLTAGE and isinstance(spec.meter_element, StaVmea):
+            meter = spec.meter_element
+            buses = [bus for bus in self._circuit.buses
+                     if str(bus.idtag).lstrip('#') == str(meter.pbusbar).lstrip('#')]
+            if len(buses) == 1:
+                bus = buses[0]
+                if bus.rms_model.empty():
+                    initialize_bus_rms(bus, self._circuit.var_factory)
+                expression = _build_voltage_alias_expressions(meter, [alias_name], bus).get(alias_name)
+                if expression is None:
+                    return None
+                return self._bind_native_meter_network_expression(spec, expression)
+        if spec.meter_kind is RmsPhysicalMeterKind.CURRENT and isinstance(spec.meter_element, StaImea):
+            meter = spec.meter_element
+            if meter.outserv != 0:
+                return None
+            source, bus, terminal = _resolve_cubicle_source(
+                meter.pcubic, _build_dgs_element_index(self._dgs_circuit),
+                _build_dynamic_device_index(self._circuit), _build_bus_index(self._circuit))
+            if source is None or bus is None or terminal is None:
+                return None
+            if isinstance(source, VSC) and spec.physical_references:
+                # Exact native AC-terminal current with the selected output base.
+                outputs = build_rms_current_meter_outputs_from_pq(
+                    physical_inputs_by_reference[references[0]], physical_inputs_by_reference[references[1]],
+                    physical_inputs_by_reference[references[2]], physical_inputs_by_reference[references[3]])
+                if meter.i_mode == 1 and float(source.rate) <= 0.0:
+                    raise ValueError('Native converter current meter requires a positive connected-element rating')
+                scale = (-float(self._circuit.Sbase)/float(source.rate) if meter.i_mode == 1
+                         else -_get_ac_current_meter_unit_scale(meter, bus, float(self._circuit.Sbase)))
+                native_name = next((name for name in outputs if name.lower() == normalized_name), None)
+                return Const(scale)*outputs[native_name] if native_name is not None else None
+            if not self._prepare_native_passive_meter_source(source):
+                return None
+            if bus.rms_model.empty():
+                initialize_bus_rms(bus, self._circuit.var_factory)
+            expression = _build_current_alias_expressions(
+                meter, [alias_name], bus, source, terminal, float(self._circuit.Sbase), host_model).get(alias_name)
+            return self._bind_native_meter_network_expression(spec, expression) if expression is not None else None
         if spec.meter_kind is RmsPhysicalMeterKind.POWER:
             power_meter: StaPqmea | None
             if isinstance(spec.meter_element, StaPqmea):
@@ -1664,6 +1841,19 @@ class DynamicModelImport:
             if power_meter is None or power_meter.outserv != 0:
                 pass
             else:
+                devices = _build_dynamic_device_index(self._circuit)
+                source, bus, terminal = _resolve_cubicle_source(
+                    power_meter.pcubic, _build_dgs_element_index(self._dgs_circuit),
+                    devices, _build_bus_index(self._circuit))
+                host = spec.host_device
+                if (not references and source is not None
+                        and terminal is not None and host is not None
+                        and self._prepare_native_passive_meter_source(source)):
+                    expression = _build_power_alias_expressions(
+                        power_meter, [alias_name], source, terminal, float(self._circuit.Sbase),
+                        self._circuit, host, self._import_metadata).get(alias_name)
+                    if expression is not None:
+                        return self._bind_native_meter_network_expression(spec, expression)
                 orientation: float = 1.0 if power_meter.i_orient == 0 else -1.0
                 if power_meter.Snom > 0.0 and self._circuit.Sbase > 0.0:
                     power_scale: float = float(self._circuit.Sbase) / float(power_meter.Snom)
@@ -1769,6 +1959,21 @@ class DynamicModelImport:
                     pass
         return expression
 
+    def _bind_native_meter_network_expression(self, spec: _DgsRmsMeasurementSpec, expression: Expr) -> Expr:
+        """Retain exact remote device variables across reusable template copies.
+
+        Remote aliases intentionally have no local terminal reference: only the
+        explicit network edge owns them. A local Pf/Vm reference could otherwise
+        rebind a remote meter to the converter during equipment assembly.
+        """
+        substitutions: Dict[Var, Var] = {}
+        for physical_variable in expression.get_vars():
+            terminal_alias = self._circuit.var_factory.add_var(
+                f'meter_{spec.source_fid}_{physical_variable.name}')
+            self._circuit.var_factory.add_network_connection(terminal_alias, physical_variable)
+            substitutions[physical_variable] = terminal_alias
+        return expression.subs(substitutions)
+
     def _materialize_native_dgs_rms_measurements(self,
                                                  block: Block,
                                                  native_specs: List[_DgsRmsMeasurementSpec],
@@ -1798,6 +2003,27 @@ class DynamicModelImport:
                     var_factory=var_factory,
                 )
 
+            if (spec.meter_kind is RmsPhysicalMeterKind.PHASE_LOCKED_LOOP
+                    and not spec.use_stationary_reference
+                    and isinstance(spec.meter_element, ElmPhi)
+                    and spec.physical_references):
+                meter = spec.meter_element
+                if (meter.outserv != 0 or not 0.0 < meter.Kp < float('inf')
+                        or not 0.0 < meter.Ki < float('inf')):
+                    raise ValueError('Native VSC PLL requires an active meter and positive exported gains')
+                measurement_block, outputs = build_rms_phase_locked_loop_block(
+                    vf=var_factory, va=physical_inputs_by_reference[required_references[0]],
+                    proportional_gain=meter.Kp, integral_gain=meter.Ki,
+                    nominal_frequency_hz=float(self._circuit.fBase), name=spec.source_name)
+                measurement_block.out_vars = [outputs[name] for name in spec.output_names]
+                for connection in spec.connections:
+                    output_var = outputs[connection.alias_name]
+                    _remove_meter_target_fallback_ownership(block, connection.target_var)
+                    replaced_input_object_ids.add(id(connection.target_var))
+                    block.update_model(old=connection.target_var, new=output_var)
+                    connection.target_var = output_var
+                block.children.append(measurement_block)
+                continue
             measurement_block: Block = Block(name=spec.source_name)
             measurement_block.in_vars = list(
                 physical_inputs_by_reference[reference]
@@ -1817,6 +2043,7 @@ class DynamicModelImport:
                             spec=spec,
                             alias_name=connection.alias_name,
                             physical_inputs_by_reference=physical_inputs_by_reference,
+                            host_model=block,
                         )
                     )
                     if source_expression is None:
@@ -1835,8 +2062,18 @@ class DynamicModelImport:
                         measurement_block.algebraic_eqs.append(
                             output_var - source_expression
                         )
+                        # Controller inc() expressions must see the physical
+                        # measurement during explicit startup, before algebraic
+                        # projection. A generic guess of one corrupts held
+                        # references and controller/filter states irreversibly.
                         measurement_block.init_eqs[output_var] = source_expression
                         measurement_block.post_init_seed_eqs[output_var] = source_expression
+                        # Native remote meters consume the declared bus's
+                        # canonical voltage variables, not a same-name alias
+                        # at the converter terminal.
+                        for source_var in source_expression.get_vars():
+                            if source_var not in measurement_block.in_vars:
+                                measurement_block.in_vars.append(source_var)
                         output_by_alias[connection.alias_name] = output_var
                         replaced_input_object_ids.add(id(connection.target_var))
                         connected_count += 1
@@ -2600,6 +2837,10 @@ class DynamicModelImport:
         root_id: str
         root_element: ElmComp
         for root_id, root_element in unique_root_by_id.items():
+            if root_element.outserv != 0:
+                self._logger.add_info(msg="DGS out-of-service dynamic root skipped",
+                                      device=root_element.loc_name, value=root_id)
+                continue
             host_identity: Tuple[str, DeviceType, str, str | None] | None = (
                 self._resolve_dgs_direct_root_host_identity(
 
@@ -2621,8 +2862,17 @@ class DynamicModelImport:
                 matches = [source for source in sources if source.ID == host_identity[0]]
                 if len(matches) == 1:
                     source_vsc = matches[0]
-                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(source_vsc)
+                    unsupported_vsc_options = get_unsupported_dgs_vsc_options(
+                        source_vsc, _native_vsc_connected_input_names(self._dgs_circuit, root_element, source_vsc.ID))
                 if unsupported_vsc_options:
+                    if self._target_domain is DynamicSimulationMode.RMS and source_vsc is not None:
+                        unsupported_host = _build_dynamic_device_index(self._circuit).get(source_vsc.ID)
+                        if isinstance(unsupported_host, VSC):
+                            unsupported_host.active = False
+                            self._logger.add_warning(
+                                msg="DGS converter RMS selection unsupported; device kept inactive",
+                                device=unsupported_host.name, device_class=host_identity[2],
+                                value="; ".join(unsupported_vsc_options))
                     self._logger.add_warning(
                         msg="DGS converter options require an unsupported RMS equipment model",
                         device=host_identity[3],
@@ -3560,6 +3810,7 @@ def _build_dgs_rms_measurement_block(
     return measurement_block
 
 
+
 def _get_native_dgs_measurement_physical_references(
         spec: _DgsRmsMeasurementSpec,
 ) -> List[VarPowerFlowReferenceType]:
@@ -3568,6 +3819,8 @@ def _get_native_dgs_measurement_physical_references(
     :param spec: Resolved native measurement specification.
     :return: Ordered physical power-flow references.
     """
+    if spec.physical_references:
+        return list(spec.physical_references)
     terminal_side: RmsTerminalSide | None = None
     connection: _DgsRmsMeasurementConnection
 

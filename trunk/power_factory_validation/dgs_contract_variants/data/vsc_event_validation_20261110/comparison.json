@@ -1,0 +1,41 @@
+{
+  "duration_s": 5.0,
+  "coarse_step_s": 0.001,
+  "fine_step_s": 0.0005,
+  "source_fixture": "hvdc_vsc_v1_complete_static_dynamic.dgs",
+  "converter": "Slave_PWM_nl",
+  "channels": {
+    "Pac": {
+      "unit": "AC injection (MW)",
+      "baseline_max_drift": 0.0,
+      "pre_event_pair_max_difference": 0.0,
+      "peak_event_response": 1.097288677726283,
+      "final_pair_difference": 4.339767656347249e-09,
+      "max_time_step_difference": 0.016443332397898303
+    },
+    "Qac": {
+      "unit": "Reactive injection (MVAr)",
+      "baseline_max_drift": 0.0,
+      "pre_event_pair_max_difference": 0.0,
+      "peak_event_response": 27.03664803982262,
+      "final_pair_difference": -2.4047229657364114e-09,
+      "max_time_step_difference": 0.0900210251851199
+    },
+    "Vdc": {
+      "unit": "DC voltage (pu)",
+      "baseline_max_drift": 0.0,
+      "pre_event_pair_max_difference": 0.0,
+      "peak_event_response": 0.0003365396103329754,
+      "final_pair_difference": -1.8384619382416645e-09,
+      "max_time_step_difference": 7.068749621641501e-06
+    },
+    "Vm": {
+      "unit": "AC voltage (pu)",
+      "baseline_max_drift": 0.0,
+      "pre_event_pair_max_difference": 0.0,
+      "peak_event_response": 0.008459845647037723,
+      "final_pair_difference": -1.1022294188478554e-12,
+      "max_time_step_difference": 2.7509963643757018e-05
+    }
+  }
+}

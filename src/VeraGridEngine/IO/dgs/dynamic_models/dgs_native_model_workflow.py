@@ -25,7 +25,9 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs impo
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import add_native_vsc_dq_interface
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import (
+    add_native_vsc_dc_pole_powers, add_native_vsc_dq_interface, add_native_vsc_polar_interface, get_native_vsc_modulation_factor,
+)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Var
 from VeraGridEngine.basic_structures import Logger
@@ -231,10 +233,20 @@ def construct_native_dgs_equipment(
     :param machine_parameters: Exact ElmSym/TypSym values when required.
     :return: Fully configured equipment-only RMS block.
     """
+    modulation_factor: float | None = None
+    if plan.kind in (NativeDgsEquipmentKind.MonopolarVsc, NativeDgsEquipmentKind.BipolarVsc):
+        rows = dgs_circuit.elmvscmonos if plan.kind == NativeDgsEquipmentKind.MonopolarVsc else dgs_circuit.elmvscs
+        sources = [source for source in rows if source.ID == plan.entry.element_id]
+        if len(sources) != 1:
+            raise ValueError('Native VSC construction requires one exact source row')
+        modulation_factor = get_native_vsc_modulation_factor(sources[0])
+        if modulation_factor is None:
+            raise ValueError('Native VSC modulation selection is unsupported')
     if plan.kind == NativeDgsEquipmentKind.MonopolarVsc and isinstance(host, VSC):
         return build_dgs_elmvscmono_block(
             system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
-            float(host.dc_voltage_base), float(host.r_series), float(host.x_series))
+            float(host.dc_voltage_base), float(host.r_series), float(host.x_series),
+            modulation_factor=modulation_factor)
     elif plan.kind == NativeDgsEquipmentKind.BipolarVsc and isinstance(host, VSC):
         if host.bus_dc_n is None or float(host.rate) <= 0.0:
             raise ValueError("Native three-terminal VSC requires two DC poles and a positive rating")
@@ -243,7 +255,8 @@ def construct_native_dgs_equipment(
                 system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
                 float(host.bus_dc_n.Vnom), float(host.r_series), float(host.x_series),
                 float(host.alpha1), float(host.alpha2),
-                max(0.0, float(host.alpha3) - float(host.r_series) * system_base_mva / float(host.rate)))
+                max(0.0, float(host.alpha3) - float(host.r_series) * system_base_mva / float(host.rate)),
+                modulation_factor=modulation_factor)
         elif plan.converter_type in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc):
             if host.mmc_consider_arm_reactor_dc:
                 raise ValueError("Native MMC does not support the DC-side arm-reactor option")
@@ -254,8 +267,24 @@ def construct_native_dgs_equipment(
                     float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
         else:
             raise ValueError("Native ElmVsc construction requires its detected converter topology")
+        equipment = add_native_vsc_dc_pole_powers(
+            equipment,float(host.bus_dc_n.Vnom)/float(host.bus_from.Vnom))
+        # PF2024 PWM sections 1.3/5.2: only full-bridge MMCs expose mdc.
+        # A half-bridge has fixed insertion DC bias mdc=1.
+        if plan.converter_type == PowerFactoryVscType.HalfBridgeMmc:
+            dc_bias = next(variable for variable in equipment.in_vars if variable.name == 'mdc')
+            equipment.event_dict[dc_bias] = Const(1.0)
+            cell_voltage = next(variable for variable in equipment.state_vars if variable.name == 'Ucap')
+            positive_pole = equipment.external_mapping[VarPowerFlowReferenceType.Vf_dc]
+            negative_pole = equipment.external_mapping[VarPowerFlowReferenceType.Vt_dc]
+            capacitor_seed = positive_pole * float(host.bus_from.Vnom) - negative_pole * float(host.bus_dc_n.Vnom)
+            equipment.init_eqs[cell_voltage] = capacitor_seed
+            equipment.post_init_seed_eqs[cell_voltage] = capacitor_seed
         inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
-        if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
+        if {'Pm_in', 'cosref', 'sinref'}.issubset(inputs) and len(inputs & {'f0', 'F0Hz'}) == 1:
+            equipment = add_native_vsc_polar_interface(
+                equipment, system_base_mva, float(host.rate), frequency_hz, 'F0Hz' in inputs)
+        elif {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
             equipment = add_native_vsc_dq_interface(equipment, system_base_mva, float(host.rate))
         return equipment
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
@@ -370,10 +399,14 @@ def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
         return ("Pmd", "Pmq", "cosref", "sinref")
     elif plan.kind == NativeDgsEquipmentKind.BipolarVsc:
         inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        if {'Pm_in', 'cosref', 'sinref'}.issubset(inputs) and len(inputs & {'f0', 'F0Hz'}) == 1:
+            frequency = 'F0Hz' if 'F0Hz' in inputs else 'f0'
+            commands = ('Pm_in', frequency, 'cosref', 'sinref')
+            return commands + ('mdc',) if plan.converter_type == PowerFactoryVscType.FullBridgeMmc else commands
         if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
             commands = ('Pmd', 'Pmq', 'cosref', 'sinref')
-            return commands if plan.converter_type == PowerFactoryVscType.TwoLevel else commands + ('mdc',)
-        if plan.converter_type == PowerFactoryVscType.TwoLevel:
+            return commands + ('mdc',) if plan.converter_type == PowerFactoryVscType.FullBridgeMmc else commands
+        if plan.converter_type in (PowerFactoryVscType.TwoLevel, PowerFactoryVscType.HalfBridgeMmc):
             return ("Pmr", "Pmi")
         else:
             return ("Pmr", "Pmi", "mdc")
@@ -648,6 +681,17 @@ def assemble_native_dgs_model(
                     logger.add_info(
                         msg="Native VSC modulation held at initialized value (integrated controller disabled)",
                         device=plan.entry.element_name, value=command_name)
+                elif (plan.kind == NativeDgsEquipmentKind.BipolarVsc
+                        and plan.converter_type == PowerFactoryVscType.FullBridgeMmc
+                        and command_name == 'mdc'
+                        and 'mdc' not in plan.entry.get_slot_signal_components(DgsSlotSignalDirection.Input)
+                        and command in equipment.init_eqs):
+                    # Native full-bridge defaults retain nominal cell voltage;
+                    # the unconnected bias is initialized from DC span/Ucap.
+                    equipment.event_dict[command] = equipment.init_eqs[command]
+                    commands.add(command.uid)
+                    logger.add_info(msg="Native full-bridge DC bias held at initialized value",
+                                    device=plan.entry.element_name, value=command_name)
                 elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
                         and command_name == 've' and empty_excitation
                         and len(sources) == 1 and command in equipment.init_eqs):

@@ -1255,6 +1255,7 @@ class ElmVsc(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "phisetp",
         "i_ctrl",
         "i_mod",
         "iVIsource",
@@ -1300,6 +1301,7 @@ class ElmVsc(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("phisetp", "r", "AC terminal phase setpoint in degrees", py_name="phisetp", optional=True),
         DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
@@ -1354,6 +1356,7 @@ class ElmVsc(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.phisetp: float | None = None
         self.i_ctrl: int | None = None
         self.i_mod: int | None = None
         self.iVIsource: int | None = None
@@ -1402,6 +1405,7 @@ class ElmVscmono(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "phisetp",
         "i_ctrl",
         "i_mod",
         "iVIsource",
@@ -1449,6 +1453,7 @@ class ElmVscmono(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("phisetp", "r", "AC terminal phase setpoint in degrees", py_name="phisetp", optional=True),
         DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
@@ -1511,6 +1516,7 @@ class ElmVscmono(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.phisetp: float | None = None
         self.i_ctrl: int | None = None
         self.i_mod: int | None = None
         self.iVIsource: int | None = None

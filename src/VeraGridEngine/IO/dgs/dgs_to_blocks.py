@@ -1453,6 +1453,32 @@ def _populate_direct_slot_connected_signals(
         else:
             pass
 
+    # Some native frames store all scalar pins in one semicolon-delimited
+    # cell. Only flatten when actual cable ordinals exceed the grouped layout;
+    # true vector connectors whose ordinals fit remain unchanged.
+    definitions = {definition.ID: definition for definition in circuit.blkdefs}
+    for entry in direct_entries:
+        if not entry.slot_outputs and entry.type_id in definitions:
+            definition = definitions[entry.type_id]
+            output_ordinals = [int(signal.inodfrom) for signal in circuit.blksigs
+                               if _normalize_dgs_pointer_id(signal.pnodfrom) == entry.slot_id]
+            # Missing frame declarations are recoverable only when multiple
+            # scalar port ordinals prove the instantiated definition's layout.
+            if output_ordinals and 0 < max(output_ordinals) < len(definition.outputs):
+                entry.slot_outputs = list(definition.outputs)
+        for direction in (DgsSlotSignalDirection.Input, DgsSlotSignalDirection.Output):
+            groups = entry.get_slot_signal_groups(direction)
+            components = [component for group in groups for component in group]
+            ordinals = [int(signal.inodto if direction == DgsSlotSignalDirection.Input else signal.inodfrom)
+                        for signal in circuit.blksigs
+                        if _normalize_dgs_pointer_id(signal.pnodto if direction == DgsSlotSignalDirection.Input
+                                                     else signal.pnodfrom) == entry.slot_id]
+            if ordinals and len(groups) <= max(ordinals) < len(components):
+                if direction == DgsSlotSignalDirection.Input:
+                    entry.slot_inputs = components
+                else:
+                    entry.slot_outputs = components
+
 
 def _resolve_direct_slot_runtime_input_indices(
         entry: ElmCompInstanceEntry,
@@ -1521,9 +1547,9 @@ def _resolve_direct_slot_runtime_output_indices(
 ) -> List[int]:
     """Resolve one direct output connector ordinal to scalar runtime indices.
 
-    The instantiated block keeps the slot output order even when its private
-    variable names differ from the public slot names. Connector group widths
-    therefore provide the exact positional translation required for V2 FFS.
+    Match public output labels before using the positional layout. Native
+    BlkDefs can reorder the frame's named ports; legacy private-name aliases
+    retain the positional group translation required for V2 FFS.
 
     :param entry: Direct root relation owning the typed slot interface.
     :param child_block: Materialized dynamic block behind that slot.
@@ -1535,6 +1561,11 @@ def _resolve_direct_slot_runtime_output_indices(
     )
     resolved_indices: List[int] = list()
     if 0 <= graphical_output_index < len(slot_output_groups):
+        selected_names = slot_output_groups[graphical_output_index]
+        matching = [[index for index, variable in enumerate(child_block.out_vars) if variable.name == name]
+                    for name in selected_names]
+        if all(len(indices) == 1 for indices in matching):
+            return [indices[0] for indices in matching]
         scalar_offset: int = 0
         preceding_group_index: int
         for preceding_group_index in range(graphical_output_index):
@@ -1588,8 +1619,17 @@ def _connect_direct_root_graphical_signals(
     # therefore create duplicate port names and make connector ordinals
     # ambiguous even though the DGS slot contract itself is unambiguous.
     pending_connections: List[Tuple[Block, List[Var], List[Var]]] = list()
+    owners = {slot.ID: slot.fold_id for slot in circuit.blkslots if slot.ID in entry_by_slot_id}
+    routers: Dict[str, DgsGraphicalRoutingResolver] = {}
     graphical_signal: BlkSig
-    for graphical_signal in circuit.blksigs:
+    for source_signal in circuit.blksigs:
+        graphical_signal = source_signal
+        target_id = _normalize_dgs_pointer_id(source_signal.pnodto)
+        owner = owners.get(target_id)
+        if target_id in child_block_by_slot_id and owner:
+            if owner not in routers:
+                routers[owner] = DgsGraphicalRoutingResolver(circuit, owner, [], set(entry_by_slot_id))
+            graphical_signal = routers[owner].resolve(source_signal)
         source_slot_id: str = _normalize_dgs_pointer_id(
             graphical_signal.pnodfrom
         )
@@ -4819,6 +4859,7 @@ def _internalize_initialized_dgs_slot_inputs(
     block: Block,
     parsed: ParsedDgsBlockDefinition,
     entry: ElmCompInstanceEntry,
+    circuit: DgsCircuit | None = None,
 ) -> None:
     """Internalize initialized definition inputs omitted by one DGS slot.
 
@@ -4843,6 +4884,18 @@ def _internalize_initialized_dgs_slot_inputs(
             direction=DgsSlotSignalDirection.Input,
         )
     )
+    wired_inputs: Set[str] | None = None
+    if circuit is not None and entry.slot_id is not None and entry.slot_reference_is_resolved:
+        wired_inputs = set()
+        groups = entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
+        for wire in circuit.blksigs:
+            if _normalize_dgs_pointer_id(wire.pnodto) == entry.slot_id:
+                port = int(wire.inodto)
+                if 0 <= port < len(groups):
+                    wired_inputs.update(groups[port])
+                else:
+                    # A malformed live wire cannot authorize an implicit hold.
+                    wired_inputs.update(slot_input_names)
     definition_input_names: Set[str] = set(parsed.blkdef.inputs)
     retained_inputs: List[Var] = list()
     input_var: Var
@@ -4852,7 +4905,8 @@ def _internalize_initialized_dgs_slot_inputs(
         initial_expression: Expr | None = block.init_eqs.get(input_var, None)
         if (
                 is_definition_input
-                and not is_public_slot_input
+                and (not is_public_slot_input
+                     or (wired_inputs is not None and input_var.name not in wired_inputs))
                 and initial_expression is not None
         ):
             # This value is sampled from the startup operating point and then
@@ -5501,6 +5555,7 @@ def build_direct_root_elmcomp_block(
                     block=child_block,
                     parsed=parsed_block,
                     entry=entry,
+                    circuit=circuit,
                 )
 
                 child_blocks.append(child_block)
@@ -6402,7 +6457,14 @@ def _connect_graphical_parent_internal_signals(
             pass
         else:
             source_output_var: Var = source_block.out_vars[source_output_index]
+            # A private inc() helper becomes an executable graphical output
+            # once its exact producer is known. Retain its startup equation,
+            # but remove held-parameter ownership of that algebraic signal.
+            initial_expression = parent_block.event_dict.pop(parent_internal_var, None)
             parent_block.update_model(parent_internal_var, source_output_var)
+            if initial_expression is not None:
+                parent_block.init_eqs[source_output_var] = initial_expression.subs(
+                    {parent_internal_var: source_output_var})
             resolved_internal_names.add(signal_name)
 
     for graphical_signal in graphical_signals:
@@ -8425,6 +8487,10 @@ def extract_root_slot_graphical_tree_from_circuit(
     slot_name: str,
     slot_dgs_id: str | None = None,
     graphical_indexes: DgsGraphicalIndexes | None = None,
+    reference_selection: DgsBlockInstanceSelection | None = None,
+    reference: BlkRef | None = None,
+    lookup_arrays_context: Dict[str, List[List[float]]] | None = None,
+    definition_path: Tuple[str, ...] = (),
 ) -> DgsGraphicTreeResult | None:
     """Extract one graphical slot from an already parsed DGS circuit.
 
@@ -8435,12 +8501,11 @@ def extract_root_slot_graphical_tree_from_circuit(
     :param graphical_indexes: Optional shared graphical indexes.
     :return: Graphical tree result or ``None`` for a non-graphical slot.
     """
-    selection: DgsBlockInstanceSelection | None = select_block_instance_from_root(
-        circuit=circuit,
-        result=result,
-        slot_name=slot_name,
-        slot_dgs_id=slot_dgs_id,
-    )
+    selection: DgsBlockInstanceSelection | None = reference_selection
+    if selection is None:
+        selection = select_block_instance_from_root(
+            circuit=circuit, result=result, slot_name=slot_name, slot_dgs_id=slot_dgs_id)
+
 
     if selection is None or selection.instance_entry.type_id is None:
         return None
@@ -8455,6 +8520,9 @@ def extract_root_slot_graphical_tree_from_circuit(
 
     adjacency: dict[str, set[str]] = resolved_graphical_indexes.adjacency
     root_node_id: str = str(selection.instance_entry.type_id)
+    if root_node_id in definition_path:
+        raise ValueError(f'Recursive graphical DGS definition: {definition_path} -> {root_node_id}')
+    definition_path = definition_path + (root_node_id,)
     explicit_component: set[str] = _graphic_connected_component(adjacency, root_node_id)
 
     if (
@@ -8553,7 +8621,7 @@ def extract_root_slot_graphical_tree_from_circuit(
     else:
         pass
 
-    lookup_arrays: Dict[str, List[List[float]]] = {}
+    lookup_arrays: Dict[str, List[List[float]]] = dict(lookup_arrays_context or {})
     if isinstance(selected_element_obj, ElmDsl):
         lookup_arrays = selected_element_obj.get_lookup_arrays(selection.parsed_block.blkdef)
 
@@ -8561,6 +8629,7 @@ def extract_root_slot_graphical_tree_from_circuit(
         selection.parsed_block,
         dict(),
         parameter_values=selection.instance_entry.parameter_values,
+        reference=reference,
         lookup_arrays=lookup_arrays,
     )
     runtime_symbols = {variable.name: variable for variable in selected_runtime_block.get_all_vars()}
@@ -8735,9 +8804,29 @@ def extract_root_slot_graphical_tree_from_circuit(
                         pass
 
                     child_arrays = _reference_lookup_arrays(node_obj, parsed.blkdef, lookup_arrays)
-                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
-                                                   reference=node_obj, lookup_arrays=child_arrays,
-                                                   lexical_symbols=lexical_symbols)
+                    reference_entry = ElmCompInstanceEntry(
+                        slot_id=None, slot_name=node_obj.cdisName, element_id=node_obj.ID,
+                        element_name=node_obj.cdisName, element_kind='BlkRef', element_outserv=None,
+                        type_id=parsed.blkdef.ID, type_name=parsed.blkdef.loc_name,
+                        parameter_values=parameter_values)
+                    # Executable formula definitions already own their equations
+                    # and states. Expand structural wrappers that otherwise have
+                    # only inc() declarations and disconnected public outputs.
+                    if parsed.state_rhs or parsed.algebraic_rhs:
+                        nested_tree = None
+                    else:
+                        nested_tree = extract_root_slot_graphical_tree_from_circuit(
+                            circuit=circuit, result=result, slot_name=node_obj.cdisName,
+                            graphical_indexes=resolved_graphical_indexes,
+                            reference_selection=DgsBlockInstanceSelection(reference_entry, parsed),
+                            reference=node_obj, lookup_arrays_context=child_arrays,
+                            definition_path=definition_path)
+                    if nested_tree is None:
+                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
+                                                       reference=node_obj, lookup_arrays=child_arrays,
+                                                       lexical_symbols=lexical_symbols)
+                    else:
+                        blk = nested_tree.view_block
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,
@@ -8755,19 +8844,18 @@ def extract_root_slot_graphical_tree_from_circuit(
                         + parsed.blkdef.lower_limit_params
                         + parsed.blkdef.lower_limit_inputs
                     )
-                    child_input_index_by_connector[node_id] = (
-                        _build_ordinary_graphical_input_index(
-                            input_names=list(parsed.blkdef.inputs),
-                            upper_limit_input_names=list(
-                                parsed.blkdef.upper_limit_params
-                                + parsed.blkdef.upper_limit_inputs
-                            ),
-                            lower_limit_input_names=list(
-                                parsed.blkdef.lower_limit_params
-                                + parsed.blkdef.lower_limit_inputs
-                            ),
-                        )
-                    )
+                    # Limiting signal pins are distinct from the corresponding
+                    # constant parameters. When both exist, a wire addresses
+                    # the signal, not the parameter preceding it in in_vars.
+                    child_input_index_by_connector[node_id] = {
+                        (kind, index): child_input_specs[node_id].index(name)
+                        for kind, names in (
+                            (DgsGraphicalConnectorKind.Input, parsed.blkdef.inputs),
+                            (DgsGraphicalConnectorKind.UpperLimitInput,
+                             parsed.blkdef.upper_limit_inputs or parsed.blkdef.upper_limit_params),
+                            (DgsGraphicalConnectorKind.LowerLimitInput,
+                             parsed.blkdef.lower_limit_inputs or parsed.blkdef.lower_limit_params))
+                        for index, name in enumerate(names)}
                     child_output_specs[node_id] = list(parsed.blkdef.outputs)
                     child_node_ids.append(node_id)
             elif isinstance(node_obj, BlkSum):

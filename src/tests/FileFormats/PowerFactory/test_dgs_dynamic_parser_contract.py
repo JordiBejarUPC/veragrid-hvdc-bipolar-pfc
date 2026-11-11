@@ -1090,7 +1090,10 @@ def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
 
     assert len(circuit.vsc_devices) == 2
     assert first_converter.control1 is ConverterControlType.Vm_dc
-    assert first_converter.control1_val == pytest.approx(1.0)
+    assert first_converter.control1_val == pytest.approx(
+        first_converter.dc_voltage_base / first_converter.bus_from.Vnom
+        if first_converter.bus_dc_n is not None else 1.0
+    )
     assert first_converter.control2 is ConverterControlType.Qac
     assert first_converter.control2_val == pytest.approx(0.0)
     assert second_converter.control1 is ConverterControlType.Pac
@@ -1298,14 +1301,16 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                     is VarPowerFlowReferenceType.Pt
                 )
                 host: VSC = matching_hosts[0]
-                active_balance = np.zeros(2, dtype=object)
-                reactive_balance = np.zeros(2, dtype=object)
-                active_used = np.zeros(2, dtype=bool)
-                reactive_used = np.zeros(2, dtype=bool)
+                bus_count = 3 if host.bus_dc_n is not None else 2
+                active_balance = np.zeros(bus_count, dtype=object)
+                reactive_balance = np.zeros(bus_count, dtype=object)
+                active_used = np.zeros(bus_count, dtype=bool)
+                reactive_used = np.zeros(bus_count, dtype=bool)
                 assert assemble_rms_mapped_power_references(
                     model=root_template.block,
                     bus_from_index=0,
                     bus_to_index=1,
+                    bus_dc_negative_index=2 if host.bus_dc_n is not None else None,
                     bus_from_is_dc=host.bus_from.is_dc,
                     bus_to_is_dc=host.bus_to.is_dc,
                     active_power_balance=active_balance,
@@ -1313,10 +1318,10 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                     reactive_power_balance=reactive_balance,
                     reactive_power_balance_used=reactive_used,
                 )
-                assert active_used.tolist() == [True, True]
-                assert reactive_used.tolist() == [False, True]
+                assert active_used.tolist() == [True] * bus_count
+                assert reactive_used.tolist() == ([False, True, False] if bus_count == 3 else [False, True])
                 assert root_template.block.E(
-                    VarPowerFlowReferenceType.Pf
+                    VarPowerFlowReferenceType.Pfp_vsc if bus_count == 3 else VarPowerFlowReferenceType.Pf
                 ) in get_expression_vars(active_balance[0])
                 assert root_template.block.E(
                     VarPowerFlowReferenceType.Pt
@@ -1324,6 +1329,9 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                 assert root_template.block.E(
                     VarPowerFlowReferenceType.Qt
                 ) in get_expression_vars(reactive_balance[1])
+                if bus_count == 3:
+                    assert root_template.block.E(VarPowerFlowReferenceType.Pfn_vsc) in get_expression_vars(active_balance[2])
+                    assert root_template.block.E(VarPowerFlowReferenceType.Pf) not in get_expression_vars(active_balance[0])
                 assigned_converter_count += 1
             else:
                 pass

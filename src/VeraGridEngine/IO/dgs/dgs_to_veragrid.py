@@ -5869,8 +5869,18 @@ def _get_native_vsc_controls(
         dc_voltage_target = float(source.usetpdc)
     ac_voltage_target: float = float(source.usetp)
 
-    if mode == 3:
-        control1: ConverterControlType = ConverterControlType.Vm_dc
+    if mode in (0, 1) and source.phisetp is not None and math.isfinite(source.phisetp):
+        # PF2024 PWM section 2: Vac-phi and Vdc-phi refer to the AC
+        # terminal phase, exported in degrees. VeraGrid stores angle targets
+        # in radians. Missing phase data cannot establish this contract.
+        control1: ConverterControlType = (ConverterControlType.Vm_ac if mode == 0
+                                          else ConverterControlType.Vm_dc)
+        control1_value: float = ac_voltage_target if mode == 0 else dc_voltage_target
+        control2: ConverterControlType = ConverterControlType.Va_ac
+        control2_value: float = math.radians(float(source.phisetp))
+        is_exact: bool = True
+    elif mode == 3:
+        control1 = ConverterControlType.Vm_dc
         control1_value: float = dc_voltage_target
         control2: ConverterControlType = ConverterControlType.Qac
         control2_value: float = reactive_power_target
@@ -6000,6 +6010,15 @@ def convert_dgs_to_vsc(
         control1, control1_value, control2, control2_value, control_is_exact = (
             _get_native_vsc_controls(source=elmvsc, logger=logger)
         )
+        # The bipolar solver regulates V+ - V- on the DC bus voltage base.
+        # Native usetpdc is based on rated pole-to-pole Unomdc instead. E.g.
+        # 0.974 on 300 kV is 1.948 on two 150 kV pole buses, not 0.974.
+        if elmvsc.Unomdc is not None and float(elmvsc.Unomdc) > 0.0:
+            dc_target_scale = float(elmvsc.Unomdc) / float(dc_positive_bus.Vnom)
+            if control1 == ConverterControlType.Vm_dc:
+                control1_value *= dc_target_scale
+            if control2 == ConverterControlType.Vm_dc:
+                control2_value *= dc_target_scale
         converter_active: bool = bool(
             not bool(elmvsc.outserv)
             and control_is_exact

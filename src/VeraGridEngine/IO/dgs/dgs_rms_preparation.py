@@ -48,7 +48,7 @@ from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import 
     get_voltage_dependent_power_rms_template,
 )
 from VeraGridEngine.enumerations import VoltageDependentPowerModel
-from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template, get_dc_shunt_template
 from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_ideal_transformer2w_rms,
     get_transformer2w_rms,
@@ -1082,11 +1082,15 @@ def _build_dgs_default_rms_template(
                                             )
                                         else:
                                             if isinstance(device, (Shunt, ControllableShunt)):
-                                                template = get_shunt_template(
-                                                    vfactory=circuit.var_factory,
-                                                    name="DGS shunt RMS shell",
-                                                    phasor=False,
-                                                )
+                                                if device.bus.is_dc:
+                                                    template = get_dc_shunt_template(
+                                                        vfactory=circuit.var_factory, name="DGS DC shunt RMS shell")
+                                                else:
+                                                    template = get_shunt_template(
+                                                        vfactory=circuit.var_factory,
+                                                        name="DGS shunt RMS shell",
+                                                        phasor=False,
+                                                    )
                                             else:
                                                 template = None
 
