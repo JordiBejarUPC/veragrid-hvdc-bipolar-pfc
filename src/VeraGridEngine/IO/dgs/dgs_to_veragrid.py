@@ -5435,10 +5435,18 @@ def convert_dgs_to_generator(elmsym: ElmSym,
         if elmsym.av_mode == "constv":
             control_mode = GeneratorControlMode.V
         elif elmsym.av_mode == "vdroop":
-            if elmsym.ddroop is None or not np.isfinite(elmsym.ddroop) or elmsym.ddroop <= 0.0:
+            if elmsym.ddroop is None:
+                control_mode = GeneratorControlMode.Q
+                logger.add_warning(
+                    'Missing ElmSym ddroop; using the configured fixed Q from qgini. '
+                    'Export with DGS Export Definitions 8 - VeraGrid to enable voltage droop.',
+                    device=name, device_class='ElmSym', device_property='ddroop',
+                )
+            elif not np.isfinite(elmsym.ddroop) or elmsym.ddroop <= 0.0:
                 raise ValueError(f'{name}: voltage droop requires a positive ElmSym ddroop; '
                                  'export it with DGS Export Definitions 8 - VeraGrid.')
-            control_mode = GeneratorControlMode.QVDroop
+            else:
+                control_mode = GeneratorControlMode.QVDroop
         else:
             control_mode = GeneratorControlMode.Q
     else:

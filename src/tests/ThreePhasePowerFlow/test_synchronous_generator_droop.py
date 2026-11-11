@@ -91,8 +91,17 @@ def test_dgs_synchronous_droop_roundtrip_and_missing_input():
     assert restored.control_mode == vge.GeneratorControlMode.QVDroop
     np.testing.assert_allclose((restored.k_droop, restored.Vset, restored.Snom),
                                (original.k_droop, original.Vset, original.Snom))
-    for missing in (None, 0.0, -3.0, np.nan):
-        source.ddroop = missing
+    source.ddroop = None
+    source.qgini = 7.0
+    logger = vge.Logger()
+    _, legacy = convert_dgs_to_generator(source, {'g':[0]}, [original.bus], {'t':typ},
+                                         100, logger, {}, {})
+    assert legacy.control_mode == vge.GeneratorControlMode.Q
+    assert (legacy.P, legacy.Q, legacy.Vset) == pytest.approx((source.pgini, source.qgini, source.usetp))
+    assert any(entry.device == legacy.name and 'Missing ElmSym ddroop' in entry.msg
+               for entry in logger.entries)
+    for invalid in (0.0, -3.0, np.nan):
+        source.ddroop = invalid
         with pytest.raises(ValueError, match='positive ElmSym ddroop'):
             convert_dgs_to_generator(source, {'g':[0]}, [original.bus], {'t':typ}, 100, vge.Logger(), {}, {})
     source.ddroop = 3.0
