@@ -4306,7 +4306,7 @@ def duplicate_block_across_factories(
     source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
     # Expression-only references are outside the structural ownership set but
     # must still belong to the destination when crossing factory boundaries.
-    reachable_source_vars: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    reachable_source_vars: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
     reachable_source_uid: int
     reachable_source_var: Var
     for reachable_source_uid, reachable_source_var in reachable_source_vars.items():
