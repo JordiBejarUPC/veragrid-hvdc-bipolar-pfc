@@ -48,6 +48,17 @@ connections and VSC options missing from the standard monitor set. A vector
 attribute automatically exports its size and cells; requesting individual cells
 again causes duplicate headers and must be avoided.
 
+The `ElmGenstat` monitor must include `e:uk` and `e:Pcu` when exporting RMS
+voltage-source models (`iSimModel=2`). These are the equipment's internal series
+reactor impedance in percent and copper losses in kW (PowerFactory 2024 Static
+Generator Technical Reference, section 6.2). They are separate from external
+`ElmSind` reactors. The JSON definition includes both fields. When reusing an
+export-definition folder in PowerFactory, update its `ElmGenstat` `IntMon.vars`
+as well; changing this JSON does not alter an already installed monitor.
+Re-export the original project and check that both columns and actual values
+appear in each source row. Older files without those columns do not establish
+that the internal impedance is zero.
+
 For converter variants, select the **active calculation-relevant** converter,
 not the first object found recursively in the project: that may be a template
 copy unused by the active network. Each changed value is restored in `finally`.

@@ -4303,6 +4303,57 @@ def test_dgs_block_definition_builds_one_self_contained_symbolic_block() -> None
     assert block.algebraic_eqs[0].eval(**equation_bindings) == 0.0
 
 
+@pytest.mark.parametrize(("value", "expected"), (
+        (0.1, 0.0), (0.6, 0.5), (0.65, 0.75), (-0.6, -0.5), (-0.65, -0.75),
+        # Exact halves: the manual only says "closest integer". The symbolic round
+        # rounds them to even; this is a declared risk, not checked in PowerFactory.
+        (0.625, 0.5), (0.875, 1.0), (-0.625, -0.5), (-0.875, -1.0),
+))
+def test_dgs_round_is_the_closest_integer(value: float, expected: float) -> None:
+    """Parse the T3T4 quantizer out=round(in*4)/4 onto the symbolic round.
+
+    :param value: Input value.
+    :param expected: Input rounded to the closest quarter.
+    :return: None.
+    """
+    parsed: ParsedDgsBlockDefinition = _parse_round_quantizer("out=round(in*4)/4")
+    expression: Expr = parsed.algebraic_rhs["out"]
+    variables: list[Var] = get_expression_vars(expression)
+
+    assert parsed.unsupported_lines == []
+    assert "round(" in str(expression) and "floor(" not in str(expression)
+    assert len(variables) == 1
+    assert expression.eval_uid({variables[0].uid: value}) == expected
+
+
+def test_dgs_round_with_two_arguments_stays_unsupported() -> None:
+    """Keep round(x, n) unsupported: the manual defines round with one argument.
+
+    :return: None.
+    """
+    statement: str = "out=round(in*4,2)/4"
+    parsed: ParsedDgsBlockDefinition = _parse_round_quantizer(statement)
+
+    assert parsed.unsupported_lines == [statement]
+
+
+def _parse_round_quantizer(statement: str) -> ParsedDgsBlockDefinition:
+    """Parse one definition with input in, output out and the given statement.
+
+    :param statement: DSL equation of the output.
+    :return: Parsed definition.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "ROUND_QUANTIZER"
+    definition.loc_name = "Round quantizer"
+    definition.inputs = ["in"]
+    definition.outputs = ["out"]
+    definition.equations_raw = [statement]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    return parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+
 def test_dgs_block_definition_preserves_open_and_closed_limfix_bounds() -> None:
     """Keep infinite endpoints and bracket semantics as canonical inequalities.
 

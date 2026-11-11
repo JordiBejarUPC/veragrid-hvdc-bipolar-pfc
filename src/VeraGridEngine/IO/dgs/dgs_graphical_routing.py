@@ -8,8 +8,12 @@ from __future__ import annotations
 
 import ast
 import re
+from typing import TYPE_CHECKING
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+if TYPE_CHECKING:
+    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+else:
+    pass
 from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, BlkGoto, BlkSig, IntGrf, IntGrfgroup, IntGrfnet
 
 
@@ -286,6 +290,20 @@ class DgsGraphicalRoutingResolver:
         compatible: set[str] | None = self.component_owners[identifier]
         return compatible is None or len(compatible & expected) > 0
 
+    def get_compatible_scopes(self, identifier: str) -> set[str] | None:
+        """Inspect component ownership using the same evidence as routed wires.
+
+        :param identifier: Exact graphical node FID.
+        :return: Compatible definitions, or None when ownership is undeclared.
+        :raises ValueError: If connected records give contradictory ownership.
+        """
+        self._is_local(identifier, self.definitions)
+        owners: set[str] | None = self.component_owners[identifier]
+        if owners is None:
+            return None
+        else:
+            return set(owners)
+
     def expand_selected_nodes(self) -> set[str]:
         """Reach disconnected producer components through proven routing paths.
 
@@ -330,10 +348,11 @@ class DgsGraphicalRoutingResolver:
             self.selected.update(added)
         return self.selected
 
-    def resolve(self, cable: BlkSig) -> BlkSig:
+    def resolve(self, cable: BlkSig, provenance: list[str] | None = None) -> BlkSig:
         """Replace a routed source with its actual producer and original port.
 
         :param cable: Cable whose destination and descriptive label remain intact.
+        :param provenance: Optional destination for traversed route record FIDs.
         :return: Original cable or an independent resolved cable declaration.
         """
         current: BlkSig = cable
@@ -345,6 +364,10 @@ class DgsGraphicalRoutingResolver:
                 raise ValueError(f'Graphical DGS routing cycle in macro {self.root_id}: {sorted(visited)} -> {identifier}')
             else:
                 visited.add(endpoint_key)
+            if provenance is not None:
+                provenance.extend((current.ID, identifier))
+            else:
+                pass
             node: BlkFrom | BlkGoto = self.nodes[identifier]
             candidates: list[BlkSig] = list()
             if isinstance(node, BlkFrom):
@@ -407,6 +430,10 @@ class DgsGraphicalRoutingResolver:
                                  f'has {len(candidates)} producers: {[item.ID for item in candidates]}')
             else:
                 current = candidates[0]
+                if provenance is not None:
+                    provenance.extend((current.ID, str(current.pnodto or '').lstrip('#')))
+                else:
+                    pass
                 if not current.pnodfrom:
                     raise ValueError(f'Graphical DGS route {identifier} has a blank producer cable {current.ID}')
                 else:

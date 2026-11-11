@@ -3394,6 +3394,8 @@ class BlkDef(DGSElement):
         "lower_limit_inputs",
         "internals",
         "equations_raw",
+        "input_groups",
+        "output_groups",
     )
     element_type = 'BlkDef'
     properties_list = [
@@ -3421,6 +3423,9 @@ class BlkDef(DGSElement):
         self.lower_limit_inputs: List[str] = list()
         self.internals: List[str] = list()
         self.equations_raw: List[str] = list()
+        # Retain connector boundaries in addition to the legacy scalar lists.
+        self.input_groups: List[str] = list()
+        self.output_groups: List[str] = list()
 
     @staticmethod
     def _split_symbol_field(raw: str | None) -> List[str]:
@@ -3483,6 +3488,12 @@ class BlkDef(DGSElement):
             _dgs_symbol_text(parts, header_map, 'cInput')
             or _dgs_symbol_text(parts, header_map, 'sInput')
         )
+        raw_inputs: str = (_dgs_symbol_text(parts, header_map, 'cInput')
+                           or _dgs_symbol_text(parts, header_map, 'sInput') or '')
+        raw_outputs: str = (_dgs_symbol_text(parts, header_map, 'cOutput')
+                            or _dgs_symbol_text(parts, header_map, 'sOutput') or '')
+        obj.input_groups = [group.strip() for group in raw_inputs.split(',') if group.strip() not in {'', '*'}]
+        obj.output_groups = [group.strip() for group in raw_outputs.split(',') if group.strip() not in {'', '*'}]
         obj.states = cls._split_symbol_field(
             _dgs_symbol_text(parts, header_map, 'cStates')
             or _dgs_symbol_text(parts, header_map, 'sStates')
