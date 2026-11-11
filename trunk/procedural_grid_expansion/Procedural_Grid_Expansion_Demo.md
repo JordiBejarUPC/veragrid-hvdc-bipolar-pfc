@@ -3,6 +3,17 @@
 Grid: `Grids_and_profiles/grids/pypsa-eur-great-britain-99-bus.veragrid`
 (winter weekday snapshot, all 380 kV; GB4 = Northern Ireland, GB5 = mainland GB)
 
+## Story
+- **Offshore wind landing:** the Humber is where much of the UK's North Sea offshore wind comes ashore. Dogger Bank
+  lands at Creyke Beck and Hornsea at Killingholme.
+- **Industrial demand:** the Humber is the UK's largest industrial cluster. It plans to cut its emissions with
+  hydrogen production around Saltend.
+- **Scenario:** 2.5 GW of new offshore wind and a 600 MW electrolysis/industrial load. None of these sites is
+  connected to the transmission grid yet.
+- **Planner's question:** which existing substations to connect to, how many new lines to build, and how to trade
+  investment cost (CAPEX) against network losses.
+- **Answer:** Procedural grid expansion gives a Pareto set of connection alternatives.
+
 ## 1. Open the map
 *File > Open* the grid, then select **Map diagram** in the **Diagrams** panel.
 
