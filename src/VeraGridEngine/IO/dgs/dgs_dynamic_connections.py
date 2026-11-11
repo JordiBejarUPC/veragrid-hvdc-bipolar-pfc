@@ -43,6 +43,7 @@ class DgsRelationKind(Enum):
     STATE_ALIAS = auto()
     INTERNAL_ALIAS = auto()
     DECLARATION_ALIAS = auto()
+    FRAME_SIGNAL_ALIAS = auto()
     DEPENDENCY = auto()
 
 
@@ -651,6 +652,34 @@ class _ConnectionBuilder:
             pass
         return members
 
+    def bind_frame_signal(self, frame: _Instance, cable: BlkSig,
+                          consumers: tuple[int, ...], composite_id: str) -> None:
+        """Associate a frame-local signal declaration with its exported cable.
+
+        :param frame: Concrete containing frame, never another instance's namespace.
+        :param cable: Resolved cable whose label declares the carried signal vector.
+        :param consumers: Scalar cable destinations already resolved by connector.
+        :param composite_id: Concrete ElmComp providing the frame instance.
+        :return: None.
+        """
+        labels: list[str] = list(re.sub(r'\(\d+\)$', '', name.strip()) for name in cable.loc_name.split(';'))
+        if len(labels) == len(consumers):
+            position: int
+            label: str
+            for position, label in enumerate(labels):
+                matches: list[int] = list(index for index in frame.categories.get(DgsVariableCategory.INTERNAL, list())
+                                          if self.variables[index].name == label)
+                if len(matches) == 1:
+                    self.relations.append(DgsDynamicRelation(matches[0], consumers[position],
+                        DgsRelationKind.FRAME_SIGNAL_ALIAS, (composite_id, frame.definition_id, cable.ID), frame.path))
+                elif len(matches) > 1:
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.UNRESOLVED_ALIAS,
+                        frame.path, (composite_id, cable.ID), f'Ambiguous frame-local signal declaration {label!r}'))
+                else:
+                    pass
+        else:
+            pass
+
     def expand(self, definition_id: str, path: tuple[str, ...], stack: tuple[str, ...],
                composite: ElmComp | None = None) -> _Instance:
         """Instantiate definitions recursively, then interpret their local evidence.
@@ -769,6 +798,10 @@ class _ConnectionBuilder:
                     right: tuple[int, ...] = self.endpoint(resolved, False, nodes, definition_id, path)
                     if left and right:
                         self.relate(left, right, kind, evidence, path)
+                        if composite is not None:
+                            self.bind_frame_signal(boundary, resolved, right, composite.ID)
+                        else:
+                            pass
                     else:
                         pass
             elif target in nodes:

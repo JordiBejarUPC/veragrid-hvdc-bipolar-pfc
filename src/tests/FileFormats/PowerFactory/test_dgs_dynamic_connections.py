@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Source-only identity reconstruction, independent of symbolic blocks and UID mutation."""
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from tests.FileFormats.PowerFactory.test_dgs_slot_interface_fallback import source_with_empty_slots
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
     DgsConnectionIssue, DgsDynamicConnectionGroup, DgsDynamicConnectionMap,
     DgsDynamicRelation, DgsRelationKind, DgsVariableCategory,
@@ -560,3 +561,33 @@ def test_boundary_input_labels_override_sparse_or_stale_graphical_ordinals() -> 
     assert result.group_by_variable[second] == result.group_by_variable[x]
     assert result.group_by_variable[first] != result.group_by_variable[x]
     assert not result.diagnostics
+
+
+def test_frame_signal_aliases_use_cable_evidence_and_remain_instance_local() -> None:
+    """Identical frame declarations in two composites never create global aliases.
+
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    source.blkdefs[0].internals = list(('different_public_alias',))
+    second: ElmComp = ElmComp()
+    second.ID = 'second_root'
+    second.typ_id = source.elmcomps[0].typ_id
+    second.pblk = list(source.elmcomps[0].pblk)
+    second.pelm = list(('second_source', 'second_target'))
+    source.elmcomps.append(second)
+    old: ElmDsl
+    for old in tuple(source.elmdsls):
+        instance: ElmDsl = ElmDsl()
+        instance.ID = 'second_source' if old.ID == 'source_instance' else 'second_target'
+        instance.typ_id = old.typ_id
+        source.elmdsls.append(instance)
+    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    first_frame: int = _index(result, ('root',), 'different_public_alias')
+    second_frame: int = _index(result, ('second_root',), 'different_public_alias')
+    assert result.group_by_variable[first_frame] != result.group_by_variable[second_frame]
+    assert result.group_by_variable[first_frame] == result.group_by_variable[_index(result, ('root', 'target_instance'), 'signal')]
+    relation: DgsDynamicRelation = next(relation for relation in result.relations
+        if relation.kind == DgsRelationKind.FRAME_SIGNAL_ALIAS and relation.left == first_frame)
+    assert relation.source_ids == ('root', 'frame', 'wire')
+    assert relation.source is None and relation.target is None

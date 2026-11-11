@@ -720,6 +720,7 @@ def assemble_native_dgs_model(
         direct_result.variable_bindings.replace_variables(list(control_substitutions.items()))
         direct_result.variable_bindings.replace_variables(list(equipment_substitutions.items()))
         direct_result.variable_bindings.register_slot_aliases(direct_result.variable_bindings.assembly_path)
+        direct_result.variable_bindings.connect_frame_signals(direct_result.variable_bindings.assembly_path)
         direct_result.variable_bindings.validate(direct_result.variable_bindings.assembly_path)
     else:
         pass

@@ -5677,7 +5677,8 @@ def _build_block_from_parsed(
     )
 
     if initialization is not None and initialization.bindings is not None and instance_path:
-        initialization.bindings.register_symbols(instance_path, runtime_block, symbol_table)
+        initialization.bindings.register_symbols(instance_path, runtime_block, symbol_table,
+            set(variable.non_mutable_uid for variable, expression in retained_initial_conditions))
     else:
         pass
     # Formula-only callers have no subsequent graphical wiring stage.
