@@ -4354,6 +4354,68 @@ def _parse_round_quantizer(statement: str) -> ParsedDgsBlockDefinition:
     return parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
 
 
+@pytest.mark.parametrize(("statement", "z", "x", "expected"), (
+        # At the start of the expression. Logical (0/1) operands only: the parser maps .not.z to 1 - z.
+        ("y=.not.z", 0.0, 0.0, 1.0),
+        ("y= .not. z", 1.0, 0.0, 0.0),
+        # In the middle and after a brace or a parenthesis.
+        ("y=x .and. .not.z", 0.0, 1.0, 1.0),
+        ("y=x .and. .not.z", 1.0, 1.0, 0.0),
+        ("y={.not.z} .or. x", 1.0, 0.0, 0.0),
+        ("y=(.not.z) .or. x", 0.0, 0.0, 1.0),
+        # The right operand of .eor. is parsed on its own and starts with .not.
+        ("y=x .eor. .not.z", 1.0, 1.0, 1.0),
+        ("y=x .eor. .not.z", 0.0, 1.0, 0.0),
+))
+def test_dgs_not_operator_parses_at_any_position(statement: str, z: float, x: float, expected: float) -> None:
+    """Parse .not. at the start, in the middle and nested, with its logical value.
+
+    :param statement: DSL equation of the output y.
+    :param z: Value of the negated input.
+    :param x: Value of the other input.
+    :param expected: Logical value of y.
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "NOT_OPERATOR"
+    definition.loc_name = "Not operator"
+    definition.inputs = ["z", "x"]
+    definition.outputs = ["y"]
+    definition.equations_raw = [statement]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+    assert parsed.unsupported_lines == []
+    expression: Expr = parsed.algebraic_rhs["y"]
+    values: dict[int, float] = dict((var.uid, z if var.name.endswith("z") else x)
+                                    for var in get_expression_vars(expression))
+    assert expression.eval_uid(values) == expected
+
+
+def test_dgs_not_of_a_flipflop_parses_as_in_the_dfig_voltage_block() -> None:
+    """Parse the exact T3T4 statement VBlock= .not. flipflop(...), which fails when .not. leads, as the negation.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "VBLOCK"
+    definition.loc_name = "VBlock"
+    definition.inputs = ["Vmeas"]
+    definition.outputs = ["VBlock"]
+    definition.equations_raw = ["VBlock= .not. flipflop(abs(Vmeas-1) > 0.085, abs(Vmeas-1) < 0.085)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+    assert parsed.unsupported_lines == []
+    expression: Expr = parsed.algebraic_rhs["VBlock"]
+    states: list = get_expression_vars(expression)
+    # VBlock is the negation of the flip-flop state: blocked while the flip-flop is reset.
+    assert expression.eval_uid(dict((var.uid, 0.0) for var in states)) == 1.0
+    assert expression.eval_uid(dict((var.uid, 1.0) for var in states)) == 0.0
+
+
 def test_dgs_block_definition_preserves_open_and_closed_limfix_bounds() -> None:
     """Keep infinite endpoints and bracket semantics as canonical inequalities.
 
