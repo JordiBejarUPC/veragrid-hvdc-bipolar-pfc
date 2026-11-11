@@ -141,7 +141,6 @@ def test_generated_main_window_exposes_main_actions(qt_app: object) -> None:
     assert ui.actionRun_Dynamic_EMT_Simulation.text() != ""
     assert ui.actionRun_Small_Signal_RMS_Simulation.text() != ""
     assert ui.actionRun_Small_Signal_EMT_Simulation.text() != ""
-    assert ui.actionDelete_selected.text() != ""
     assert ui.actionSync.text() != ""
 
     window.close()

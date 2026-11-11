@@ -56,7 +56,8 @@ from enum import Enum
 from PySide6.QtCore import Qt, QEvent, QPointF, QRectF
 from PySide6.QtGui import (QPainter, QColor, QPixmap, QCursor,
                            QMouseEvent, QKeyEvent, QWheelEvent,
-                           QResizeEvent, QEnterEvent, QPaintEvent, QDragEnterEvent, QDragMoveEvent, QDropEvent)
+                           QResizeEvent, QEnterEvent, QPaintEvent, QDragEnterEvent, QDragMoveEvent, QDropEvent,
+                           QContextMenuEvent)
 from PySide6.QtWidgets import (QSizePolicy, QWidget, QGraphicsScene, QGraphicsView, QStackedLayout,
                                QGraphicsSceneMouseEvent, QGraphicsItem, QLabel, QGraphicsProxyWidget)
 
@@ -242,6 +243,20 @@ class MapView(QGraphicsView):
         """
         self.map_widget.mouseDoubleClickEvent(event)
         super().mouseDoubleClickEvent(event)
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        """
+        Open the map canvas menu when no diagram graphic owns the click.
+
+        :param event: Qt context-menu event.
+        :return: None.
+        """
+        # Graphics items keep their specialised menus; map tiles are painted directly and do not receive this event.
+        if self.itemAt(event.pos()) is None:
+            self.map_widget.editor.show_diagram_context_menu(global_position=event.globalPos())
+            event.accept()
+        else:
+            super().contextMenuEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent):
         """

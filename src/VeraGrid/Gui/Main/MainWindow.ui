@@ -11304,46 +11304,9 @@ QProgressBar::chunk{
     <property name="title">
      <string>Diagram</string>
     </property>
-    <widget class="QMenu" name="menuBranches_drawing_style">
-     <property name="title">
-      <string>Branches drawing style</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/move_bus.png</normaloff>:/Icons/icons/move_bus.png</iconset>
-     </property>
-     <addaction name="actionSetReticularBranchStyles"/>
-     <addaction name="actionSetStraightBranchStyles"/>
-    </widget>
     <addaction name="actionAdd_general_bus_branch_diagram"/>
     <addaction name="actionNew_bus_branch_diagram_from_selection"/>
-    <addaction name="actionBigger_nodes"/>
-    <addaction name="actionSmaller_nodes"/>
-    <addaction name="actionAutoatic_layout"/>
-    <addaction name="actionTry_to_fix_buses_location"/>
-    <addaction name="actionRepair_diagram"/>
-    <addaction name="actionRotate"/>
-    <addaction name="menuBranches_drawing_style"/>
-    <addaction name="actionDisable_all_results_tags"/>
-    <addaction name="actionEnable_all_results_tags"/>
-    <addaction name="actionSet_schematic_positions_from_GPS_coordinates"/>
-    <addaction name="actionColor_buses_by"/>
-    <addaction name="actionColor_lines_by"/>
-    <addaction name="actionSelect_buses_by"/>
-    <addaction name="actionClear_highlights"/>
-    <addaction name="separator"/>
     <addaction name="actionAdd_map"/>
-    <addaction name="actionReset_coordinates"/>
-    <addaction name="actionColor_substations_by"/>
-    <addaction name="separator"/>
-    <addaction name="actionZoom_in"/>
-    <addaction name="actionZoom_out"/>
-    <addaction name="actionCenter_view"/>
-    <addaction name="actionConsolidate_diagram_coordinates"/>
-    <addaction name="actionDelete_selected"/>
-    <addaction name="separator"/>
-    <addaction name="actionTakePicture"/>
-    <addaction name="actionRecord_video"/>
    </widget>
    <widget class="QMenu" name="menuplugins">
     <property name="title">
@@ -11438,11 +11401,6 @@ QProgressBar::chunk{
    <addaction name="actionEdit_simulation_time_limits"/>
    <addaction name="actionactivate_time_series"/>
    <addaction name="separator"/>
-   <addaction name="actionBigger_nodes"/>
-   <addaction name="actionSmaller_nodes"/>
-   <addaction name="actionCenter_view"/>
-   <addaction name="actionAutoatic_layout"/>
-   <addaction name="actionDelete_selected"/>
    <addaction name="separator"/>
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
@@ -11476,18 +11434,6 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
-   </property>
-  </action>
-  <action name="actionTakePicture">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/picture.png</normaloff>:/Icons/icons/picture.png</iconset>
-   </property>
-   <property name="text">
-    <string>Take picture</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionNew_project">
@@ -11544,42 +11490,6 @@ QProgressBar::chunk{
     <string>Ctrl+F5</string>
    </property>
   </action>
-  <action name="actionBigger_nodes">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/plus (gray).png</normaloff>:/Icons/icons/plus (gray).png</iconset>
-   </property>
-   <property name="text">
-    <string>Expand</string>
-   </property>
-   <property name="toolTip">
-    <string>Expand distances</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Shift++</string>
-   </property>
-  </action>
-  <action name="actionSmaller_nodes">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/minus (gray).png</normaloff>:/Icons/icons/minus (gray).png</iconset>
-   </property>
-   <property name="text">
-    <string>Shrink</string>
-   </property>
-   <property name="toolTip">
-    <string>Shrink distances</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Shift+-</string>
-   </property>
-  </action>
   <action name="actionPower_flow_Stochastic">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11622,24 +11532,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionCenter_view">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/resize.png</normaloff>:/Icons/icons/resize.png</iconset>
-   </property>
-   <property name="text">
-    <string>center view</string>
-   </property>
-   <property name="toolTip">
-    <string>Center view</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+E</string>
-   </property>
-  </action>
   <action name="actionShort_Circuit">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11650,21 +11542,6 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionAutoatic_layout">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/automatic_layout.png</normaloff>:/Icons/icons/automatic_layout.png</iconset>
-   </property>
-   <property name="text">
-    <string>Automatic grid layout</string>
-   </property>
-   <property name="toolTip">
-    <string>Automatic layout the of the grid</string>
    </property>
    <property name="font">
     <font/>
@@ -11817,24 +11694,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionDelete_selected">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/delete_schematic.png</normaloff>:/Icons/icons/delete_schematic.png</iconset>
-   </property>
-   <property name="text">
-    <string>Delete selected</string>
-   </property>
-   <property name="toolTip">
-    <string>Delete selected objects from the diagrams and optionally from the database</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Del</string>
-   </property>
-  </action>
   <action name="actionLinearAnalysis">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11878,21 +11737,6 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionTry_to_fix_buses_location">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/move_bus.png</normaloff>:/Icons/icons/move_bus.png</iconset>
-   </property>
-   <property name="text">
-    <string>Correct buses location</string>
-   </property>
-   <property name="toolTip">
-    <string>Set selected buses location closer to their neighbours</string>
    </property>
    <property name="font">
     <font/>
@@ -12228,18 +12072,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionSet_schematic_positions_from_GPS_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
-   </property>
-   <property name="text">
-    <string>Set schematic (x,y) from (lat,lon)</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionInputs_analysis">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12391,36 +12223,6 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>Ctrl+A, Ctrl+I</string>
-   </property>
-  </action>
-  <action name="actionZoom_in">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/zoom_in.png</normaloff>:/Icons/icons/zoom_in.png</iconset>
-   </property>
-   <property name="text">
-    <string>Zoom in</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl++</string>
-   </property>
-  </action>
-  <action name="actionZoom_out">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/zoom_out.png</normaloff>:/Icons/icons/zoom_out.png</iconset>
-   </property>
-   <property name="text">
-    <string>Zoom out</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+-</string>
    </property>
   </action>
   <action name="actionClustering">
@@ -12624,30 +12426,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionDisable_all_results_tags">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/uncheck_all.png</normaloff>:/Icons/icons/uncheck_all.png</iconset>
-   </property>
-   <property name="text">
-    <string>Disable all results tags</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionEnable_all_results_tags">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/check_all.png</normaloff>:/Icons/icons/check_all.png</iconset>
-   </property>
-   <property name="text">
-    <string>Enable all results tags</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionDetect_substations">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12690,21 +12468,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionRecord_video">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/record.png</normaloff>:/Icons/icons/record.png</iconset>
-   </property>
-   <property name="text">
-    <string>Record video</string>
-   </property>
-   <property name="toolTip">
-    <string>Record video of the schematic</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionExport_circuit_differential">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12712,18 +12475,6 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Save  differential</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionConsolidate_diagram_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/assign_to_profile.png</normaloff>:/Icons/icons/assign_to_profile.png</iconset>
-   </property>
-   <property name="text">
-    <string>Consolidate coordinates</string>
    </property>
    <property name="font">
     <font/>
@@ -12756,30 +12507,6 @@ QProgressBar::chunk{
     <string>Detect facilities</string>
    </property>
   </action>
-  <action name="actionRotate">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/undo.png</normaloff>:/Icons/icons/undo.png</iconset>
-   </property>
-   <property name="text">
-    <string>Rotate</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionReset_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/down.png</normaloff>:/Icons/icons/down.png</iconset>
-   </property>
-   <property name="text">
-    <string>Reset diagram coordinates to database values</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionReliability">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12790,60 +12517,6 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionColor_buses_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color buses by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionColor_lines_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color lines by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionColor_substations_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color substations by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionSelect_buses_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Select buses by...</string>
    </property>
    <property name="font">
     <font/>
@@ -12931,18 +12604,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionClear_highlights">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/highlight2.png</normaloff>:/Icons/icons/highlight2.png</iconset>
-   </property>
-   <property name="text">
-    <string>Clear highlights</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionState_estimation">
@@ -13203,16 +12864,6 @@ QProgressBar::chunk{
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
    </property>
   </action>
-  <action name="actionSetReticularBranchStyles">
-   <property name="text">
-    <string>Reticular</string>
-   </property>
-  </action>
-  <action name="actionSetStraightBranchStyles">
-   <property name="text">
-    <string>Straight</string>
-   </property>
-  </action>
   <action name="actionai_chat">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -13298,18 +12949,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionRepair_diagram">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/fix.png</normaloff>:/Icons/icons/fix.png</iconset>
-   </property>
-   <property name="text">
-    <string>Repair diagram</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+S</string>
    </property>
   </action>
   <action name="actionClear_cache">

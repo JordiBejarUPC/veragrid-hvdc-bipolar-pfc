@@ -211,7 +211,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.ui.actionRun_Small_Signal_RMS_Simulation.setVisible(True)
 
         # global delete function
-        self.ui.actionDelete_selected.triggered.connect(self.global_delete)
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
 

@@ -12,7 +12,7 @@ import numpy as np
 import math
 from warnings import warn
 
-from PySide6.QtWidgets import QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
                             QCoreApplication)
@@ -73,6 +73,7 @@ from VeraGrid.Gui.Diagrams.Editors.new_line_dialogue import NewMapLineDialogue
 from VeraGrid.Gui.Diagrams.Editors.bus_selector import BusSelectorDialogue
 
 import VeraGrid.Gui.Visualization.visualization as viz
+import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
@@ -332,6 +333,23 @@ class GridMapWidget(BaseDiagramWidget):
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
+
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
+        """
+        Add map-specific commands to the diagram canvas context menu.
+
+        :param menu: Context menu owned by this map widget.
+        :return: None.
+        """
+        # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
+        gf.add_menu_entry(menu=menu, text="Reset diagram coordinates to database values", icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text="Color substations by...", icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
+        menu.addSeparator()
+        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+    def center_view(self) -> None:
+        """Center this map diagram in its viewport."""
+        self.center()
 
     def set_diagram(self, diagram: MapDiagram):
         """

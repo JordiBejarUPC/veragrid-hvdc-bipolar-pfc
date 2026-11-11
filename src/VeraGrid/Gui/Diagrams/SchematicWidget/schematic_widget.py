@@ -17,7 +17,7 @@ from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
                            QDragEnterEvent, QDragMoveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
                            QContextMenuEvent)
-from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem)
+from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu)
 from PySide6.QtSvg import QSvgGenerator
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES, BRANCH_TYPES
@@ -78,6 +78,7 @@ from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
+import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (
     calculate_schematic_layout,
@@ -403,13 +404,19 @@ class CustomGraphicsView(QGraphicsView):
         # process the rest of the events
         super().mousePressEvent(event)
 
-    def contextMenuEvent(self, event: QContextMenuEvent):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         """
+        Open the schematic canvas menu when no diagram item owns the click.
 
-        :param event:
-        :return:
+        :param event: Qt context-menu event.
+        :return: None.
         """
-        super().contextMenuEvent(event)
+        # Graphics items keep their specialised menus; the canvas menu is only for empty diagram space.
+        if self.itemAt(event.pos()) is None:
+            self._parent.show_diagram_context_menu(global_position=event.globalPos())
+            event.accept()
+        else:
+            super().contextMenuEvent(event)
 
 
 def is_bus_terminal(arriving_widget: Union[BarTerminalItem, RoundTerminalItem, QGraphicsItem]) -> bool:
@@ -743,6 +750,114 @@ class SchematicWidget(BaseDiagramWidget):
 
         # -------------------------------------------------------------------------------------------------
         # Note: Do not declare any variable beyond here, as it may not be considered if draw is called :/
+
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
+        """
+        Add schematic-specific commands to the diagram canvas context menu.
+
+        :param menu: Context menu owned by this schematic widget.
+        :return: None.
+        """
+        # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
+        gf.add_menu_entry(menu=menu, text="Expand", icon_path=":/Icons/icons/plus (gray).png", function_ptr=self.expand_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text="Shrink", icon_path=":/Icons/icons/minus (gray).png", function_ptr=self.shrink_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text="Automatic grid layout", icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
+        gf.add_menu_entry(menu=menu, text="Correct buses location", icon_path=":/Icons/icons/move_bus.png", function_ptr=self.correct_selected_buses_location)
+        gf.add_menu_entry(menu=menu, text="Repair diagram", icon_path=":/Icons/icons/fix.png", function_ptr=self.repair_diagram)
+        gf.add_menu_entry(menu=menu, text="Rotate", icon_path=":/Icons/icons/undo.png", function_ptr=self.rotate_diagram)
+        branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
+        gf.add_menu_entry(menu=branch_style_menu, text="Reticular", function_ptr=self.set_reticular_branch_style)
+        gf.add_menu_entry(menu=branch_style_menu, text="Straight", function_ptr=self.set_straight_branch_style)
+        gf.add_menu_entry(menu=menu, text="Disable all results tags", icon_path=":/Icons/icons/uncheck_all.png", function_ptr=self.disable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text="Enable all results tags", icon_path=":/Icons/icons/check_all.png", function_ptr=self.enable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text="Set schematic (x,y) from (lat,lon)", icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
+        gf.add_menu_entry(menu=menu, text="Color buses by...", icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_buses_by)
+        gf.add_menu_entry(menu=menu, text="Color lines by...", icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_lines_by)
+        gf.add_menu_entry(menu=menu, text="Select buses by...", icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.select_buses_by)
+        gf.add_menu_entry(menu=menu, text="Clear highlights", icon_path=":/Icons/icons/highlight2.png", function_ptr=self.clear_big_bus_markers)
+        menu.addSeparator()
+        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+    def expand_and_center_nodes(self) -> None:
+        """Expand schematic node distances and recenter the resulting view."""
+        self.expand_node_distances()
+        self.center_nodes()
+
+    def shrink_and_center_nodes(self) -> None:
+        """Shrink schematic node distances and recenter the resulting view."""
+        self.shrink_node_distances()
+        self.center_nodes()
+
+    def run_automatic_layout(self) -> None:
+        """Run the layout configured in the diagram controls after confirmation when requested."""
+        do_layout: bool = True
+        if self.gui.ui.ask_before_appliying_layout_checkBox.isChecked():
+            do_layout = yes_no_question(text=self.tr("Are you sure that you want to try an automatic layout?"),
+                                        title=self.tr("Message"), parent=self)
+        else:
+            pass
+        if do_layout:
+            self.auto_layout(sel=self.gui.ui.automatic_layout_comboBox.currentData())
+        else:
+            pass
+
+    def correct_selected_buses_location(self) -> None:
+        """Move the selected buses toward their neighbours when a selection exists."""
+        selected_buses: List[Tuple[int, Bus, BusGraphicItem | None]] = self.get_selected_buses()
+        if len(selected_buses) > 0:
+            self.try_to_fix_buses_location(buses_selection=selected_buses)
+        else:
+            info_msg(self.tr("Choose some elements from the schematic"), self.tr("Fix buses locations"))
+
+    def repair_diagram(self) -> None:
+        """Repair legacy manual injection locations and report the repair count."""
+        repaired_count: int = self.repair_suspicious_injection_positions()
+        self.gui.show_info_toast(f"Repaired {repaired_count} suspicious injection positions")
+
+    def rotate_diagram(self) -> None:
+        """Prompt for a rotation angle and apply it to this schematic."""
+        dialogue: InputNumberDialogue = InputNumberDialogue(min_value=-180, max_value=180,
+                                                            default_value=-90, is_int=False,
+                                                            title=self.tr("Rotate diagram"),
+                                                            text=self.tr("Rotation angle (degrees)"))
+        if exec_dialog_safely(dialog=dialogue):
+            self.rotate(angle_degrees=dialogue.value)
+        else:
+            pass
+
+    def set_reticular_branch_style(self) -> None:
+        """Apply reticular auto-routing to every schematic branch."""
+        self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.RETICULAR)
+
+    def set_straight_branch_style(self) -> None:
+        """Apply straight auto-routing to every schematic branch."""
+        self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.STRAIGHT)
+
+    def center_view(self) -> None:
+        """Center the selected buses, or the complete schematic when none are selected."""
+        selected_buses: List[Tuple[int, Bus, BusGraphicItem | None]] = self.get_selected_buses()
+        buses: List[Bus] = [bus for _, bus, _ in selected_buses]
+        if len(buses) > 0:
+            self.center_nodes(elements=buses)
+        else:
+            self.center_nodes(elements=None)
+
+    def set_xy_from_lat_lon(self) -> None:
+        """Set schematic coordinates from bus geographical coordinates after user confirmation."""
+        if self.circuit.valid_for_simulation():
+            confirmed: bool = yes_no_question(
+                text=self.tr("All buses will be positioned to a 2D plane projection of their latitude and longitude. "
+                             "This updates the current diagram and the stored bus x, y, so diagrams created afterwards "
+                             "use the new positions. Are you sure of this?"),
+                parent=self,
+            )
+            if confirmed:
+                self.fill_xy_from_lat_lon(destructive=True)
+                self.center_nodes()
+            else:
+                pass
+        else:
+            self.gui.show_warning_toast(self.tr("The circuit is not valid for simulation."))
 
     def graphicsDragEnterEvent(self, event: QDragEnterEvent) -> None:
         """

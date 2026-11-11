@@ -251,19 +251,11 @@ class DiagramsMain(CompiledArraysMain):
         self.video_thread: VideoExportWorker | None = None
 
         # --------------------------------------------------------------------------------------------------------------
-        self.ui.actionTakePicture.triggered.connect(self.take_picture)
-        self.ui.actionRecord_video.triggered.connect(self.record_video)
-        self.ui.actionTry_to_fix_buses_location.triggered.connect(self.try_to_fix_buses_location)
-        self.ui.actionSet_schematic_positions_from_GPS_coordinates.triggered.connect(self.set_xy_from_lat_lon)
 
         self.ui.actionSetSelectedBusCountry.triggered.connect(lambda: self.set_selected_bus_property('country'))
         self.ui.actionSetSelectedBusArea.triggered.connect(lambda: self.set_selected_bus_property('area'))
         self.ui.actionSetSelectedBusZone.triggered.connect(lambda: self.set_selected_bus_property('zone'))
 
-        self.ui.actionSelect_buses_by.triggered.connect(self.select_buses_by)
-        self.ui.actionColor_buses_by.triggered.connect(self.color_buses_by)
-        self.ui.actionColor_lines_by.triggered.connect(self.color_lines_by)
-        self.ui.actionColor_substations_by.triggered.connect(self.color_substations_by)
 
         self.ui.actionAdd_selected_to_contingency.triggered.connect(self.add_selected_to_contingency)
         self.ui.actionAdd_selected_as_remedial_action.triggered.connect(self.add_selected_to_remedial_action)
@@ -272,28 +264,13 @@ class DiagramsMain(CompiledArraysMain):
         self.ui.actionAdd_emt_event_to_selected.triggered.connect(self.add_emt_event_to_selected)
         self.ui.actionAdd_short_circuit_events.triggered.connect(self.add_short_circuit_events)
 
-        self.ui.actionZoom_in.triggered.connect(self.zoom_in)
-        self.ui.actionZoom_out.triggered.connect(self.zoom_out)
         self.ui.actionAdd_general_bus_branch_diagram.triggered.connect(self.add_complete_bus_branch_diagram)
         self.ui.actionNew_bus_branch_diagram_from_selection.triggered.connect(
             self.new_bus_branch_diagram_from_selection)
         self.ui.actionAdd_map.triggered.connect(self.add_map_diagram)
-        self.ui.actionBigger_nodes.triggered.connect(self.bigger_nodes)
-        self.ui.actionSmaller_nodes.triggered.connect(self.smaller_nodes)
-        self.ui.actionCenter_view.triggered.connect(self.center_nodes)
-        self.ui.actionAutoatic_layout.triggered.connect(self.auto_layout)
 
         self.ui.actionEdit_simulation_time_limits.triggered.connect(self.edit_time_interval)
-        self.ui.actionDisable_all_results_tags.triggered.connect(self.disable_all_results_tags)
-        self.ui.actionEnable_all_results_tags.triggered.connect(self.enable_all_results_tags)
-        self.ui.actionConsolidate_diagram_coordinates.triggered.connect(self.consolidate_diagram_coordinates)
-        self.ui.actionReset_coordinates.triggered.connect(self.reset_diagram_coordinates)
-        self.ui.actionRotate.triggered.connect(self.rotate)
-        self.ui.actionClear_highlights.triggered.connect(self.clear_big_bus_markers)
 
-        self.ui.actionSetReticularBranchStyles.triggered.connect(self.set_diagram_branches_reticular_style)
-        self.ui.actionSetStraightBranchStyles.triggered.connect(self.set_diagram_branches_straight_style)
-        self.ui.actionRepair_diagram.triggered.connect(self.repair_selected_schematic_diagram)
 
         # Buttons
         self.ui.colour_results_pushButton.clicked.connect(self.colour_diagrams)

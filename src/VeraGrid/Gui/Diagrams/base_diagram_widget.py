@@ -11,7 +11,7 @@ import cv2
 from PySide6 import QtCore
 from PySide6.QtGui import QIcon, QImage
 from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
-                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView)
+                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -757,6 +757,39 @@ class BaseDiagramWidget(QSplitter):
                 pass
         else:
             pass
+
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
+        """
+        Add commands shared by every diagram canvas to a context menu.
+
+        :param menu: Context menu owned by the requesting diagram widget.
+        :return: None.
+        """
+        # The canvas owns these commands, so they remain available without MainWindow actions.
+        gf.add_menu_entry(menu=menu, text="Zoom in", icon_path=":/Icons/icons/zoom_in.png", function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text="Zoom out", icon_path=":/Icons/icons/zoom_out.png", function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text="Center view", icon_path=":/Icons/icons/resize.png", function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text="Consolidate coordinates", icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.gui.consolidate_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text="Delete selected", icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text="Take picture", icon_path=":/Icons/icons/picture.png", function_ptr=self.gui.take_picture)
+        gf.add_menu_entry(menu=menu, text="Record video", icon_path=":/Icons/icons/record.png", function_ptr=self.gui.record_video)
+
+    def show_diagram_context_menu(self, global_position: QtCore.QPoint) -> None:
+        """
+        Display the context menu for an empty area of this diagram canvas.
+
+        :param global_position: Screen position at which to display the menu.
+        :return: None.
+        """
+        # The menu is built per invocation because the actions' enabled states may change with the active diagram.
+        menu: QMenu = QMenu(self)
+        self.populate_diagram_context_menu(menu=menu)
+        menu.exec(global_position)
+
+    def delete_selected_from_context(self) -> None:
+        """Delete the selected graphics from this diagram without deleting database devices."""
+        self.delete_selected_from_widget(delete_from_db=False)
 
     def set_editor_model(self, api_object: ALL_DEV_TYPES):
         """
