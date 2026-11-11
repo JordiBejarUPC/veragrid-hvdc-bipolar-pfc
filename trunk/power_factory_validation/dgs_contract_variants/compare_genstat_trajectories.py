@@ -159,6 +159,8 @@ def run_veragrid(directory, case, mode, output, step, fault_meter_kcl=False, leg
         'plant_q_command_pu': (unique_var(controller, 'QTOT_INV'), 1.),
         'plant_p_command_pu': (unique_var(controller, 'PTOT_INV'), 1.),
     }
+    if case['event']['kind'] == 'parameter':
+        outputs['mode_reference_pu'] = (unique_var(controller, case['event']['variable']), 1.)
     # Diagnostic columns retain canonical imported variable identities.
     for block_index, block in enumerate(host.rms_model.get_all_blocks()):
         block_name = f'{block_index:03d}__{block.name}'
@@ -251,7 +253,7 @@ def main():
     parser.add_argument('--legacy-late-fault', action='store_true', help='Reproduce the historical topology-ordering error')
     parser.add_argument('--fault-meter-kcl', action='store_true', help='Diagnostic: include the subsequently added fault shunt in the switch meter KCL')
     parser.add_argument('--analyze-only', action='store_true', help='Recompute metrics from saved traces')
-    parser.add_argument('--case', choices=['reactive_reference', 'voltage_dip'])
+    parser.add_argument('--case', help='Run one exact case label from the native manifest')
     args = parser.parse_args()
     if args.fault_meter_kcl and not args.legacy_late_fault:
         parser.error('--fault-meter-kcl is only for historical --legacy-late-fault diagnosis')
@@ -275,7 +277,7 @@ def main():
     for case in manifest['cases']:
         if args.case and case['label'] != args.case:
             continue
-        row = {'label': case['label'], 'event': case['event'], 'runs': []}; report['cases'].append(row)
+        row = {'label': case['label'], 'event': case['event'], 'options': case.get('options', {}), 'runs': []}; report['cases'].append(row)
         try:
             traces = {}
             for mode in ['baseline', 'disturbance']:

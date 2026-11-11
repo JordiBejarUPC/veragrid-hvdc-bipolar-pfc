@@ -451,6 +451,12 @@ class Transformer2W(ControllableBranchParent):
         else:
             self.LV = LV
 
+    def get_vector_group_phase_shift(self) -> float:
+        """Return the fixed positive-sequence clock shift in branch direction."""
+        clock = (self.vector_group_number + 6) % 12 - 6
+        _, _, hv_at_from = self.get_from_to_nominal_voltages()
+        return float(np.deg2rad(30.0 * clock) * (1.0 if hv_at_from else -1.0))
+
     def get_from_to_nominal_voltages(self) -> Tuple[float, float, bool]:
         """
 

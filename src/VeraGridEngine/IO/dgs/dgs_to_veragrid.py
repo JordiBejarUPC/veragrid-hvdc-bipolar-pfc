@@ -3472,6 +3472,26 @@ def convert_dgs_to_line(
     else:
         pass
 
+    # Native total line parameters are authoritative for balanced sequence
+    # calculations, including typeless cables and evaluated tower types.
+    # These fields already include length; G/B are exported in microSiemens.
+    positive = (lne.R1, lne.X1, lne.G1, lne.B1)
+    if all(value is not None and math.isfinite(float(value)) for value in positive):
+        zbase = line.get_max_bus_nominal_voltage() ** 2 / baseMVA
+        if zbase <= 0.0:
+            raise ValueError('Native line totals require a positive voltage base')
+        # Native totals aggregate nlnum parallel circuits. The importer expands
+        # them into physical lines, so undo aggregation on each instance.
+        line.R, line.X = float(lne.R1) * parallel_count / zbase, float(lne.X1) * parallel_count / zbase
+        line.G, line.B = float(lne.G1) * 1e-6 * zbase / parallel_count, float(lne.B1) * 1e-6 * zbase / parallel_count
+        zero = (lne.R0, lne.X0, lne.G0, lne.B0)
+        if all(value is not None and math.isfinite(float(value)) for value in zero):
+            line.R0, line.X0 = float(lne.R0) * parallel_count / zbase, float(lne.X0) * parallel_count / zbase
+            line.G0, line.B0 = float(lne.G0) * 1e-6 * zbase / parallel_count, float(lne.B0) * 1e-6 * zbase / parallel_count
+    elif not applied_template:
+        logger.add_warning('DGS line electrical parameters missing; default line is not a native equivalent',
+                           device=line.name, device_class='ElmLne')
+
     if applied_template:
         line.rate = float(line.rate) * float(lne.fline)
     else:
@@ -5636,6 +5656,9 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
             comldf=comldf,
             typlod=typlod,
         )
+        # Preserve native identity for exact RMS-model and meter binding.
+        if _ref_id(elmlod.ID):
+            load.idtag = _ref_id(elmlod.ID)
         grid.add_load(bus=bus, api_obj=load)
 
 

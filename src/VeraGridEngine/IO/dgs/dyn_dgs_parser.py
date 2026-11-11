@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 from typing import Dict, Iterator, List, Type, Optional, Tuple, Any, Set, Iterable
 
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_load import build_dgs_load_template
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.vsc import VSC
@@ -868,8 +869,22 @@ class DynDgsParser:
         :return: None.
         """
         if device.rms_model.empty():
+            load_source = next((row for row in self.dgs_grid.elmlods if row.ID == str(device.idtag)), None)
             source = resolve_dgs_elmgenstat_source(str(device.idtag), self.dgs_grid.elmgenstats)
-            if source is not None:
+            if load_source is not None:
+                type_id = _ref_id(load_source.typ_id)
+                typ = next((row for row in self.dgs_grid.typlods if row.ID == type_id), None)
+                try:
+                    if type_id and typ is None:
+                        raise ValueError('Referenced TypLod was not exported')
+                    if typ is not None and typ.lodst is None:
+                        self.logger.add_warning(msg='DGS ElmLod RMS settings absent; using static impedance fallback', device=device.name)
+                    template = build_dgs_load_template(self.grid.var_factory,load_source,typ,self.grid.fBase)
+                except ValueError as error:
+                    self.logger.add_error(msg='DGS ElmLod RMS model unsupported; device kept inactive', device=device.name, value=str(error))
+                    device.active = False
+                    template = None
+            elif source is not None:
                 has_controller = any(root.outserv == 0 and any(
                     str(reference).strip().lstrip('#') == source.ID for reference in root.pelm
                     if reference is not None) for root in self.dgs_grid.elmcomps)

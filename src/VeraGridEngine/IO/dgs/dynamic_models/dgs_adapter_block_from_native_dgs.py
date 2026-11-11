@@ -173,7 +173,8 @@ def build_dgs_elmgenstat_block(
 
     :param system_base_mva: Circuit apparent-power base in MVA.
     :param equipment_base_mva: Generator apparent-power base in MVA.
-    :param angle_delay_seconds: Optional lag on terminal-frame sine/cosine.
+    :param angle_delay_seconds: Optional lag on internally derived terminal-frame sine/cosine.
+    :param external_reference: Use connected cosref/sinref directly, bypassing the internal angle delay.
     :param name: Block display name.
     :return: Inputs (Vm, Va, id_ref, iq_ref), outputs (Pg, Qg, Pe, Qgen,
         Vt_r, Vt_i, It_r, It_i). Positive Pg/Qg inject into the network.
@@ -207,7 +208,11 @@ def build_dgs_elmgenstat_block(
     states: list[Var] = list()
     derivatives: list[Expr] = list()
     initial: dict[Var, Expr] = dict(initial_reference)
-    if angle_delay_seconds > 0.0:
+    # The native internal-reference delay is bypassed when the equipment
+    # receives an external angle reference. Native PPC mode/delay pairs have
+    # identical trajectories in this configuration; lagging cosref/sinref
+    # introduces dynamics that are absent from the exported device contract.
+    if angle_delay_seconds > 0.0 and not external_reference:
         delayed_cosine: Var = Var("dq_angle_cosine_delayed")
         delayed_sine: Var = Var("dq_angle_sine_delayed")
         states = list((delayed_cosine, delayed_sine))

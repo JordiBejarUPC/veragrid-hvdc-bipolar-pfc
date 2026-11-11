@@ -1832,6 +1832,14 @@ def get_branch_data(
                                  control_taps_phase=control_taps_phase,
                                  logger=logger)
 
+        if not fill_three_phase:
+            # Phase-domain winding connections already carry their clock.
+            fixed_shift = elm.get_vector_group_phase_shift()
+            if opf_results is None:
+                ctrl_data.tap_angle[ii] += fixed_shift
+            ctrl_data.tap_angle_min[ii] += fixed_shift
+            ctrl_data.tap_angle_max[ii] += fixed_shift
+
         data.R[ii] = elm.R_corrected if apply_temperature else elm.R
 
         if branch_tolerance_mode == BranchImpedanceMode.Lower:
@@ -2088,8 +2096,54 @@ def get_branch_data(
 
     if fill_three_phase:
         compile_line_couplings(circuit=circuit, data=data)
-    else:
-        pass
+    elif not use_stored_guess and any(t.vector_group_number for t in circuit.transformers2w):
+        # Seed a consistent phase forest while preserving each island's slack
+        # reference. A local from-bus rotation alone can rotate the slack and
+        # leave large-clock machine/controller initialization in another frame.
+        adjacency = [[] for _ in range(len(bus_dict))]
+        for k in range(data.nelm):
+            if data.active[k] and not data.dc[k]:
+                f, t = int(data.F[k]), int(data.T[k])
+                shift = float(ctrl_data.tap_angle[k])
+                adjacency[f].append((t, -shift))
+                adjacency[t].append((f, shift))
+        visited = set()
+        roots = list(np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value))
+        reference_angles = {index: float(np.angle(bus_data.Vbus[index])) for index in roots}
+        # A voltage/phase-controlled VSC also anchors an AC island. Its control
+        # is compiled after branches; seed the whole phase forest from that
+        # reference now so the later control does not rotate just one bus.
+        for converter in circuit.vsc_devices:
+            if not converter.get_active_at(t_idx):
+                continue
+            controls = (
+                (converter.get_control1_at(t_idx), converter.get_control1_dev_at(t_idx),
+                 converter.get_control1_val_at(t_idx)),
+                (converter.get_control2_at(t_idx), converter.get_control2_dev_at(t_idx),
+                 converter.get_control2_val_at(t_idx)),
+            )
+            for control, controlled_device, angle in controls:
+                if control != ConverterControlType.Va_ac:
+                    continue
+                controlled_bus = converter.bus_to if controlled_device is None else controlled_device
+                if isinstance(controlled_bus, Bus) and controlled_bus in bus_dict:
+                    index = bus_dict[controlled_bus]
+                    if index not in reference_angles:
+                        reference_angles[index] = float(angle)
+                        bus_data.Vbus[index] = abs(bus_data.Vbus[index]) * np.exp(1j * angle)
+                        roots.append(index)
+        roots.extend(i for i in range(len(bus_dict)) if i not in reference_angles)
+        for root in roots:
+            if root in visited:
+                continue
+            visited.add(root)
+            pending = [(root, float(np.angle(bus_data.Vbus[root])))]
+            for node, angle in pending:
+                bus_data.Vbus[node] = abs(bus_data.Vbus[node]) * np.exp(1j * angle)
+                for neighbor, shift in adjacency[node]:
+                    if neighbor not in visited and neighbor not in reference_angles:
+                        visited.add(neighbor)
+                        pending.append((neighbor, angle + shift))
     return branch_dict
 
 

@@ -78,6 +78,11 @@ def test_native_bipolar_dc_target_is_converted_to_pole_bus_base():
     ac = pf.voltage[grid.buses.index(offshore.bus_to)]
     assert abs(ac) == pytest.approx(1.,abs=1e-7)
     assert math.atan2(ac.imag,ac.real) == pytest.approx(0.,abs=1e-7)
+    # The combined native transformer-clock import must remain effective in
+    # the bipolar power-flow formulation, including fixed (uncontrolled) taps.
+    onshore_ac = pf.voltage[grid.buses.index(onshore.bus_to)]
+    relative_angle = math.atan2(onshore_ac.imag,onshore_ac.real) + math.radians(150.)
+    assert abs(math.atan2(math.sin(relative_angle),math.cos(relative_angle))) < math.radians(5.)
 
 
 def test_native_power_measurement_seeds_downstream_startup_from_physical_power():

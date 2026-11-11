@@ -34,6 +34,35 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
 
+def _reconcile_native_signal_storage(model: Block) -> None:
+    """Give each connected native signal one runtime storage owner.
+
+    Graphical frames can retain an input in their algebraic declarations even
+    when a nested controller holds that exact UID as a parameter. Such a
+    declaration has no defining equation and must not create a Newton column.
+    Conversely, an actual producer keeps the runtime signal and the receiving
+    input's default remains initialization-only.
+
+    :param model: Fully connected equipment and controller hierarchy.
+    :return: None.
+    """
+    blocks = model.get_all_blocks()
+    produced = {variable.uid for block in blocks for variable in block.state_vars}
+    for block in blocks:
+        for equation in block.algebraic_eqs:
+            if isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var):
+                produced.add(equation.left.uid)
+    for block in blocks:
+        for variable in list(block.event_dict):
+            if variable.uid in produced:
+                block.init_eqs.setdefault(variable, block.event_dict.pop(variable))
+    parameter_uids = {variable.uid for block in blocks
+                      for variable in [*block.event_dict, *block.parameters]}
+    for block in blocks:
+        block.algebraic_vars = [variable for variable in block.algebraic_vars
+                                if variable.uid not in parameter_uids or variable.uid in produced]
+
+
 class NativeDgsEquipmentKind(Enum):
     """Native DGS source classes supported by the new physical-block workflow."""
 
@@ -729,6 +758,7 @@ def assemble_native_dgs_model(
     _remove_equipment_owned_control_aliases(control, equipment)
     protected_count: int = construct_protected_native_dgs_blocks(control)
     equipment.children = list((control,))
+    _reconcile_native_signal_storage(equipment)
     equipment.name = control.name
     internal_uids: set[int] = set()
     for child in equipment.get_all_blocks():

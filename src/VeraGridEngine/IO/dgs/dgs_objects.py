@@ -1535,6 +1535,7 @@ class ElmVscmono(DGSElement):
 
 class ElmLne(DGSElement):
     __slots__ = (
+        "R1", "X1", "G1", "B1", "R0", "X0", "G0", "B0",
         "ID",
         "loc_name",
         "fold_id",
@@ -1552,6 +1553,15 @@ class ElmLne(DGSElement):
     )
     element_type = 'ElmLne'
     properties_list = [
+        DgsProperty('R1', 'r', 'Native total line R1 (Ohm)', py_name='R1', optional=True),
+        DgsProperty('X1', 'r', 'Native total line X1 (Ohm)', py_name='X1', optional=True),
+        DgsProperty('G1', 'r', 'Native total line G1 (microSiemens)', py_name='G1', optional=True),
+        DgsProperty('B1', 'r', 'Native total line B1 (microSiemens)', py_name='B1', optional=True),
+        DgsProperty('R0', 'r', 'Native total line R0 (Ohm)', py_name='R0', optional=True),
+        DgsProperty('X0', 'r', 'Native total line X0 (Ohm)', py_name='X0', optional=True),
+        DgsProperty('G0', 'r', 'Native total line G0 (microSiemens)', py_name='G0', optional=True),
+        DgsProperty('B0', 'r', 'Native total line B0 (microSiemens)', py_name='B0', optional=True),
+
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -1569,6 +1579,15 @@ class ElmLne(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.R1: float | None = None
+        self.X1: float | None = None
+        self.G1: float | None = None
+        self.B1: float | None = None
+        self.R0: float | None = None
+        self.X0: float | None = None
+        self.G0: float | None = None
+        self.B0: float | None = None
+
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
@@ -4544,6 +4563,18 @@ class TypLne(DGSElement):
 
 class TypLod(DGSElement):
     __slots__ = (
+        "lodst",
+        "loddy",
+        "i_nln",
+        "t1",
+        "tpf",
+        "tqf",
+        "tpu",
+        "tqu",
+        "kpf",
+        "kqf",
+        "udmin",
+        "udmax",
         "ID",
         "loc_name",
         "fold_id",
@@ -4563,6 +4594,19 @@ class TypLod(DGSElement):
     )
     element_type = 'TypLod'
     properties_list = [
+        DgsProperty('lodst', 'r', 'Native RMS load parameter', py_name='lodst'),
+        DgsProperty('loddy', 'r', 'Native RMS load parameter', py_name='loddy'),
+        DgsProperty('i_nln', 'i', 'Native RMS load parameter', py_name='i_nln'),
+        DgsProperty('t1', 'r', 'Native RMS load parameter', py_name='t1'),
+        DgsProperty('tpf', 'r', 'Native RMS load parameter', py_name='tpf'),
+        DgsProperty('tqf', 'r', 'Native RMS load parameter', py_name='tqf'),
+        DgsProperty('tpu', 'r', 'Native RMS load parameter', py_name='tpu'),
+        DgsProperty('tqu', 'r', 'Native RMS load parameter', py_name='tqu'),
+        DgsProperty('kpf', 'r', 'Native RMS load parameter', py_name='kpf'),
+        DgsProperty('kqf', 'r', 'Native RMS load parameter', py_name='kqf'),
+        DgsProperty('udmin', 'r', 'Native RMS load parameter', py_name='udmin'),
+        DgsProperty('udmax', 'r', 'Native RMS load parameter', py_name='udmax'),
+
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'DGS field loc_name (a:40)', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'DGS field fold_id (p)', py_name='fold_id'),
@@ -4582,6 +4626,18 @@ class TypLod(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.lodst: float | None = None
+        self.loddy: float | None = None
+        self.i_nln: int | None = None
+        self.t1: float | None = None
+        self.tpf: float | None = None
+        self.tqf: float | None = None
+        self.tpu: float | None = None
+        self.tqu: float | None = None
+        self.kpf: float | None = None
+        self.kqf: float | None = None
+        self.udmin: float | None = None
+        self.udmax: float | None = None
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""

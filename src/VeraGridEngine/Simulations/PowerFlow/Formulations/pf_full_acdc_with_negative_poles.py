@@ -883,10 +883,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             X=self.nc.passive_branch_data.X,
             G=self.nc.passive_branch_data.G,
             B=self.nc.passive_branch_data.B,
-            tap_module=expand(self.nc.nbr, self.m, self.u_cbr_m, 1.0),
+            tap_module=self.nc.active_branch_data.tap_module.copy(),
             vtap_f=self.nc.passive_branch_data.virtual_tap_f,
             vtap_t=self.nc.passive_branch_data.virtual_tap_t,
-            tap_angle=expand(self.nc.nbr, self.tau, self.u_cbr_tau, 0.0),
+            tap_angle=self.nc.active_branch_data.tap_angle.copy(),
             F=self.nc.passive_branch_data.F,
             T=self.nc.passive_branch_data.T,
             Yshunt_bus=self.nc.get_Yshunt_bus_pu() + Y0,
@@ -3201,9 +3201,11 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                                             h=1e-7)
             return J
         else:
-            # expanded tap arrays
-            tap_modules = expand(self.nc.nbr, self.m, self.u_cbr_m, 1.0)
-            tap_angles = expand(self.nc.nbr, self.tau, self.u_cbr_tau, 0.0)
+            # Preserve fixed ratios and phase shifts alongside controlled taps.
+            tap_modules = self.nc.active_branch_data.tap_module.copy()
+            tap_angles = self.nc.active_branch_data.tap_angle.copy()
+            tap_modules[self.u_cbr_m] = self.m
+            tap_angles[self.u_cbr_tau] = self.tau
 
             # HVDC parameters
             nhvdc = self.nc.hvdc_data.nelm

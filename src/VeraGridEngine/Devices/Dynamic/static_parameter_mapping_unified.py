@@ -53,6 +53,7 @@ from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Templates.Emt.line.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
@@ -3584,7 +3585,10 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_phase,
-        value=transformer.tap_phase,
+        value=(transformer.tap_phase + transformer.get_vector_group_phase_shift()
+               if VarPowerFlowReferenceType.Vaf in mdl.external_mapping
+               and VarPowerFlowReferenceType.Vat in mdl.external_mapping
+               else transformer.tap_phase),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,

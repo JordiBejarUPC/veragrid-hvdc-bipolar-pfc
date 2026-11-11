@@ -1,0 +1,105 @@
+{
+  "before": {
+    "passed": 16,
+    "total": 28
+  },
+  "after": {
+    "passed": 26,
+    "total": 28
+  },
+  "rows": [
+    {
+      "file": "nine_bus_classical.dgs",
+      "states": 17,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": true
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_standard.dgs",
+      "states": 17,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": true
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_avr_pss.dgs",
+      "states": 26,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": false
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_avr_amplidyne.dgs",
+      "states": 21,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": true
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_load_flow.dgs",
+      "states": 17,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": true
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_avr_mag_a.dgs",
+      "states": 21,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": false
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    },
+    {
+      "file": "nine_bus_avr_scpt.dgs",
+      "states": 21,
+      "scenarios": {
+        "baseline": true,
+        "mechanical_step": true,
+        "excitation_step": true,
+        "cleared_fault": true
+      },
+      "maximum_baseline_departure": 0.0,
+      "compiled_storage_conflicts": 0
+    }
+  ],
+  "tests": {
+    "passed": 513,
+    "skipped": 4
+  },
+  "native_startup": {
+    "job_id": "8946e174ac3f4b48b3c66a0d6f974ac7",
+    "status": "failed_before_loading_project",
+    "error_code": 4002
+  }
+}

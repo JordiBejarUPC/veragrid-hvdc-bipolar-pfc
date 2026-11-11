@@ -1,0 +1,4871 @@
+{
+  "revision": "afea15ddabe922078915f0e7440c27a38e459b78",
+  "scope": "VeraGrid runtime checks on native exports; no native trajectory equivalence claim",
+  "runs": [
+    {
+      "file": "nine_bus_classical.dgs",
+      "sha256": "5cf4134a17490f01440c8971f628f2d94f944a3f59ee1149fe9651e2f653d81b",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.063464
+        },
+        {
+          "name": "G3_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.093168
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_classical_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 1.8358591980004348
+    },
+    {
+      "file": "nine_bus_classical.dgs",
+      "sha256": "5cf4134a17490f01440c8971f628f2d94f944a3f59ee1149fe9651e2f653d81b",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.063464
+        },
+        {
+          "name": "G3_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.093168
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_classical_mechanical_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 2.134990812686766,
+        "G1__q_mvar": 0.30623767878005737,
+        "G1__voltage_pu": 7.215679293470778e-05,
+        "G1__speed": 0.00010436474576946964,
+        "G1__phi": 0.0,
+        "G2__p_mw": 2.1400028705978116,
+        "G2__q_mvar": 0.4794561408362714,
+        "G2__voltage_pu": 6.492782420353116e-05,
+        "G2__speed": 0.00012917549973678888,
+        "G2__phi": 0.00925869896182574,
+        "G3__p_mw": 0.4345116490879377,
+        "G3__q_mvar": 0.06623777508324658,
+        "G3__voltage_pu": 0.0002027471901715483,
+        "G3__speed": 0.00011679408010589754,
+        "G3__phi": 0.005025082790024782
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.1035251399998742
+    },
+    {
+      "file": "nine_bus_classical.dgs",
+      "sha256": "5cf4134a17490f01440c8971f628f2d94f944a3f59ee1149fe9651e2f653d81b",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.063464
+        },
+        {
+          "name": "G3_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.093168
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "ve",
+        "time_s": 0.1,
+        "initial": 1.7916983221573874,
+        "value": 1.8016983221573875,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_classical_excitation_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.032411858264381976,
+        "G1__q_mvar": 0.10497121096577544,
+        "G1__voltage_pu": 6.0505166899815777e-05,
+        "G1__speed": 1.5525344598810165e-06,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.03604995858978555,
+        "G2__q_mvar": 0.08149709715351694,
+        "G2__voltage_pu": 0.00031839522871202064,
+        "G2__speed": 5.473660233290545e-06,
+        "G2__phi": 0.0006148100609391083,
+        "G3__p_mw": 0.012725580268664771,
+        "G3__q_mvar": 0.05909576095864111,
+        "G3__voltage_pu": 0.00013336799276375544,
+        "G3__speed": 1.8336129152807246e-06,
+        "G3__phi": 6.223985673770027e-05
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.0589386159999776
+    },
+    {
+      "file": "nine_bus_classical.dgs",
+      "sha256": "5cf4134a17490f01440c8971f628f2d94f944a3f59ee1149fe9651e2f653d81b",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.063464
+        },
+        {
+          "name": "G3_Classical",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.093168
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_classical_cleared_fault_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 13.789035707087223,
+        "G1__q_mvar": 56.18936345036191,
+        "G1__voltage_pu": 0.02830494338326739,
+        "G1__speed": 0.00014224707670285053,
+        "G1__phi": 0.0,
+        "G2__p_mw": 7.883575231077629,
+        "G2__q_mvar": 90.82037831491209,
+        "G2__voltage_pu": 0.06054718832325545,
+        "G2__speed": 0.00035629032388495574,
+        "G2__phi": 0.018382559196990167,
+        "G3__p_mw": 3.7381456359325966,
+        "G3__q_mvar": 64.05885619011576,
+        "G3__voltage_pu": 0.08214652622683605,
+        "G3__speed": 0.0002328979451580171,
+        "G3__phi": 0.010177691338224548
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.2871110500000214
+    },
+    {
+      "file": "nine_bus_standard.dgs",
+      "sha256": "57ad45ab052b8847fe7511623f77e1597b24e8bb9d17556b7752c5b960850a72",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_standard_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 1.9365515729996332
+    },
+    {
+      "file": "nine_bus_standard.dgs",
+      "sha256": "57ad45ab052b8847fe7511623f77e1597b24e8bb9d17556b7752c5b960850a72",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_standard_mechanical_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 2.1664939656872235,
+        "G1__q_mvar": 0.4651769924139302,
+        "G1__voltage_pu": 0.000153519437427585,
+        "G1__speed": 9.917266242354117e-05,
+        "G1__phi": 0.0,
+        "G2__p_mw": 2.245072680054676,
+        "G2__q_mvar": 0.393306787279478,
+        "G2__voltage_pu": 0.00046435533705069254,
+        "G2__speed": 0.00014622976336142735,
+        "G2__phi": 0.011345689820033922,
+        "G3__p_mw": 0.3932835322134167,
+        "G3__q_mvar": 0.12380770892863424,
+        "G3__voltage_pu": 0.0004174928687850077,
+        "G3__speed": 0.00012195618678512155,
+        "G3__phi": 0.005105823051009928
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.4220688449995578
+    },
+    {
+      "file": "nine_bus_standard.dgs",
+      "sha256": "57ad45ab052b8847fe7511623f77e1597b24e8bb9d17556b7752c5b960850a72",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "ve",
+        "time_s": 0.1,
+        "initial": 1.7916983221573872,
+        "value": 1.8016983221573872,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_standard_excitation_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.03506660948909257,
+        "G1__q_mvar": 0.12244661624762188,
+        "G1__voltage_pu": 7.083275399422106e-05,
+        "G1__speed": 1.8002553470175542e-06,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.03977384907148007,
+        "G2__q_mvar": 0.08525065369530971,
+        "G2__voltage_pu": 0.00035970759338033176,
+        "G2__speed": 6.497869909471987e-06,
+        "G2__phi": 0.0007220296672407756,
+        "G3__p_mw": 0.012218394320939296,
+        "G3__q_mvar": 0.058429846266307095,
+        "G3__voltage_pu": 0.00016955315654598735,
+        "G3__speed": 1.944091251093738e-06,
+        "G3__phi": 6.183933221548532e-05
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.3602411780002512
+    },
+    {
+      "file": "nine_bus_standard.dgs",
+      "sha256": "57ad45ab052b8847fe7511623f77e1597b24e8bb9d17556b7752c5b960850a72",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_standard_cleared_fault_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 20.371263775147654,
+        "G1__q_mvar": 76.31662609058026,
+        "G1__voltage_pu": 0.03915884322856078,
+        "G1__speed": 0.00020737509762858153,
+        "G1__phi": 0.0,
+        "G2__p_mw": 13.64244960093123,
+        "G2__q_mvar": 76.19841559094337,
+        "G2__voltage_pu": 0.11430163724404463,
+        "G2__speed": 0.0005127174965919856,
+        "G2__phi": 0.030697950010204034,
+        "G3__p_mw": 3.6034831136438754,
+        "G3__q_mvar": 56.70656927842548,
+        "G3__voltage_pu": 0.12287089074762536,
+        "G3__speed": 0.00023679300553625104,
+        "G3__phi": 0.013739523744864868
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.5745727990006344
+    },
+    {
+      "file": "nine_bus_avr_pss.dgs",
+      "sha256": "96a1dc9ab301a4a15f43fdfd1ed34ded125deea9037117099e65d370866f2319",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 15,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "K/(1+sT)___x",
+            "K/(1+sT)___x",
+            "KsTd/(1+sT1)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S",
+            "pss_PSS 2"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "139",
+          "type_id": "263",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "140",
+          "type_id": "264",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "141",
+          "type_id": "265",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 26,
+      "trace": "nine_bus_avr_pss_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.3265933389993734
+    },
+    {
+      "file": "nine_bus_avr_pss.dgs",
+      "sha256": "96a1dc9ab301a4a15f43fdfd1ed34ded125deea9037117099e65d370866f2319",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 15,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "K/(1+sT)___x",
+            "K/(1+sT)___x",
+            "KsTd/(1+sT1)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S",
+            "pss_PSS 2"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "139",
+          "type_id": "263",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "140",
+          "type_id": "264",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "141",
+          "type_id": "265",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 26,
+      "trace": "nine_bus_avr_pss_mechanical_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.00027861668819524876"
+        }
+      ],
+      "seconds": 4.904954116999761
+    },
+    {
+      "file": "nine_bus_avr_pss.dgs",
+      "sha256": "96a1dc9ab301a4a15f43fdfd1ed34ded125deea9037117099e65d370866f2319",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 15,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "K/(1+sT)___x",
+            "K/(1+sT)___x",
+            "KsTd/(1+sT1)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S",
+            "pss_PSS 2"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "139",
+          "type_id": "263",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "140",
+          "type_id": "264",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "141",
+          "type_id": "265",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "usetp",
+        "time_s": 0.1,
+        "initial": 1.025,
+        "value": 1.035,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 26,
+      "trace": "nine_bus_avr_pss_excitation_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.009999991704429752"
+        }
+      ],
+      "seconds": 4.874044142999992
+    },
+    {
+      "file": "nine_bus_avr_pss.dgs",
+      "sha256": "96a1dc9ab301a4a15f43fdfd1ed34ded125deea9037117099e65d370866f2319",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 15,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "(1+sTb)/(1+sTa)__x",
+            "K/(1+sT)___x",
+            "K/(1+sT)___x",
+            "KsTd/(1+sT1)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S",
+            "pss_PSS 2"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "139",
+          "type_id": "263",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "140",
+          "type_id": "264",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "141",
+          "type_id": "265",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 26,
+      "trace": "nine_bus_avr_pss_cleared_fault_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.08775670040983297"
+        }
+      ],
+      "seconds": 4.860963171999174
+    },
+    {
+      "file": "nine_bus_avr_amplidyne.dgs",
+      "sha256": "5c4cd490bf2267b715beb96f7d898f92c77567e0adbcdc9d7f91b4d91b3ce909",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 21,
+      "trace": "nine_bus_avr_amplidyne_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.081630306999614
+    },
+    {
+      "file": "nine_bus_avr_amplidyne.dgs",
+      "sha256": "5c4cd490bf2267b715beb96f7d898f92c77567e0adbcdc9d7f91b4d91b3ce909",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 102,
+      "final_time_s": 0.101,
+      "states": 21,
+      "trace": "nine_bus_avr_amplidyne_mechanical_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.00019707092143050886,
+        "G1__q_mvar": 0.00028416213600479523,
+        "G1__voltage_pu": 1.1448029990646091e-07,
+        "G1__speed": 4.16815471027121e-11,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0002789596913146397,
+        "G2__q_mvar": 0.000344530526463771,
+        "G2__voltage_pu": 9.424762201781789e-07,
+        "G2__speed": 1.2747795767875658e-06,
+        "G2__phi": 4.805648647909777e-07,
+        "G3__p_mw": 7.875263979428837e-05,
+        "G3__q_mvar": 0.00018792926576871594,
+        "G3__voltage_pu": 3.039192200127161e-07,
+        "G3__speed": 1.3081802308079205e-10,
+        "G3__phi": 3.3603675397841926e-11
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.102 s (macro step 102); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "3.020860182819623e-08"
+        }
+      ],
+      "seconds": 4.468684588999167
+    },
+    {
+      "file": "nine_bus_avr_amplidyne.dgs",
+      "sha256": "5c4cd490bf2267b715beb96f7d898f92c77567e0adbcdc9d7f91b4d91b3ce909",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "usetp",
+        "time_s": 0.1,
+        "initial": 1.025,
+        "value": 1.035,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_amplidyne_excitation_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.006652269566517101"
+        }
+      ],
+      "seconds": 4.248789283000406
+    },
+    {
+      "file": "nine_bus_avr_amplidyne.dgs",
+      "sha256": "5c4cd490bf2267b715beb96f7d898f92c77567e0adbcdc9d7f91b4d91b3ce909",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_amplidyne_cleared_fault_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.000931930038108509"
+        }
+      ],
+      "seconds": 4.583563674999823
+    },
+    {
+      "file": "nine_bus_load_flow.dgs",
+      "sha256": "55ebd624072781366430432de57371cfd96088ca14b20a7cdd136618547d1cf9",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_load_flow_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.1759081509999305
+    },
+    {
+      "file": "nine_bus_load_flow.dgs",
+      "sha256": "55ebd624072781366430432de57371cfd96088ca14b20a7cdd136618547d1cf9",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_load_flow_mechanical_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 2.1664939656872235,
+        "G1__q_mvar": 0.4651769924139302,
+        "G1__voltage_pu": 0.000153519437427585,
+        "G1__speed": 9.917266242354117e-05,
+        "G1__phi": 0.0,
+        "G2__p_mw": 2.245072680054676,
+        "G2__q_mvar": 0.393306787279478,
+        "G2__voltage_pu": 0.00046435533705069254,
+        "G2__speed": 0.00014622976336142735,
+        "G2__phi": 0.011345689820033922,
+        "G3__p_mw": 0.3932835322134167,
+        "G3__q_mvar": 0.12380770892863424,
+        "G3__voltage_pu": 0.0004174928687850077,
+        "G3__speed": 0.00012195618678512155,
+        "G3__phi": 0.005105823051009928
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.342216830000325
+    },
+    {
+      "file": "nine_bus_load_flow.dgs",
+      "sha256": "55ebd624072781366430432de57371cfd96088ca14b20a7cdd136618547d1cf9",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "ve",
+        "time_s": 0.1,
+        "initial": 1.7916983221573872,
+        "value": 1.8016983221573872,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_load_flow_excitation_step_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.03506660948909257,
+        "G1__q_mvar": 0.12244661624762188,
+        "G1__voltage_pu": 7.083275399422106e-05,
+        "G1__speed": 1.8002553470175542e-06,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.03977384907148007,
+        "G2__q_mvar": 0.08525065369530971,
+        "G2__voltage_pu": 0.00035970759338033176,
+        "G2__speed": 6.497869909471987e-06,
+        "G2__phi": 0.0007220296672407756,
+        "G3__p_mw": 0.012218394320939296,
+        "G3__q_mvar": 0.058429846266307095,
+        "G3__voltage_pu": 0.00016955315654598735,
+        "G3__speed": 1.944091251093738e-06,
+        "G3__phi": 6.183933221548532e-05
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.46741346699946
+    },
+    {
+      "file": "nine_bus_load_flow.dgs",
+      "sha256": "55ebd624072781366430432de57371cfd96088ca14b20a7cdd136618547d1cf9",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "70",
+          "type_id": "191",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "71",
+          "type_id": "192",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "72",
+          "type_id": "193",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 17,
+      "trace": "nine_bus_load_flow_cleared_fault_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 20.371263775147654,
+        "G1__q_mvar": 76.31662609058026,
+        "G1__voltage_pu": 0.03915884322856078,
+        "G1__speed": 0.00020737509762858153,
+        "G1__phi": 0.0,
+        "G2__p_mw": 13.64244960093123,
+        "G2__q_mvar": 76.19841559094337,
+        "G2__voltage_pu": 0.11430163724404463,
+        "G2__speed": 0.0005127174965919856,
+        "G2__phi": 0.030697950010204034,
+        "G3__p_mw": 3.6034831136438754,
+        "G3__q_mvar": 56.70656927842548,
+        "G3__voltage_pu": 0.12287089074762536,
+        "G3__speed": 0.00023679300553625104,
+        "G3__phi": 0.013739523744864868
+      },
+      "nonzero_response": true,
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.5346611400000256
+    },
+    {
+      "file": "nine_bus_avr_mag_a.dgs",
+      "sha256": "9b194011cf97fbd07516bb3ad4be8c4d0620e138dafc542b649f7947930633ee",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 21,
+      "trace": "nine_bus_avr_mag_a_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 1.9677883700005623
+    },
+    {
+      "file": "nine_bus_avr_mag_a.dgs",
+      "sha256": "9b194011cf97fbd07516bb3ad4be8c4d0620e138dafc542b649f7947930633ee",
+      "mode": "mechanical_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "pt",
+        "time_s": 0.1,
+        "initial": 1.0028165365236295,
+        "value": 1.0128165365236295,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_mag_a_mechanical_step_0.001.csv",
+      "largest_failed_residuals": [
+        {
+          "index": 37,
+          "residual": -2.886579864025407e-15,
+          "equation": "(Pf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 39,
+          "residual": 2.886579864025407e-15,
+          "equation": "(Pt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 50,
+          "residual": -3.344546861683284e-15,
+          "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 52,
+          "residual": -3.913536161803677e-15,
+          "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 120,
+          "residual": 6.290328655089945e-15,
+          "equation": "(K/(1+sT)__dx) - (((K/(1+sT)__proc_select_1) * ((((K/(1+sT)__K) * (yi)) - (K/(1+sT)__x)) / ((((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T)))) * (K/(1+sT)__T)) + (((1.0) - ((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T))))) * (1e-06))))) + (((1.0) - (K/(1+sT)__proc_select_1)) * (0.0)))"
+        },
+        {
+          "index": 48,
+          "residual": -6.772360450213455e-15,
+          "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 124,
+          "residual": 3.1415856759965406e-07,
+          "equation": "(Verr) - ((((0.0) + ((-1.0) * (yo))) + ((1.0) * (upss))) + ((1.0) * (avrref)))"
+        },
+        {
+          "index": 127,
+          "residual": 6.283171383490112e-07,
+          "equation": "(o12) - (((0.0) + ((1.0) * (vuel))) + ((1.0) * (voel)))"
+        }
+      ],
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "6.283171383490112e-07"
+        }
+      ],
+      "seconds": 3.9421439600000667
+    },
+    {
+      "file": "nine_bus_avr_mag_a.dgs",
+      "sha256": "9b194011cf97fbd07516bb3ad4be8c4d0620e138dafc542b649f7947930633ee",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "usetp",
+        "time_s": 0.1,
+        "initial": 1.025,
+        "value": 1.035,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_mag_a_excitation_step_0.001.csv",
+      "largest_failed_residuals": [
+        {
+          "index": 45,
+          "residual": -2.923217223838037e-13,
+          "equation": "(Pf) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) - (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 47,
+          "residual": 4.789502128232925e-13,
+          "equation": "(Pt) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / ((vtap_t) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 77,
+          "residual": 5.986322548778844e-13,
+          "equation": "(ifd) - (((kfd) * (ID)) + ((((((xad_sat) + (xrld)) + (x1d)) * (psifd)) - (((xad_sat) + (xrld)) * (psi1d))) / (xdet_d)))"
+        },
+        {
+          "index": 84,
+          "residual": -7.17996586660962e-13,
+          "equation": "(i1q) - (((k1q) * (IQ)) + ((psi1q) / (((xaq_sat) + (xrlq)) + (x1q))))"
+        },
+        {
+          "index": 64,
+          "residual": 8.039124921310759e-13,
+          "equation": "(k1d) - (((xad_sat) * (xfd)) / (xdet_d))"
+        },
+        {
+          "index": 120,
+          "residual": -1.0600952671843255e-10,
+          "equation": "(K/(1+sT)__dx) - (((K/(1+sT)__proc_select_1) * ((((K/(1+sT)__K) * (yi)) - (K/(1+sT)__x)) / ((((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T)))) * (K/(1+sT)__T)) + (((1.0) - ((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T))))) * (1e-06))))) + (((1.0) - (K/(1+sT)__proc_select_1)) * (0.0)))"
+        },
+        {
+          "index": 124,
+          "residual": -0.0033333315018286517,
+          "equation": "(Verr) - ((((0.0) + ((-1.0) * (yo))) + ((1.0) * (upss))) + ((1.0) * (avrref)))"
+        },
+        {
+          "index": 127,
+          "residual": -0.006666663040047247,
+          "equation": "(o12) - (((0.0) + ((1.0) * (vuel))) + ((1.0) * (voel)))"
+        }
+      ],
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.006666663040047247"
+        }
+      ],
+      "seconds": 4.062502816000233
+    },
+    {
+      "file": "nine_bus_avr_mag_a.dgs",
+      "sha256": "9b194011cf97fbd07516bb3ad4be8c4d0620e138dafc542b649f7947930633ee",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "K/(1+sT)__x",
+            "sK/(1+sT)__x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET1S"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "111",
+          "type_id": "233",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "112",
+          "type_id": "234",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "113",
+          "type_id": "235",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_mag_a_cleared_fault_0.001.csv",
+      "largest_failed_residuals": [
+        {
+          "index": 44,
+          "residual": -3.444022844689698e-12,
+          "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 40,
+          "residual": -3.9782621641393234e-12,
+          "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 28,
+          "residual": -4.9467097085198475e-12,
+          "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 34,
+          "residual": 5.3056448123811606e-12,
+          "equation": "(Qf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 84,
+          "residual": -6.3465066535428605e-12,
+          "equation": "(i1q) - (((k1q) * (IQ)) + ((psi1q) / (((xaq_sat) + (xrlq)) + (x1q))))"
+        },
+        {
+          "index": 120,
+          "residual": 3.526983077882344e-10,
+          "equation": "(K/(1+sT)__dx) - (((K/(1+sT)__proc_select_1) * ((((K/(1+sT)__K) * (yi)) - (K/(1+sT)__x)) / ((((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T)))) * (K/(1+sT)__T)) + (((1.0) - ((heaviside(K/(1+sT)__T)) + (heaviside(-(K/(1+sT)__T))))) * (1e-06))))) + (((1.0) - (K/(1+sT)__proc_select_1)) * (0.0)))"
+        },
+        {
+          "index": 124,
+          "residual": -0.028485090713070885,
+          "equation": "(Verr) - ((((0.0) + ((-1.0) * (yo))) + ((1.0) * (upss))) + ((1.0) * (avrref)))"
+        },
+        {
+          "index": 127,
+          "residual": -0.056970181735509114,
+          "equation": "(o12) - (((0.0) + ((1.0) * (vuel))) + ((1.0) * (voel)))"
+        }
+      ],
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "0.056970181735509114"
+        }
+      ],
+      "seconds": 3.846080713000447
+    },
+    {
+      "file": "nine_bus_avr_scpt.dgs",
+      "sha256": "92fd634fae515f54e4b437e1325663b02fa1fe60a4ce55e791ed1ca7b00d73af",
+      "mode": "baseline",
+      "step_s": 0.001,
+      "passed": true,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "sK/(1+sT)__x",
+            "{K/(1+sT)}___x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET3"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "120",
+          "type_id": "242",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "121",
+          "type_id": "243",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "122",
+          "type_id": "244",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": null,
+      "initialized": true,
+      "converged": true,
+      "finite": true,
+      "samples": 501,
+      "final_time_s": 0.5,
+      "states": 21,
+      "trace": "nine_bus_avr_scpt_baseline_0.001.csv",
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        }
+      ],
+      "seconds": 2.2118771959994774
+    },
+    {
+      "file": "nine_bus_avr_scpt.dgs",
+      "mode": "mechanical_step",
+      "passed": false,
+      "error": "Worker timed out after 120 s"
+    },
+    {
+      "file": "nine_bus_avr_scpt.dgs",
+      "sha256": "92fd634fae515f54e4b437e1325663b02fa1fe60a4ce55e791ed1ca7b00d73af",
+      "mode": "excitation_step",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "sK/(1+sT)__x",
+            "{K/(1+sT)}___x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET3"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "120",
+          "type_id": "242",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "121",
+          "type_id": "243",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "122",
+          "type_id": "244",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "device": "G2",
+        "parameter": "usetp",
+        "time_s": 0.1,
+        "initial": 1.025,
+        "value": 1.035,
+        "increment_pu": 0.01
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_scpt_excitation_step_0.001.csv",
+      "largest_failed_residuals": [
+        {
+          "index": 46,
+          "residual": -2.4424906541753444e-15,
+          "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 22,
+          "residual": 2.4980018054066022e-15,
+          "equation": "(Qf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 40,
+          "residual": -3.011479954295737e-15,
+          "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 48,
+          "residual": -5.051514762044462e-15,
+          "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 50,
+          "residual": 5.1486592766991635e-15,
+          "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 56,
+          "residual": 7.965850201685498e-15,
+          "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 124,
+          "residual": -1.1523349347604059e-06,
+          "equation": "(o11) - ((((0.0) + ((-1.0) * (yo))) + ((1.0) * (upss))) + ((1.0) * (avrref)))"
+        },
+        {
+          "index": 127,
+          "residual": -2.5293379488354626e-06,
+          "equation": "(o16) - (((0.0) + ((1.0) * (vuel))) + ((1.0) * (voel)))"
+        }
+      ],
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "2.5293379488354626e-06"
+        }
+      ],
+      "seconds": 4.338434973000403
+    },
+    {
+      "file": "nine_bus_avr_scpt.dgs",
+      "sha256": "92fd634fae515f54e4b437e1325663b02fa1fe60a4ce55e791ed1ca7b00d73af",
+      "mode": "cleared_fault",
+      "step_s": 0.001,
+      "passed": false,
+      "machines": [
+        {
+          "name": "G1",
+          "states": 5,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G2",
+          "states": 10,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q",
+            "1/(1+sT)__x",
+            "1/(K+sT)__x",
+            "sK/(1+sT)__x",
+            "{K/(1+sT)}___x"
+          ],
+          "controller_blocks": [
+            "avr_IEEET3"
+          ],
+          "ownership_conflicts": 0
+        },
+        {
+          "name": "G3",
+          "states": 6,
+          "state_names": [
+            "phi",
+            "speed",
+            "psifd",
+            "psi1d",
+            "psi1q",
+            "psi2q"
+          ],
+          "controller_blocks": [],
+          "ownership_conflicts": 0
+        }
+      ],
+      "native_contracts": [
+        {
+          "id": "120",
+          "type_id": "242",
+          "name": "G1",
+          "speed_reference": 1
+        },
+        {
+          "id": "121",
+          "type_id": "243",
+          "name": "G2",
+          "speed_reference": 0
+        },
+        {
+          "id": "122",
+          "type_id": "244",
+          "name": "G3",
+          "speed_reference": 0
+        }
+      ],
+      "native_types": [
+        {
+          "name": "G1",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.0
+        },
+        {
+          "name": "G2",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.121852
+        },
+        {
+          "name": "G3",
+          "saturation_enabled": 0,
+          "curve_selector": 1,
+          "saturation_axis_selector": 0,
+          "speed_mode": 1,
+          "q_transient_time": 0.119255
+        }
+      ],
+      "event": {
+        "bus": "Bus 8",
+        "kind": "balanced reactive fault shunt",
+        "start_s": 0.1,
+        "clear_s": 0.15,
+        "b_pu": -2.0,
+        "base_mva": 100
+      },
+      "initialized": true,
+      "converged": false,
+      "finite": true,
+      "samples": 101,
+      "final_time_s": 0.1,
+      "states": 21,
+      "trace": "nine_bus_avr_scpt_cleared_fault_0.001.csv",
+      "largest_failed_residuals": [
+        {
+          "index": 56,
+          "residual": 3.3861802251067274e-15,
+          "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 34,
+          "residual": -3.497202527569243e-15,
+          "equation": "(Qf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 40,
+          "residual": 3.552713678800501e-15,
+          "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+        },
+        {
+          "index": 49,
+          "residual": 4.218847493575595e-15,
+          "equation": "(Pf) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) - (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 46,
+          "residual": -4.773959005888173e-15,
+          "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+        },
+        {
+          "index": 77,
+          "residual": 5.329070518200751e-15,
+          "equation": "(ifd) - (((kfd) * (ID)) + ((((((xad_sat) + (xrld)) + (x1d)) * (psifd)) - (((xad_sat) + (xrld)) * (psi1d))) / (xdet_d)))"
+        },
+        {
+          "index": 124,
+          "residual": -4.1037876358465675e-05,
+          "equation": "(o11) - ((((0.0) + ((-1.0) * (yo))) + ((1.0) * (upss))) + ((1.0) * (avrref)))"
+        },
+        {
+          "index": 127,
+          "residual": -9.007680628256736e-05,
+          "equation": "(o16) - (((0.0) + ((1.0) * (vuel))) + ((1.0) * (voel)))"
+        }
+      ],
+      "maximum_departure": {
+        "G1__p_mw": 0.0,
+        "G1__q_mvar": 0.0,
+        "G1__voltage_pu": 0.0,
+        "G1__speed": 0.0,
+        "G1__phi": 0.0,
+        "G2__p_mw": 0.0,
+        "G2__q_mvar": 0.0,
+        "G2__voltage_pu": 0.0,
+        "G2__speed": 0.0,
+        "G2__phi": 0.0,
+        "G3__p_mw": 0.0,
+        "G3__q_mvar": 0.0,
+        "G3__voltage_pu": 0.0,
+        "G3__speed": 0.0,
+        "G3__phi": 0.0
+      },
+      "diagnostics": [
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "-80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G1",
+          "value": "80.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G2",
+          "value": "60.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "-40.0"
+        },
+        {
+          "severity": "Warning",
+          "message": "Interpreting set point as not in p.u.",
+          "device": "G3",
+          "value": "60.0"
+        },
+        {
+          "severity": "Error",
+          "message": "RMS Newton correction budget exhausted at 0.101 s (macro step 101); the failed step is omitted.",
+          "device": "BackEulerImplicitIntegration",
+          "value": "9.007680628256736e-05"
+        }
+      ],
+      "seconds": 4.242187746000127
+    }
+  ]
+}
