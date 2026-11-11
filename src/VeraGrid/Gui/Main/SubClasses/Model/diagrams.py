@@ -617,10 +617,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(
             Sbus=results.Sbus,
@@ -681,10 +681,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results_3ph(
             SbusA=results.Sbus_A,
@@ -769,10 +769,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(
             Sbus=results.Sbus,
@@ -834,10 +834,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(Sbus=results.S[t_idx, :],
                                              bus_active=bus_active,
@@ -890,10 +890,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results_3ph(
             SbusA=results.Sbus_A[t_idx, :],
@@ -977,10 +977,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         if results.Sbus.shape[0] > 0:
             return diagram_widget.colour_results(Sbus=results.Sbus[-1, :],
@@ -1022,10 +1022,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(Sbus=results.S_points.mean(axis=0),
                                              types=results.bus_types,
@@ -1069,10 +1069,10 @@ class DiagramsMain(CompiledArraysMain):
         :param sc_index:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
         method = self.circuit.short_circuit_event[sc_index].method
 
         if method == MethodShortCircuit.phases:
@@ -1181,10 +1181,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(Sbus=results.Sbus,
                                              voltages=results.voltage,
@@ -1251,10 +1251,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(voltages=results.voltage[t_idx, :],
                                              Sbus=results.Sbus[t_idx, :],
@@ -1310,10 +1310,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(Sbus=results.Sbus,
                                              voltages=results.voltage,
@@ -1364,10 +1364,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(voltages=results.voltage[t_idx, :],
                                              Sbus=results.Sbus[t_idx, :],
@@ -1415,10 +1415,10 @@ class DiagramsMain(CompiledArraysMain):
         :return:
         """
         t_idx2 = 0 if t_idx is None else t_idx
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(voltages=results.voltage[t_idx2, :],
                                              Sbus=results.Sbus[t_idx2, :],
@@ -1447,9 +1447,9 @@ class DiagramsMain(CompiledArraysMain):
                      max_branch_width: int = 5,
                      min_bus_width: int = 2,
                      max_bus_width: int = 5):
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(voltages=results.voltage,
                                              Sbus=results.Sbus,
@@ -1489,10 +1489,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
 
         voltage = np.ones(self.circuit.get_bus_number(), dtype=complex)
 
@@ -1535,10 +1535,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(Sbus=results.S[t_idx],
                                              voltages=results.voltage[t_idx],
@@ -1575,10 +1575,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=None)
-        br_active = self.circuit.get_branch_actives(t_idx=None, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None)
+        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
         con_idx = 0
         return diagram_widget.colour_results(Sbus=results.Sbus[con_idx, :],
                                              voltages=results.voltage[con_idx, :],
@@ -1618,10 +1618,10 @@ class DiagramsMain(CompiledArraysMain):
         :param max_bus_width:
         :return:
         """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         return diagram_widget.colour_results(voltages=np.ones(results.nbus, dtype=complex),
                                              Sbus=results.S[t_idx, :].astype(complex),
@@ -1686,10 +1686,10 @@ class DiagramsMain(CompiledArraysMain):
         nhvdc = self.circuit.get_hvdc_number()
         nvsc = self.circuit.get_vsc_number()
 
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx)
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx)
+        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
+        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
+        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
 
         if isinstance(diagram_widget, SchematicWidget):
             return diagram_widget.colour_results(Sbus=np.zeros(nbus, dtype=complex),

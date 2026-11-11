@@ -22,12 +22,15 @@ def gslv_contingencies_snapshot(
         circuit: MultiCircuit,
         con_opt: ContingencyAnalysisOptions,
         opf_results: Union[None, OptimalPowerFlowResults] = None,
+        *,
+        scn_idx: int,
 ) -> "pg.ContingencyResultsSnapshot":
     """
     GSLV power flow
     :param circuit: MultiCircuit instance
     :param con_opt: ContingencyAnalysisOptions
     :param opf_results: OptimalPowerFlowResults (optional)
+    :param scn_idx: Required scenario identifier for this snapshot conversion.
     :return: GSLV Power flow results object
     """
     override_branch_controls = not (con_opt.pf_options.control_taps_modules and con_opt.pf_options.control_taps_phase)
@@ -36,7 +39,8 @@ def gslv_contingencies_snapshot(
                            use_time_series=False,
                            time_indices=None,
                            override_branch_controls=override_branch_controls,
-                           opf_results=opf_results)
+                           opf_results=opf_results,
+                           scn_idx=scn_idx)
 
     con_opt_gslv = pg.ContingencyAnalysisOptions(
         pf_options=get_gslv_pf_options(con_opt.pf_options),
@@ -73,22 +77,26 @@ def gslv_contingencies_snapshot(
 def gslv_contingencies_ts(circuit: MultiCircuit,
                           con_opt: ContingencyAnalysisOptions,
                           time_series: bool = False,
-                          time_indices: Union[IntVec, None] = None) -> "pg.ContingencyAnalysisResults":
+                          time_indices: Union[IntVec, None] = None,
+                          *,
+                          scn_idx: int) -> "pg.ContingencyAnalysisResults":
     """
     GSLV power flow
     :param circuit: MultiCircuit instance
     :param con_opt: ContingencyAnalysisOptions
     :param time_series: Compile with VeraGrid time series?
     :param time_indices: Array of time indices
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return: GSLV Power flow results object
     """
     override_branch_controls = not (con_opt.pf_options.control_taps_modules and con_opt.pf_options.control_taps_phase)
 
     gslv_grid, _ = to_gslv(circuit,
                            use_time_series=time_series,
-                           time_indices=None,
+                           time_indices=time_indices,
                            override_branch_controls=override_branch_controls,
-                           opf_results=None)
+                           opf_results=None,
+                           scn_idx=scn_idx)
 
     con_opt_gslv = pg.ContingencyAnalysisOptions(
         pf_options=get_gslv_pf_options(con_opt.pf_options),
@@ -108,15 +116,17 @@ def gslv_contingencies_ts(circuit: MultiCircuit,
         contingency_method=contingency_method_dict[con_opt.contingency_method],
     )
 
+    gslv_time_indices: list[int]
     if time_series:
-        # it is already sliced to the relevant time indices
+        # Profile export compacts requested source instants, so the native solver
+        # must address the resulting local timeline rather than source indices.
         if time_indices is None:
-            time_indices = [i for i in range(circuit.get_time_number())]
+            gslv_time_indices = [i for i in range(circuit.get_time_number())]
         else:
-            time_indices = list(time_indices)
+            gslv_time_indices = [i for i in range(len(time_indices))]
         n_threads = 0  # max threads
     else:
-        time_indices = [0]
+        gslv_time_indices = [0]
         n_threads = 1
 
     logger = pg.Logger()
@@ -124,7 +134,7 @@ def gslv_contingencies_ts(circuit: MultiCircuit,
     res = pg.run_contingencies(grid=gslv_grid,
                                options=con_opt_gslv,
                                n_threads=n_threads,
-                               time_indices=time_indices,
+                               time_indices=gslv_time_indices,
                                logger=logger)
 
     return res

@@ -150,6 +150,7 @@ class OperatorView(QMainWindow):
                     objects=devices,
                     property_list=list(devices[0].property_list),
                     time_index=None,
+                    scn_idx=0,
                     parent=self.ui.devicesTableView,
                     editable=False,
                 )

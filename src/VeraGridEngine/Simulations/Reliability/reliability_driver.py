@@ -77,6 +77,7 @@ class ReliabilityStudyDriver(DriverTemplate):
         "pf_options",
         "reliability_mode",
         "n_sim",
+        "scn_idx",
         "time_indices",
         "greedy_dispatch_inputs",
         "__cancel__",
@@ -90,7 +91,9 @@ class ReliabilityStudyDriver(DriverTemplate):
                  pf_options: PowerFlowOptions,
                  reliability_mode: ReliabilityMode = ReliabilityMode.GenerationAdequacy,
                  time_indices=None,
-                 n_sim: int = 1000000):
+                 n_sim: int = 1000000,
+                 *,
+                 scn_idx: int):
         """
         ContinuationPowerFlowDriver constructor
         :param grid: NumericalCircuit instance
@@ -98,6 +101,7 @@ class ReliabilityStudyDriver(DriverTemplate):
         :param reliability_mode: ReliabilityMode
         :param time_indices:
         :param n_sim: Number of Monte-Carlo simulations
+        :param scn_idx: Stochastic scenario column to simulate.
         """
         DriverTemplate.__init__(self, grid=grid)
 
@@ -107,6 +111,7 @@ class ReliabilityStudyDriver(DriverTemplate):
         self.reliability_mode = reliability_mode
 
         self.n_sim = n_sim
+        self.scn_idx = scn_idx
 
         if time_indices is None:
             self.time_indices = self.grid.get_all_time_indices()
@@ -117,7 +122,8 @@ class ReliabilityStudyDriver(DriverTemplate):
 
         self.greedy_dispatch_inputs = GreedyDispatchInputs(grid=self.grid,
                                                            time_indices=self.time_indices,
-                                                           logger=self.logger)
+                                                           logger=self.logger,
+                                                           scn_idx=self.scn_idx)
 
         self.__cancel__ = False
 
@@ -209,7 +215,7 @@ class ReliabilityStudyDriver(DriverTemplate):
 
         horizon = self.grid.get_time_number()
 
-        nc = compile_numerical_circuit_at(self.grid)
+        nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx)
 
         nc2 = nc.copy()
 

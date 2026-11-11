@@ -331,8 +331,9 @@ def set_bus_control_voltage_hvdc(i: int,
 
 def get_bus_data(bus_data: BusData,
                  circuit: MultiCircuit,
-                 areas_dict: Dict[Area, int],
+                 areas_dict: Dict[Area | None, int],
                  t_idx: int | None,
+                 scn_idx: int,
                  use_stored_guess=False,
                  consider_grounded_buses: bool = False,
                  logger: Logger = Logger()) -> None:
@@ -342,13 +343,14 @@ def get_bus_data(bus_data: BusData,
     :param circuit:
     :param areas_dict:
     :param t_idx:
+    :param scn_idx:
     :param use_stored_guess:
     :param consider_grounded_buses:
     :param logger:
     :return:
     """
 
-    substation_dict = {sub: i for i, sub in enumerate(circuit.substations)}
+    substation_dict: Dict[dev.Substation | None, int] = {sub: i for i, sub in enumerate(circuit.substations)}
 
     for i, bus in enumerate(circuit.buses):
 
@@ -358,7 +360,7 @@ def get_bus_data(bus_data: BusData,
         bus_data.idtag[i] = bus.idtag
         bus_data.Vnom[i] = bus.Vnom
         bus_data.cost_v[i] = bus.Vm_cost
-        bus_data.Vbus[i] = bus.get_voltage_guess_at(t_idx=t_idx, use_stored_guess=use_stored_guess)
+        bus_data.Vbus[i] = bus.get_voltage_guess_at(t_idx=t_idx, scn_idx=scn_idx, use_stored_guess=use_stored_guess)
         bus_data.is_dc[i] = bus.is_dc
 
         # Grounded buses go to zero
@@ -380,7 +382,7 @@ def get_bus_data(bus_data: BusData,
         bus_data.angle_min[i] = angle_min
         bus_data.angle_max[i] = angle_max
 
-        if bus.get_is_slack_at(t=t_idx):
+        if bus.get_is_slack_at(t=t_idx, scn_idx=scn_idx):
             # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # VD
             bus_data.set_bus_mode(i, BusMode.Slack_tpe)
 
@@ -393,9 +395,9 @@ def get_bus_data(bus_data: BusData,
 
         bus_data.areas[i] = areas_dict.get(bus.area, 0)
 
-        bus_data.active[i] = bus.get_active_at(t_idx)
-        bus_data.Vmin[i] = bus.get_Vmin_at(t_idx)
-        bus_data.Vmax[i] = bus.get_Vmax_at(t_idx)
+        bus_data.active[i] = bus.get_active_at(t_idx, scn_idx=scn_idx)
+        bus_data.Vmin[i] = bus.get_Vmin_at(t_idx, scn_idx=scn_idx)
+        bus_data.Vmax[i] = bus.get_Vmax_at(t_idx, scn_idx=scn_idx)
 
     return None
 
@@ -406,6 +408,7 @@ def get_load_data(data: LoadData,
                   bus_voltage_used: BoolVec,
                   bus_data: BusData,
                   t_idx: int | None,
+                  scn_idx: int,
                   logger: Logger,
                   use_stored_guess: bool = False,
                   opf_results: Union[OptimalPowerFlowResults, None] = None,
@@ -419,6 +422,7 @@ def get_load_data(data: LoadData,
     :param bus_data:
     :param logger:
     :param t_idx:
+    :param scn_idx:
     :param opf_results:
     :param use_stored_guess:
     :param fill_three_phase: Fill the tree phase info?
@@ -443,76 +447,79 @@ def get_load_data(data: LoadData,
 
             if opf_results is not None:
                 if opf_results.load_shedding.ndim == 1:
-                    data.S[ii] = elm.get_S_at(t_idx) - opf_results.load_shedding[ii]
+                    data.S[ii] = elm.get_S_at(t_idx, scn_idx=scn_idx) - opf_results.load_shedding[ii]
                 elif opf_results.load_shedding.ndim == 2:
-                    data.S[ii] = elm.get_S_at(t_idx) - opf_results.load_shedding[t_idx, ii]
+                    data.S[ii] = elm.get_S_at(t_idx, scn_idx=scn_idx) - opf_results.load_shedding[t_idx, ii]
                 else:
-                    data.S[ii] = elm.get_S_at(t_idx)  # ???
+                    data.S[ii] = elm.get_S_at(t_idx, scn_idx=scn_idx)  # ???
             else:
-                data.S[ii] = elm.get_S_at(t_idx)
+                data.S[ii] = elm.get_S_at(t_idx, scn_idx=scn_idx)
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    S_abc = any([elm.get_Sa_at(t_idx), elm.get_Sb_at(t_idx), elm.get_Sc_at(t_idx)])
+                    S_abc = any([elm.get_Sa_at(t_idx, scn_idx=scn_idx), elm.get_Sb_at(t_idx, scn_idx=scn_idx),
+                                 elm.get_Sc_at(t_idx, scn_idx=scn_idx)])
 
                     if not S_abc:
-                        data.S3_star[4 * ii + 1] = elm.get_S_at(t_idx) / 3
-                        data.S3_star[4 * ii + 2] = elm.get_S_at(t_idx) / 3
-                        data.S3_star[4 * ii + 3] = elm.get_S_at(t_idx) / 3
+                        data.S3_star[4 * ii + 1] = elm.get_S_at(t_idx, scn_idx=scn_idx) / 3
+                        data.S3_star[4 * ii + 2] = elm.get_S_at(t_idx, scn_idx=scn_idx) / 3
+                        data.S3_star[4 * ii + 3] = elm.get_S_at(t_idx, scn_idx=scn_idx) / 3
 
                     else:
-                        data.S3_star[4 * ii + 1] = elm.get_Sa_at(t_idx)
-                        data.S3_star[4 * ii + 2] = elm.get_Sb_at(t_idx)
-                        data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx)
+                        data.S3_star[4 * ii + 1] = elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                        data.S3_star[4 * ii + 2] = elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                        data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                     I_abc = any(
-                        [np.conj(elm.get_I1_at(t_idx)), np.conj(elm.get_I2_at(t_idx)), np.conj(elm.get_I3_at(t_idx))])
+                        [np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx)), np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx)),
+                         np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))])
 
                     if not I_abc:
-                        data.I3_star[4 * ii + 1] = np.conj(elm.get_I_at(t_idx)) / 3
-                        data.I3_star[4 * ii + 2] = np.conj(elm.get_I_at(t_idx)) / 3
-                        data.I3_star[4 * ii + 3] = np.conj(elm.get_I_at(t_idx)) / 3
+                        data.I3_star[4 * ii + 1] = np.conj(elm.get_I_at(t_idx, scn_idx=scn_idx)) / 3
+                        data.I3_star[4 * ii + 2] = np.conj(elm.get_I_at(t_idx, scn_idx=scn_idx)) / 3
+                        data.I3_star[4 * ii + 3] = np.conj(elm.get_I_at(t_idx, scn_idx=scn_idx)) / 3
 
                     else:
-                        data.I3_star[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx))
-                        data.I3_star[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx))
-                        data.I3_star[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx))
+                        data.I3_star[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                        data.I3_star[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                        data.I3_star[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
-                    Y_abc = any([elm.get_Y1_at(t_idx), elm.get_Y2_at(t_idx), elm.get_Y3_at(t_idx)])
+                    Y_abc = any([elm.get_Y1_at(t_idx, scn_idx=scn_idx), elm.get_Y2_at(t_idx, scn_idx=scn_idx),
+                                 elm.get_Y3_at(t_idx, scn_idx=scn_idx)])
 
                     if not Y_abc:
                         if elm.conn == ShuntConnectionType.NeutralStar:
-                            data.Y3_star[4 * ii + 0, 1] = -1 * elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 0, 2] = -1 * elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 0, 3] = -1 * elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx) / 3
+                            data.Y3_star[4 * ii + 0, 1] = -1 * elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 0, 2] = -1 * elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 0, 3] = -1 * elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
                         else:
-                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx) / 3
-                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx) / 3
+                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
 
                     else:
                         if elm.conn == ShuntConnectionType.NeutralStar:
-                            data.Y3_star[4 * ii + 0, 1] = -1 * elm.get_Y1_at(t_idx)
-                            data.Y3_star[4 * ii + 0, 2] = -1 * elm.get_Y2_at(t_idx)
-                            data.Y3_star[4 * ii + 0, 3] = -1 * elm.get_Y3_at(t_idx)
-                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y1_at(t_idx)
-                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y2_at(t_idx)
-                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y3_at(t_idx)
+                            data.Y3_star[4 * ii + 0, 1] = -1 * elm.get_Y1_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 0, 2] = -1 * elm.get_Y2_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 0, 3] = -1 * elm.get_Y3_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y1_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y2_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y3_at(t_idx, scn_idx=scn_idx)
                         else:
-                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y1_at(t_idx)
-                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y2_at(t_idx)
-                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y3_at(t_idx)
+                            data.Y3_star[4 * ii + 1, 1] = elm.get_Y1_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 2, 2] = elm.get_Y2_at(t_idx, scn_idx=scn_idx)
+                            data.Y3_star[4 * ii + 3, 3] = elm.get_Y3_at(t_idx, scn_idx=scn_idx)
 
                 elif elm.conn == ShuntConnectionType.FloatingStar:
 
                     # Admittances
-                    Ya = elm.get_Y1_at(t_idx)
-                    Yb = elm.get_Y2_at(t_idx)
-                    Yc = elm.get_Y3_at(t_idx)
+                    Ya = elm.get_Y1_at(t_idx, scn_idx=scn_idx)
+                    Yb = elm.get_Y2_at(t_idx, scn_idx=scn_idx)
+                    Yc = elm.get_Y3_at(t_idx, scn_idx=scn_idx)
 
                     if Ya != 0.0 + 0.0j and Yb != 0.0 + 0.0j and Yc != 0.0 + 0.0j:
                         data.A_floatingstar[ii] = Ya / (Ya + Yb + Yc)
@@ -539,9 +546,9 @@ def get_load_data(data: LoadData,
                         data.Y3_star[4 * ii + 3, 3] = (1 - C) * Yc
 
                     # Currents
-                    Ia = np.conj(elm.get_I1_at(t_idx))
-                    Ib = np.conj(elm.get_I2_at(t_idx))
-                    Ic = np.conj(elm.get_I3_at(t_idx))
+                    Ia = np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    Ib = np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    Ic = np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                     if Ia != 0.0 + 0.0j and Ib != 0.0 + 0.0j and Ic != 0.0 + 0.0j:
                         data.I3_floatingstar[4 * ii + 1] = Ia
@@ -549,9 +556,9 @@ def get_load_data(data: LoadData,
                         data.I3_floatingstar[4 * ii + 3] = Ic
 
                     # Powers
-                    Sa = elm.get_Sa_at(t_idx)
-                    Sb = elm.get_Sb_at(t_idx)
-                    Sc = elm.get_Sc_at(t_idx)
+                    Sa = elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    Sb = elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    Sc = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                     if Sa != 0.0 + 0.0j and Sb != 0.0 + 0.0j and Sc != 0.0 + 0.0j:
                         data.S3_floatingstar[4 * ii + 1] = Sa
@@ -561,9 +568,9 @@ def get_load_data(data: LoadData,
                 elif elm.conn == ShuntConnectionType.NeutralStar:
 
                     # Admittance
-                    Ya = elm.get_Y1_at(t_idx)
-                    Yb = elm.get_Y2_at(t_idx)
-                    Yc = elm.get_Y3_at(t_idx)
+                    Ya = elm.get_Y1_at(t_idx, scn_idx=scn_idx)
+                    Yb = elm.get_Y2_at(t_idx, scn_idx=scn_idx)
+                    Yc = elm.get_Y3_at(t_idx, scn_idx=scn_idx)
                     # First row
                     data.Y3_star[4 * ii + 0, 0] = Ya + Yb + Yc + 1e-4
                     data.Y3_star[4 * ii + 0, 1] = -Ya
@@ -580,42 +587,45 @@ def get_load_data(data: LoadData,
                     data.Y3_star[4 * ii + 3, 3] = Yc
 
                     # Current
-                    data.I3_star[4 * ii + 0] = -np.conj(elm.get_I1_at(t_idx)) - np.conj(elm.get_I2_at(t_idx)) - np.conj(
-                        elm.get_I3_at(t_idx))
-                    data.I3_star[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx))
-                    data.I3_star[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx))
-                    data.I3_star[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx))
+                    data.I3_star[4 * ii + 0] = -np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx)) - np.conj(
+                        elm.get_I2_at(t_idx, scn_idx=scn_idx)) - np.conj(
+                        elm.get_I3_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                     # Current
-                    data.S3_star[4 * ii + 0] = -elm.get_Sa_at(t_idx) - elm.get_Sb_at(t_idx) - elm.get_Sc_at(t_idx)
-                    data.S3_star[4 * ii + 1] = elm.get_Sa_at(t_idx)
-                    data.S3_star[4 * ii + 2] = elm.get_Sb_at(t_idx)
-                    data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx)
+                    data.S3_star[4 * ii + 0] = -elm.get_Sa_at(t_idx, scn_idx=scn_idx) - elm.get_Sb_at(t_idx,
+                                                                                                      scn_idx=scn_idx) - elm.get_Sc_at(
+                        t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 1] = elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 2] = elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                 elif elm.conn == ShuntConnectionType.Delta:
 
-                    data.S3_delta[4 * ii + 1] = elm.get_Sa_at(t_idx)
-                    data.S3_delta[4 * ii + 2] = elm.get_Sb_at(t_idx)
-                    data.S3_delta[4 * ii + 3] = elm.get_Sc_at(t_idx)
+                    data.S3_delta[4 * ii + 1] = elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[4 * ii + 2] = elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[4 * ii + 3] = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
-                    data.I3_delta[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx))
-                    data.I3_delta[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx))
-                    data.I3_delta[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx))
+                    data.I3_delta[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                     data.Y3_star[4 * ii:4 * ii + 4, [0, 1, 2, 3]] = delta2StarAdmittance(
-                        Yab=elm.get_Y1_at(t_idx),
-                        Ybc=elm.get_Y2_at(t_idx),
-                        Yca=elm.get_Y3_at(t_idx)
+                        Yab=elm.get_Y1_at(t_idx, scn_idx=scn_idx),
+                        Ybc=elm.get_Y2_at(t_idx, scn_idx=scn_idx),
+                        Yca=elm.get_Y3_at(t_idx, scn_idx=scn_idx)
                     )
 
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
 
-            data.I[ii] = elm.get_I_at(t_idx)
-            data.Y[ii] = elm.get_Y_at(t_idx)
-            data.active[ii] = elm.get_active_at(t_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx)
+            data.I[ii] = elm.get_I_at(t_idx, scn_idx=scn_idx)
+            data.Y[ii] = elm.get_Y_at(t_idx, scn_idx=scn_idx)
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
 
             if elm.use_kw:
                 # pass kW to MW
@@ -647,17 +657,18 @@ def get_load_data(data: LoadData,
             data.scalable[ii] = elm.scalable
             data.is_static_generator[ii] = True
 
-            data.S[ii] -= elm.get_S_at(t_idx)
-            data.active[ii] = elm.get_active_at(t_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx)
+            data.S[ii] -= elm.get_S_at(t_idx, scn_idx=scn_idx)
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
 
             if elm.control_mode == StaticGeneratorControlMode.QVDroop and data.active[ii]:
                 if (not np.all(np.isfinite((elm.Snom, elm.droop, elm.Vset, elm.Vset_min, elm.Vset_max)))
                         or elm.Snom <= 0.0 or elm.droop <= 0.0
                         or elm.Vset_min <= 0.0 or elm.Vset_min >= elm.Vset_max):
-                    raise ValueError('Static generator Q-V droop requires positive Snom/droop and valid voltage clamps: '
-                                     + elm.name)
+                    raise ValueError(
+                        'Static generator Q-V droop requires positive Snom/droop and valid voltage clamps: '
+                        + elm.name)
                 elif elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC):
                     raise ValueError('Static generator Q-V droop requires an AC bus and all ABC phases: ' + elm.name)
                 else:
@@ -672,9 +683,9 @@ def get_load_data(data: LoadData,
             # Controlled units inject I1 in the ABC formulation, not three fixed phase powers.
             if fill_three_phase and data.active[ii] and data.q_droop[ii] == 0.0:
                 # Distribute missing P and Q independently, preserving explicit phase values.
-                phase_power: np.ndarray = np.array((elm.get_Sa_at(t_idx),
-                                                    elm.get_Sb_at(t_idx),
-                                                    elm.get_Sc_at(t_idx)), dtype=complex)
+                phase_power: np.ndarray = np.array((elm.get_Sa_at(t_idx, scn_idx=scn_idx),
+                                                    elm.get_Sb_at(t_idx, scn_idx=scn_idx),
+                                                    elm.get_Sc_at(t_idx, scn_idx=scn_idx)), dtype=complex)
                 sequence_model: bool = (elm.conn == ShuntConnectionType.FloatingStar
                                         or any((elm.R0, elm.X0, elm.R2, elm.X2)))
                 if sequence_model and not np.any(phase_power):
@@ -703,7 +714,7 @@ def get_load_data(data: LoadData,
                     # Keep the passive response in the existing ABC admittance storage.
                     # The positive sequence is a power source, never a passive shunt.
                     data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
-                        fortescue_012_to_abc(y0, 0j, y2) * circuit.Sbase / 3.0)
+                            fortescue_012_to_abc(y0, 0j, y2) * circuit.Sbase / 3.0)
                     data.is_positive_sequence[ii] = True
                 else:
                     pass
@@ -711,12 +722,12 @@ def get_load_data(data: LoadData,
                 if not sequence_model or np.any(phase_power):
                     # Explicit phase powers keep their original connection and profiles.
                     if not np.any(phase_power.real):
-                        phase_power.real = elm.get_P_at(t_idx) / 3.0
+                        phase_power.real = elm.get_P_at(t_idx, scn_idx=scn_idx) / 3.0
                     else:
                         pass
 
                     if not np.any(phase_power.imag):
-                        phase_power.imag = elm.get_Q_at(t_idx) / 3.0
+                        phase_power.imag = elm.get_Q_at(t_idx, scn_idx=scn_idx) / 3.0
                     else:
                         pass
 
@@ -775,7 +786,7 @@ def get_load_data(data: LoadData,
                                         bus_name=elm.bus.name,
                                         bus_data=bus_data,
                                         bus_voltage_used=bus_voltage_used,
-                                        candidate_Vm=elm.get_Vm_at(t_idx),
+                                        candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
@@ -787,28 +798,28 @@ def get_load_data(data: LoadData,
                                         bus_name=elm.bus.name,
                                         bus_data=bus_data,
                                         bus_voltage_used=bus_voltage_used,
-                                        candidate_Vm=elm.get_Vm_at(t_idx),
+                                        candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            data.S[ii] += elm.get_S_at(t_idx)
+            data.S[ii] += elm.get_S_at(t_idx, scn_idx=scn_idx)
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
-                    data.S3_star[3 * ii + 1] += elm.get_Sa_at(t_idx)
-                    data.S3_star[3 * ii + 2] += elm.get_Sb_at(t_idx)
-                    data.S3_star[3 * ii + 3] += elm.get_Sc_at(t_idx)
+                    data.S3_star[3 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[3 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[3 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                 elif elm.conn == ShuntConnectionType.Delta:
-                    data.S3_delta[3 * ii + 1] += elm.get_Sa_at(t_idx)
-                    data.S3_delta[3 * ii + 2] += elm.get_Sb_at(t_idx)
-                    data.S3_delta[3 * ii + 3] += elm.get_Sc_at(t_idx)
+                    data.S3_delta[3 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[3 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[3 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
 
-            data.active[ii] = elm.get_active_at(t_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx)
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
 
             if elm.use_kw:
                 # pass kW to MW
@@ -839,27 +850,27 @@ def get_load_data(data: LoadData,
             data.mttr[ii] = elm.mttr
             data.scalable[ii] = elm.scalable
 
-            data.I[ii] += elm.get_I_at(t_idx)
+            data.I[ii] += elm.get_I_at(t_idx, scn_idx=scn_idx)
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    data.I3_star[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx))
-                    data.I3_star[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx))
-                    data.I3_star[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx))
+                    data.I3_star[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                 elif elm.conn == ShuntConnectionType.Delta:
 
-                    data.I3_delta[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx))
-                    data.I3_delta[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx))
-                    data.I3_delta[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx))
+                    data.I3_delta[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
 
-            data.active[ii] = elm.get_active_at(t_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx)
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
 
             if elm.use_kw:
                 # pass kW to MW
@@ -885,6 +896,7 @@ def get_shunt_data(
         bus_voltage_used: BoolVec,
         bus_data: BusData,
         t_idx: int | None,
+        scn_idx: int,
         logger: Logger,
         use_stored_guess: bool = False,
         control_remote_voltage: bool = True,
@@ -921,34 +933,35 @@ def get_shunt_data(
             data.mttf[k] = elm.mttf
             data.mttr[k] = elm.mttr
 
-            data.active[k] = elm.get_active_at(t_idx)
+            data.active[k] = elm.get_active_at(t_idx, scn_idx=scn_idx)
             data.grounds_neutral[k] = elm.phN and elm.conn == ShuntConnectionType.GroundedStar
             data.conn[k] = elm.conn.idx()
-            data.Y[k] = elm.get_Y_at(t_idx)
+            data.Y[k] = elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
             if fill_three_phase:
 
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    Y_abc = any([elm.get_Ya_at(t_idx), elm.get_Yb_at(t_idx), elm.get_Yc_at(t_idx)])
+                    Y_abc = any([elm.get_Ya_at(t_idx, scn_idx=scn_idx), elm.get_Yb_at(t_idx, scn_idx=scn_idx),
+                                 elm.get_Yc_at(t_idx, scn_idx=scn_idx)])
 
                     if not Y_abc:
-                        data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx) / 3
-                        data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx) / 3
-                        data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx) / 3
+                        data.Y3_star[4 * ii + 1, 1] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                        data.Y3_star[4 * ii + 2, 2] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
+                        data.Y3_star[4 * ii + 3, 3] = elm.get_Y_at(t_idx, scn_idx=scn_idx) / 3
 
                     else:
-                        data.Y3_star[4 * ii + 1, 1] = elm.get_Ya_at(t_idx)
-                        data.Y3_star[4 * ii + 2, 2] = elm.get_Yb_at(t_idx)
-                        data.Y3_star[4 * ii + 3, 3] = elm.get_Yc_at(t_idx)
+                        data.Y3_star[4 * ii + 1, 1] = elm.get_Ya_at(t_idx, scn_idx=scn_idx)
+                        data.Y3_star[4 * ii + 2, 2] = elm.get_Yb_at(t_idx, scn_idx=scn_idx)
+                        data.Y3_star[4 * ii + 3, 3] = elm.get_Yc_at(t_idx, scn_idx=scn_idx)
 
                 elif (elm.conn == ShuntConnectionType.FloatingStar
                       or (elm.conn == ShuntConnectionType.NeutralStar and not elm.phN)):
 
                     # Admittances
-                    Ya = elm.get_Ya_at(t_idx)
-                    Yb = elm.get_Yb_at(t_idx)
-                    Yc = elm.get_Yc_at(t_idx)
+                    Ya = elm.get_Ya_at(t_idx, scn_idx=scn_idx)
+                    Yb = elm.get_Yb_at(t_idx, scn_idx=scn_idx)
+                    Yc = elm.get_Yc_at(t_idx, scn_idx=scn_idx)
 
                     Ysum = Ya + Yb + Yc
 
@@ -979,9 +992,9 @@ def get_shunt_data(
                 elif elm.conn == ShuntConnectionType.NeutralStar:
 
                     # Admittance
-                    Ya = elm.get_Ya_at(t_idx)
-                    Yb = elm.get_Yb_at(t_idx)
-                    Yc = elm.get_Yc_at(t_idx)
+                    Ya = elm.get_Ya_at(t_idx, scn_idx=scn_idx)
+                    Yb = elm.get_Yb_at(t_idx, scn_idx=scn_idx)
+                    Yc = elm.get_Yc_at(t_idx, scn_idx=scn_idx)
                     # First row
                     data.Y3_star[4 * ii + 0, 0] = Ya + Yb + Yc + 1e-10j
                     data.Y3_star[4 * ii + 0, 1] = -Ya
@@ -1000,9 +1013,9 @@ def get_shunt_data(
                 elif elm.conn == ShuntConnectionType.Delta:
 
                     data.Y3_star[4 * ii:4 * ii + 4, [0, 1, 2, 3]] = delta2StarAdmittance(
-                        Yab=elm.get_Ya_at(t_idx),
-                        Ybc=elm.get_Yb_at(t_idx),
-                        Yca=elm.get_Yc_at(t_idx)
+                        Yab=elm.get_Ya_at(t_idx, scn_idx=scn_idx),
+                        Ybc=elm.get_Yb_at(t_idx, scn_idx=scn_idx),
+                        Yca=elm.get_Yc_at(t_idx, scn_idx=scn_idx)
                     )
 
                 else:
@@ -1037,10 +1050,9 @@ def get_shunt_data(
             data.conn[ii] = elm.conn.idx()
 
             if elm.facility is not None and elm.use_facility_control:
-                data.vset[ii] = elm.facility.get_Vset_at(t_idx)
+                data.vset[ii] = elm.facility.get_Vset_at(t_idx, scn_idx=scn_idx)
             else:
-                data.vset[ii] = elm.get_Vset_at(t_idx)
-
+                data.vset[ii] = elm.get_Vset_at(t_idx, scn_idx=scn_idx)
 
             data.vmin[ii] = elm.Vmin
             data.vmax[ii] = elm.Vmax
@@ -1055,14 +1067,14 @@ def get_shunt_data(
             data.g_steps.insert(i=ii, x=np.insert(np.cumsum(elm.g_steps), 0, 0))
             data.b_steps.insert(i=ii, x=np.insert(np.cumsum(elm.b_steps), 0, 0))
 
-            data.active[ii] = elm.get_active_at(t_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx)
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
 
             if elm.control_mode == ShuntControlMode.Locked:
-                data.Y[ii] += elm.get_Y_at(t_idx)
+                data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
             if elm.control_mode == ShuntControlMode.Continuous:
-                data.Y[ii] += elm.get_Y_at(t_idx)
+                data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
             if elm.control_mode == ShuntControlMode.Discrete:
                 # Base injection at the current step, using the same 0-prepended
@@ -1080,7 +1092,7 @@ def get_shunt_data(
                     if elm.conn == ShuntConnectionType.GroundedStar:
                         pattern: np.ndarray = np.eye(3, dtype=complex)
                     elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
-                        pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+                        pattern = fortescue_012_to_abc(0j, 1 + 0j, 1 + 0j)
                     else:
                         raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
                                          + elm.name)
@@ -1102,16 +1114,16 @@ def get_shunt_data(
 
                 elif elm.conn == ShuntConnectionType.GroundedStar:
 
-                    data.Y3_star[3 * ii + 0, 1] = elm.get_Ya_at(t_idx)
-                    data.Y3_star[3 * ii + 1, 2] = elm.get_Yb_at(t_idx)
-                    data.Y3_star[3 * ii + 2, 3] = elm.get_Yc_at(t_idx)
+                    data.Y3_star[3 * ii + 0, 1] = elm.get_Ya_at(t_idx, scn_idx=scn_idx)
+                    data.Y3_star[3 * ii + 1, 2] = elm.get_Yb_at(t_idx, scn_idx=scn_idx)
+                    data.Y3_star[3 * ii + 2, 3] = elm.get_Yc_at(t_idx, scn_idx=scn_idx)
 
                 elif elm.conn == ShuntConnectionType.Delta:
 
                     data.Y3_star[4 * ii:4 * ii + 4, [0, 1, 2, 3]] = delta2StarAdmittance(
-                        Yab=elm.get_Ya_at(t_idx),
-                        Ybc=elm.get_Yb_at(t_idx),
-                        Yca=elm.get_Yc_at(t_idx)
+                        Yab=elm.get_Ya_at(t_idx, scn_idx=scn_idx),
+                        Ybc=elm.get_Yb_at(t_idx, scn_idx=scn_idx),
+                        Yca=elm.get_Yc_at(t_idx, scn_idx=scn_idx)
                     )
 
                 else:
@@ -1181,7 +1193,8 @@ def fill_generator_parent(
         bus_voltage_used: BoolVec,
         logger: Logger,
         bus_data: BusData,
-        t_idx: int | None = None,
+        t_idx: int | None,
+        scn_idx: int,
         use_stored_guess: bool = False,
         control_remote_voltage: bool = True,
         fill_three_phase: bool = False
@@ -1215,7 +1228,7 @@ def fill_generator_parent(
     data.mttf[k] = elm.mttf
     data.mttr[k] = elm.mttr
 
-    control_mode: GeneratorControlMode = elm.get_control_mode_prof_at(t_idx)
+    control_mode: GeneratorControlMode = elm.get_control_mode_prof_at(t_idx, scn_idx=scn_idx)
     data.control_mode_int[k] = control_mode.idx()
     data.conn[k] = elm.conn.idx()
     data.installed_p[k] = elm.Snom
@@ -1246,28 +1259,28 @@ def fill_generator_parent(
     data.min_time_up[k] = elm.min_time_up
     data.min_time_down[k] = elm.min_time_down
 
-    data.dispatchable[k] = elm.get_enabled_dispatch_at(t_idx)
-    data.must_run[k] = elm.get_must_run_at(t_idx)
+    data.dispatchable[k] = elm.get_enabled_dispatch_at(t_idx, scn_idx=scn_idx)
+    data.must_run[k] = elm.get_must_run_at(t_idx, scn_idx=scn_idx)
     data.capex[k] = elm.capex
 
     data.snom[k] = elm.Snom
     data.scalable[k] = elm.scalable
 
-    data.p[k] = elm.get_P_at(t_idx)
-    data.active[k] = elm.get_active_at(t_idx)
+    data.p[k] = elm.get_P_at(t_idx, scn_idx=scn_idx)
+    data.active[k] = elm.get_active_at(t_idx, scn_idx=scn_idx)
     if hasattr(data, 'is_static_generator'):
         data.is_static_generator[k] = elm.is_static_generator
 
     if elm.facility is not None and elm.use_facility_control:
-        data.v[k] = elm.facility.get_Vset_at(t_idx)
+        data.v[k] = elm.facility.get_Vset_at(t_idx, scn_idx=scn_idx)
     else:
-        data.v[k] = elm.get_Vset_at(t_idx)
+        data.v[k] = elm.get_Vset_at(t_idx, scn_idx=scn_idx)
 
     data.k_droop[k] = elm.k_droop
     data.dead_band[k] = elm.dead_band
     pmin, pmax = normalize_upper_bound(
-        lower=elm.get_Pmin_at(t_idx),
-        upper=elm.get_Pmax_at(t_idx),
+        lower=elm.get_Pmin_at(t_idx, scn_idx=scn_idx),
+        upper=elm.get_Pmax_at(t_idx, scn_idx=scn_idx),
         logger=logger,
         device_name=elm.name,
         device_class=str(elm.device_type.value),
@@ -1281,16 +1294,16 @@ def fill_generator_parent(
         data.qmin[k] = elm.q_curve.get_qmin(data.p[k])
         data.qmax[k] = elm.q_curve.get_qmax(data.p[k])
     else:
-        data.qmin[k] = elm.get_Qmin_at(t_idx)
-        data.qmax[k] = elm.get_Qmax_at(t_idx)
+        data.qmin[k] = elm.get_Qmin_at(t_idx, scn_idx=scn_idx)
+        data.qmax[k] = elm.get_Qmax_at(t_idx, scn_idx=scn_idx)
 
-    data.cost_0[k] = elm.get_Cost0_at(t_idx)
-    data.cost_1[k] = elm.get_Cost_at(t_idx)
-    data.cost_2[k] = elm.get_Cost2_at(t_idx)
-    data.shift_key[k] = elm.get_shift_key_at(t_idx)
+    data.cost_0[k] = elm.get_Cost0_at(t_idx, scn_idx=scn_idx)
+    data.cost_1[k] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+    data.cost_2[k] = elm.get_Cost2_at(t_idx, scn_idx=scn_idx)
+    data.shift_key[k] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
 
     if data.active[k]:
-        if elm.get_srap_enabled_at(t_idx) and data.p[k] > 0.0:
+        if elm.get_srap_enabled_at(t_idx, scn_idx=scn_idx) and data.p[k] > 0.0:
             bus_data.srap_available_power[i] += data.p[k]
 
         if control_mode == GeneratorControlMode.V:
@@ -1315,7 +1328,7 @@ def fill_generator_parent(
             data.q[k] = 0.0
 
         elif control_mode == GeneratorControlMode.Q:
-            data.q[k] = elm.get_Q_at(t_idx)
+            data.q[k] = elm.get_Q_at(t_idx, scn_idx=scn_idx)
 
         elif control_mode == GeneratorControlMode.QVDroop:
             # Q will be computed by the droop
@@ -1364,6 +1377,7 @@ def get_generator_data(
         logger: Logger,
         bus_data: BusData,
         t_idx: int | None,
+        scn_idx: int,
         opf_results: VALID_OPF_RESULTS | None = None,
         time_series: bool = False,
         use_stored_guess: bool = False,
@@ -1400,6 +1414,7 @@ def get_generator_data(
                               bus_voltage_used=bus_voltage_used,
                               logger=logger,
                               t_idx=t_idx,
+                              scn_idx=scn_idx,
                               use_stored_guess=use_stored_guess,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
@@ -1423,6 +1438,7 @@ def get_battery_data(
         logger: Logger,
         bus_data: BusData,
         t_idx: int | None,
+        scn_idx: int,
         opf_results: VALID_OPF_RESULTS | None = None,
         time_series=False,
         control_remote_voltage: bool = True,
@@ -1454,6 +1470,7 @@ def get_battery_data(
                               bus_voltage_used=bus_voltage_used,
                               logger=logger,
                               t_idx=t_idx,
+                              scn_idx=scn_idx,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
 
@@ -1499,8 +1516,9 @@ def fill_parent_branch(i: int,
                        bus_data: BusData,
                        bus_dict: Dict[Bus, int],
                        bus_voltage_used: BoolVec,
-                       use_stored_guess=False,
-                       t_idx: int | None = None, ):
+                       use_stored_guess: bool,
+                       t_idx: int | None,
+                       scn_idx: int):
     """
 
     :param i:
@@ -1519,11 +1537,11 @@ def fill_parent_branch(i: int,
     data.mttf[i] = elm.mttf
     data.mttr[i] = elm.mttr
 
-    data.active[i] = elm.get_active_at(t_idx)
-    data.rates[i] = elm.get_rate_at(t_idx)
-    data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx)
-    data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx)
-    data.overload_cost[i] = elm.get_Cost_at(t_idx)
+    data.active[i] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+    data.rates[i] = elm.get_rate_at(t_idx, scn_idx=scn_idx)
+    data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx, scn_idx=scn_idx)
+    data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
+    data.overload_cost[i] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
 
     f = bus_dict[elm.bus_from]
     t = bus_dict[elm.bus_to]
@@ -1560,6 +1578,7 @@ def fill_controllable_branch(
         bus_data: BusData,
         bus_dict: Dict[Bus, int],
         t_idx: int | None,
+        scn_idx: int,
         opf_results: VALID_OPF_RESULTS | None,
         use_stored_guess: bool,
         bus_voltage_used: BoolVec,
@@ -1592,13 +1611,14 @@ def fill_controllable_branch(
                        bus_dict=bus_dict,
                        bus_voltage_used=bus_voltage_used,
                        use_stored_guess=use_stored_guess,
-                       t_idx=t_idx)
+                       t_idx=t_idx,
+                       scn_idx=scn_idx)
 
     if control_taps_phase:
-        ctrl_data.tap_phase_control_mode[ii] = elm.get_tap_phase_control_mode_at(t_idx).idx()
+        ctrl_data.tap_phase_control_mode[ii] = elm.get_tap_phase_control_mode_at(t_idx, scn_idx=scn_idx).idx()
 
     if control_taps_modules:
-        ctrl_data.tap_module_control_mode[ii] = elm.get_tap_module_control_mode_at(t_idx).idx()
+        ctrl_data.tap_module_control_mode[ii] = elm.get_tap_module_control_mode_at(t_idx, scn_idx=scn_idx).idx()
 
         if elm.regulation_bus is None:
             reg_bus = elm.bus_from
@@ -1611,9 +1631,9 @@ def fill_controllable_branch(
 
         ctrl_data.tap_controlled_buses[ii] = bus_dict[reg_bus]
 
-    ctrl_data.Pset[ii] = elm.get_Pset_at(t_idx) / Sbase
-    ctrl_data.Qset[ii] = elm.get_Qset_at(t_idx) / Sbase
-    ctrl_data.vset[ii] = elm.get_vset_at(t_idx)
+    ctrl_data.Pset[ii] = elm.get_Pset_at(t_idx, scn_idx=scn_idx) / Sbase
+    ctrl_data.Qset[ii] = elm.get_Qset_at(t_idx, scn_idx=scn_idx) / Sbase
+    ctrl_data.vset[ii] = elm.get_vset_at(t_idx, scn_idx=scn_idx)
 
     if opf_results is not None:
         if opf_results.tap_angle.ndim == 1:
@@ -1624,12 +1644,12 @@ def fill_controllable_branch(
             else:
                 ctrl_data.tap_angle[ii] = opf_results.tap_angle[t_idx, ii]
 
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx)
+        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
         ctrl_data.tap_phase_control_mode[ii] = TapPhaseControl.fixed.idx()
         ctrl_data.tap_module_control_mode[ii] = TapModuleControl.fixed.idx()
     else:
-        ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx)
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx)
+        ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx, scn_idx=scn_idx)
+        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
 
     ctrl_data.is_controlled[ii] = 1
     tap_module_min, tap_module_max = normalize_upper_bound(
@@ -1700,6 +1720,7 @@ def get_branch_data(
         apply_temperature: bool,
         branch_tolerance_mode: BranchImpedanceMode,
         t_idx: int | None,
+        scn_idx: int,
         opf_results: VALID_OPF_RESULTS | None = None,
         use_stored_guess: bool = False,
         control_taps_modules: bool = True,
@@ -1742,7 +1763,8 @@ def get_branch_data(
                            bus_dict=bus_dict,
                            bus_voltage_used=bus_voltage_used,
                            use_stored_guess=use_stored_guess,
-                           t_idx=t_idx)
+                           t_idx=t_idx,
+                           scn_idx=scn_idx)
 
         data.R[ii] = elm.R_corrected if apply_temperature else elm.R
 
@@ -1816,7 +1838,8 @@ def get_branch_data(
                            bus_dict=bus_dict,
                            bus_voltage_used=bus_voltage_used,
                            use_stored_guess=use_stored_guess,
-                           t_idx=t_idx)
+                           t_idx=t_idx,
+                           scn_idx=scn_idx)
 
         data.R[ii] = elm.R_corrected if apply_temperature else elm.R
 
@@ -1844,6 +1867,7 @@ def get_branch_data(
                                  bus_data=bus_data,
                                  bus_dict=bus_dict,
                                  t_idx=t_idx,
+                                 scn_idx=scn_idx,
                                  opf_results=opf_results,
                                  use_stored_guess=use_stored_guess,
                                  bus_voltage_used=bus_voltage_used,
@@ -1915,6 +1939,7 @@ def get_branch_data(
                                      bus_data=bus_data,
                                      bus_dict=bus_dict,
                                      t_idx=t_idx,
+                                     scn_idx=scn_idx,
                                      opf_results=opf_results,
                                      use_stored_guess=use_stored_guess,
                                      bus_voltage_used=bus_voltage_used,
@@ -1986,6 +2011,7 @@ def get_branch_data(
                                  bus_data=bus_data,
                                  bus_dict=bus_dict,
                                  t_idx=t_idx,
+                                 scn_idx=scn_idx,
                                  opf_results=opf_results,
                                  use_stored_guess=use_stored_guess,
                                  bus_voltage_used=bus_voltage_used,
@@ -2029,7 +2055,8 @@ def get_branch_data(
                            bus_dict=bus_dict,
                            bus_voltage_used=bus_voltage_used,
                            use_stored_guess=use_stored_guess,
-                           t_idx=t_idx)
+                           t_idx=t_idx,
+                           scn_idx=scn_idx)
 
         data.R[ii] = elm.R_corrected if apply_temperature else elm.R
 
@@ -2087,7 +2114,8 @@ def get_branch_data(
                            bus_dict=bus_dict,
                            bus_voltage_used=bus_voltage_used,
                            use_stored_guess=use_stored_guess,
-                           t_idx=t_idx)
+                           t_idx=t_idx,
+                           scn_idx=scn_idx)
 
         if fill_three_phase:
             data.phN[ii] = 1
@@ -2332,6 +2360,7 @@ def get_vsc_data(
         bus_data: BusData,
         bus_voltage_used: BoolVec,
         t_idx: int | None,
+        scn_idx: int,
         opf_results: VALID_OPF_RESULTS | None = None,
         use_stored_guess: bool = False,
         control_remote_voltage: bool = True,
@@ -2373,33 +2402,33 @@ def get_vsc_data(
         data.F_dcn[i] = -1 if elm.bus_dc_n is None else bus_dict[elm.bus_dc_n]
         data.T[i] = t
 
-        data.active[i] = elm.get_active_at(t_idx)
-        data.rates[i] = elm.get_rate_at(t_idx)
-        data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx)
-        data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx)
+        data.active[i] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+        data.rates[i] = elm.get_rate_at(t_idx, scn_idx=scn_idx)
+        data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx, scn_idx=scn_idx)
+        data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
 
-        data.overload_cost[i] = elm.get_Cost_at(t_idx)
+        data.overload_cost[i] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
 
-        data.control1_int[ii] = elm.get_control1_at(t_idx).idx()
-        data.control2_int[ii] = elm.get_control2_at(t_idx).idx()
-        data.fault_control_int[ii] = elm.get_fault_control_at(t_idx).idx()
-        data.control1_val[ii] = elm.get_control1_val_at(t_idx)
-        data.control2_val[ii] = elm.get_control2_val_at(t_idx)
+        data.control1_int[ii] = elm.get_control1_at(t_idx, scn_idx=scn_idx).idx()
+        data.control2_int[ii] = elm.get_control2_at(t_idx, scn_idx=scn_idx).idx()
+        data.fault_control_int[ii] = elm.get_fault_control_at(t_idx, scn_idx=scn_idx).idx()
+        data.control1_val[ii] = elm.get_control1_val_at(t_idx, scn_idx=scn_idx)
+        data.control2_val[ii] = elm.get_control2_val_at(t_idx, scn_idx=scn_idx)
         data.control1_val_min[ii] = elm.control1_val_min
         data.control1_val_max[ii] = elm.control1_val_max
-        data.control1_val_droop[ii] = elm.get_control1_val_droop_at(t_idx)
-        data.control1_droop_val[ii] = elm.get_control1_droop_val_at(t_idx)
+        data.control1_val_droop[ii] = elm.get_control1_val_droop_at(t_idx, scn_idx=scn_idx)
+        data.control1_droop_val[ii] = elm.get_control1_droop_val_at(t_idx, scn_idx=scn_idx)
         data.control1_droop_val_min[ii] = elm.control1_droop_val_min
         data.control1_droop_val_max[ii] = elm.control1_droop_val_max
         data.control2_val_min[ii] = elm.control2_val_min
         data.control2_val_max[ii] = elm.control2_val_max
-        data.control2_val_droop[ii] = elm.get_control2_val_droop_at(t_idx)
-        data.control2_droop_val[ii] = elm.get_control2_droop_val_at(t_idx)
+        data.control2_val_droop[ii] = elm.get_control2_val_droop_at(t_idx, scn_idx=scn_idx)
+        data.control2_droop_val[ii] = elm.get_control2_droop_val_at(t_idx, scn_idx=scn_idx)
         data.control2_droop_val_min[ii] = elm.control2_droop_val_min
         data.control2_droop_val_max[ii] = elm.control2_droop_val_max
 
-        control1_dev: Bus | BRANCH_TYPES | None = elm.get_control1_dev_at(t_idx)
-        control2_dev: Bus | BRANCH_TYPES | None = elm.get_control2_dev_at(t_idx)
+        control1_dev: Bus | BRANCH_TYPES | None = elm.get_control1_dev_at(t_idx, scn_idx=scn_idx)
+        control2_dev: Bus | BRANCH_TYPES | None = elm.get_control2_dev_at(t_idx, scn_idx=scn_idx)
         if opf_results is not None:
             # Reproduce the optimized converter flow. The converter holding the DC voltage keeps
             # closing its link balance, and every other one injects the optimized power at unit
@@ -2473,6 +2502,7 @@ def get_hvdc_data(data: HvdcData,
                   bus_data: BusData,
                   bus_voltage_used: BoolVec,
                   t_idx: int | None,
+                  scn_idx: int,
                   opf_results: Union[OptimalPowerFlowResults, OptimalNetTransferCapacityResults, None] = None,
                   use_stored_guess: bool = False,
                   logger: Logger = Logger()):
@@ -2505,11 +2535,11 @@ def get_hvdc_data(data: HvdcData,
         data.names[i] = elm.name
         data.idtag[i] = elm.idtag
 
-        data.active[i] = elm.get_active_at(t_idx)
-        data.rates[i] = elm.get_rate_at(t_idx)
-        data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx)
-        data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx)
-        data.angle_droop[i] = elm.get_angle_droop_at(t_idx)
+        data.active[i] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+        data.rates[i] = elm.get_rate_at(t_idx, scn_idx=scn_idx)
+        data.contingency_rates[i] = data.rates[i] * elm.get_contingency_factor_at(t_idx, scn_idx=scn_idx)
+        data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
+        data.angle_droop[i] = elm.get_angle_droop_at(t_idx, scn_idx=scn_idx)
         data.r[i] = elm.r
 
         if opf_results is not None:
@@ -2522,10 +2552,10 @@ def get_hvdc_data(data: HvdcData,
                 data.Pset[i] = opf_results.hvdc_Pf[t_idx, i]
         else:
             data.control_mode_int[i] = elm.control_mode.idx()
-            data.Pset[i] = elm.get_Pset_at(t_idx)
+            data.Pset[i] = elm.get_Pset_at(t_idx, scn_idx=scn_idx)
 
-        data.Vset_f[i] = elm.get_Vset_f_at(t_idx)
-        data.Vset_t[i] = elm.get_Vset_t_at(t_idx)
+        data.Vset_f[i] = elm.get_Vset_f_at(t_idx, scn_idx=scn_idx)
+        data.Vset_t[i] = elm.get_Vset_t_at(t_idx, scn_idx=scn_idx)
 
         # hack the bus types to believe they are PV
         if data.active[i] != 0:
@@ -2557,7 +2587,8 @@ def get_hvdc_data(data: HvdcData,
 
 def get_fluid_node_data(data: FluidNodeData,
                         circuit: MultiCircuit,
-                        t_idx: int | None = None,
+                        t_idx: int | None,
+                        scn_idx: int,
                         logger: Logger = Logger()) -> Dict[str, int]:
     """
 
@@ -2589,12 +2620,12 @@ def get_fluid_node_data(data: FluidNodeData,
         data.max_level[k] = max_level
         data.initial_level[k] = 1e6 * elm.initial_level
 
-        data.inflow[k] = elm.get_inflow_at(t_idx)
-        data.loss_factor[k] = elm.get_loss_factor_at(t_idx)
-        data.spillage_cost[k] = elm.get_spillage_cost_at(t_idx)
+        data.inflow[k] = elm.get_inflow_at(t_idx, scn_idx=scn_idx)
+        data.loss_factor[k] = elm.get_loss_factor_at(t_idx, scn_idx=scn_idx)
+        data.spillage_cost[k] = elm.get_spillage_cost_at(t_idx, scn_idx=scn_idx)
         min_soc, max_soc = normalize_upper_bound(
-            lower=elm.get_min_soc_at(t_idx),
-            upper=elm.get_max_soc_at(t_idx),
+            lower=elm.get_min_soc_at(t_idx, scn_idx=scn_idx),
+            upper=elm.get_max_soc_at(t_idx, scn_idx=scn_idx),
             logger=logger,
             device_name=elm.name,
             device_class=str(elm.device_type.value),
@@ -2682,7 +2713,8 @@ def get_fluid_turbine_data(data: FluidTurbineData,
                            circuit: MultiCircuit,
                            plant_dict: Dict[str, int],
                            gen_dict: Dict[str, int],
-                           t_idx: int | None = None,
+                           t_idx: int | None,
+                           scn_idx: int,
                            logger: Logger = Logger()) -> FluidTurbineData:
     """
 
@@ -2708,8 +2740,8 @@ def get_fluid_turbine_data(data: FluidTurbineData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.get_efficiency_at(t_idx)
-            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
+            data.efficiency[k] = elm.get_efficiency_at(t_idx, scn_idx=scn_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx, scn_idx=scn_idx)
 
             k += 1
         else:
@@ -2724,7 +2756,8 @@ def get_fluid_pump_data(data: FluidPumpData,
                         circuit: MultiCircuit,
                         plant_dict: Dict[str, int],
                         gen_dict: Dict[str, int],
-                        t_idx: int | None = None,
+                        t_idx: int | None,
+                        scn_idx: int,
                         logger: Logger = Logger()) -> FluidPumpData:
     """
 
@@ -2751,8 +2784,8 @@ def get_fluid_pump_data(data: FluidPumpData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.get_efficiency_at(t_idx)
-            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
+            data.efficiency[k] = elm.get_efficiency_at(t_idx, scn_idx=scn_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx, scn_idx=scn_idx)
 
             k += 1
         else:
@@ -2767,7 +2800,8 @@ def get_fluid_p2x_data(data: FluidP2XData,
                        circuit: MultiCircuit,
                        plant_dict: Dict[str, int],
                        gen_dict: Dict[str, int],
-                       t_idx: int | None = None,
+                       t_idx: int | None,
+                       scn_idx: int,
                        logger: Logger = Logger()) -> FluidP2XData:
     """
 
@@ -2794,8 +2828,8 @@ def get_fluid_p2x_data(data: FluidP2XData,
             data.names[k] = elm.name
             data.idtag[k] = elm.idtag
 
-            data.efficiency[k] = elm.get_efficiency_at(t_idx)
-            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx)
+            data.efficiency[k] = elm.get_efficiency_at(t_idx, scn_idx=scn_idx)
+            data.max_flow_rate[k] = elm.get_max_flow_rate_at(t_idx, scn_idx=scn_idx)
 
             k += 1
         else:
@@ -2809,7 +2843,8 @@ def get_fluid_p2x_data(data: FluidP2XData,
 def get_fluid_path_data(data: FluidPathData,
                         circuit: MultiCircuit,
                         plant_dict: Dict[str, int],
-                        t_idx: int | None = None,
+                        t_idx: int | None,
+                        scn_idx: int,
                         logger: Logger = Logger()) -> FluidPathData:
     """
 
@@ -2829,8 +2864,8 @@ def get_fluid_path_data(data: FluidPathData,
         data.target_idx[k] = plant_dict[elm.target.idtag]
 
         min_flow, max_flow = normalize_upper_bound(
-            lower=elm.get_min_flow_at(t_idx),
-            upper=elm.get_max_flow_at(t_idx),
+            lower=elm.get_min_flow_at(t_idx, scn_idx=scn_idx),
+            upper=elm.get_max_flow_at(t_idx, scn_idx=scn_idx),
             logger=logger,
             device_name=elm.name,
             device_class=str(elm.device_type.value),
@@ -2839,13 +2874,14 @@ def get_fluid_path_data(data: FluidPathData,
         )
         data.min_flow[k] = min_flow
         data.max_flow[k] = max_flow
-        data.loss_factor[k] = elm.get_loss_factor_at(t_idx)
+        data.loss_factor[k] = elm.get_loss_factor_at(t_idx, scn_idx=scn_idx)
 
     return data
 
 
 def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  t_idx: Union[int, None] = None,
+                                 scn_idx: int = 0,
                                  apply_temperature: bool = False,
                                  branch_tolerance_mode=BranchImpedanceMode.Specified,
                                  opf_results: VALID_OPF_RESULTS | None = None,
@@ -2861,6 +2897,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  logger: Logger = Logger()) -> NumericalCircuit:
     """
     Compile a NumericalCircuit from a MultiCircuit
+    :param scn_idx: Index of the scenario (only for t_idx != None)
     :param circuit: MultiCircuit instance
     :param t_idx: time step from the time series to gather data from, if None the snapshot is used
     :param apply_temperature: apply the branch temperature correction
@@ -2916,6 +2953,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         bus_data=nc.bus_data,  # filled here
         circuit=circuit,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         areas_dict=areas_dict,
         use_stored_guess=use_stored_guess,
         consider_grounded_buses=consider_grounded_buses,
@@ -2928,6 +2966,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         bus_dict=bus_dict,
         bus_data=nc.bus_data,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         time_series=time_series,
         bus_voltage_used=bus_voltage_used,
         logger=logger,
@@ -2943,6 +2982,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         bus_dict=bus_dict,
         bus_data=nc.bus_data,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         time_series=time_series,
         bus_voltage_used=bus_voltage_used,
         logger=logger,
@@ -2958,6 +2998,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         bus_voltage_used=bus_voltage_used,
         bus_data=nc.bus_data,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         logger=logger,
         use_stored_guess=use_stored_guess,
         control_remote_voltage=control_remote_voltage,
@@ -2971,6 +3012,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         bus_voltage_used=bus_voltage_used,
         bus_data=nc.bus_data,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         logger=logger,
         use_stored_guess=use_stored_guess,
         opf_results=opf_results,
@@ -2982,6 +3024,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         ctrl_data=nc.active_branch_data,
         circuit=circuit,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         bus_dict=bus_dict,
         bus_data=nc.bus_data,
         bus_voltage_used=bus_voltage_used,
@@ -2998,6 +3041,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         data=nc.vsc_data,
         circuit=circuit,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         bus_dict=bus_dict,
         branch_dict=branch_dict,
         bus_data=nc.bus_data,
@@ -3011,6 +3055,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         data=nc.hvdc_data,
         circuit=circuit,
         t_idx=t_idx,
+        scn_idx=scn_idx,
         bus_dict=bus_dict,
         bus_data=nc.bus_data,
         bus_voltage_used=bus_voltage_used,
@@ -3024,6 +3069,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             data=nc.fluid_node_data,
             circuit=circuit,
             t_idx=t_idx,
+            scn_idx=scn_idx,
             logger=logger,
         )
 
@@ -3033,6 +3079,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
             t_idx=t_idx,
+            scn_idx=scn_idx,
             logger=logger,
         )
         nc.nfluidturbine = nc.fluid_turbine_data.nelm
@@ -3043,6 +3090,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
             t_idx=t_idx,
+            scn_idx=scn_idx,
             logger=logger,
         )
         nc.nfluidpump = nc.fluid_pump_data.nelm
@@ -3053,6 +3101,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             plant_dict=plant_dict,
             gen_dict=gen_dict,
             t_idx=t_idx,
+            scn_idx=scn_idx,
             logger=logger,
         )
         nc.nfluidp2x = nc.fluid_p2x_data.nelm
@@ -3062,6 +3111,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             circuit=circuit,
             plant_dict=plant_dict,
             t_idx=t_idx,
+            scn_idx=scn_idx,
             logger=logger,
         )
 

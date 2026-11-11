@@ -474,6 +474,7 @@ class ShortCircuitDriver(DriverTemplate):
         # Compile the grid
         nc = compile_numerical_circuit_at(
             circuit=grid,
+            scn_idx=0,
             t_idx=None,
             apply_temperature=self.pf_options.apply_temperature_correction,
             branch_tolerance_mode=self.pf_options.branch_impedance_tolerance_mode,

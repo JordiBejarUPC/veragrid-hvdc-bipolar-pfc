@@ -123,7 +123,7 @@ def build_current_balance_load_case(
             bus=target, api_obj=Load(P=active_power, Q=reactive_power, active=active))
         # PF and RMS must see the same physical units and initial activity.
         physical_load.use_kw = use_kw
-    pf: PowerFlowResults = power_flow(grid)
+    pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     assert pf.converged
     initialize_bus_phasor_rms(source, grid.var_factory)
     initialize_bus_phasor_rms(target, grid.var_factory)
@@ -414,7 +414,7 @@ def test_wt2_unsaturated_host_matches_connected_power_flow_q_with_hidden_shunt(
     wind.is_controlled = False
     pf: PowerFlowResults
     machine_settings: Wt2g1ElectricalSettings
-    pf = power_flow(grid=grid)
+    pf = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     machine_settings = derive_wt2g1_operating_point(
         source=Wt2g1ElectricalSettings(),
@@ -894,7 +894,7 @@ def test_balanced_ac_load_native_consumers(
         pass
     # Recompute PF after changing the physical representation/activity so its
     # seed cannot conceal a disagreement with the mapped runtime baseline.
-    pf = power_flow(grid)
+    pf = power_flow(grid, scn_idx=0)
     assert pf.converged
     original: tuple[float, float, bool, bool] = (load.P, load.Q, load.active, load.use_kw)
     declarations: dict[Var, Expr | Const] = dict()
@@ -1474,7 +1474,7 @@ def build_supported_vectorized_ac_load_case(physical_conductance: float = 0.0) -
 
     # A real power-flow seed exercises the same initialization boundary used
     # by the driver instead of inventing algebraic values in the test.
-    power_flow_results: PowerFlowResults = power_flow(grid=grid)
+    power_flow_results: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     return grid, power_flow_results
 
 
@@ -1502,7 +1502,7 @@ def test_regca1_high_voltage_current_tracks_khv_on_connected_phasor_network() ->
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid)
+    pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     assert pf.converged
 
     problem: RmsProblemPhasor = RmsProblemPhasor(
@@ -1615,7 +1615,7 @@ def test_renewable_current_host_initializes_from_connected_power_flow(tmp_path: 
     )
     grid.add_rms_model(host_template)
     renewable.rms_template = host_template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
 
     problem: RmsProblemPhasor = RmsProblemPhasor(
@@ -1708,7 +1708,7 @@ def test_renewable_current_host_uses_machine_base_in_power_balance() -> None:
     )
     grid.add_rms_model(host)
     renewable.rms_template = host
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
 
     problem: RmsProblemDaeVec = RmsProblemDaeVec(grid=grid, options=RmsOptions(), pf_results=pf)
@@ -1771,7 +1771,7 @@ def test_regca1_low_voltage_core_initializes_on_connected_phasor_network() -> No
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     problem: RmsProblemPhasor = RmsProblemPhasor(
         grid=grid, options=RmsOptions(problem_type=RmsProblemTypes.CurrentBalance),
@@ -1848,7 +1848,7 @@ def test_regca1_initializes_active_current_state_from_limited_pf_command() -> No
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid)
+    pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     assert pf.converged and abs(pf.voltage[1]) < settings.brkpt
     problem: RmsProblemPhasor = RmsProblemPhasor(
         grid=grid, options=RmsOptions(problem_type=RmsProblemTypes.CurrentBalance),
@@ -1930,7 +1930,7 @@ def test_renewable_partial_chain_applies_lvpl_to_connected_active_state_seed() -
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid)
+    pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     assert pf.converged and abs(pf.voltage[1]) < converter_settings.brkpt
     problem: RmsProblemPhasor = RmsProblemPhasor(
         grid=grid, options=RmsOptions(problem_type=RmsProblemTypes.CurrentBalance),
@@ -1974,7 +1974,7 @@ def test_regca1_low_voltage_core_integrates_on_connected_polar_network() -> None
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     problem: RmsProblemDaeVec = RmsProblemDaeVec(
         grid=grid, options=RmsOptions(), pf_results=pf,
@@ -2032,7 +2032,7 @@ def test_renewable_partial_chain_integrates_current_limits_on_polar_network() ->
     assert support_current in get_expression_vars(template.block.algebraic_eqs[-2])
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     pref_order: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2135,7 +2135,7 @@ def test_renewable_speed_mode_changes_network_power() -> None:
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     speed_order: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2200,7 +2200,7 @@ def test_renewable_drive_train_feeds_reeca_speed_mode(initial_speed: float) -> N
     ])
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     mechanical_order: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2267,7 +2267,7 @@ def test_renewable_pitch_drives_aerodynamic_shaft_power() -> None:
     ])
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     pitch_order: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2344,7 +2344,7 @@ def test_renewable_torque_controller_feeds_reeca_power_order(torque_mode: Wttqa1
     ])
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     group: RmsEventsGroup = RmsEventsGroup()
     event_parameter: Var
@@ -2419,7 +2419,7 @@ def test_renewable_pitch_controller_drives_aerodynamic_power(plant_enabled: bool
     assert not any(parameter.name.startswith('PitchAngleOrder_') for parameter in template.block.event_dict)
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     pref0: Var
     if plant_enabled:
@@ -2476,7 +2476,7 @@ def test_reeca1_pref_slew_limits_connected_reference_steps() -> None:
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     pref_order: Var = next(parameter for parameter in renewable.rms_model.event_dict
                            if parameter.name.startswith('PrefOrder_'))
@@ -2555,7 +2555,7 @@ def test_repca1_active_plant_path_feeds_connected_reeca1(
     assert not any(parameter.name.startswith('PrefOrder_') for parameter in template.block.event_dict)
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     group: RmsEventsGroup = RmsEventsGroup()
     event_parameter: Var
@@ -2628,7 +2628,7 @@ def test_repca1_reactive_plant_modes_feed_connected_reeca1(
     assert not any(parameter.name.startswith('QextOrder_') for parameter in template.block.event_dict)
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     order: Var
     order_value: float
@@ -2766,7 +2766,7 @@ def test_renewable_partial_chain_reads_phasor_voltage_without_duplicate_bus(
         )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     problem: RmsProblemPhasor = RmsProblemPhasor(
         grid=grid, options=RmsOptions(problem_type=RmsProblemTypes.CurrentBalance),
@@ -2812,7 +2812,7 @@ def test_renewable_constant_pf_mode_tracks_active_power_on_connected_network() -
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged and pf.gen_q[1] > 0.
     pref_order: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2871,7 +2871,7 @@ def test_renewable_coordinated_qv_mode_tracks_q_reference_on_connected_network()
     assert len(template.block.state_vars) == 7
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     q_reference: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -2921,7 +2921,7 @@ def test_renewable_local_voltage_mode_tracks_reference_on_connected_network() ->
     )
     grid.add_rms_model(template)
     renewable.rms_template = template
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     voltage_reference: Var = next(
         parameter for parameter in renewable.rms_model.event_dict
@@ -4298,7 +4298,7 @@ def test_current_balance_line_shunt_supply(
                                    b=0.006, g=physical_conductance))
     generator: Generator = grid.add_generator(bus=source, api_obj=Generator(vset=1.0))
     load: Load = grid.add_load(bus=target, api_obj=Load(P=0.5, Q=0.1))
-    pf: PowerFlowResults = power_flow(grid)
+    pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     assert pf.converged
     initialize_bus_phasor_rms(source, grid.var_factory)
     initialize_bus_phasor_rms(target, grid.var_factory)

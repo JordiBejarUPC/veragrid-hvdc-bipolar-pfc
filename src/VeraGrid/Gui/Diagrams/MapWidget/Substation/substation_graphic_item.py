@@ -663,6 +663,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
         # Replace the model with our custom one that only shows name, type, and idtag
         model = ObjectsModel(objects=all_devices,
                              time_index=None,
+                             scn_idx=0,
                              property_list=custom_props,
                              parent=dialog.objects_table,
                              editable=False)

@@ -167,6 +167,7 @@ def run_opf_time_series_qthread_flow(message_queue: Any) -> None:
             grid=grid,
             options=options,
             engine=EngineType.VeraGrid,
+            scn_idx=0,
         )
 
         message_queue.put("starting qthread opf time series")

@@ -66,7 +66,7 @@ def test_three_phase_power_delta():
     grid = vge.open_file('data/grids/DGS/ThreePhasePowerDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9961])
     Ub_reference = np.array([0.9955])
@@ -81,7 +81,7 @@ def test_three_phase_power_groundedstar():
     grid = vge.open_file('data/grids/DGS/ThreePhasePowerGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9872])
     Ub_reference = np.array([1.0023])
@@ -96,7 +96,7 @@ def test_three_phase_power_neutralstar():
     grid = vge.open_file('data/grids/DGS/ThreePhasePowerNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9930])
     Ub_reference = np.array([0.9976])
@@ -111,7 +111,7 @@ def test_two_phase_power_groundedstar():
     grid = vge.open_file('data/grids/DGS/TwoPhasePowerGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9818])
     Ub_reference = np.array([1.0055])
@@ -126,7 +126,7 @@ def test_two_phase_power_neutralstar():
     grid = vge.open_file('data/grids/DGS/TwoPhasePowerNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9931])
     Ub_reference = np.array([0.9975])
@@ -141,7 +141,7 @@ def test_two_phase_power_delta():
     grid = vge.open_file('data/grids/DGS/TwoPhasePowerDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9981])
     Ub_reference = np.array([0.9901])
@@ -156,7 +156,7 @@ def test_single_phase_power_neutralstar():
     grid = vge.open_file('data/grids/DGS/SinglePhasePowerNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9867])
     Ub_reference = np.array([1.0033])
@@ -171,7 +171,7 @@ def test_single_phase_power_groundedstar():
     grid = vge.open_file('data/grids/DGS/SinglePhasePowerGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9744])
     Ub_reference = np.array([1.0280])
@@ -186,7 +186,7 @@ def test_three_phase_current_delta():
     grid = vge.open_file('data/grids/DGS/ThreePhaseCurrentDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9788])
     Ub_reference = np.array([0.9769])
@@ -201,7 +201,7 @@ def test_three_phase_current_groundedstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseCurrentGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9402])
     Ub_reference = np.array([0.9987])
@@ -216,7 +216,7 @@ def test_three_phase_current_neutralstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseCurrentNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9657])
     Ub_reference = np.array([0.9846])
@@ -231,7 +231,7 @@ def test_two_phase_current_groundedstar():
     grid = vge.open_file('data/grids/DGS/TwoPhaseCurrentGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9100])
     Ub_reference = np.array([1.0187])
@@ -246,7 +246,7 @@ def test_two_phase_current_neutralstar():
     grid = vge.open_file('data/grids/DGS/TwoPhaseCurrentNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9664])
     Ub_reference = np.array([0.9828])
@@ -261,7 +261,7 @@ def test_two_phase_current_delta():
     grid = vge.open_file('data/grids/DGS/TwoPhaseCurrentDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9896])
     Ub_reference = np.array([0.9476])
@@ -276,7 +276,7 @@ def test_single_phase_current_neutralstar():
     grid = vge.open_file('data/grids/DGS/SinglePhaseCurrentNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9252])
     Ub_reference = np.array([1.0169])
@@ -291,7 +291,7 @@ def test_single_phase_current_groundedstar():
     grid = vge.open_file('data/grids/DGS/SinglePhaseCurrentGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.8536])
     Ub_reference = np.array([1.1432])
@@ -306,7 +306,7 @@ def test_three_phase_impedance_delta():
     grid = vge.open_file('data/grids/DGS/ThreePhaseImpedanceDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9792])
     Ub_reference = np.array([0.9774])
@@ -321,7 +321,7 @@ def test_three_phase_impedance_groundedstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseImpedanceGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9442])
     Ub_reference = np.array([0.9956])
@@ -336,7 +336,7 @@ def test_three_phase_impedance_neutralstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseImpedanceNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9676])
     Ub_reference = np.array([0.9846])
@@ -351,7 +351,7 @@ def test_two_phase_impedance_groundedstar():
     grid = vge.open_file('data/grids/DGS/TwoPhaseImpedanceGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9158])
     Ub_reference = np.array([1.0129])
@@ -366,7 +366,7 @@ def test_two_phase_impedance_neutralstar():
     grid = vge.open_file('data/grids/DGS/TwoPhaseImpedanceNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9693])
     Ub_reference = np.array([0.9825])
@@ -381,7 +381,7 @@ def test_two_phase_impedance_delta():
     grid = vge.open_file('data/grids/DGS/TwoPhaseImpedanceDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9900])
     Ub_reference = np.array([0.9500])
@@ -396,7 +396,7 @@ def test_single_phase_impedance_neutralstar():
     grid = vge.open_file('data/grids/DGS/SinglePhaseImpedanceNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9399])
     Ub_reference = np.array([1.0137])
@@ -411,7 +411,7 @@ def test_single_phase_impedance_groundedstar():
     grid = vge.open_file('data/grids/DGS/SinglePhaseImpedanceGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.8743])
     Ub_reference = np.array([1.1255])
@@ -426,7 +426,7 @@ def test_single_phase_transformer_dd_non_auto_phase_a():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phaseA.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9911, 0.9790])
     Ub_reference = np.array([1.0032, 0.0])
@@ -441,7 +441,7 @@ def test_single_phase_transformer_dd_non_auto_phase_b():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phaseB.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([0.9993, 0.0])
     Ub_reference = np.array([0.9911, 0.9790])
@@ -456,7 +456,7 @@ def test_single_phase_transformer_dd_non_auto_phase_c():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phaseC.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([1.0037, 0.0])
     Ub_reference = np.array([0.9994, 0.0])
@@ -471,7 +471,7 @@ def test_single_phase_transformer_dd_non_auto_phases_ab():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phasesAB.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert res.converged
 
@@ -486,7 +486,7 @@ def test_single_phase_transformer_dd_non_auto_phases_bc():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phasesBC.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     U_reference = 2 * 0.8515 / np.sqrt(3)
     U_result = np.abs(res.voltage_B[2] - res.voltage_C[2]) / np.sqrt(3)
@@ -499,7 +499,7 @@ def test_single_phase_transformer_dd_non_auto_phases_ca():
     grid = vge.open_file('data/grids/DGS/DDconnection_non_auto_phasesCA.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     U_reference = 2 * 0.8517 / np.sqrt(3)
     U_result = np.abs(res.voltage_C[2] - res.voltage_A[2]) / np.sqrt(3)
@@ -512,7 +512,7 @@ def test_three_phase_shunt_delta():
     grid = vge.open_file('data/grids/DGS/ThreePhaseShuntDelta.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([1.0657])
     Ub_reference = np.array([1.0696])
@@ -527,7 +527,7 @@ def test_three_phase_shunt_floatingstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseShuntFloatingStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([1.0657])
     Ub_reference = np.array([1.0696])
@@ -542,7 +542,7 @@ def test_three_phase_shunt_groundedstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseShuntGroundedStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([1.0647])
     Ub_reference = np.array([1.0720])
@@ -557,7 +557,7 @@ def test_three_phase_shunt_neutralstar():
     grid = vge.open_file('data/grids/DGS/ThreePhaseShuntNeutralStar.dgs')
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     Ua_reference = np.array([1.0655])
     Ub_reference = np.array([1.0701])
@@ -578,7 +578,7 @@ def test_two_phase_shunt_groundedstar():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B / 2, shunt.B / 2, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.19354539, atol=1.4e-3)
     assert np.allclose(np.abs(res.voltage_B[0]), 1.26976973, atol=1.4e-3)
@@ -595,7 +595,7 @@ def test_two_phase_shunt_neutralstar():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B / 2, shunt.B / 2, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.08670826, atol=8e-4)
     assert np.allclose(np.abs(res.voltage_B[0]), 1.05714628, atol=8e-4)
@@ -613,7 +613,7 @@ def test_single_phase_shunt_neutralstar():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B, 0.0, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.26972831, atol=6.8e-3)
     assert np.allclose(np.abs(res.voltage_B[0]), 0.99643802, atol=6.8e-3)
@@ -631,7 +631,7 @@ def test_single_phase_shunt_groundedstar():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B, 0.0, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.80876365, atol=5.2e-3)
     assert np.allclose(np.abs(res.voltage_B[0]), 1.00474040, atol=5.2e-3)
@@ -648,7 +648,7 @@ def test_two_phase_shunt_floatingstar():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B, 0.0, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.11959425, atol=1.1e-3)
     assert np.allclose(np.abs(res.voltage_B[0]), 1.07862183, atol=1.1e-3)
@@ -664,7 +664,7 @@ def test_two_phase_shunt_delta():
     assert np.allclose([shunt.Ba, shunt.Bb, shunt.Bc], [shunt.B, 0.0, 0.0])
 
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                    retry_with_other_methods=False))
+                                                                    retry_with_other_methods=False), scn_idx=0)
 
     assert np.allclose(np.abs(res.voltage_A[0]), 1.11959425, atol=1.1e-3)
     assert np.allclose(np.abs(res.voltage_B[0]), 1.07862183, atol=1.1e-3)

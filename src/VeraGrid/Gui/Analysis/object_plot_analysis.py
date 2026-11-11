@@ -1280,6 +1280,8 @@ def run_snapshot_solver_checks(circuit: MultiCircuit,
     else:
         pf_options = power_flow_options
 
+    # This dashboard check is always a snapshot solve, so profile access ignores
+    # the explicit deterministic scenario column.
     pf_driver = PowerFlowDriver(grid=circuit, options=pf_options)
 
     # The nonlinear AC power flow is the primary truth source for the snapshot state.
@@ -1296,7 +1298,10 @@ def run_snapshot_solver_checks(circuit: MultiCircuit,
         pass
     else:
         # The linear solver is only a fallback structural check after the AC solve fails.
-        linear_driver = LinearAnalysisDriver(grid=circuit, options=LinearAnalysisOptions())
+        linear_driver = LinearAnalysisDriver(
+            grid=circuit,
+            options=LinearAnalysisOptions(),
+)
 
         try:
             linear_driver.run()
@@ -1582,7 +1587,8 @@ def grid_analysis(circuit: MultiCircuit,
 
 def object_histogram_analysis(circuit: MultiCircuit,
                               object_type: str,
-                              t_idx: Union[None, int]) -> tuple[list[str], list[np.ndarray]] | None:
+                              t_idx: Union[None, int],
+                              scn_idx: int) -> tuple[list[str], list[np.ndarray]] | None:
     """Collect numeric object properties for the native histogram renderer.
 
     :param circuit: Circuit providing objects and property values.
@@ -1645,6 +1651,7 @@ def object_histogram_analysis(circuit: MultiCircuit,
                 values[object_index] = float(objects[object_index].get_property_value(
                     prop=property_definition,
                     t_idx=t_idx,
+                    scn_idx=scn_idx,
                 ))
             values_by_property.append(values)
         return properties, values_by_property

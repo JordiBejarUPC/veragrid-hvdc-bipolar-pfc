@@ -28,7 +28,7 @@ def solve_generalized(grid: gce.MultiCircuit,
     :return:
     """
     nc = gce.compile_numerical_circuit_at(
-        grid,
+        grid, scn_idx=0,
         t_idx=None,
         apply_temperature=False,
         branch_tolerance_mode=gce.BranchImpedanceMode.Specified,
@@ -196,7 +196,7 @@ def test_voltage_local_control_with_generation() -> None:
 
     problem, solution = solve_generalized(grid=grid, options=options)
 
-    results = gce.power_flow(grid, options)
+    results = gce.power_flow(grid, options, scn_idx=0)
     vm = np.abs(solution.V)
 
     assert results.converged

@@ -925,6 +925,7 @@ def build_object_filter_dialog() -> ObjectColumnFilterDialog:
         objects=objects,
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=table_view,
         editable=True,
     )
@@ -1169,7 +1170,7 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
     elif target == DialogSmokeTarget.SHORT_CIRCUIT_SELECTOR:
         dialog = ShortCircuitSelector()
     elif target == DialogSmokeTarget.SIGMA_ANALYSIS:
-        dialog = SigmaAnalysisGUI(grid=circuit, options=PowerFlowOptions(), classical_sigma=True)
+        dialog = SigmaAnalysisGUI(grid=circuit, options=PowerFlowOptions(), scn_idx=0, classical_sigma=True)
     elif target == DialogSmokeTarget.SUBSTATION_DESIGNER:
         dialog = SubstationDesigner(grid=circuit)
     elif target == DialogSmokeTarget.VOLTAGE_LEVEL_CONVERSION:

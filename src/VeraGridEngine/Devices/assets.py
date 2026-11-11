@@ -186,7 +186,8 @@ class Assets:
 
         # Every circuit starts as one deterministic trajectory.
         self._scenarios: List[dev.StochasticScenario] = list()
-        self._scenarios.append(dev.StochasticScenario(name="Deterministic", probability=1.0))
+        self._scenarios.append(dev.StochasticScenario(name="Deterministic", probability=1.0,
+                                                      idtag="deterministic"))
 
         # master time profile
         self._time_profile: Union[pd.DatetimeIndex, None] = None
@@ -616,17 +617,17 @@ class Assets:
         if len(self._scenarios) == 1:
             raise ValueError("A circuit must retain one deterministic scenario")
         else:
-            scenario_index: int = -1
+            scn_idx: int = -1
             for index, scenario in enumerate(self._scenarios):
                 if scenario.idtag == scenario_idtag:
-                    scenario_index = index
+                    scn_idx = index
 
-            if scenario_index == -1:
+            if scn_idx == -1:
                 raise KeyError("Scenario idtag does not exist in the circuit")
             else:
                 for element in self.items():
-                    element.remove_profile_scenario(scenario_index=scenario_index)
-                del self._scenarios[scenario_index]
+                    element.remove_profile_scenario(scn_idx=scn_idx)
+                del self._scenarios[scn_idx]
 
     def set_scenarios(self, scenarios: List[dev.StochasticScenario]) -> None:
         """Replace scenario metadata while preserving profile-column alignment.
@@ -1225,14 +1226,17 @@ class Assets:
         """
         return np.array([elm.name for elm in self._hvdc_lines])
 
-    def get_hvdc_actives(self, t_idx: int | None = None) -> IntVec:
+    def get_hvdc_actives(self, t_idx: int | None, scn_idx: int) -> IntVec:
         """
-        get a vector of actives
-        :return: Array of bus active
+        Get a vector of active states.
+
+        :param t_idx: Time-row index, or ``None`` for snapshots.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: Array of active states.
         """
         data: IntVec = np.zeros(len(self._hvdc_lines), dtype=int)
         for i, b in enumerate(self._hvdc_lines):
-            data[i] = b.active if t_idx is None else b.active_prof[t_idx]
+            data[i] = b.active if t_idx is None else b.active_prof[t_idx, scn_idx]
         return data
 
     def add_hvdc(self, obj: dev.HvdcLine):
@@ -1317,14 +1321,17 @@ class Assets:
         """
         return np.array([e.name for e in self.vsc_devices])
 
-    def get_vsc_actives(self, t_idx: int | None = None) -> IntVec:
+    def get_vsc_actives(self, t_idx: int | None, scn_idx: int) -> IntVec:
         """
-        get a vector of actives
-        :return: Array of bus active
+        Get a vector of active states.
+
+        :param t_idx: Time-row index, or ``None`` for snapshots.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: Array of active states.
         """
         data: IntVec = np.zeros(len(self._vsc_devices), dtype=int)
         for i, b in enumerate(self._vsc_devices):
-            data[i] = b.active if t_idx is None else b.active_prof[t_idx]
+            data[i] = b.active if t_idx is None else b.active_prof[t_idx, scn_idx]
         return data
 
     def add_vsc(self, obj: dev.VSC):
@@ -1919,14 +1926,17 @@ class Assets:
         """
         return {b.idtag: i for i, b in enumerate(self._buses)}
 
-    def get_bus_actives(self, t_idx: int | None = None) -> IntVec:
+    def get_bus_actives(self, t_idx: int | None, scn_idx: int) -> IntVec:
         """
-        get a vector of actives
-        :return: Array of bus active
+        Get a vector of active states.
+
+        :param t_idx: Time-row index, or ``None`` for snapshots.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: Array of active states.
         """
         data: IntVec = np.zeros(len(self._buses), dtype=int)
         for i, b in enumerate(self._buses):
-            data[i] = b.active if t_idx is None else b.active_prof[t_idx]
+            data[i] = b.active if t_idx is None else b.active_prof[t_idx, scn_idx]
         return data
 
     def add_bus(self, obj: Union[None, dev.Bus] = None) -> dev.Bus:
@@ -5122,7 +5132,7 @@ class Assets:
             prp = investment.device.get_property_by_name(investment.prop)
             try:
                 val = prp.tpe(investment.value)
-                investment.device.set_value(prop=prp, t_idx=None, value=val)
+                investment.device.set_value(prop=prp, t_idx=None, scn_idx=0, value=val)
                 logger.add_info(msg="Activated",
                                 device_class="Investment",
                                 device=investment.name,
@@ -7710,12 +7720,14 @@ class Assets:
 
     def get_branch_actives(self,
                            t_idx: int | None,
+                           scn_idx: int,
                            add_vsc: bool = True,
                            add_hvdc: bool = True,
                            add_switch: bool = False) -> IntVec:
         """
         Get array of all branch active states
         :param t_idx: Index of time step
+        :param scn_idx: Stochastic scenario-column index.
         :param add_vsc: Include the list of VSC?
         :param add_hvdc: Include the list of HvdcLine?
         :param add_switch: Include the list of Switch?
@@ -7725,7 +7737,7 @@ class Assets:
         data: IntVec = np.zeros(n, dtype=int)
         i = 0
         for elm in self.get_branches_iter(add_vsc=add_vsc, add_hvdc=add_hvdc, add_switch=add_switch):
-            data[i] = elm.active_prof[t_idx] if t_idx is not None else elm.active
+            data[i] = elm.active_prof[t_idx, scn_idx] if t_idx is not None else elm.active
             i += 1
         return data
 
@@ -8746,7 +8758,13 @@ class Assets:
         """
 
         if isinstance(obj, dev.StochasticScenario):
-            self.add_scenario(scenario=obj)
+            deterministic_scenario: dev.StochasticScenario = self._scenarios[0]
+            if obj.idtag == deterministic_scenario.idtag:
+                # Every circuit owns this baseline scenario already; generic circuit
+                # addition must not turn it into an explicit stochastic column.
+                pass
+            else:
+                self.add_scenario(scenario=obj)
 
         elif obj.device_type == DeviceType.LoadDevice:
             self.add_load(api_obj=obj, bus=obj.bus)
@@ -9293,8 +9311,8 @@ class Assets:
                     api_obj.rebind_device_references(objects_by_idtag=all_elms_base_dict, props=changed_props)
 
                     for prop in changed_props:
-                        val = api_obj.get_property_value(prop=prop, t_idx=None)
-                        elm_from_base.set_property_value(prop=prop, value=val, t_idx=None)
+                        val = api_obj.get_property_value(prop=prop, t_idx=None, scn_idx=0)
+                        elm_from_base.set_property_value(prop=prop, value=val, t_idx=None, scn_idx=0)
                         if prop.has_profile():
                             elm_from_base.set_profile(prop=prop,
                                                       arr=api_obj.get_profile_by_prop(prop=prop).copy())

@@ -82,7 +82,7 @@ def test_discrete_shunt():
     #   Run Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([1.0, 0.96921, 0.88907])
 
@@ -103,7 +103,7 @@ def test_discrete_shunt_parse_powerfactory():
     #   Run Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([0.889074, 0.969204, 1.0])
 
@@ -148,7 +148,7 @@ def test_discrete_shunt_acdc():
     #   Run AC/DC Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([0.889074, 0.969204, 1.0, 1.0])
 

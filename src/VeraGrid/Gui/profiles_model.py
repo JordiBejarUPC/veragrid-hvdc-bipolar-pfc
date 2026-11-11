@@ -95,7 +95,7 @@ class ProfilesModel(WrappableTableModel):
                  device_type: DeviceType,
                  magnitude: str,
                  data_format,
-                 scenario_index: int,
+                 scn_idx: int,
                  dictionary_of_lists: Dict[Any, List[ALL_DEV_TYPES]] | None,
                  parent,
                  max_undo_states=100):
@@ -105,7 +105,7 @@ class ProfilesModel(WrappableTableModel):
         :param device_type: string with Load, StaticGenerator, etc...
         :param magnitude: magnitude to display 'S', 'P', etc...
         :param data_format:
-        :param scenario_index: Stochastic scenario column displayed by this model.
+        :param scn_idx: Stochastic scenario column displayed by this model.
         :param parent: Parent object: the QTableView object
         :param max_undo_states:
         """
@@ -122,7 +122,7 @@ class ProfilesModel(WrappableTableModel):
         self.magnitude = magnitude
 
         # A profile table represents exactly one scenario column at a time.
-        self.scenario_index: int = scenario_index
+        self.scn_idx: int = scn_idx
 
         self.dictionary_of_lists: Dict[Any, List[ALL_DEV_TYPES]] = dictionary_of_lists if dictionary_of_lists is not None else dict()
 
@@ -269,14 +269,14 @@ class ProfilesModel(WrappableTableModel):
                 if self.data_format is bool:
                     return ""
                 else:
-                    return str(profile[r, self.scenario_index])
+                    return str(profile[r, self.scn_idx])
 
             elif role == QtCore.Qt.ItemDataRole.EditRole:
-                return profile[r, self.scenario_index]
+                return profile[r, self.scn_idx]
 
             elif role == QtCore.Qt.ItemDataRole.CheckStateRole:
                 if self.data_format is bool:
-                    if bool(profile[r, self.scenario_index]):
+                    if bool(profile[r, self.scn_idx]):
                         return QtCore.Qt.CheckState.Checked
                     else:
                         return QtCore.Qt.CheckState.Unchecked
@@ -309,7 +309,7 @@ class ProfilesModel(WrappableTableModel):
             else:
                 pass
 
-            profile[r, self.scenario_index] = value
+            profile[r, self.scn_idx] = value
             self.dataChanged.emit(
                 index,
                 index,
@@ -412,7 +412,7 @@ class ProfilesModel(WrappableTableModel):
                             for selected_row in selected_rows:
                                 if selected_row < nt:
                                     mod_cols.append(selected_col)
-                                    prof[selected_row, self.scenario_index] = val2
+                                    prof[selected_row, self.scn_idx] = val2
                                 else:
                                     print('Out of profile bounds')
                         else:
@@ -446,7 +446,7 @@ class ProfilesModel(WrappableTableModel):
                         if c2 < n and r2 < nt:
                             mod_cols.append(c2)
                             prof = self.elements[c2].get_profile(magnitude=self.magnitude)
-                            prof[r2, self.scenario_index] = val2
+                            prof[r2, self.scn_idx] = val2
                         else:
                             print('Out of profile bounds')
 
@@ -500,7 +500,7 @@ class ProfilesModel(WrappableTableModel):
                 names[c] = self.elements[column_index].name
                 prof = self.elements[column_index].get_profile(self.magnitude)
                 for row_position, row_index in enumerate(row_indices):
-                    values[row_position, c] = str(prof[row_index, self.scenario_index])
+                    values[row_position, c] = str(prof[row_index, self.scn_idx])
 
             # header first
             if include_headers:

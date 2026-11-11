@@ -143,7 +143,7 @@ def build_profiles_model(table: QtWidgets.QTableView) -> ProfilesModel:
                          device_type=DeviceType.LoadDevice,
                          magnitude="P",
                          data_format=float,
-                         scenario_index=0,
+                         scn_idx=0,
                          dictionary_of_lists=None,
                          parent=table)
 
@@ -233,7 +233,7 @@ def test_profiles_model_reads_and_writes_selected_scenario(qt_app: object) -> No
                                          device_type=DeviceType.LoadDevice,
                                          magnitude="P",
                                          data_format=float,
-                                         scenario_index=1,
+                                         scn_idx=1,
                                          dictionary_of_lists=None,
                                          parent=table)
 

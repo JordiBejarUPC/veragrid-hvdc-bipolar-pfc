@@ -109,7 +109,9 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
                  use_firm_capacity_penalty: bool = True,
                  save_file: bool = True,
                  time_indices: IntVec | None = None,
-                 clustering_results: ClusteringResults | None = None) -> None:
+                 clustering_results: ClusteringResults | None = None,
+                 *,
+                 scn_idx: int) -> None:
         """
 
         :param grid:
@@ -120,6 +122,7 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
         :param save_file:
         :param time_indices: array of time indices to use, if None all are used
         :param clustering_results: optional clustering results
+        :param scn_idx: Stochastic scenario column to evaluate.
         """
         super().__init__(grid=grid,
                          x_dim=len(grid.investments_groups),
@@ -132,6 +135,7 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
         self.use_firm_capacity_penalty: bool = use_firm_capacity_penalty
         self.save_file = save_file
         self.clustering_results: ClusteringResults | None = clustering_results
+        self.scn_idx: int = scn_idx
 
         if clustering_results is None:
             if time_indices is None:
@@ -152,7 +156,8 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
 
         self.greedy_dispatch_inputs = GreedyDispatchInputs(grid=self.grid,
                                                            time_indices=self.time_indices,
-                                                           logger=self.logger)
+                                                           logger=self.logger,
+                                                           scn_idx=self.scn_idx)
 
         self.years_starts_indices = determine_starting_index_of_every_year(
             index=self.grid.time_profile[self.time_indices]
@@ -164,7 +169,7 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
 
         self.inv_group_capex = self.grid.get_capex_by_investment_group()
 
-        nc = compile_numerical_circuit_at(self.grid, t_idx=None)
+        nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx, t_idx=None)
         self.gen_mttf = nc.generator_data.mttf
         self.gen_mttr = nc.generator_data.mttr
         self.gen_capex = nc.generator_data.capex * nc.generator_data.snom  # CAPEX in $

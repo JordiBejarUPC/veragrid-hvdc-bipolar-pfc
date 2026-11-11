@@ -1329,7 +1329,8 @@ class BaseMainGui(QMainWindow):
         Get a snapshot compilation
         :return: SnapshotData instance
         """
-        return compile_numerical_circuit_at(circuit=self.circuit)
+        return compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
 
     @property
     def numerical_circuit(self) -> NumericalCircuit:
@@ -1345,7 +1346,8 @@ class BaseMainGui(QMainWindow):
         get the snapshot islands
         :return: List[NumericalCircuit]
         """
-        numerical_circuit = compile_numerical_circuit_at(circuit=self.circuit)
+        numerical_circuit = compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
         calculation_inputs = numerical_circuit.split_into_islands()
         return calculation_inputs
 

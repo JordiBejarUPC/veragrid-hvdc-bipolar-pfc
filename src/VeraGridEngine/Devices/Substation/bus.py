@@ -457,12 +457,13 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a active_prof')
 
-    def get_active_at(self, t: int | None) -> float:
+    def get_active_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.active, self.active_prof, t)
+        return get_at(self.active, self.active_prof, t, scn_idx)
 
     @property
     def Vmin_prof(self) -> ProfileFloat:
@@ -481,12 +482,12 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Vmin_prof')
 
-    def get_Vmin_at(self, t: int | None) -> float:
+    def get_Vmin_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Vmin, self.Vmin_prof, t)
+        return get_at(self.Vmin, self.Vmin_prof, t, scn_idx)
 
     @property
     def Vmax_prof(self) -> ProfileFloat:
@@ -505,12 +506,12 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Vmax_prof')
 
-    def get_Vmax_at(self, t: int | None) -> float:
+    def get_Vmax_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Vmax, self.Vmax_prof, t)
+        return get_at(self.Vmax, self.Vmax_prof, t, scn_idx)
 
     @property
     def Vm0_prof(self) -> ProfileFloat:
@@ -529,12 +530,12 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Vm0_prof')
 
-    def get_Vm0_at(self, t: int | None) -> float:
+    def get_Vm0_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Vm0, self.Vm0_prof, t)
+        return get_at(self.Vm0, self.Vm0_prof, t, scn_idx)
 
     @property
     def Va0_prof(self) -> ProfileFloat:
@@ -553,12 +554,12 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Va0_prof')
 
-    def get_Va0_at(self, t: int | None) -> float:
+    def get_Va0_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Va0, self.Va0_prof, t)
+        return get_at(self.Va0, self.Va0_prof, t, scn_idx)
 
     @property
     def voltage_level(self) -> Union[VoltageLevel, None]:
@@ -748,7 +749,8 @@ class Bus(DynamicBusDevice):
         else:
             return None
 
-    def get_voltage_guess_at(self, t_idx: int | None, use_stored_guess=False) -> complex:
+    def get_voltage_guess_at(self, t_idx: int | None, scn_idx: int,
+                             use_stored_guess: bool = False) -> complex:
         """
         Determine the voltage initial guess
         :param t_idx: time step
@@ -756,7 +758,7 @@ class Bus(DynamicBusDevice):
         :return: voltage guess
         """
         if use_stored_guess:
-            return self.get_Vm0_at(t_idx) * np.exp(1j * self.get_Va0_at(t_idx))
+            return self.get_Vm0_at(t_idx, scn_idx) * np.exp(1j * self.get_Va0_at(t_idx, scn_idx))
         else:
             return complex(1, 0)
 
@@ -879,19 +881,20 @@ class Bus(DynamicBusDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a active_prof')
 
-    def get_is_slack_at(self, t: int | None) -> bool:
+    def get_is_slack_at(self, t: int | None, scn_idx: int) -> bool:
         """
         :param t:
+        :param scn_idx: Stochastic scenario-column index.
         :return:
         """
-        return get_at(self.is_slack, self.is_slack_prof, t)
+        return get_at(self.is_slack, self.is_slack_prof, t, scn_idx)
 
-    def set_is_slack_at(self, t: int | None, val: bool):
+    def set_is_slack_at(self, t: int | None, val: bool, scn_idx: int) -> None:
 
         if t is None:
             self.is_slack = val
         else:
-            self.is_slack_prof[t] = val
+            self.is_slack_prof[t, scn_idx] = val
 
     @property
     def is_dc(self) -> bool:

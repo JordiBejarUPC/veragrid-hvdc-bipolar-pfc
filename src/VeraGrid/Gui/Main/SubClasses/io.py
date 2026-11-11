@@ -1331,6 +1331,7 @@ class IoMain(ScenariosMain):
         options = filedrv.FileSavingOptions(
             sessions_data=sessions_data,
             dictionary_of_json_files=json_files,
+            scn_idx=self.get_time_series_scn_idx(),
         )
 
         return options
@@ -1904,7 +1905,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.CIM
+                    file_type=FileType.CIM,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -1959,7 +1961,8 @@ class IoMain(ScenariosMain):
                     filename=self.file_name,
                     type_selected=type_selected,
                     options=FileSavingOptions(
-                        file_type=FileType.PGM
+                        file_type=FileType.PGM,
+                    scn_idx=self.get_time_series_scn_idx(),
                     )
                 )
         else:
@@ -1996,7 +1999,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_json
+                    file_type=FileType.VeraGrid_json,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2029,7 +2033,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_h5
+                    file_type=FileType.VeraGrid_h5,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2062,7 +2067,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_xlsx4
+                    file_type=FileType.VeraGrid_xlsx4,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2095,7 +2101,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_sqlite
+                    file_type=FileType.VeraGrid_sqlite,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2126,6 +2133,7 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGridScenario
+                    file_type=FileType.VeraGridScenario,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )

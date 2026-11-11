@@ -13,20 +13,26 @@ from VeraGridEngine.Simulations.Clustering.clustering import kmeans_sampling
 
 
 class ClusteringDriver(DriverTemplate):
-    __slots__ = ("options",)
+    __slots__ = ("options", "scn_idx",)
 
     name = 'Clustering analysis'
     tpe = SimulationTypes.ClusteringAnalysis_run
 
-    def __init__(self, grid: MultiCircuit, options: ClusteringAnalysisOptions):
+    def __init__(self,
+                 grid: MultiCircuit,
+                 options: ClusteringAnalysisOptions,
+                 *,
+                 scn_idx: int):
         """
         Clustering analysis driver constructor
         :param grid: MultiCircuit instance
         :param options: ClusteringAnalysisOptions
+        :param scn_idx: Stochastic scenario column to cluster.
         """
         DriverTemplate.__init__(self, grid=grid)
 
         self.options: ClusteringAnalysisOptions = options
+        self.scn_idx: int = scn_idx
 
         self.results: ClusteringResults = ClusteringResults(time_indices=np.empty(0, dtype=int),
                                                             sampled_probabilities=np.empty(0),
@@ -44,7 +50,8 @@ class ClusteringDriver(DriverTemplate):
 
         (time_indices,
          sampled_probabilities,
-         original_sample_idx) = kmeans_sampling(x_input=self.grid.get_Pbus_prof(),
+         original_sample_idx) = kmeans_sampling(
+            x_input=self.grid.get_Pbus_prof(scn_idx=self.scn_idx),
                                                 n_points=self.options.n_points)
         self.results = ClusteringResults(
             time_indices=time_indices,

@@ -339,6 +339,7 @@ class ObjectsModel(WrappableTableModel):
                  objects: List[ALL_DEV_TYPES],
                  property_list: List[GCProp],
                  time_index: Union[int, None],
+                 scn_idx: int,
                  parent: QtWidgets.QTableView = None,
                  editable=False,
                  transposed=False,
@@ -361,6 +362,7 @@ class ObjectsModel(WrappableTableModel):
         self.parent = parent
 
         self.time_index_: Union[int, None] = time_index
+        self.scn_idx: int = scn_idx
 
         self.editable = editable
 
@@ -787,7 +789,8 @@ class ObjectsModel(WrappableTableModel):
             attr_idx = c
 
         prop = self.property_list[attr_idx]
-        value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_)
+        value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_,
+                                                      scn_idx=self.scn_idx)
 
         if self._is_bus_property_type(tpe=prop.tpe):
             if value is None:
@@ -812,7 +815,8 @@ class ObjectsModel(WrappableTableModel):
 
         if obj_idx < len(self.objects):
             prop = self.property_list[attr_idx]
-            value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_)
+            value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_,
+                                                          scn_idx=self.scn_idx)
 
             if self._is_bus_property_type(tpe=prop.tpe):
                 if value is None:
@@ -844,7 +848,8 @@ class ObjectsModel(WrappableTableModel):
             # Read only valid object/property pairs because stale GUI indexes can survive table refreshes.
             if 0 <= obj_idx < len(self.objects) and 0 <= attr_idx < len(self.property_list):
                 prop: GCProp = self.property_list[attr_idx]
-                value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_)
+                value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_,
+                                                              scn_idx=self.scn_idx)
                 return value
             else:
                 return None
@@ -1018,7 +1023,11 @@ class ObjectsModel(WrappableTableModel):
 
         if not taken:
             if obj_idx < len(self.objects):
-                current_value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_)
+                current_value: Any = self.objects[obj_idx].get_value(
+                    prop=prop,
+                    t_idx=self.time_index_,
+                    scn_idx=self.scn_idx,
+                )
                 is_empty_bus_reference: bool = self._is_bus_property_type(tpe=prop.tpe) and current_value is None
 
                 if not self._is_property_editable(obj_idx, prop) and not is_empty_bus_reference:
@@ -1031,7 +1040,8 @@ class ObjectsModel(WrappableTableModel):
                             value2 = prop.tpe(value)
                         else:
                             value2 = value
-                        self.objects[obj_idx].set_value(prop=prop, t_idx=self.time_index_, value=value2)
+                        self.objects[obj_idx].set_value(prop=prop, t_idx=self.time_index_,
+                                                        scn_idx=self.scn_idx, value=value2)
                         first = self.index(0, obj_idx) if self.transposed else self.index(obj_idx, 0)
                         last = (self.index(self.rowCount() - 1, obj_idx) if self.transposed
                                 else self.index(obj_idx, self.columnCount() - 1))

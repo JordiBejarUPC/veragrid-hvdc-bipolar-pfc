@@ -77,5 +77,21 @@ column can be omitted on save/load.
    consumer.
 5. Extend other simulations, results, editors and formats.
 
+## Compiler and exporter contract
+
+Every compiler or exporter that reads a profile must receive an explicit
+integer ``scenario_index`` from its public entry point through every builder
+that reads profile data. A numerical snapshot uses ``t_idx=None`` and hence
+returns the static device value before a scenario column is read; it still
+receives an integer so callers do not have two incompatible APIs.
+
+Time-series exporters select one column, never a whole two-dimensional
+profile. In particular, GSLV conversion must pass the selected scenario into
+each device converter and its profile writer. The writer keeps the legacy
+one-column dense/sparse procedure intact and has a separate multi-scenario
+procedure that exports only the requested dense column or typed sparse map.
+There is no circuit-wide active scenario, profile mutation, or implicit
+column-zero fallback.
+
 No mutable active-scenario state is permitted on the circuit.  Explicit
 scenario indices keep nested, parallel and GUI-driven studies deterministic.

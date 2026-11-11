@@ -373,12 +373,13 @@ class Substation(PhysicalDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a irradiation_prof')
 
-    def get_irradiation_at(self, t: int | None) -> float:
+    def get_irradiation_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.irradiation, self.irradiation_prof, t)
+        return get_at(self.irradiation, self.irradiation_prof, t, scn_idx)
 
     @property
     def temperature_prof(self) -> ProfileFloat:
@@ -397,12 +398,12 @@ class Substation(PhysicalDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a temperature_prof')
 
-    def get_temperature_at(self, t: int | None) -> float:
+    def get_temperature_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.temperature, self.temperature_prof, t)
+        return get_at(self.temperature, self.temperature_prof, t, scn_idx)
 
     @property
     def wind_speed_prof(self) -> ProfileFloat:
@@ -421,12 +422,12 @@ class Substation(PhysicalDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a wind_speed_prof')
 
-    def get_wind_speed_at(self, t: int | None) -> float:
+    def get_wind_speed_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.wind_speed, self.wind_speed_prof, t)
+        return get_at(self.wind_speed, self.wind_speed_prof, t, scn_idx)
 
     @property
     def commissioned_date(self) -> int:

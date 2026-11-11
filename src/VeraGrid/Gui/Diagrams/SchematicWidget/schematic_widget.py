@@ -4837,8 +4837,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = float(static_generator.get_P_at(t_idx))
-                q_value: float = float(static_generator.get_Q_at(t_idx))
+                p_value: float = float(static_generator.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = float(static_generator.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=static_generator.name,
@@ -4862,13 +4862,13 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(load_device.get_P_at(t_idx))
-                q_value: float = -float(load_device.get_Q_at(t_idx))
+                p_value: float = -float(load_device.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(load_device.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 # Fall back to equivalent current channels when the ZIP power channels are empty.
                 if p_value == 0.0 and q_value == 0.0:
-                    p_value = -float(load_device.get_Ir_at(t_idx))
-                    q_value = -float(load_device.get_Ii_at(t_idx))
+                    p_value = -float(load_device.get_Ir_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    q_value = -float(load_device.get_Ii_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 else:
                     pass
 
@@ -4894,8 +4894,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(external_grid.get_P_at(t_idx))
-                q_value: float = -float(external_grid.get_Q_at(t_idx))
+                p_value: float = -float(external_grid.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(external_grid.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=external_grid.name,
@@ -4919,8 +4919,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(current_injection.get_Ir_at(t_idx))
-                q_value: float = -float(current_injection.get_Ii_at(t_idx))
+                p_value: float = -float(current_injection.get_Ir_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(current_injection.get_Ii_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=current_injection.name,
@@ -5198,12 +5198,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = float(static_generator.get_Pa_at(t_idx))
-                pb: float = float(static_generator.get_Pb_at(t_idx))
-                pc: float = float(static_generator.get_Pc_at(t_idx))
-                qa: float = float(static_generator.get_Qa_at(t_idx))
-                qb: float = float(static_generator.get_Qb_at(t_idx))
-                qc: float = float(static_generator.get_Qc_at(t_idx))
+                pa: float = float(static_generator.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = float(static_generator.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = float(static_generator.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = float(static_generator.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = float(static_generator.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = float(static_generator.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
@@ -5237,23 +5237,23 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(load_device.get_Pa_at(t_idx))
-                pb: float = -float(load_device.get_Pb_at(t_idx))
-                pc: float = -float(load_device.get_Pc_at(t_idx))
-                qa: float = -float(load_device.get_Qa_at(t_idx))
-                qb: float = -float(load_device.get_Qb_at(t_idx))
-                qc: float = -float(load_device.get_Qc_at(t_idx))
+                pa: float = -float(load_device.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(load_device.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(load_device.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(load_device.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(load_device.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(load_device.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
                 # Fall back to equivalent current channels when the ZIP power channels are empty.
                 if total_p == 0.0 and total_q == 0.0:
-                    pa = -float(load_device.get_Ir1_at(t_idx))
-                    pb = -float(load_device.get_Ir2_at(t_idx))
-                    pc = -float(load_device.get_Ir3_at(t_idx))
-                    qa = -float(load_device.get_Ii1_at(t_idx))
-                    qb = -float(load_device.get_Ii2_at(t_idx))
-                    qc = -float(load_device.get_Ii3_at(t_idx))
+                    pa = -float(load_device.get_Ir1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    pb = -float(load_device.get_Ir2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    pc = -float(load_device.get_Ir3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qa = -float(load_device.get_Ii1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qb = -float(load_device.get_Ii2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qc = -float(load_device.get_Ii3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                     total_p = pa + pb + pc
                     total_q = qa + qb + qc
                 else:
@@ -5289,12 +5289,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(external_grid.get_Pa_at(t_idx))
-                pb: float = -float(external_grid.get_Pb_at(t_idx))
-                pc: float = -float(external_grid.get_Pc_at(t_idx))
-                qa: float = -float(external_grid.get_Qa_at(t_idx))
-                qb: float = -float(external_grid.get_Qb_at(t_idx))
-                qc: float = -float(external_grid.get_Qc_at(t_idx))
+                pa: float = -float(external_grid.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(external_grid.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(external_grid.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(external_grid.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(external_grid.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(external_grid.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
@@ -5328,12 +5328,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(current_injection.get_Ir1_at(t_idx))
-                pb: float = -float(current_injection.get_Ir2_at(t_idx))
-                pc: float = -float(current_injection.get_Ir3_at(t_idx))
-                qa: float = -float(current_injection.get_Ii1_at(t_idx))
-                qb: float = -float(current_injection.get_Ii2_at(t_idx))
-                qc: float = -float(current_injection.get_Ii3_at(t_idx))
+                pa: float = -float(current_injection.get_Ir1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(current_injection.get_Ir2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(current_injection.get_Ir3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(current_injection.get_Ii1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(current_injection.get_Ii2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(current_injection.get_Ii3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 

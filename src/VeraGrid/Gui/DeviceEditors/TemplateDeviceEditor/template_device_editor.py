@@ -531,6 +531,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
             objects=[self.api_object],
             property_list=property_list,
             time_index=None,
+            scn_idx=0,
             parent=self.properties_table_view,
             editable=True,
             transposed=True,
@@ -560,7 +561,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
             prop: GCProp
             for prop in self.admittance_matrix_properties:
                 if prop.name in edited_values:
-                    self.api_object.set_value(prop=prop, t_idx=None, value=edited_values[prop.name])
+                    self.api_object.set_value(prop=prop, t_idx=None, scn_idx=0, value=edited_values[prop.name])
                 else:
                     pass
 
@@ -607,7 +608,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
                     admittance_matrix=matrix_value,
                     phase_state=phase_state_by_property[prop.name],
                 )
-                self.api_object.set_value(prop=prop, t_idx=None, value=projected_value)
+                self.api_object.set_value(prop=prop, t_idx=None, scn_idx=0, value=projected_value)
             else:
                 pass
 
@@ -802,7 +803,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
             for prop in self.line_locations_properties:
                 if prop.name in self.line_locations_widgets:
                     edited_value = self.line_locations_widgets[prop.name].get_value()
-                    self.api_object.set_value(prop=prop, t_idx=None, value=edited_value)
+                    self.api_object.set_value(prop=prop, t_idx=None, scn_idx=0, value=edited_value)
                 else:
                     pass
 

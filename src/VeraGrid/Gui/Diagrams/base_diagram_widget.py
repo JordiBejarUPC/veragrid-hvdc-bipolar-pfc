@@ -772,6 +772,7 @@ class BaseDiagramWidget(QSplitter):
             objects=[api_object],
             property_list=list(api_object.property_list),
             time_index=self.get_time_index(),
+            scn_idx=self.gui.get_time_series_scn_idx(),
             parent=self.object_editor_table,
             editable=True,
             transposed=True,

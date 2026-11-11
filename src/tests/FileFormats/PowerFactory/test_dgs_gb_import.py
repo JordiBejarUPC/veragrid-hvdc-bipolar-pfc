@@ -92,7 +92,7 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
             pass
     assert with_node == 27
 
-    results = gce.power_flow(grid, gce.PowerFlowOptions(control_q=True))
+    results = gce.power_flow(grid, gce.PowerFlowOptions(control_q=True), scn_idx=0)
     assert results.converged
     buses: List[Bus] = list(grid.buses)
     for k, shunt in enumerate(grid.controllable_shunts):
@@ -144,7 +144,7 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert moved.tap_module == pytest.approx(0.977778, abs=1e-6)
     moved.tap_down()
     assert moved.tap_module == pytest.approx(0.988888, abs=1e-6)
-    assert gce.power_flow(grid).converged
+    assert gce.power_flow(grid, scn_idx=0).converged
 
 
 def test_capability_curve_reads_the_units_it_declares() -> None:

@@ -31,6 +31,7 @@ class InvestmentsEvaluationDriver(DriverTemplate):
     __slots__ = (
         "options",
         "problem",
+        "scn_idx",
     )
 
     name = 'Investments evaluation'
@@ -40,19 +41,23 @@ class InvestmentsEvaluationDriver(DriverTemplate):
                  grid: MultiCircuit,
                  options: InvestmentsEvaluationOptions,
                  problem: BlackBoxProblemTemplate,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType,
+                 *,
+                 scn_idx: int):
         """
         InputsAnalysisDriver class constructor
         :param grid: MultiCircuit instance
         :param options: InvestmentsEvaluationOptions
         :param problem: BlackBoxProblemTemplate
         :param engine: EngineType
+        :param scn_idx: Stochastic scenario selected for profile-backed simulations.
         """
 
         super().__init__(grid=grid, engine=engine)
 
         # options object
         self.options = options
+        self.scn_idx: int = scn_idx
 
         # problem definition
         self.problem: BlackBoxProblemTemplate = problem
@@ -430,6 +435,7 @@ class InvestmentsEvaluationDriver(DriverTemplate):
                 circuit=self.grid,
                 options=self.options,
                 logger=self.logger,
+                scn_idx=self.scn_idx,
             )
 
         elif self.options.solver == InvestmentEvaluationMethod.CBA_PINT_TOOT:

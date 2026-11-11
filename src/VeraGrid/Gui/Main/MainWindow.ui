@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1267</width>
-    <height>775</height>
+    <height>769</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -283,7 +283,7 @@
                             <x>0</x>
                             <y>0</y>
                             <width>396</width>
-                            <height>325</height>
+                            <height>319</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -377,8 +377,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>262</width>
-                            <height>362</height>
+                            <width>382</width>
+                            <height>360</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -772,8 +772,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>174</width>
-                            <height>240</height>
+                            <width>396</width>
+                            <height>319</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -923,8 +923,8 @@
                            <rect>
                             <x>0</x>
                             <y>0</y>
-                            <width>124</width>
-                            <height>188</height>
+                            <width>396</width>
+                            <height>319</height>
                            </rect>
                           </property>
                           <attribute name="icon">
@@ -2457,8 +2457,8 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>226</width>
-                 <height>85</height>
+                 <width>281</width>
+                 <height>523</height>
                 </rect>
                </property>
                <attribute name="icon">
@@ -2513,7 +2513,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>86</width>
+                 <width>98</width>
                  <height>88</height>
                 </rect>
                </property>
@@ -11149,6 +11149,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Export grid</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/savec.png</normaloff>:/Icons/icons/savec.png</iconset>
+     </property>
      <addaction name="actionPSS_e_Raw_Rawx"/>
      <addaction name="actionPower_Factory_DGS"/>
      <addaction name="actionMATPOWER"/>
@@ -11166,6 +11170,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Export data</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
+     </property>
      <addaction name="actionExport_all_results"/>
      <addaction name="actionExport_all_the_device_s_profiles"/>
      <addaction name="actionExport_contingencies"/>
@@ -11175,6 +11183,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Import data</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/load.png</normaloff>:/Icons/icons/load.png</iconset>
+     </property>
      <addaction name="actionImport_bus_coordinates"/>
      <addaction name="actionImport_contingencies"/>
      <addaction name="actionAdd_custom_catalogue"/>
@@ -11182,7 +11194,6 @@ QProgressBar::chunk{
      <addaction name="actionImport_IEEE_CIGRE_DLL"/>
     </widget>
     <addaction name="actionNew_project"/>
-    <addaction name="actiongrid_Generator"/>
     <addaction name="actionOpen_file"/>
     <addaction name="actionAdd_circuit"/>
     <addaction name="separator"/>
@@ -11267,7 +11278,6 @@ QProgressBar::chunk{
     <property name="title">
      <string>Model</string>
     </property>
-    <addaction name="actionAdd_default_catalogue"/>
     <addaction name="actionAuto_rate_branches"/>
     <addaction name="actionDetect_transformers"/>
     <addaction name="actionDetect_substations"/>
@@ -11279,10 +11289,7 @@ QProgressBar::chunk{
     <addaction name="actionProcedural_grid_expansion"/>
     <addaction name="actionRestore_investments"/>
     <addaction name="actionre_index_time"/>
-    <addaction name="actionScale"/>
     <addaction name="separator"/>
-    <addaction name="actionLaunch_data_analysis_tool"/>
-    <addaction name="actionSubstation_wizard"/>
     <addaction name="actionFix_generators_active_based_on_the_power"/>
     <addaction name="actionFix_loads_active_based_on_the_power"/>
     <addaction name="actionDelete_inconsistencies"/>
@@ -11355,12 +11362,26 @@ QProgressBar::chunk{
     <addaction name="actionAdd_rms_event_to_selected"/>
     <addaction name="actionAdd_emt_event_to_selected"/>
    </widget>
+   <widget class="QMenu" name="menuUtils">
+    <property name="title">
+     <string>Utils</string>
+    </property>
+    <addaction name="actionai_chat"/>
+    <addaction name="actionOperator_View"/>
+    <addaction name="actionShow_dynamic_models_editor"/>
+    <addaction name="actionAdd_custom_catalogue"/>
+    <addaction name="actionLaunch_data_analysis_tool"/>
+    <addaction name="actionSubstation_wizard"/>
+    <addaction name="actionScale"/>
+    <addaction name="actiongrid_Generator"/>
+   </widget>
    <addaction name="menuProject"/>
    <addaction name="menuActions"/>
    <addaction name="menuDiagrams"/>
    <addaction name="menuModel"/>
    <addaction name="menuEvents"/>
    <addaction name="menuSimulations"/>
+   <addaction name="menuUtils"/>
    <addaction name="menuplugins"/>
    <addaction name="menuAbout"/>
   </widget>
@@ -11426,8 +11447,6 @@ QProgressBar::chunk{
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
    <addaction name="actionAdd_default_catalogue"/>
-   <addaction name="actionOperator_View"/>
-   <addaction name="actionai_chat"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">
@@ -11918,7 +11937,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/load_add.png</normaloff>:/Icons/icons/load_add.png</iconset>
    </property>
    <property name="text">
-    <string>Import circuit</string>
+    <string>Add circuit</string>
    </property>
    <property name="toolTip">
     <string>Add circuit to the current circuit</string>
@@ -12596,7 +12615,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/scale.png</normaloff>:/Icons/icons/scale.png</iconset>
    </property>
    <property name="text">
-    <string>Scale</string>
+    <string>Scale wizard</string>
    </property>
    <property name="toolTip">
     <string>Scale the system load and or generation</string>
@@ -13200,7 +13219,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/message.png</normaloff>:/Icons/icons/message.png</iconset>
    </property>
    <property name="text">
-    <string>ai_chat</string>
+    <string>AI Chat</string>
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
@@ -13275,7 +13294,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/dyn_edit.png</normaloff>:/Icons/icons/dyn_edit.png</iconset>
    </property>
    <property name="text">
-    <string>Show dynamic models editor</string>
+    <string>Dynamic models editor</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

@@ -22,7 +22,7 @@ def test_q_control_true() -> None:
         power_flow = PowerFlowDriver(main_circuit, options)
         power_flow.run()
 
-        nc = compile_numerical_circuit_at(main_circuit)
+        nc = compile_numerical_circuit_at(main_circuit, scn_idx=0)
         indices = nc.get_simulation_indices()
         Qmax_bus, Qmin_bus = nc.get_reactive_power_limits()
         assert power_flow.results.converged
@@ -53,7 +53,7 @@ def test_q_control_false():
         power_flow = PowerFlowDriver(main_circuit, options)
         power_flow.run()
 
-        nc = compile_numerical_circuit_at(main_circuit)
+        nc = compile_numerical_circuit_at(main_circuit, scn_idx=0)
 
         Q = power_flow.results.Sbus.imag
         Qmax_bus, Qmin_bus = nc.get_reactive_power_limits()

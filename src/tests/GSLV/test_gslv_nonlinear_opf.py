@@ -58,7 +58,7 @@ def solve_generalized_pf(grid: vg.MultiCircuit):
                                   control_taps_phase=True,
                                   max_iter=80,
                                   controls_start_tolerance=1e-6)
-    nc = compile_numerical_circuit_at(grid,
+    nc = compile_numerical_circuit_at(grid, scn_idx=0,
                                       t_idx=None,
                                       apply_temperature=False,
                                       branch_tolerance_mode=vg.BranchImpedanceMode.Specified,

@@ -25,7 +25,7 @@ def case9() -> NonlinearOPFResults:
 
     grid = gce.FileOpen(file_path).open()
     opf_options = gce.OptimalPowerFlowOptions(ips_method=gce.SolverType.NR, ips_tolerance=1e-8)
-    return run_nonlinear_opf(grid=grid, t_idx=None, opf_options=opf_options)
+    return run_nonlinear_opf(grid=grid, t_idx=None, opf_options=opf_options, scn_idx=0)
 
 
 def case14() -> tuple[NonlinearOPFResults, NonlinearOPFResults, NonlinearOPFResults, NonlinearOPFResults]:
@@ -57,10 +57,11 @@ def case14() -> tuple[NonlinearOPFResults, NonlinearOPFResults, NonlinearOPFResu
                                               acopf_v0=pf_drv.results.voltage,
                                               acopf_S0=pf_drv.results.Sbus)
     base_sol = run_nonlinear_opf(grid=grid,
-                                 opf_options=opf_options)
+                                 opf_options=opf_options,
+                                 scn_idx=0)
 
     opf_options.acopf_mode = gce.AcOpfMode.ACOPFslacks
-    slack_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    slack_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
     grid.transformers2w[0].tap_phase_control_mode = TapPhaseControl.Pt
     grid.transformers2w[0].tap_module_control_mode = TapModuleControl.Qt
@@ -78,10 +79,10 @@ def case14() -> tuple[NonlinearOPFResults, NonlinearOPFResults, NonlinearOPFResu
 
     opf_options.acopf_mode = gce.AcOpfMode.ACOPFstd
     opf_options.ips_init_with_pf = False
-    tap_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    tap_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
     opf_options.acopf_mode = gce.AcOpfMode.ACOPFslacks
-    tap_slack_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    tap_slack_sol = run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
     return base_sol, slack_sol, tap_sol, tap_slack_sol
 
@@ -109,7 +110,7 @@ def test_monitored_tap_control_hessian_entries_are_scalar() -> None:
         ips_init_with_pf=False
     )
 
-    res: NonlinearOPFResults = run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    res: NonlinearOPFResults = run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
     assert len(res.Vm) == len(grid.buses)
 
@@ -128,7 +129,7 @@ def case_pegase89() -> NonlinearOPFResults:
     opf_options = gce.OptimalPowerFlowOptions(ips_method=gce.SolverType.NR,
                                               ips_tolerance=1e-10,
                                               acopf_mode=gce.AcOpfMode.ACOPFstd)
-    return run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    return run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
 
 def test_ieee9():
@@ -329,7 +330,7 @@ def test_ieee14_controlQ_controllable_shunts():
                                               acopf_S0=pf_drv.results.Sbus,
                                               verbose=0)
 
-    res = run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    res = run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
     assert np.allclose(res.Vm, vm_test, atol=1e-2)
     assert np.allclose(res.Va, va_test, atol=1e-2)
@@ -355,7 +356,7 @@ def superconductor() -> NonlinearOPFResults:
     grid.lines[0].X = 0.0
     pf_options = gce.PowerFlowOptions(control_q=False)
     opf_options = gce.OptimalPowerFlowOptions(ips_method=gce.SolverType.NR, ips_tolerance=1e-8)
-    return run_nonlinear_opf(grid=grid, opf_options=opf_options)
+    return run_nonlinear_opf(grid=grid, opf_options=opf_options, scn_idx=0)
 
 
 def test_superconductors_handling():

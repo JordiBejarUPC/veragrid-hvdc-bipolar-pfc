@@ -16,6 +16,7 @@ from VeraGridEngine.Devices.Aggregation.investment import Investment
 
 def power_flow_function(inv_list: List[Investment],
                         grid: MultiCircuit,
+                        scn_idx: int,
                         pf_options: PowerFlowOptions,
                         branches_cost,
                         vm_cost: Vec,
@@ -28,6 +29,7 @@ def power_flow_function(inv_list: List[Investment],
     Compute the power flow of the grid given an investments group
     :param inv_list: list of Investments
     :param grid: MultiCircuit grid
+    :param scn_idx: Stochastic scenario column to compile
     :param pf_options: Power flow options
     :param branches_cost: Array with all overloading cost for the branches
     :param vm_cost: Array with all the bus voltage module violation costs
@@ -71,6 +73,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
     """
     __slots__ = (
         "pf_options",
+        "scn_idx",
         "get_all_elements_dict",
         "vm_cost",
         "vm_max",
@@ -81,12 +84,13 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
         "branches_cost",
     )
 
-    def __init__(self, grid: MultiCircuit, pf_options: PowerFlowOptions) -> None:
+    def __init__(self, grid: MultiCircuit, pf_options: PowerFlowOptions, *, scn_idx: int) -> None:
         """
         Constructor
 
         :param grid: MultiCircuit
         :param pf_options: PowerFlowOptions
+        :param scn_idx: Stochastic scenario column to compile
         """
         # The Pareto plot shows the CAPEX (objective 4) against the overload cost (objective 1).
         super().__init__(grid=grid,
@@ -95,6 +99,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
 
         # options object
         self.pf_options = pf_options
+        self.scn_idx: int = scn_idx
 
         # gather a dictionary of all the elements, this serves for the investments generation
         self.get_all_elements_dict, dict_ok = self.grid.get_all_elements_dict()
@@ -158,6 +163,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
 
         scores = power_flow_function(inv_list=inv_list,
                                      grid=self.grid,
+                                     scn_idx=self.scn_idx,
                                      pf_options=self.pf_options,
                                      branches_cost=self.branches_cost,
                                      vm_cost=self.vm_cost,

@@ -1284,7 +1284,7 @@ def test_v1_external_sources_retain_fids_and_compile_one_reference_per_ac_region
     # Preserve the DGS PV declaration in MultiCircuit. Each disconnected AC
     # phase region promotes its own numerical reference without rewriting imported
     # source data or treating the VSC/DC corridor as an AC phase connection.
-    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(circuit)
+    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(circuit, scn_idx=0)
     simulation_indices: SimulationIndices = (
         numerical_circuit.get_simulation_indices()
     )

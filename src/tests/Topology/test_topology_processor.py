@@ -34,7 +34,7 @@ def test_topology_control_propagation_vm():
                                              control_mode=GeneratorControlMode.V),
                        bus=b1)
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
 
     assert nc.bus_data.bus_types[0] == BusMode.PQ_tpe.value
     assert nc.bus_data.bus_types[1] == BusMode.PV_tpe.value
@@ -72,7 +72,7 @@ def test_switch_reduction_preserves_last_pq_bus_without_remote_control() -> None
     grid.add_line(dev.Line(name="Downstream", bus_from=switch_to_bus, bus_to=last_pq_bus, r=0.01, x=0.01))
 
     # Splitting performs the switch reduction and invokes the bus-type correction.
-    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(grid)
+    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(grid, scn_idx=0)
     islands: list[NumericalCircuit] = numerical_circuit.split_into_islands()
     main_island: NumericalCircuit = islands[0]
     last_bus_index: int = int(np.where(main_island.bus_data.names == last_pq_bus.name)[0][0])
@@ -112,7 +112,7 @@ def test_topology_4_nodes_A():
     SW1 must be in a self-loop where both buses are B0
     SW2 must be connected between B2 and the bus to of L2
     """
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 0, 0, 2]).all()
@@ -152,7 +152,7 @@ def test_topology_4_nodes_B():
     SW1 must be in a self-loop where both buses are B0
     SW2 must be in a self-loop where both buses are B2
     """
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 0, 0, 2]).all()
@@ -193,7 +193,7 @@ def test_topology_4_nodes_C():
     SW2 must be in a self-loop where both buses are B2
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 1, 0, 2]).all()
@@ -234,7 +234,7 @@ def test_topology_4_nodes_D():
     SW2 must be between B2 and L2 bus_to
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 1, 0, 2]).all()
@@ -277,7 +277,7 @@ def test_topology_4_nodes_E():
     SW2 must be in a self loop where both buses are L1.bus_to / b2
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [3, 3, 3, 2]).all()
@@ -320,7 +320,7 @@ def test_topology_4_nodes_F():
     SW2 must be in a self loop where both buses are b2
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [3, 4, 3, 2]).all()
@@ -363,7 +363,7 @@ def test_topology_4_nodes_G():
     SW2 must be between L1.bus_to and L2.bus_to
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [3, 4, 3, 2]).all()
@@ -406,7 +406,7 @@ def test_topology_4_nodes_H():
     SW2 must be between L1.bus_to and L2.bus_to
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [3, 3, 3, 2]).all()
@@ -452,7 +452,7 @@ def test_topology_4_nodes_A2():
     SW2 must be connected between B2 and B3
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 0, 0, 2]).all()
@@ -498,7 +498,7 @@ def test_topology_4_nodes_B2():
     SW2 must be in a self-loop where both buses are B2
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 0, 0, 2]).all()
@@ -544,7 +544,7 @@ def test_topology_4_nodes_C2():
     SW2 must be in a self-loop where both buses are B2
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 1, 0, 2]).all()
@@ -590,7 +590,7 @@ def test_topology_4_nodes_D2():
     SW2 must be between B2 and B3
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.passive_branch_data.F, [0, 1, 0, 2]).all()
@@ -618,7 +618,7 @@ def test_topology_2_nodes_A1():
     the generator and the load must be connected to B0
     """
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     nc.process_reducible_branches()
 
     assert np.equal(nc.generator_data.bus_idx, [0]).all()
@@ -639,7 +639,7 @@ def test_topology_process_reducible_branches_is_idempotent() -> None:
     grid.add_generator(api_obj=dev.Generator(P=10), bus=b0)
     grid.add_load(api_obj=dev.Load(P=10), bus=b1)
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
 
     n_red_first = nc.process_reducible_branches()
     mapping_first = nc.get_reduction_bus_mapping().copy()
@@ -670,7 +670,7 @@ def test_topology_3_nodes_A1() -> None:
     g1 = grid.add_generator(api_obj=dev.Generator(P=10), bus=b0)
     ld1 = grid.add_load(api_obj=dev.Load(P=10), bus=b2)
 
-    res = power_flow(grid)
+    res = power_flow(grid, scn_idx=0)
 
     assert res.voltage[2] != 0
 
@@ -693,7 +693,7 @@ def test_topology_3_nodes_A2() -> None:
     g1 = grid.add_generator(api_obj=dev.Generator(P=10), bus=b0)
     ld1 = grid.add_load(api_obj=dev.Load(P=10), bus=b2)
 
-    res = power_flow(grid)
+    res = power_flow(grid, scn_idx=0)
 
     assert res.voltage[2] == 0
 
@@ -706,7 +706,7 @@ def test_nc_active_works() -> None:
     """
     fname = os.path.join('data', 'grids', 'RAW', 'IEEE 14 bus.raw')
     main_circuit = FileOpen(fname).open()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     for slv in [SolverType.Linear, SolverType.LACPF,
                 SolverType.NR, SolverType.LM, SolverType.PowellDogLeg, SolverType.IWAMOTO, SolverType.HELM,
@@ -732,7 +732,7 @@ def test_adjacency_calc():
 
     fname = os.path.join('data', 'grids', 'RAW', 'IEEE 14 bus.raw')
     main_circuit = FileOpen(fname).open()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
     consider_hvdc_as_island_links = True
 
     for b_idx in range(nc.bus_data.nbus):
@@ -924,7 +924,7 @@ def test_lynn_Ybus():
     main_circuit = FileOpen(fname).open()
 
     # main_circuit = get_lynn_5_bus()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     adm = nc.get_admittance_matrices()
 
@@ -968,7 +968,7 @@ def test_lynn_Ybus2():
     main_circuit = FileOpen(fname).open()
 
     # main_circuit = get_lynn_5_bus()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     adm = nc.get_admittance_matrices()
 
@@ -1004,7 +1004,7 @@ def test_lynn_Ybus3() -> None:
     main_circuit = FileOpen(fname).open()
 
     # main_circuit = get_lynn_5_bus()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     m = nc.passive_branch_data.nelm
     for _ in range(m):
@@ -1074,7 +1074,7 @@ def test_island_slicing():
     main_circuit = FileOpen(fname).open()
 
     # main_circuit = get_lynn_5_bus()
-    nc = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    nc = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     islands = nc.split_into_islands()
 
@@ -1097,7 +1097,7 @@ def test_segmenting_by_hvdc():
     grid = open_file(fname)
 
     nc = compile_numerical_circuit_at(
-        grid,
+        grid, scn_idx=0,
         t_idx=None,
         apply_temperature=False,
         branch_tolerance_mode=BranchImpedanceMode.Specified,
@@ -1124,7 +1124,7 @@ def test_switch_reduction():
 
     grid = open_file(fname)
 
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
 
     islands = nc.split_into_islands(consider_hvdc_as_island_links=True)
 

@@ -176,6 +176,7 @@ class CompiledArraysMain(ServerMain):
         self.compiled_arrays = CompiledArraysModule(
             grid=self.circuit,
             t_idx=idx if idx > -1 else None,
+            scn_idx=self.get_time_series_scn_idx(),
             engine=self.get_preferred_engine(),
             branch_tolerance_mode=branch_impedance_tolerance_mode,
             use_stored_guess=self.ui.use_voltage_guess_checkBox.isChecked(),

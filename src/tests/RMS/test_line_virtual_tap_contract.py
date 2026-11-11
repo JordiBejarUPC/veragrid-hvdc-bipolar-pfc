@@ -141,7 +141,7 @@ def test_polar_line_virtual_tap_pf_initialization(from_ratio: float, to_ratio: f
     grid, ignored_pf = build_supported_vectorized_ac_load_case(physical_conductance=conductance)
     grid.buses[0].Vnom *= from_ratio
     grid.buses[1].Vnom *= to_ratio
-    pf: PowerFlowResults = power_flow(grid=grid)
+    pf: PowerFlowResults = power_flow(grid=grid, scn_idx=0)
     assert pf.converged
     line: Line = grid.lines[0]
     child: Block = line.rms_model.children[0]

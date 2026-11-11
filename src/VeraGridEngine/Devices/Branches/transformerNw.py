@@ -253,12 +253,12 @@ class TransformerNW(PhysicalDevice):
         else:
             raise Exception(str(type(val)) + "not supported to be set into a active_prof")
 
-    def get_active_at(self, t: int | None) -> float:
+    def get_active_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.active, self.active_prof, t)
+        return get_at(self.active, self.active_prof, t, scn_idx)
 
     @property
     def winding_count(self) -> int:

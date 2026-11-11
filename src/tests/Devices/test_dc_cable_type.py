@@ -509,7 +509,7 @@ def test_dgs_export_emits_dc_cable_provider_before_line() -> None:
     cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
-    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid)
+    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
     dc_types: list[TypLne] = list(
         typlne for typlne in dgs_grid.typlnes if int(typlne.systp) == 1
     )
@@ -545,7 +545,7 @@ def test_dgs_export_keeps_resistive_fallback_energy_fields_blank() -> None:
         length=5.0,
     )
     grid.add_dc_line(obj=line)
-    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid)
+    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
     dc_types: list[TypLne] = list(
         typlne for typlne in dgs_grid.typlnes if int(typlne.systp) == 1
     )

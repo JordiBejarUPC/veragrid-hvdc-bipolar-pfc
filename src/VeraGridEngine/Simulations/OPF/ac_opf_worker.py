@@ -76,10 +76,13 @@ def run_nonlinear_opf(grid: MultiCircuit,
                       nodal_capacity_sign: float = 1.0,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       logger: Logger = Logger(),
-                      allow_seed_retries: bool = True) -> NonlinearOPFResults:
+                      allow_seed_retries: bool = True,
+                      *,
+                      scn_idx: int) -> NonlinearOPFResults:
     """
     Run optimal power flow for a MultiCircuit
     :param grid: MultiCircuit
+    :param scn_idx: Stochastic scenario column to compile
     :param opf_options: OptimalPowerFlowOptions
     :param t_idx: Time index
     :param plot_error: Plot the error evolution
@@ -92,7 +95,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
     """
 
     # compile the system
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=t_idx, logger=logger)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=t_idx, logger=logger)
 
     if opf_options.ips_init_with_pf and opf_options.acopf_S0 is not None and opf_options.acopf_v0 is not None:
         # pick the passed values
@@ -275,6 +278,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
             retry_results: NonlinearOPFResults = run_nonlinear_opf(grid=grid,
                                                                    opf_options=retry_options,
                                                                    t_idx=t_idx,
+                                                                   scn_idx=scn_idx,
                                                                    plot_error=plot_error,
                                                                    optimize_nodal_capacity=optimize_nodal_capacity,
                                                                    nodal_capacity_sign=nodal_capacity_sign,

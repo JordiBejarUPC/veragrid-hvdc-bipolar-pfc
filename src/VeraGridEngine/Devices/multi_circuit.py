@@ -772,7 +772,7 @@ class MultiCircuit(Assets):
         """
         return self.get_bus_number(), self.get_branch_number(), self.get_time_number()
 
-    def get_branch_active_time_array(self) -> IntMat:
+    def get_branch_active_time_array(self, scn_idx: int) -> IntMat:
         """
         Get branch active matrix
         :return: array with branch active status
@@ -780,10 +780,15 @@ class MultiCircuit(Assets):
         active = np.empty((self.get_time_number(),
                            self.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True)), dtype=int)
         for i, b in enumerate(self.get_branches(add_hvdc=False, add_vsc=False, add_switch=True)):
-            active[:, i] = b.active_prof.toarray()
+            profile_values: np.ndarray = b.active_prof.toarray()
+            if b.active_prof.n_cols == 1:
+                # Legacy files retain one-dimensional profile arrays.
+                active[:, i] = profile_values
+            else:
+                active[:, i] = profile_values[:, scn_idx]
         return active
 
-    def get_topologic_group_dict(self) -> Dict[int, List[int]]:
+    def get_topologic_group_dict(self, scn_idx: int) -> Dict[int, List[int]]:
         """
         Get numerical circuit time groups
         :return: Dictionary with the time: [array of times] represented by the index, for instance
@@ -792,7 +797,9 @@ class MultiCircuit(Assets):
                  and that [5, 6, 7, 8] are represented by the topology of 5
         """
 
-        groups, mapping = find_different_states(states_array=self.get_branch_active_time_array())
+        groups, mapping = find_different_states(
+            states_array=self.get_branch_active_time_array(scn_idx=scn_idx)
+        )
 
         return groups
 
@@ -1390,15 +1397,19 @@ class MultiCircuit(Assets):
         else:
             raise Exception('There are no time series!')
 
-    def set_state(self, t: int):
+    def set_state(self, t: int, scn_idx: int) -> None:
         """
         Set the profiles' state at the index t as the default values.
+
+        :param t: Time-row index.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: None.
         """
         self.ensure_profiles_exist()
 
         for device in self.items():
             device.disable_auto_updates()
-            device.set_profile_values(t)
+            device.set_profile_values(t=t, scn_idx=scn_idx)
             device.enable_auto_updates()
 
         self.snapshot_time = self.time_profile[t]
@@ -2365,7 +2376,7 @@ class MultiCircuit(Assets):
         for ld in self.get_loads():
             ld.active_prof.set(ld.P_prof.toarray().astype(bool))
 
-    def get_voltage_guess_at(self, t_idx: int | None) -> CxVec:
+    def get_voltage_guess_at(self, t_idx: int | None, scn_idx: int) -> CxVec:
         """
         Get the buses stored voltage guess
         :return: array of complex voltages per bus
@@ -2374,8 +2385,8 @@ class MultiCircuit(Assets):
 
         for i, bus in enumerate(self.buses):
             if bus.active:
-                v[i] = cmath.rect(bus.get_Vm0_at(t_idx),
-                                  bus.get_Vm0_at(t_idx))
+                v[i] = cmath.rect(bus.get_Vm0_at(t_idx, scn_idx),
+                                  bus.get_Vm0_at(t_idx, scn_idx))
 
         return v
 
@@ -2395,9 +2406,10 @@ class MultiCircuit(Assets):
 
         return val
 
-    def get_Sbus_prof(self, apply_active: bool = False) -> CxMat:
+    def get_Sbus_prof(self, scn_idx: int, apply_active: bool = False) -> CxMat:
         """
         Get the complex bus power Injections
+        :param scn_idx: Stochastic scenario column to retrieve.
         :param apply_active: Apply the active state?
         :return: (ntime, nbus) [MW + j MVAr]
         """
@@ -2409,9 +2421,14 @@ class MultiCircuit(Assets):
             if elm.bus is not None:
                 k = bus_dict[elm.bus]
                 if apply_active:
-                    val[:, k] += elm.get_Sprof_with_sign() * elm.active_prof.toarray()
+                    active_values = elm.active_prof.toarray()
+                    if elm.active_prof.n_cols == 1:
+                        active_column = active_values
+                    else:
+                        active_column = active_values[:, scn_idx]
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx) * active_column
                 else:
-                    val[:, k] += elm.get_Sprof_with_sign()
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx)
         return val
 
     def get_Pgen(self, apply_active: bool = False) -> Vec:
@@ -2462,10 +2479,11 @@ class MultiCircuit(Assets):
 
         return val
 
-    def get_Sbus_prof_fixed(self, apply_active: bool = False) -> CxMat:
+    def get_Sbus_prof_fixed(self, scn_idx: int, apply_active: bool = False) -> CxMat:
         """
         Get the complex bus power Injections considering those devices that cannot be dispatched
         This is, all devices except generators and batteries with enabled_dispatch=True
+        :param scn_idx: Stochastic scenario column to retrieve.
         :param apply_active: Apply the active state?
         :return: (ntime, nbus) [MW + j MVAr]
         """
@@ -2476,25 +2494,40 @@ class MultiCircuit(Assets):
             if elm.bus is not None:
                 k = bus_dict[elm.bus]
                 if apply_active:
-                    val[:, k] += elm.get_Sprof_with_sign() * elm.active_prof.toarray()
+                    active_values = elm.active_prof.toarray()
+                    if elm.active_prof.n_cols == 1:
+                        active_column = active_values
+                    else:
+                        active_column = active_values[:, scn_idx]
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx) * active_column
                 else:
-                    val[:, k] += elm.get_Sprof_with_sign()
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx)
 
         for elm in self.get_generation_like_devices():
             if elm.bus is not None:
-                fixed_val = 1 - elm.enabled_dispatch_prof.toarray()
+                dispatch_values = elm.enabled_dispatch_prof.toarray()
+                if elm.enabled_dispatch_prof.n_cols == 1:
+                    fixed_val = 1 - dispatch_values
+                else:
+                    fixed_val = 1 - dispatch_values[:, scn_idx]
                 k = bus_dict[elm.bus]
                 if apply_active:
-                    val[:, k] += elm.get_Sprof_with_sign() * elm.active_prof.toarray() * fixed_val
+                    active_values = elm.active_prof.toarray()
+                    if elm.active_prof.n_cols == 1:
+                        active_column = active_values
+                    else:
+                        active_column = active_values[:, scn_idx]
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx) * active_column * fixed_val
                 else:
-                    val[:, k] += elm.get_Sprof_with_sign() * fixed_val
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx) * fixed_val
 
         return val
 
-    def get_Sbus_prof_dispatchable(self, apply_active: bool = False) -> CxMat:
+    def get_Sbus_prof_dispatchable(self, scn_idx: int, apply_active: bool = False) -> CxMat:
         """
         Get the complex bus power Injections only considering those devices that can be dispatched
         This is, generators and batteries with enabled_dispatch=True
+        :param scn_idx: Stochastic scenario column to retrieve.
         :param apply_active: Apply the active state?
         :return: (ntime, nbus) [MW + j MVAr]
         """
@@ -2505,10 +2538,25 @@ class MultiCircuit(Assets):
             if elm.bus is not None:
                 k = bus_dict[elm.bus]
                 if apply_active:
-                    val[:,
-                    k] += elm.get_Sprof_with_sign() * elm.active_prof.toarray() * elm.enabled_dispatch_prof.toarray()
+                    active_values = elm.active_prof.toarray()
+                    dispatch_values = elm.enabled_dispatch_prof.toarray()
+                    if elm.active_prof.n_cols == 1:
+                        active_column = active_values
+                    else:
+                        active_column = active_values[:, scn_idx]
+                    if elm.enabled_dispatch_prof.n_cols == 1:
+                        dispatch_column = dispatch_values
+                    else:
+                        dispatch_column = dispatch_values[:, scn_idx]
+                    val[:, k] += (elm.get_Sprof_with_sign(scn_idx=scn_idx)
+                                  * active_column * dispatch_column)
                 else:
-                    val[:, k] += elm.get_Sprof_with_sign() * elm.enabled_dispatch_prof.toarray()
+                    dispatch_values = elm.enabled_dispatch_prof.toarray()
+                    if elm.enabled_dispatch_prof.n_cols == 1:
+                        dispatch_column = dispatch_values
+                    else:
+                        dispatch_column = dispatch_values[:, scn_idx]
+                    val[:, k] += elm.get_Sprof_with_sign(scn_idx=scn_idx) * dispatch_column
 
         return val
 
@@ -2519,12 +2567,13 @@ class MultiCircuit(Assets):
         """
         return self.get_Sbus(apply_active=apply_active).real
 
-    def get_Pbus_prof(self, apply_active: bool = False) -> Mat:
+    def get_Pbus_prof(self, scn_idx: int, apply_active: bool = False) -> Mat:
         """
         Get profiles active power per bus
+        :param scn_idx: Stochastic scenario column to retrieve.
         :return: Mat
         """
-        return self.get_Sbus_prof(apply_active=apply_active).real
+        return self.get_Sbus_prof(scn_idx=scn_idx, apply_active=apply_active).real
 
     def get_imbalance(self, apply_active: bool = False) -> float:
         """
@@ -2541,16 +2590,25 @@ class MultiCircuit(Assets):
 
         return ratio
 
-    def get_branch_rates_prof(self, add_hvdc=False, add_vsc=False, add_switch=True) -> Mat:
+    def get_branch_rates_prof(self,
+                              scn_idx: int,
+                              add_hvdc: bool = False,
+                              add_vsc: bool = False,
+                              add_switch: bool = True) -> Mat:
         """
         Get the complex bus power Injections
+        :param scn_idx: Stochastic scenario column to retrieve.
         :return: (ntime, nbr) [MVA]
         """
         val = np.zeros((self.get_time_number(),
                         self.get_branch_number(add_hvdc=add_hvdc, add_vsc=add_vsc, add_switch=add_switch)))
 
         for i, branch in enumerate(self.get_branches(add_hvdc=add_hvdc, add_vsc=add_vsc, add_switch=add_switch)):
-            val[:, i] = branch.rate_prof.toarray()
+            rate_values = branch.rate_prof.toarray()
+            if branch.rate_prof.n_cols == 1:
+                val[:, i] = rate_values
+            else:
+                val[:, i] = rate_values[:, scn_idx]
 
         return val
 
@@ -2566,16 +2624,31 @@ class MultiCircuit(Assets):
 
         return val
 
-    def get_branch_contingency_rates_prof(self, add_hvdc=False, add_vsc=False, add_switch=True) -> Mat:
+    def get_branch_contingency_rates_prof(self,
+                                          scn_idx: int,
+                                          add_hvdc: bool = False,
+                                          add_vsc: bool = False,
+                                          add_switch: bool = True) -> Mat:
         """
         Get the complex bus power Injections
+        :param scn_idx: Stochastic scenario column to retrieve.
         :return: (ntime, nbr) [MVA]
         """
         val = np.zeros((self.get_time_number(),
                         self.get_branch_number(add_hvdc=add_hvdc, add_vsc=add_vsc, add_switch=add_switch)))
 
         for i, branch in enumerate(self.get_branches(add_hvdc=add_hvdc, add_vsc=add_vsc, add_switch=add_switch)):
-            val[:, i] = branch.rate_prof.toarray() * branch.contingency_factor_prof.toarray()
+            rate_values = branch.rate_prof.toarray()
+            contingency_values = branch.contingency_factor_prof.toarray()
+            if branch.rate_prof.n_cols == 1:
+                rate_column = rate_values
+            else:
+                rate_column = rate_values[:, scn_idx]
+            if branch.contingency_factor_prof.n_cols == 1:
+                contingency_column = contingency_values
+            else:
+                contingency_column = contingency_values[:, scn_idx]
+            val[:, i] = rate_column * contingency_column
 
         return val
 
@@ -2788,8 +2861,8 @@ class MultiCircuit(Assets):
                         for elm1, elm2 in zip(elms1, elms2):
 
                             # compare the snapshot values
-                            v1 = elm1.get_property_value(prop=prop, t_idx=None)
-                            v2 = elm2.get_property_value(prop=prop, t_idx=None)
+                            v1 = elm1.get_property_value(prop=prop, t_idx=None, scn_idx=0)
+                            v2 = elm2.get_property_value(prop=prop, t_idx=None, scn_idx=0)
 
                             if prop.tpe == float:
                                 if not np.isclose(v1, v2, atol=tolerance):
@@ -2834,47 +2907,70 @@ class MultiCircuit(Assets):
                                 p1 = elm1.get_profile_by_prop(prop=prop)
                                 p2 = elm2.get_profile_by_prop(prop=prop)
 
-                                if p1 != p2:
+                                if p1.n_cols != p2.n_cols:
+                                    logger.add_error(msg="Different number of profile scenarios",
+                                                     device_class=template_elm.device_type.value,
+                                                     device_property=prop.name,
+                                                     value=p2.n_cols,
+                                                     expected_value=p1.n_cols)
+                                elif p1.n_rows != p2.n_rows:
+                                    logger.add_error(msg="Different number of profile time rows",
+                                                     device_class=template_elm.device_type.value,
+                                                     device_property=prop.name,
+                                                     value=p2.n_rows,
+                                                     expected_value=p1.n_rows)
+                                elif detailed_profile_comparison:
+                                    for scn_idx in range(p1.n_cols):
+                                        for t_idx in range(p1.n_rows):
+                                            v1 = p1[t_idx, scn_idx]
+                                            v2 = p2[t_idx, scn_idx]
+
+                                            if v1 != v2:
+                                                logger.add_error(msg="Different time series values",
+                                                                 device_class=template_elm.device_type.value,
+                                                                 device_property=prop.name,
+                                                                 device=f"{elm1} scenario {scn_idx}",
+                                                                 value=v2,
+                                                                 expected_value=v1)
+                                            else:
+                                                pass
+
+                                            v1b = elm1.get_property_value(prop=prop,
+                                                                          t_idx=t_idx,
+                                                                          scn_idx=scn_idx)
+                                            v2b = elm2.get_property_value(prop=prop,
+                                                                          t_idx=t_idx,
+                                                                          scn_idx=scn_idx)
+
+                                            if v1 != v1b:
+                                                logger.add_error(
+                                                    msg="Profile getting values differ with different getter methods!",
+                                                    device_class=template_elm.device_type.value,
+                                                    device_property=prop.name,
+                                                    device=str(elm1),
+                                                    value=v1b,
+                                                    expected_value=v1)
+                                            else:
+                                                pass
+
+                                            if v2 != v2b:
+                                                logger.add_error(
+                                                    msg="Profile getting values differ with different getter methods!",
+                                                    device_class=template_elm.device_type.value,
+                                                    device_property=prop.name,
+                                                    device=str(elm1),
+                                                    value=v1b,
+                                                    expected_value=v1)
+                                            else:
+                                                pass
+                                elif p1 != p2:
                                     logger.add_error(msg="Different profile values",
                                                      device_class=template_elm.device_type.value,
                                                      device_property=prop.name,
                                                      object_value=p2,
                                                      expected_object_value=p1)
-
-                                if detailed_profile_comparison:
-                                    for t_idx in range(nt):
-
-                                        v1 = p1[t_idx]
-                                        v2 = p2[t_idx]
-
-                                        if v1 != v2:
-                                            logger.add_error(msg="Different time series values",
-                                                             device_class=template_elm.device_type.value,
-                                                             device_property=prop.name,
-                                                             device=str(elm1),
-                                                             value=v2,
-                                                             expected_value=v1)
-
-                                        v1b = elm1.get_property_value(prop=prop, t_idx=t_idx)
-                                        v2b = elm2.get_property_value(prop=prop, t_idx=t_idx)
-
-                                        if v1 != v1b:
-                                            logger.add_error(
-                                                msg="Profile getting values differ with different getter methods!",
-                                                device_class=template_elm.device_type.value,
-                                                device_property=prop.name,
-                                                device=str(elm1),
-                                                value=v1b,
-                                                expected_value=v1)
-
-                                        if v2 != v2b:
-                                            logger.add_error(
-                                                msg="Profile getting values differ with different getter methods!",
-                                                device_class=template_elm.device_type.value,
-                                                device_property=prop.name,
-                                                device=str(elm1),
-                                                value=v1b,
-                                                expected_value=v1)
+                                else:
+                                    pass
 
         # if any error in the logger, bad
         return logger.error_count() == 0, logger
@@ -3718,10 +3814,11 @@ class MultiCircuit(Assets):
         else:
             return set()
 
-    def get_topology_data(self, t_idx: int | None = None):
+    def get_topology_data(self, t_idx: int | None, scn_idx: int):
         """
         Get the topology data
         :param t_idx: time_index (None for the snapshot)
+        :param scn_idx: Stochastic scenario-column index.
         :return:
         """
         nbus = self.get_bus_number()
@@ -3732,14 +3829,14 @@ class MultiCircuit(Assets):
         bus_active: IntVec = np.zeros(nbus, dtype=int)
         bus_dict: Dict[dev.Bus, int] = dict()
         for i, elm in enumerate(self.buses):
-            bus_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx]
+            bus_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx, scn_idx]
             bus_dict[elm] = i
 
         branch_active: IntVec = np.zeros(nbr, dtype=int)
         branch_F: IntVec = np.zeros(nbr, dtype=int)
         branch_T: IntVec = np.zeros(nbr, dtype=int)
         for i, elm in enumerate(self.get_branches(add_vsc=False, add_hvdc=False, add_switch=True)):
-            branch_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx]
+            branch_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx, scn_idx]
             branch_F[i] = bus_dict[elm.bus_from]
             branch_T[i] = bus_dict[elm.bus_to]
 
@@ -3747,7 +3844,7 @@ class MultiCircuit(Assets):
         hvdc_F: IntVec = np.zeros(nhvdc, dtype=int)
         hvdc_T: IntVec = np.zeros(nhvdc, dtype=int)
         for i, elm in enumerate(self.hvdc_lines):
-            hvdc_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx]
+            hvdc_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx, scn_idx]
             hvdc_F[i] = bus_dict[elm.bus_from]
             hvdc_T[i] = bus_dict[elm.bus_to]
 
@@ -3755,7 +3852,7 @@ class MultiCircuit(Assets):
         vsc_F: IntVec = np.zeros(nvsc, dtype=int)
         vsc_T: IntVec = np.zeros(nvsc, dtype=int)
         for i, elm in enumerate(self.vsc_devices):
-            vsc_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx]
+            vsc_active[i] = elm.active if t_idx is None else elm.active_prof[t_idx, scn_idx]
             vsc_F[i] = bus_dict[elm.bus_from]
             vsc_T[i] = bus_dict[elm.bus_to]
 
@@ -4204,7 +4301,8 @@ class MultiCircuit(Assets):
                     grid_to_add: MultiCircuit,
                     main_elements_dict_by_type: Dict[object, Dict[str, object]],
                     use_secondary_key: bool,
-                    logger: Logger) -> None:
+                    logger: Logger,
+                    scn_idx: int) -> None:
         """
         Assign all the values of the loaded grid to the profiles of the main grid at the time step t
         :param t: time step index
@@ -4212,6 +4310,7 @@ class MultiCircuit(Assets):
         :param main_elements_dict_by_type: Cached dictionaries of main-grid elements by device type.
         :param use_secondary_key: Use the secondary key ("code") to match
         :param logger: Logger
+        :param scn_idx: Stochastic scenario-column index.
         """
         device_type: DeviceType
         main_elms_dict: Dict[str, ALL_DEV_TYPES]
@@ -4227,7 +4326,7 @@ class MultiCircuit(Assets):
             # must not keep a stale active state from an earlier time step.
             for main_elm in main_elms_dict.values():
                 if hasattr(main_elm, "active_prof"):
-                    main_elm.active_prof[t] = False
+                    main_elm.active_prof[t, scn_idx] = False
 
             # get list of devices
             elms_from_the_grid_to_add: List[ALL_DEV_TYPES] = grid_to_add.get_elements_by_type(device_type)

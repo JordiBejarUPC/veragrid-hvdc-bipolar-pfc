@@ -189,42 +189,42 @@ class ProfileInt:
         """
         return self.n_rows, self._n_cols
 
-    def at(self, time_index: int, scenario_index: int) -> int:
+    def at(self, time_index: int, scn_idx: int) -> int:
         """Get an integer value by time and scenario.
 
         :param time_index: Time row.
-        :param scenario_index: Scenario column.
+        :param scn_idx: Scenario column.
         :return: Integer value.
         """
-        if time_index < 0 or time_index >= self.size() or scenario_index < 0 or scenario_index >= self._n_cols:
+        if time_index < 0 or time_index >= self.size() or scn_idx < 0 or scn_idx >= self._n_cols:
             raise IndexError("Profile index out of bounds")
         elif self._n_cols == 1:
             return self[time_index]
         elif self._is_sparse and len(self._sparse_arrays) == self._n_cols:
-            return self._sparse_arrays[scenario_index][time_index]
+            return self._sparse_arrays[scn_idx][time_index]
         elif self._dense_array is None:
             raise AssertionError("Multi-scenario profile not initialized")
         else:
-            return int(self._dense_array[time_index, scenario_index])
+            return int(self._dense_array[time_index, scn_idx])
 
-    def set_at(self, time_index: int, scenario_index: int, value: int) -> None:
+    def set_at(self, time_index: int, scn_idx: int, value: int) -> None:
         """Set an integer value by time and scenario.
 
         :param time_index: Time row.
-        :param scenario_index: Scenario column.
+        :param scn_idx: Scenario column.
         :param value: Integer value.
         :return: ``None``.
         """
-        if time_index < 0 or time_index >= self.size() or scenario_index < 0 or scenario_index >= self._n_cols:
+        if time_index < 0 or time_index >= self.size() or scn_idx < 0 or scn_idx >= self._n_cols:
             raise IndexError("Profile index out of bounds")
         elif self._n_cols == 1:
             self[time_index] = value
         elif self._is_sparse and len(self._sparse_arrays) == self._n_cols:
-            self._sparse_arrays[scenario_index][time_index] = int(value)
+            self._sparse_arrays[scn_idx][time_index] = int(value)
         elif self._dense_array is None:
             raise AssertionError("Multi-scenario profile not initialized")
         else:
-            self._dense_array[time_index, scenario_index] = int(value)
+            self._dense_array[time_index, scn_idx] = int(value)
 
     def set_n_cols(self, n_cols: int) -> None:
         """Resize scenario columns while preserving integer values.
@@ -245,19 +245,19 @@ class ProfileInt:
                 if previous_count == 1:
                     for time_index in range(time_count):
                         if source[time_index] != self.default_value:
-                            for scenario_index in range(n_cols):
-                                self.set_at(time_index=time_index, scenario_index=scenario_index,
+                            for scn_idx in range(n_cols):
+                                self.set_at(time_index=time_index, scn_idx=scn_idx,
                                             value=source[time_index])
                 else:
                     preserved_count: int = min(previous_count, n_cols)
                     for time_index in range(time_count):
-                        for scenario_index in range(preserved_count):
-                            if source[time_index, scenario_index] != self.default_value:
-                                self.set_at(time_index=time_index, scenario_index=scenario_index,
-                                            value=source[time_index, scenario_index])
-                        for scenario_index in range(previous_count, n_cols):
+                        for scn_idx in range(preserved_count):
+                            if source[time_index, scn_idx] != self.default_value:
+                                self.set_at(time_index=time_index, scn_idx=scn_idx,
+                                            value=source[time_index, scn_idx])
+                        for scn_idx in range(previous_count, n_cols):
                             if source[time_index, 0] != self.default_value:
-                                self.set_at(time_index=time_index, scenario_index=scenario_index,
+                                self.set_at(time_index=time_index, scn_idx=scn_idx,
                                             value=source[time_index, 0])
                 return
             else:
@@ -293,15 +293,15 @@ class ProfileInt:
         else:
             pass
 
-    def remove_scenario(self, scenario_index: int) -> None:
+    def remove_scenario(self, scn_idx: int) -> None:
         """Remove one integer scenario column.
 
-        :param scenario_index: Scenario column.
+        :param scn_idx: Scenario column.
         :return: ``None``.
         """
         if self._n_cols == 1:
             raise ValueError("A profile must retain one deterministic scenario")
-        elif scenario_index < 0 or scenario_index >= self._n_cols:
+        elif scn_idx < 0 or scn_idx >= self._n_cols:
             raise IndexError("Scenario index out of bounds")
         else:
             source: np.ndarray = self.toarray()
@@ -313,7 +313,7 @@ class ProfileInt:
                 self._sparse_array = None
                 self._is_sparse = False
             else:
-                retained: np.ndarray = np.delete(source, scenario_index, axis=1)
+                retained: np.ndarray = np.delete(source, scn_idx, axis=1)
                 if remaining_count == 1:
                     dense_array: np.ndarray = retained[:, 0].copy()
                 else:
@@ -364,7 +364,7 @@ class ProfileInt:
         if self._n_cols > 1 and map_data is not None:
             raise ValueError("Multi-scenario sparse maps must be assigned with set_at()")
         else:
-            for scenario_index in range(self._n_cols):
+            for scn_idx in range(self._n_cols):
                 scenario_sparse_array: SparseArrayInt = SparseArrayInt(default_value=self._default_value)
                 if self._n_cols == 1 and map_data is not None:
                     scenario_sparse_array.create_from_dict(default_value=self._default_value, size=size, map_data=map_data)
@@ -440,6 +440,7 @@ class ProfileInt:
                             self._is_sparse = False
                             self._dense_array = arr_mod.copy()
                             self._sparse_array = None
+                            self._sparse_arrays = list()
                             self._default_value = int(arr_mod[0, 0])
                             self._initialized = True
                             return True
@@ -471,11 +472,13 @@ class ProfileInt:
                         self._default_value = base_value
                         self._sparse_array = SparseArrayInt(default_value=base_value)
                         self._sparse_array.create(size=len(arr_mod), default_value=base_value, data=data_map)
+                        self._sparse_arrays = [self._sparse_array]
                         self._dense_array = None
                     else:
                         self._is_sparse = False
                         self._dense_array = arr_mod
                         self._sparse_array = None
+                        self._sparse_arrays = list()
                         self._default_value = int(arr_mod[0])
 
                     self._initialized = True
@@ -528,9 +531,9 @@ class ProfileInt:
         :return: Value at ``key``.
         """
         if isinstance(key, tuple):
-            return int(self.at(time_index=key[0], scenario_index=key[1]))
+            return int(self.at(time_index=key[0], scn_idx=key[1]))
         elif self._n_cols > 1:
-            raise ValueError("Use at(time_index, scenario_index) for multi-scenario profiles")
+            raise ValueError("Use at(time_index, scn_idx) for multi-scenario profiles")
         elif self._is_sparse:
             if self._sparse_array is not None:
                 return self._sparse_array[key]
@@ -554,9 +557,9 @@ class ProfileInt:
         :return: ``None``.
         """
         if isinstance(key, tuple):
-            self.set_at(time_index=key[0], scenario_index=key[1], value=value)
+            self.set_at(time_index=key[0], scn_idx=key[1], value=value)
         elif self._n_cols > 1:
-            raise ValueError("Use set_at(time_index, scenario_index, value) for multi-scenario profiles")
+            raise ValueError("Use set_at(time_index, scn_idx, value) for multi-scenario profiles")
         elif isinstance(key, int):
             coerced_value: int = int(value)
 
@@ -673,7 +676,7 @@ class ProfileInt:
         self.default_value = coerced_value
         self._is_sparse = True
         self._sparse_arrays = list()
-        for scenario_index in range(self._n_cols):
+        for scn_idx in range(self._n_cols):
             scenario_sparse_array: SparseArrayInt = SparseArrayInt(default_value=coerced_value)
             scenario_sparse_array.create(size=time_count, default_value=coerced_value)
             self._sparse_arrays.append(scenario_sparse_array)

@@ -748,7 +748,7 @@ def get_profile_from_dict(profile: AnyProfile,
                 profile.create_sparse(default_value=default_value, size=n_rows)
                 for column_index, column_map in enumerate(maps_data):
                     for key, value in column_map.items():
-                        profile.set_at(time_index=int(key), scenario_index=column_index,
+                        profile.set_at(time_index=int(key), scn_idx=column_index,
                                        value=cast_profile_value(profile=profile, value=value, collection=collection))
         else:
             raw_array: np.ndarray = np.array(data['dense_data'])

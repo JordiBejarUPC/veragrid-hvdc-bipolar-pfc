@@ -118,7 +118,7 @@ def test_elmvac_source_runs_pf_and_rms_under_load() -> None:
     _add_elmvac_voltage_source(source, grid, terminal, Logger())
     grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
-    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert len(pf.convergence_reports) > 0 and pf.converged
     assert np.all(np.abs(pf.voltage) > 0.5)
     assert abs(pf.Sf[0]) > 0.0

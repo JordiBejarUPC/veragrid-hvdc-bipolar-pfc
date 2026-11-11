@@ -308,7 +308,7 @@ def test_compiler_skips_fluid_turbine_without_generator() -> None:
     grid.add_fluid_node(obj=node)
     grid.add_fluid_turbine(node=node, api_obj=turbine)
 
-    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, logger=logger)
+    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, logger=logger)
 
     assert nc.nfluidturbine == 0
     assert nc.fluid_turbine_data.nelm == 0

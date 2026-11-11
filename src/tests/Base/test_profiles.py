@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from VeraGridEngine.api import open_file, save_file
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Profiles import check_if_sparse
@@ -24,8 +25,9 @@ from VeraGridEngine.Devices.Profiles.sparse_array_device import SparseArrayDevic
 from VeraGridEngine.Devices.Profiles.sparse_array_enum import SparseArrayEnum
 from VeraGridEngine.Devices.Profiles.sparse_array_float import SparseArrayFloat
 from VeraGridEngine.Devices.Profiles.sparse_array_int import SparseArrayInt
-from VeraGridEngine.enumerations import ConverterControlType, DeviceType, TapPhaseControl
+from VeraGridEngine.enumerations import ConverterControlType, DeviceType, TapPhaseControl, TimeFrame
 from VeraGridEngine.IO.veragrid.pack_unpack import get_profile_from_dict, profile_todict
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 
 
 class DummyDevice:
@@ -520,22 +522,22 @@ def test_sparse_boolean_profile_remains_sparse_when_scenarios_change() -> None:
     """
     profile: ProfileBool = ProfileBool(default_value=False)
     profile.create_sparse(size=3, default_value=False)
-    profile.set_at(time_index=1, scenario_index=0, value=True)
+    profile.set_at(time_index=1, scn_idx=0, value=True)
 
     profile.set_n_cols(n_cols=3)
 
     assert profile.is_sparse
     assert profile.shape == (3, 3)
-    assert profile.at(time_index=1, scenario_index=0) is True
-    assert profile.at(time_index=1, scenario_index=1) is True
-    assert profile.at(time_index=1, scenario_index=2) is True
+    assert profile.at(time_index=1, scn_idx=0) is True
+    assert profile.at(time_index=1, scn_idx=1) is True
+    assert profile.at(time_index=1, scn_idx=2) is True
 
-    profile.remove_scenario(scenario_index=1)
+    profile.remove_scenario(scn_idx=1)
 
     assert profile.is_sparse
     assert profile.shape == (3, 2)
-    assert profile.at(time_index=1, scenario_index=0) is True
-    assert profile.at(time_index=1, scenario_index=1) is True
+    assert profile.at(time_index=1, scn_idx=0) is True
+    assert profile.at(time_index=1, scn_idx=1) is True
 
 
 def test_circuit_scenario_changes_reformat_all_device_profiles() -> None:
@@ -624,28 +626,28 @@ def test_ieee39_stochastic_scenarios_preserve_profiles_through_public_api() -> N
     bus: Bus = grid.buses[0]
     active_profile: ProfileBool = bus.active_prof
     active_profile.create_sparse(size=4, default_value=False)
-    active_profile.set_at(time_index=1, scenario_index=0, value=True)
-    active_profile.set_at(time_index=1, scenario_index=1, value=False)
-    active_profile.set_at(time_index=1, scenario_index=2, value=True)
+    active_profile.set_at(time_index=1, scn_idx=0, value=True)
+    active_profile.set_at(time_index=1, scn_idx=1, value=False)
+    active_profile.set_at(time_index=1, scn_idx=2, value=True)
 
     assert active_profile.is_sparse
     assert active_profile.shape == (4, 3)
-    assert active_profile.at(time_index=1, scenario_index=0) is True
-    assert active_profile.at(time_index=1, scenario_index=1) is False
-    assert active_profile.at(time_index=1, scenario_index=2) is True
+    assert active_profile.at(time_index=1, scn_idx=0) is True
+    assert active_profile.at(time_index=1, scn_idx=1) is False
+    assert active_profile.at(time_index=1, scn_idx=2) is True
 
     grid.create_profiles(steps=6, step_length=1.0, step_unit="h")
 
     assert active_profile.is_sparse
     assert active_profile.shape == (6, 3)
-    assert active_profile.at(time_index=1, scenario_index=2) is True
+    assert active_profile.at(time_index=1, scn_idx=2) is True
 
     grid.remove_scenario(scenario_idtag=first.idtag)
 
     assert grid.get_scenarios_number() == 2
     assert active_profile.shape == (6, 2)
-    assert active_profile.at(time_index=1, scenario_index=0) is True
-    assert active_profile.at(time_index=1, scenario_index=1) is True
+    assert active_profile.at(time_index=1, scn_idx=0) is True
+    assert active_profile.at(time_index=1, scn_idx=1) is True
 
     grid.remove_scenario(scenario_idtag=second.idtag)
 
@@ -685,6 +687,56 @@ def test_ieee39_adding_scenarios_copies_load_profile_data_exactly() -> None:
     assert np.array_equal(load_profile.toarray(), np.column_stack((original_values,
                                                                     original_values,
                                                                     original_values)))
+
+
+def test_compiler_selects_the_explicit_stochastic_scenario() -> None:
+    """Test compilation reads the profile column selected by the caller.
+
+    :return: ``None``.
+    """
+    file_name: str = os.path.join("data", "grids", "IEEE39_1W.gridcal")
+    grid: MultiCircuit = open_file(filename=file_name)
+    grid.time_profile = pd.date_range("2026-01-01", periods=2, freq="h")
+    grid.ensure_profiles_exist()
+    grid.add_scenario(scenario=StochasticScenario(name="alternative", probability=0.5,
+                                                   idtag="alternative"))
+
+    load = grid.loads[0]
+    load.P_prof.set_at(time_index=0, scn_idx=0, value=11.0)
+    load.P_prof.set_at(time_index=0, scn_idx=1, value=37.0)
+
+    numerical_base = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=0)
+    numerical_alternative = compile_numerical_circuit_at(circuit=grid, scn_idx=1, t_idx=0)
+
+    assert numerical_base.load_data.S[0].real == 11.0
+    assert numerical_alternative.load_data.S[0].real == 37.0
+
+
+def test_branch_active_time_matrix_selects_the_explicit_stochastic_scenario() -> None:
+    """Test branch activity aggregation preserves legacy and scenario profile shapes.
+
+    :return: ``None``.
+    """
+    file_name: str = os.path.join("data", "grids", "IEEE39_1W.gridcal")
+    grid: MultiCircuit = open_file(filename=file_name)
+    grid.time_profile = pd.date_range("2026-01-01", periods=2, freq="h")
+    grid.ensure_profiles_exist()
+
+    line = grid.lines[0]
+    line.active_prof.set_at(time_index=0, scn_idx=0, value=True)
+    line.active_prof.set_at(time_index=1, scn_idx=0, value=False)
+    legacy_active: np.ndarray = grid.get_branch_active_time_array(scn_idx=0)
+    assert np.array_equal(legacy_active[:, 0], np.array((1, 0), dtype=int))
+
+    grid.add_scenario(scenario=StochasticScenario(name="alternative", probability=0.5,
+                                                   idtag="alternative"))
+    line.active_prof.set_at(time_index=0, scn_idx=1, value=False)
+    line.active_prof.set_at(time_index=1, scn_idx=1, value=True)
+
+    base_active: np.ndarray = grid.get_branch_active_time_array(scn_idx=0)
+    alternative_active: np.ndarray = grid.get_branch_active_time_array(scn_idx=1)
+    assert np.array_equal(base_active[:, 0], np.array((1, 0), dtype=int))
+    assert np.array_equal(alternative_active[:, 0], np.array((0, 1), dtype=int))
 
 
 def test_profile_opening_keeps_legacy_sparse_and_new_scenario_data() -> None:
@@ -741,8 +793,8 @@ def test_ieee39_scenarios_survive_save_and_load(tmp_path: Path) -> None:
     original_grid.add_scenario(scenario=second)
     original_profile: ProfileBool = original_grid.buses[0].active_prof
     original_profile.create_sparse(size=3, default_value=False)
-    original_profile.set_at(time_index=1, scenario_index=1, value=True)
-    original_profile.set_at(time_index=2, scenario_index=2, value=True)
+    original_profile.set_at(time_index=1, scn_idx=1, value=True)
+    original_profile.set_at(time_index=2, scn_idx=2, value=True)
 
     save_file(grid=original_grid, filename=str(saved_file))
     loaded_grid: MultiCircuit = open_file(filename=str(saved_file))
@@ -752,8 +804,35 @@ def test_ieee39_scenarios_survive_save_and_load(tmp_path: Path) -> None:
     assert [scenario.idtag for scenario in loaded_grid.scenarios] == [scenario.idtag for scenario in original_grid.scenarios]
     assert [scenario.probability for scenario in loaded_grid.scenarios] == [scenario.probability for scenario in original_grid.scenarios]
     assert loaded_profile.shape == (3, 3)
-    assert loaded_profile.at(time_index=1, scenario_index=1) is True
-    assert loaded_profile.at(time_index=2, scenario_index=2) is True
+    assert loaded_profile.at(time_index=1, scn_idx=1) is True
+    assert loaded_profile.at(time_index=2, scn_idx=2) is True
+
+
+def test_multicircuit_bus_profile_aggregation_selects_the_requested_scenario() -> None:
+    """
+    Aggregate bus injections from exactly the requested scenario profile column.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="bus", is_slack=True)
+    load: Load = Load(name="load", P=1.0, Q=0.0)
+
+    grid.add_bus(bus)
+    grid.add_load(bus=bus, api_obj=load)
+    grid.create_profiles(steps=2, step_length=1.0, step_unit="h")
+    grid.add_scenario(StochasticScenario(name="alternative"))
+
+    load.P_prof.set_at(time_index=0, scn_idx=0, value=10.0)
+    load.P_prof.set_at(time_index=1, scn_idx=0, value=20.0)
+    load.P_prof.set_at(time_index=0, scn_idx=1, value=100.0)
+    load.P_prof.set_at(time_index=1, scn_idx=1, value=200.0)
+
+    base_pbus: np.ndarray = grid.get_Pbus_prof(scn_idx=0)
+    alternative_pbus: np.ndarray = grid.get_Pbus_prof(scn_idx=1)
+
+    assert np.array_equal(base_pbus[:, 0], np.array([-10.0, -20.0]))
+    assert np.array_equal(alternative_pbus[:, 0], np.array([-100.0, -200.0]))
 
 
 def test_grid_profile_initialization() -> None:
@@ -774,10 +853,10 @@ def test_grid_profile_initialization() -> None:
         grid.delete_profiles()
         grid.create_profiles(steps=5, step_length=1.0, step_unit="h")
 
-        nc_base = gce.compile_numerical_circuit_at(circuit=grid, t_idx=None)
+        nc_base = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None)
 
         for t_idx in range(grid.get_time_number()):
-            nc_t = gce.compile_numerical_circuit_at(circuit=grid, t_idx=t_idx)
+            nc_t = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=t_idx)
 
             ok, logger = nc_base.compare(nc_t)
 
@@ -808,11 +887,14 @@ def test_empty_vsc_control_profile_follows_snapshot() -> None:
     assert vsc.control1_prof.default_value == ConverterControlType.Q_droop
 
     # compilation and the objects inspector must read the snapshot, not Q_droop
-    assert vsc.get_control1_at(0) == ConverterControlType.Pdc_angle_droop
-    assert vsc.get_control1_val_at(0) == 349.0
-    assert vsc.get_control2_at(0) == ConverterControlType.Pac
-    assert vsc.get_value(vsc.registered_properties["control1"], 0) == ConverterControlType.Pdc_angle_droop
-    assert vsc.get_property_value(vsc.registered_properties["control1"], 0) == ConverterControlType.Pdc_angle_droop
+    assert vsc.get_control1_at(0, scn_idx=0) == ConverterControlType.Pdc_angle_droop
+    assert vsc.get_control1_at(0, scn_idx=1) == ConverterControlType.Pdc_angle_droop
+    assert vsc.get_control1_val_at(0, scn_idx=0) == 349.0
+    assert vsc.get_control2_at(0, scn_idx=0) == ConverterControlType.Pac
+    assert vsc.get_value(vsc.registered_properties["control1"], 0,
+                         scn_idx=0) == ConverterControlType.Pdc_angle_droop
+    assert vsc.get_property_value(vsc.registered_properties["control1"], 0,
+                                  scn_idx=0) == ConverterControlType.Pdc_angle_droop
 
     # creating a real time series must copy the snapshot, not Q_droop
     index: pd.DatetimeIndex = pd.DatetimeIndex(
@@ -826,7 +908,7 @@ def test_empty_vsc_control_profile_follows_snapshot() -> None:
     assert vsc.control1_prof[2] == ConverterControlType.Pdc_angle_droop
     assert vsc.control1_val_prof[0] == 349.0
     assert vsc.control2_prof[0] == ConverterControlType.Pac
-    assert vsc.get_control1_at(0) == ConverterControlType.Pdc_angle_droop
+    assert vsc.get_control1_at(0, scn_idx=0) == ConverterControlType.Pdc_angle_droop
     assert vsc.control1 != ConverterControlType.Q_droop
 
 
@@ -852,8 +934,8 @@ def test_loaded_vsc_profiles_match_snapshot_after_create_profiles() -> None:
 
     grid.create_profiles(steps=3, step_length=1.0, step_unit="h")
 
-    nc_base = gce.compile_numerical_circuit_at(circuit=grid, t_idx=None)
-    nc_t0 = gce.compile_numerical_circuit_at(circuit=grid, t_idx=0)
+    nc_base = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None)
+    nc_t0 = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=0)
 
     assert np.array_equal(nc_base.vsc_data.control1_int, nc_t0.vsc_data.control1_int)
     assert np.array_equal(nc_base.vsc_data.control2_int, nc_t0.vsc_data.control2_int)
@@ -865,3 +947,61 @@ def test_loaded_vsc_profiles_match_snapshot_after_create_profiles() -> None:
         assert vsc.control2_prof[0] == vsc.control2
         assert vsc.control1_val_prof[0] == vsc.control1_val
         assert vsc.control1 != ConverterControlType.Q_droop
+
+
+def test_snapshot_profile_getters_ignore_scn_idx() -> None:
+    """
+    Test that snapshot reads ignore the scenario selector without a time row.
+
+    :return: ``None``.
+    """
+    load: Load = Load(P=17.5)
+    p_property = load.registered_properties['P']
+
+    assert load.get_P_at(t=None, scn_idx=0) == 17.5
+    assert load.get_P_at(t=None, scn_idx=41) == 17.5
+    assert load.get_property_value(prop=p_property, t_idx=None, scn_idx=41) == 17.5
+
+
+def test_editable_device_resize_preserves_dense_scenario_columns() -> None:
+    """
+    Test that device-level resizing retains every dense scenario profile column.
+
+    :return: ``None``.
+    """
+    load: Load = Load(P=17.5)
+    values: np.ndarray = np.array([[1.0, 10.0], [2.0, 20.0]], dtype=float)
+    new_index: pd.DatetimeIndex = pd.date_range('2026-01-01', periods=3, freq='h')
+    load.P_prof.set(arr=values)
+
+    load.resize_profiles(index=new_index, time_frame=TimeFrame.Continuous)
+
+    expected: np.ndarray = np.array([[1.0, 10.0], [2.0, 20.0], [1.0, 1.0]], dtype=float)
+    assert load.P_prof.n_rows == 3
+    assert load.P_prof.n_cols == 2
+    assert not load.P_prof.is_sparse
+    assert np.array_equal(load.P_prof.toarray(), expected)
+
+
+def test_editable_device_resize_preserves_sparse_scenario_columns() -> None:
+    """
+    Test that device-level resizing retains every sparse scenario profile column.
+
+    :return: ``None``.
+    """
+    load: Load = Load(P=17.5)
+    new_index: pd.DatetimeIndex = pd.date_range('2026-01-01', periods=3, freq='h')
+    load.P_prof.set_n_cols(n_cols=2)
+    load.P_prof.create_sparse(size=2, default_value=0.0)
+    load.P_prof.set_at(time_index=0, scn_idx=0, value=1.0)
+    load.P_prof.set_at(time_index=1, scn_idx=0, value=2.0)
+    load.P_prof.set_at(time_index=0, scn_idx=1, value=10.0)
+    load.P_prof.set_at(time_index=1, scn_idx=1, value=20.0)
+
+    load.resize_profiles(index=new_index, time_frame=TimeFrame.Continuous)
+
+    expected: np.ndarray = np.array([[1.0, 10.0], [2.0, 20.0], [0.0, 0.0]], dtype=float)
+    assert load.P_prof.n_rows == 3
+    assert load.P_prof.n_cols == 2
+    assert load.P_prof.is_sparse
+    assert np.array_equal(load.P_prof.toarray(), expected)

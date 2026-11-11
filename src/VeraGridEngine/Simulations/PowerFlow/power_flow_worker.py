@@ -1308,6 +1308,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
 
 def multi_island_pf(multi_circuit: MultiCircuit,
+                    scn_idx: int,
                     options: PowerFlowOptions,
                     opf_results: VALID_OPF_RESULTS | None = None,
                     t: Union[int, None] = None,
@@ -1317,6 +1318,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
     """
     Multiple islands power flow (this is the most generic power flow function)
     :param multi_circuit: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance
     :param opf_results: OPF results, to be used if not None
     :param t: time step, if None, the snapshot is compiled
@@ -1329,6 +1331,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
     nc = compile_numerical_circuit_at(
         circuit=multi_circuit,
         t_idx=t,
+        scn_idx=scn_idx,
         apply_temperature=options.apply_temperature_correction,
         branch_tolerance_mode=options.branch_impedance_tolerance_mode,
         opf_results=opf_results,

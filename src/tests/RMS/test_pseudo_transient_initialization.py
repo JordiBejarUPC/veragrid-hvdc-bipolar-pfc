@@ -506,7 +506,7 @@ def test_pseudo_transient_initializes_complete_generator_without_init_equations(
         control_q=False,
         distributed_slack=False,
     )
-    power_flow_results = gce.power_flow(grid, options=power_flow_options)
+    power_flow_results = gce.power_flow(grid, options=power_flow_options, scn_idx=0)
 
     assert bool(power_flow_results.converged)
 

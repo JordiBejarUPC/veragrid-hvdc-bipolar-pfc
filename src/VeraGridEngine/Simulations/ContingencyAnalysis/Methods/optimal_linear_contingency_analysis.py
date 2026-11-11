@@ -25,7 +25,9 @@ def optimal_linear_contingency_analysis(grid: MultiCircuit,
                                         calling_class: ContingencyAnalysisDriver,
                                         t: Union[None, int] = None,
                                         t_prob: float = 1.0,
-                                        logger: Logger = Logger()) -> ContingencyAnalysisResults:
+                                        logger: Logger = Logger(),
+                                        *,
+                                        scn_idx: int) -> ContingencyAnalysisResults:
     """
     Run N-1 simulation in series with HELM, non-linear solution
     :param grid: MultiCircuit
@@ -33,6 +35,7 @@ def optimal_linear_contingency_analysis(grid: MultiCircuit,
     :param opf_options: OptimalPowerFlowOptions
     :param linear_multiple_contingencies: LinearMultiContingencies
     :param calling_class: ContingencyAnalysisDriver
+    :param scn_idx: Stochastic scenario column to compile
     :param t: time index, if None the snapshot is used
     :param t_prob: probability of te time
     :param logger: Logger object
@@ -43,7 +46,7 @@ def optimal_linear_contingency_analysis(grid: MultiCircuit,
         calling_class.report_text('Analyzing outage distribution factors in a non-linear fashion...')
 
     # set the numerical circuit
-    nc = compile_numerical_circuit_at(grid, t_idx=t)
+    nc = compile_numerical_circuit_at(grid, scn_idx=scn_idx, t_idx=t)
 
     calc_branches = grid.get_branches(add_hvdc=False, add_vsc=False, add_switch=True)
 
@@ -84,6 +87,7 @@ def optimal_linear_contingency_analysis(grid: MultiCircuit,
 
     # DC optimal power flow
     opf_vars, model = run_linear_opf_ts(grid=grid,
+                                        scn_idx=scn_idx,
                                         time_indices=np.array([t]),
                                         dispatch_mode=opf_options.dispatch_mode,
                                         solver_type=opf_options.mip_solver,

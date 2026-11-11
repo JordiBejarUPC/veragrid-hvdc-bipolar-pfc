@@ -264,6 +264,7 @@ class DataBaseTableMain(DiagramsMain):
             objects=elements,
             property_list=list(template_elm.property_list),
             time_index=self.get_db_slider_index(),
+            scn_idx=self.get_time_series_scn_idx(),
             parent=self.ui.dataStructureTableView,
             editable=True,
             dictionary_of_lists=dictionary_of_lists,
@@ -298,7 +299,7 @@ class DataBaseTableMain(DiagramsMain):
                                         device_type=dev_type,
                                         magnitude=magnitude,
                                         data_format=mtype,
-                                        scenario_index=self.get_time_series_scenario_index(),
+                                        scn_idx=self.get_time_series_scn_idx(),
                                         dictionary_of_lists=dictionary_of_lists,
                                         parent=self.ui.profiles_tableView)
                     self.ui.profiles_tableView.setModel(mdl)
@@ -307,14 +308,14 @@ class DataBaseTableMain(DiagramsMain):
             else:
                 self.ui.profiles_tableView.setModel(None)
 
-    def get_time_series_scenario_index(self) -> int:
+    def get_time_series_scn_idx(self) -> int:
         """Get the scenario column selected in the time-series toolbar.
 
         :return: Selected scenario column, or the deterministic column.
         """
-        scenario_index: int = self.ui.time_series_scenario_comboBox.currentIndex()
-        if scenario_index > -1:
-            return scenario_index
+        scn_idx: int = self.ui.time_series_scenario_comboBox.currentIndex()
+        if scn_idx > -1:
+            return scn_idx
         else:
             return 0
 
@@ -341,13 +342,13 @@ class DataBaseTableMain(DiagramsMain):
 
         del signal_blocker
 
-    def time_series_scenario_changed(self, scenario_index: int) -> None:
+    def time_series_scenario_changed(self, scn_idx: int) -> None:
         """Rebuild the profile table for a selected stochastic scenario.
 
-        :param scenario_index: Selected scenario column.
+        :param scn_idx: Selected scenario column.
         :return: None.
         """
-        if scenario_index > -1:
+        if scn_idx > -1:
             proxy_mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
             if proxy_mdl is not None:
                 self.display_profiles(proxy_mdl=proxy_mdl)
@@ -2194,6 +2195,7 @@ class DataBaseTableMain(DiagramsMain):
             if model is not None:
                 objects: List[ALL_DEV_TYPES] = model.get_objects_in_display_order()
                 t_idx = self.get_objects_time_index()
+                scn_idx: int = self.get_time_series_scn_idx()
 
                 if model.rowCount() > 0:
                     col_indices = list({index.column() for index in indices})
@@ -2219,7 +2221,8 @@ class DataBaseTableMain(DiagramsMain):
                         if elm.device_type == DeviceType.BusDevice:
                             # buses
                             buses = objects
-                            values = [elm.get_value(prop=gc_prop, t_idx=t_idx) for elm in objects]
+                            values = [elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
+                                      for elm in objects]
 
                         elif elm.device_type in [DeviceType.BranchDevice,
                                                  DeviceType.LineDevice,
@@ -2236,7 +2239,7 @@ class DataBaseTableMain(DiagramsMain):
                                 gc_prop = br.registered_properties[attr]
                                 buses.append(br.bus_from)
                                 buses.append(br.bus_to)
-                                val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                                val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                                 values.append(val)
                                 values.append(val)
 
@@ -2246,7 +2249,7 @@ class DataBaseTableMain(DiagramsMain):
                             values = list()
                             for elm in objects:
                                 gc_prop = elm.registered_properties[attr]
-                                val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                                val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                                 buses.append(elm.bus)
                                 values.append(val)
 
@@ -2290,6 +2293,7 @@ class DataBaseTableMain(DiagramsMain):
                 logger = bs.Logger()
 
                 t_idx = self.get_objects_time_index()
+                scn_idx: int = self.get_time_series_scn_idx()
                 attr_list = list()
                 for index in indices:
                     i = index.row()
@@ -2300,7 +2304,7 @@ class DataBaseTableMain(DiagramsMain):
                         gc_prop = elm.registered_properties[attr]
                         attr_list.append(attr)
                         if gc_prop.has_profile():
-                            val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                            val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                             profile = elm.get_profile_by_prop(prop=gc_prop)
                             profile.fill(val)
                         else:
@@ -2330,6 +2334,7 @@ class DataBaseTableMain(DiagramsMain):
                     circuit=self.circuit,
                     object_type=elm_type.value,
                     t_idx=self.get_db_slider_index(),
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
                 if histogram_data is not None:
                     property_names: list[str] = histogram_data[0]
@@ -2444,7 +2449,8 @@ class DataBaseTableMain(DiagramsMain):
         """
         Delete small islands, disconnected stuff and other garbage
         """
-        numerical_circuit_ = compile_numerical_circuit_at(circuit=self.circuit, )
+        numerical_circuit_ = compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
         islands = numerical_circuit_.split_into_islands()
         logger = bs.Logger()
         buses_to_delete = list()

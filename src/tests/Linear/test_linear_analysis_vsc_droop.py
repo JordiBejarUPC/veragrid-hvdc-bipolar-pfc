@@ -22,7 +22,7 @@ def test_linear_analysis_models_the_droop_and_its_saturation() -> None:
     driver.run()
     lin_flows = driver.results.Sf.real if np.iscomplexobj(driver.results.Sf) else driver.results.Sf
 
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
     assert nc.vsc_data.nelm > 0, "must contain converters"
     pf_res = multi_island_pf_nc(nc=nc, options=gce.PowerFlowOptions(solver_type=gce.SolverType.Linear))
 
