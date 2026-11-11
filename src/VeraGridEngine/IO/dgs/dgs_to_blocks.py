@@ -2366,7 +2366,9 @@ class DgsExpressionParser(ast.NodeVisitor):
                 parts.append(token)
             position = match.end()
         parts.append(text[position:])
-        return ''.join(parts)
+        # Operators are padded with spaces; a leading one (an expression that
+        # starts with .not.) would read as indentation to the Python parser.
+        return ''.join(parts).strip()
 
     def parse(self, expr: str) -> Expr | Comparison:
         for token in ['.nor.', '.nand.', '.eor.']:
