@@ -2781,6 +2781,11 @@ class DgsExpressionParser(ast.NodeVisitor):
             return atan(args[0])
         else:
             pass
+        if name == 'round' and len(args) == 1:
+            # PF DSL round is the closest integer; the manual gives no tie rule.
+            return symbolic.round(args[0])
+        else:
+            pass
         if name == 'tan' and len(args) == 1:
             return tan(args[0])
         else:
