@@ -4972,6 +4972,11 @@ class TypTr2(DGSElement):
         "for_name",
         "nt2ph",
         "itapch",
+        "itapzdep",
+        "uktmn",
+        "uktmx",
+        "pcutmn",
+        "pcutmx",
     )
     element_type = 'TypTr2'
     properties_list = [
@@ -5034,6 +5039,30 @@ class TypTr2(DGSElement):
         self.for_name: str = ""
         self.nt2ph: int = 3  # 3-phase
         self.itapch: int = 0
+        self.itapzdep: int = 0
+        self.uktmn: float = 0.0
+        self.uktmx: float = 0.0
+        self.pcutmn: float = 0.0
+        self.pcutmx: float = 0.0
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "TypTr2":
+        """Read the type, plus its tap-dependent impedance, which is read only and not written back to DGS.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed transformer type.
+        """
+        obj: TypTr2 = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        integer: DgsProperty = DgsProperty('itapzdep', 'i', 'Tap dependent impedance', py_name='itapzdep')
+        real: DgsProperty = DgsProperty('uktmn', 'r', 'Tap dependent uk or copper losses', py_name='uktmn')
+        obj.itapzdep = int(integer.parse(_dgs_get(parts, header_map, 'itapzdep')))
+        obj.uktmn = float(real.parse(_dgs_get(parts, header_map, 'uktmn')))
+        obj.uktmx = float(real.parse(_dgs_get(parts, header_map, 'uktmx')))
+        obj.pcutmn = float(real.parse(_dgs_get(parts, header_map, 'pcutmn')))
+        obj.pcutmx = float(real.parse(_dgs_get(parts, header_map, 'pcutmx')))
+        return obj
 
 
 class TypTr3(DGSElement):

@@ -132,6 +132,11 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert all(generator.freq == 50.0 for generator in grid.generators)
     # Z13 and Z16 Solar (constq) are driven by voltage station controllers, so they are PV with their curve
     assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
+    # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
+    gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.idtag == "5943"][0]
+    correction_real, correction_imag = gas_zone_13.tap_changer.get_impedance_correction()
+    assert abs(complex(gas_zone_13.R * correction_real, gas_zone_13.X * correction_imag)) == pytest.approx(
+        1.1659 * abs(complex(gas_zone_13.R, gas_zone_13.X)), rel=1e-4)
     transformers: Dict[str, float] = {branch.idtag: branch.tap_module for branch in grid.transformers2w}
     assert transformers["5817"] == pytest.approx(0.988888, abs=1e-6)
     assert all(branch.tap_module_control_mode != TapModuleControl.Vm for branch in grid.transformers2w)

@@ -19,7 +19,8 @@ from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, E
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
                                                   _add_elmsvs_devices, _add_elmsym_generators,
                                                   _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
-                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line)
+                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
+                                                  get_tap_dependent_impedance_factors)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
                                          StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
                                          TapModuleControl)
@@ -333,6 +334,55 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
     expected_units: int = 2 if variant == "parallel" else 1
     assert len(opened) == len(closed) == expected_units
     assert not any(opened) and all(closed)
+
+
+@pytest.mark.parametrize(
+    "strn,pcutr,pcutmn,pcutmx,position,impedance_factor",
+    ((1700.0, 665.6155, 672.9383, 802.5306, 2, 1.1659),  # GAS ZONE 13, fitted to its PF flows
+     (5550.0, 1129.979, 1142.412, 1362.415, 5, 1.0579)),  # GAS ZONE 16
+)
+def test_dgs_tap_dependent_impedance_reproduces_powerfactory(strn: float, pcutr: float, pcutmn: float,
+                                                             pcutmx: float, position: int,
+                                                             impedance_factor: float) -> None:
+    """The natural spline over min, neutral and max tap gives the impedance that reproduces PowerFactory flows.
+
+    :param strn: Rated power in MVA.
+    :param pcutr: Copper losses at the neutral tap in kW.
+    :param pcutmn: Copper losses at the minimum tap in kW.
+    :param pcutmx: Copper losses at the maximum tap in kW.
+    :param position: PowerFactory operating tap.
+    :param impedance_factor: |z| at that tap over |z| at the neutral tap, fitted to the GB PF results.
+    :return: None.
+    """
+    typtr2: TypTr2 = TypTr2()
+    typtr2.strn, typtr2.uktr, typtr2.pcutr = strn, 17.0, pcutr
+    typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx = 20.5118, 22.423, pcutmn, pcutmx
+    typtr2.ntpmn, typtr2.nntap0, typtr2.ntpmx, typtr2.itapzdep = 1, 8, 19, 1
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    r0: float = pcutr / (10.0 * strn)
+    x0: float = float(np.sqrt(17.0 ** 2 - r0 ** 2))
+    index: int = position - 1
+    z_factor: float = abs(complex(r0 * correction_real[index], x0 * correction_imag[index])) / 17.0
+    assert z_factor == pytest.approx(impedance_factor, abs=1e-4)
+    assert correction_real[7] == pytest.approx(1.0) and correction_imag[7] == pytest.approx(1.0)
+
+    typtr2.itapzdep = 0
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    assert np.all(correction_real == 1.0) and np.all(correction_imag == 1.0)
+
+
+def test_dgs_transformer_type_reads_its_tap_dependent_impedance() -> None:
+    """TypTr2 reads itapzdep and the min/max uk and copper losses, defaulting to no dependency when absent.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "uktr", "pcutr", "itapzdep", "uktmn", "uktmx", "pcutmn", "pcutmx"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    typtr2: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23;17;628.9542;1;20.5118;22.423;636.4;758.9", header_map)
+    assert typtr2.itapzdep == 1
+    assert (typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx) == (20.5118, 22.423, 636.4, 758.9)
+    legacy: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23", dict((("FID", 0), ("loc_name", 1))))
+    assert legacy.itapzdep == 0 and legacy.uktmn == 0.0
 
 
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import numpy as np
+from scipy.interpolate import CubicSpline
 from typing import Set, Tuple, TypeVar
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -1453,6 +1454,49 @@ def _convert_pf_tr2_connection(code: str) -> WindingType | None:
         return None
 
 
+def get_tap_dependent_impedance_factors(typtr2: TypTr2, total_positions: int) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Get the resistance and reactance multipliers of every tap position of a two-winding transformer type.
+
+    PowerFactory interpolates uk and the copper losses between the minimum, neutral and maximum positions with
+    splines (TechRef 2-W Transformer 2.2.1.4); the natural cubic spline through those three points reproduces its
+    load-flow results. Without tap-dependent impedance every factor is 1.
+
+    :param typtr2: Transformer type.
+    :param total_positions: Number of positions of the tap changer, the first one being ntpmn.
+    :return: Resistance and reactance factors by position, relative to the neutral impedance.
+    """
+    correction_real: np.ndarray = np.ones(total_positions)
+    correction_imag: np.ndarray = np.ones(total_positions)
+    positions: List[float] = [float(typtr2.ntpmn), float(typtr2.nntap0), float(typtr2.ntpmx)]
+    uk_values: List[float] = [float(typtr2.uktmn), float(typtr2.uktr), float(typtr2.uktmx)]
+    pcu_values: List[float] = [float(typtr2.pcutmn), float(typtr2.pcutr), float(typtr2.pcutmx)]
+    data_is_valid: bool = (int(typtr2.itapzdep) == 1 and float(typtr2.strn) > 0.0
+                           and positions[0] < positions[1] < positions[2]
+                           and min(uk_values) > 0.0 and min(pcu_values) >= 0.0)
+    if data_is_valid:
+        tap: np.ndarray = float(typtr2.ntpmn) + np.arange(total_positions, dtype=float)
+        uk: np.ndarray = CubicSpline(positions, uk_values, bc_type="natural")(tap)
+        # the spline may undershoot between two points; copper losses cannot be negative
+        pcu: np.ndarray = np.maximum(CubicSpline(positions, pcu_values, bc_type="natural")(tap), 0.0)
+        # r in percent of the rated impedance: pcu [kW] / (10 * strn [MVA])
+        r_neutral: float = float(typtr2.pcutr) / (10.0 * float(typtr2.strn))
+        r_tap: np.ndarray = pcu / (10.0 * float(typtr2.strn))
+        x_neutral: float = float(np.sqrt(max(float(typtr2.uktr) ** 2 - r_neutral ** 2, 0.0)))
+        x_tap: np.ndarray = np.sqrt(np.maximum(uk * uk - r_tap * r_tap, 0.0))
+        if r_neutral > 0.0:
+            correction_real = r_tap / r_neutral
+        else:
+            pass
+        if x_neutral > 0.0:
+            correction_imag = x_tap / x_neutral
+        else:
+            pass
+    else:
+        pass
+    return correction_real, correction_imag
+
+
 def convert_dgs_to_transformer_type(typtr2: TypTr2) -> dev.TransformerType:
     """
     Convert dgs to transformer type.
@@ -2332,6 +2376,17 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
             pass
 
         trafo.tap_changer.tap_position = tap_position
+
+        correction_real: np.ndarray
+        correction_imag: np.ndarray
+        correction_real, correction_imag = get_tap_dependent_impedance_factors(
+            typtr2=typtr2_raw, total_positions=trafo.tap_changer.total_positions)
+        if trafo.tap_changer.set_impedance_correction_values(correction_real=correction_real,
+                                                             correction_imag=correction_imag):
+            pass
+        else:
+            logger.add_warning(msg="Tap-dependent impedance not applied, the neutral impedance stays",
+                               device=trafo.name, value=typtr2_raw.loc_name)
 
         fallback_tap: float = trafo.tap_changer.get_tap_module()
         fallback_tap_min: float = trafo.tap_changer.get_tap_module_min()
