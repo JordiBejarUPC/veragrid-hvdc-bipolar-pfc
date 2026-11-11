@@ -92,6 +92,7 @@ class Assets:
     """
 
     __slots__ = (
+        '_scenarios',
         '_time_profile',
         '_snapshot_time',
         '_lines',
@@ -182,6 +183,10 @@ class Assets:
     )
 
     def __init__(self):
+
+        # Every circuit starts as one deterministic trajectory.
+        self._scenarios: List[dev.StochasticScenario] = list()
+        self._scenarios.append(dev.StochasticScenario(name="Deterministic", probability=1.0))
 
         # master time profile
         self._time_profile: Union[pd.DatetimeIndex, None] = None
@@ -398,6 +403,7 @@ class Assets:
 
         # objects with profiles
         self.template_objects_dict = {
+            "Scenarios": [dev.StochasticScenario()],
             "Regions": [
                 dev.Country(),
                 dev.Community(),
@@ -533,6 +539,117 @@ class Assets:
                     profile_attr = list(elm.properties_with_profile.keys())
                     profile_types = [elm.registered_properties[attr].tpe for attr in profile_attr]
                     self.profile_magnitudes[key] = (profile_attr, profile_types)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Scenarios
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def scenarios(self) -> List[dev.StochasticScenario]:
+        """Get the ordered stochastic scenarios.
+
+        :return: Copy of the ordered scenario list.
+        """
+        return self._scenarios.copy()
+
+    @scenarios.setter
+    def scenarios(self, value: List[dev.StochasticScenario]) -> None:
+        """Replace the scenario collection and synchronize every profile.
+
+        :param value: Non-empty ordered scenario list.
+        :return: ``None``.
+        """
+        self.set_scenarios(scenarios=value)
+
+    def get_scenarios(self) -> List[dev.StochasticScenario]:
+        """Get the ordered stochastic scenarios.
+
+        :return: Scenario list.
+        """
+        return self._scenarios.copy()
+
+    def get_scenarios_number(self) -> int:
+        """Get the number of stochastic scenarios.
+
+        :return: Scenario count.
+        """
+        return len(self._scenarios)
+
+    def get_scenario_at(self, index: int) -> dev.StochasticScenario:
+        """Get one scenario by position.
+
+        :param index: Scenario position.
+        :return: Scenario object.
+        """
+        return self._scenarios[index]
+
+    def add_scenario(self, scenario: dev.StochasticScenario) -> None:
+        """Append a scenario and add its profile column everywhere.
+
+        :param scenario: Scenario metadata to append.
+        :return: ``None``.
+        """
+        if not isinstance(scenario, dev.StochasticScenario):
+            raise TypeError("scenario must be a StochasticScenario")
+        elif any(existing.idtag == scenario.idtag for existing in self._scenarios):
+            raise ValueError("Scenario idtag already exists in the circuit")
+        else:
+            target_count: int = len(self._scenarios) + 1
+            for element in self.items():
+                element.set_n_cols(n_cols=target_count)
+            self._scenarios.append(scenario)
+
+    def delete_scenario(self, scenario: dev.StochasticScenario) -> None:
+        """Delete one stochastic scenario and its profile column.
+
+        :param scenario: Scenario object owned by this circuit.
+        :return: ``None``.
+        """
+        self.remove_scenario(scenario_idtag=scenario.idtag)
+
+    def remove_scenario(self, scenario_idtag: str) -> None:
+        """Remove a scenario and its matching profile column everywhere.
+
+        :param scenario_idtag: Identifier of the scenario to remove.
+        :return: ``None``.
+        """
+        if len(self._scenarios) == 1:
+            raise ValueError("A circuit must retain one deterministic scenario")
+        else:
+            scenario_index: int = -1
+            for index, scenario in enumerate(self._scenarios):
+                if scenario.idtag == scenario_idtag:
+                    scenario_index = index
+
+            if scenario_index == -1:
+                raise KeyError("Scenario idtag does not exist in the circuit")
+            else:
+                for element in self.items():
+                    element.remove_profile_scenario(scenario_index=scenario_index)
+                del self._scenarios[scenario_index]
+
+    def set_scenarios(self, scenarios: List[dev.StochasticScenario]) -> None:
+        """Replace scenario metadata while preserving profile-column alignment.
+
+        :param scenarios: Non-empty ordered scenario list with unique identifiers.
+        :return: ``None``.
+        """
+        if len(scenarios) == 0:
+            raise ValueError("A circuit must retain one deterministic scenario")
+        else:
+            identifiers: set[str] = set()
+            for scenario in scenarios:
+                if not isinstance(scenario, dev.StochasticScenario):
+                    raise TypeError("scenarios must contain StochasticScenario objects")
+                elif scenario.idtag in identifiers:
+                    raise ValueError("Scenario idtags must be unique")
+                else:
+                    identifiers.add(scenario.idtag)
+
+            target_count: int = len(scenarios)
+            for element in self.items():
+                element.set_n_cols(n_cols=target_count)
+            self._scenarios = scenarios.copy()
 
     # ------------------------------------------------------------------------------------------------------------------
     # Device iterators
@@ -8025,7 +8142,10 @@ class Assets:
         :return: List of elements, it raises an exception if the elements are unknown
         """
 
-        if device_type == DeviceType.LoadDevice:
+        if device_type == DeviceType.ScenarioDevice:
+            return self._scenarios
+
+        elif device_type == DeviceType.LoadDevice:
             return self._loads
 
         elif device_type == DeviceType.StaticGeneratorDevice:
@@ -8306,7 +8426,16 @@ class Assets:
         :param devices: list of devices
         :param logger: Logger
         """
-        if device_type == DeviceType.LoadDevice:
+        if device_type == DeviceType.ScenarioDevice:
+            scenarios: List[dev.StochasticScenario] = list()
+            for device in devices:
+                if isinstance(device, dev.StochasticScenario):
+                    scenarios.append(device)
+                else:
+                    raise TypeError("ScenarioDevice lists must contain StochasticScenario objects")
+            self.set_scenarios(scenarios=scenarios)
+
+        elif device_type == DeviceType.LoadDevice:
             for d in devices:
                 d.set_var_factory(self._var_factory)
             self._loads = devices
@@ -8616,7 +8745,10 @@ class Assets:
         :return: Nothing
         """
 
-        if obj.device_type == DeviceType.LoadDevice:
+        if isinstance(obj, dev.StochasticScenario):
+            self.add_scenario(scenario=obj)
+
+        elif obj.device_type == DeviceType.LoadDevice:
             self.add_load(api_obj=obj, bus=obj.bus)
 
         elif obj.device_type == DeviceType.StaticGeneratorDevice:
@@ -8873,7 +9005,10 @@ class Assets:
         else:
             pass
 
-        if obj.device_type == DeviceType.LoadDevice:
+        if isinstance(obj, dev.StochasticScenario):
+            self.delete_scenario(scenario=obj)
+
+        elif obj.device_type == DeviceType.LoadDevice:
             self.delete_load(obj)
 
         elif obj.device_type == DeviceType.StaticGeneratorDevice:
@@ -9308,7 +9443,10 @@ class Assets:
         """
         dictionary_of_lists = dict()
 
-        if elm_type == DeviceType.BusDevice:
+        if elm_type == DeviceType.ScenarioDevice:
+            elm = dev.StochasticScenario()
+
+        elif elm_type == DeviceType.BusDevice:
             elm = dev.Bus()
             dictionary_of_lists = {
                 DeviceType.AreaDevice: self.areas,

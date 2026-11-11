@@ -21,3 +21,4 @@ from VeraGridEngine.Devices.Events import *
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.admittance_matrix import AdmittanceMatrix
 from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode
+from VeraGridEngine.Devices.Profiles.scenario import StochasticScenario

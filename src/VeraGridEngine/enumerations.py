@@ -3015,6 +3015,7 @@ class DeviceType(Enum):
 
     TimeDevice = 'Time'
     CircuitDevice = 'Circuit'
+    ScenarioDevice = 'Scenario'
     BusDevice = 'Bus'
     BranchDevice = 'Branch'
     BranchTypeDevice = 'Branch template'

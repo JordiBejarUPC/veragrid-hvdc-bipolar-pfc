@@ -1807,6 +1807,19 @@
                         <number>0</number>
                        </property>
                        <item>
+                        <widget class="QComboBox" name="time_series_scenario_comboBox">
+                         <property name="minimumSize">
+                          <size>
+                           <width>150</width>
+                           <height>0</height>
+                          </size>
+                         </property>
+                         <property name="toolTip">
+                          <string>Scenario selection</string>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
                         <widget class="QComboBox" name="device_type_magnitude_comboBox">
                          <property name="minimumSize">
                           <size>
@@ -2444,7 +2457,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>98</width>
+                 <width>226</width>
                  <height>85</height>
                 </rect>
                </property>
@@ -2500,7 +2513,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>98</width>
+                 <width>86</width>
                  <height>88</height>
                 </rect>
                </property>

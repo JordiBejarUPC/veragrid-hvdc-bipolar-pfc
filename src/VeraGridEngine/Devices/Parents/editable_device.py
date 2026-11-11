@@ -1267,6 +1267,28 @@ class EditableDevice(metaclass=EditableDeviceMeta):
             prof = self.get_profile(magnitude=magnitude)
             prof.resample(indices=indices)
 
+    def set_n_cols(self, n_cols: int) -> None:
+        """
+        Synchronize every owned profile with a circuit scenario count.
+
+        :param n_cols: Required positive scenario-column count.
+        :return: ``None``.
+        """
+        for magnitude in self.properties_with_profile.keys():
+            profile: AnyProfile = self.get_profile(magnitude=magnitude)
+            profile.set_n_cols(n_cols=n_cols)
+
+    def remove_profile_scenario(self, scenario_index: int) -> None:
+        """
+        Remove one scenario column from every owned profile.
+
+        :param scenario_index: Existing scenario-column index.
+        :return: ``None``.
+        """
+        for magnitude in self.properties_with_profile.keys():
+            profile: AnyProfile = self.get_profile(magnitude=magnitude)
+            profile.remove_scenario(scenario_index=scenario_index)
+
     def set_profile_values(self, t):
         """
         Set the profile values at t

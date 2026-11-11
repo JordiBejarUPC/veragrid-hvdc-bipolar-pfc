@@ -161,6 +161,8 @@ class DataBaseTableMain(DiagramsMain):
         # combobox change
         self.ui.associationsComboBox.currentTextChanged.connect(self.on_associations_combo_box_change)
         self.ui.dbFilterComboBox.currentIndexChanged.connect(self.view_objects_data)
+        self.ui.time_series_scenario_comboBox.currentIndexChanged.connect(self.time_series_scenario_changed)
+        self.update_time_series_scenario_combo_box()
 
     def setup_objects_tree(self):
         """
@@ -296,6 +298,7 @@ class DataBaseTableMain(DiagramsMain):
                                         device_type=dev_type,
                                         magnitude=magnitude,
                                         data_format=mtype,
+                                        scenario_index=self.get_time_series_scenario_index(),
                                         dictionary_of_lists=dictionary_of_lists,
                                         parent=self.ui.profiles_tableView)
                     self.ui.profiles_tableView.setModel(mdl)
@@ -303,6 +306,75 @@ class DataBaseTableMain(DiagramsMain):
                     self.ui.profiles_tableView.setModel(None)
             else:
                 self.ui.profiles_tableView.setModel(None)
+
+    def get_time_series_scenario_index(self) -> int:
+        """Get the scenario column selected in the time-series toolbar.
+
+        :return: Selected scenario column, or the deterministic column.
+        """
+        scenario_index: int = self.ui.time_series_scenario_comboBox.currentIndex()
+        if scenario_index > -1:
+            return scenario_index
+        else:
+            return 0
+
+    def update_time_series_scenario_combo_box(self) -> None:
+        """Synchronize the time-series scenario selector with circuit scenarios.
+
+        :return: None.
+        """
+        combo_box: QtWidgets.QComboBox = self.ui.time_series_scenario_comboBox
+        selected_idtag: str | None = combo_box.currentData()
+        scenarios: List[dev.StochasticScenario] = self.circuit.get_scenarios()
+        signal_blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(combo_box)
+        combo_box.clear()
+
+        scenario: dev.StochasticScenario
+        for scenario in scenarios:
+            combo_box.addItem(scenario.name, scenario.idtag)
+
+        selected_index: int = combo_box.findData(selected_idtag)
+        if selected_index > -1:
+            combo_box.setCurrentIndex(selected_index)
+        else:
+            combo_box.setCurrentIndex(0)
+
+        del signal_blocker
+
+    def time_series_scenario_changed(self, scenario_index: int) -> None:
+        """Rebuild the profile table for a selected stochastic scenario.
+
+        :param scenario_index: Selected scenario column.
+        :return: None.
+        """
+        if scenario_index > -1:
+            proxy_mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            if proxy_mdl is not None:
+                self.display_profiles(proxy_mdl=proxy_mdl)
+            else:
+                self.ui.profiles_tableView.setModel(None)
+        else:
+            pass
+
+    def objects_model_data_changed(self,
+                                   top_left: QtCore.QModelIndex,
+                                   bottom_right: QtCore.QModelIndex,
+                                   roles: List[int]) -> None:
+        """Refresh scenario labels after a scenario-table property edit.
+
+        :param top_left: First changed table index.
+        :param bottom_right: Last changed table index.
+        :param roles: Changed Qt data roles.
+        :return: None.
+        """
+        del top_left
+        del bottom_right
+        del roles
+        selected_type: DeviceType | None = self.get_db_object_selected_type()
+        if selected_type == DeviceType.ScenarioDevice:
+            self.update_time_series_scenario_combo_box()
+        else:
+            pass
 
     def display_associations(self, proxy_mdl: ObjectModelFilterProxy):
         """
@@ -448,6 +520,7 @@ class DataBaseTableMain(DiagramsMain):
             # update slice-view
             self.type_objects_list = elements
             self.ui.dataStructureTableView.setModel(proxy)
+            objects_mdl.dataChanged.connect(self.objects_model_data_changed)
             if self.db_table_index_resizer is not None:
                 self.db_table_index_resizer.reposition()
             else:
@@ -620,6 +693,7 @@ class DataBaseTableMain(DiagramsMain):
                 )
 
         self.view_objects_data()
+        self.update_time_series_scenario_combo_box()
         self.update_from_to_list_views()
         self.update_date_dependent_combos()
         self.show_info_toast(f"{deleted_count} objects deleted")
@@ -977,7 +1051,14 @@ class DataBaseTableMain(DiagramsMain):
 
         if model is not None and elm_type is not None:
 
-            if elm_type == DeviceType.LoadDevice:
+            if elm_type == DeviceType.ScenarioDevice:
+                scenario: dev.StochasticScenario = dev.StochasticScenario(
+                    name=f'{elm_type.value} {self.circuit.get_scenarios_number() + 1}',
+                    probability=0.0,
+                )
+                self.circuit.add_scenario(scenario=scenario)
+
+            elif elm_type == DeviceType.LoadDevice:
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
@@ -1798,6 +1879,7 @@ class DataBaseTableMain(DiagramsMain):
 
             # update the view
             self.view_objects_data()
+            self.update_time_series_scenario_combo_box()
 
     def colour_branches_like_group(self):
         """

@@ -1783,6 +1783,7 @@ class IoMain(ScenariosMain):
         self.remove_all_diagrams()
 
         self.circuit = grid
+        self.update_time_series_scenario_combo_box()
 
         if create_diagram:
             self.add_complete_bus_branch_diagram()

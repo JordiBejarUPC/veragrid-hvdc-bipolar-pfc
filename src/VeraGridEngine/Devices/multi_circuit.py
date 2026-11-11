@@ -646,7 +646,7 @@ class MultiCircuit(Assets):
         'Sbase',
         'fBase',
         'logger',
-        'parent'
+        'parent',
     )
 
     def __init__(self,
@@ -875,6 +875,12 @@ class MultiCircuit(Assets):
         for pr in ppts:
             if pr != 'diagrams':
                 setattr(cpy, pr, copy.deepcopy(getattr(self, pr), copy_memo))
+
+        cpy._scenarios = list()
+        for scenario in self._scenarios:
+            cpy._scenarios.append(
+                dev.StochasticScenario(name=scenario.name, probability=scenario.probability, idtag=scenario.idtag)
+            )
 
         cpy.rebind_internal_device_references()
 
