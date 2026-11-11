@@ -11,7 +11,7 @@ import pytest
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec, build_dynamic_library_device_template, get_dynamic_library_device_specs,
 )
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder, get_blocktype2template_builder_dict, initialize_template_builder_from_block,
 )
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
