@@ -1153,8 +1153,11 @@ def get_shunt_data(
                         if elm.conn == ShuntConnectionType.GroundedStar:
                             block = np.diag(phase_y)
                         elif elm.conn == ShuntConnectionType.Delta:
-                            # TODO *phases shit is forbidden!
-                            block = delta2StarAdmittance(*phase_y)[1:4, 1:4]
+                            block = delta2StarAdmittance(
+                                Yab=phase_y[0],
+                                Ybc=phase_y[1],
+                                Yca=phase_y[2],
+                            )[1:4, 1:4]
                         elif np.sum(phase_y) != 0j:
                             block = np.diag(phase_y) - np.outer(phase_y, phase_y) / np.sum(phase_y)
                         else:
