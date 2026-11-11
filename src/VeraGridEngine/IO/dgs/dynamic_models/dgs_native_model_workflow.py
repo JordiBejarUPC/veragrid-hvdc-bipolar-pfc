@@ -566,6 +566,13 @@ def assemble_native_dgs_model(
     """
     control: Block = direct_result.root_block
     signals: dict[str, Var] = _equipment_signal_aliases(equipment)
+    if direct_result.variable_bindings is not None and plan.entry.element_id is not None:
+        # Native builders remain independent of DGS. Only the parser's explicit
+        # slot interface is associated with the already constructed block.
+        direct_result.variable_bindings.register_named_interface(
+            direct_result.variable_bindings.assembly_path + (plan.entry.element_id,), equipment, signals)
+    else:
+        pass
     entries: dict[str, ElmCompInstanceEntry] = dict((entry.slot_id, entry) for entry in direct_result.direct_entries
                                                   if entry.slot_id is not None)
     commands: set[int] = set()
@@ -709,6 +716,13 @@ def assemble_native_dgs_model(
     equipment_substitutions = dict((target, control_substitutions.get(source, source))
                                     for target, source in equipment_substitutions.items())
     equipment.update_model_bulk(equipment_substitutions)
+    if direct_result.variable_bindings is not None:
+        direct_result.variable_bindings.replace_variables(list(control_substitutions.items()))
+        direct_result.variable_bindings.replace_variables(list(equipment_substitutions.items()))
+        direct_result.variable_bindings.register_slot_aliases(direct_result.variable_bindings.assembly_path)
+        direct_result.variable_bindings.validate(direct_result.variable_bindings.assembly_path)
+    else:
+        pass
     _remove_equipment_owned_control_aliases(scope, equipment)
     protected_count: int = construct_protected_native_dgs_blocks(control)
     equipment.children = list((control,))

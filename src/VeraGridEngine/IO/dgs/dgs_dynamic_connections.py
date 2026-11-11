@@ -239,11 +239,25 @@ def _pointer(value: str | None) -> str:
     return (value or '').strip().lstrip('#').replace('*', '')
 
 
+def _interface_groups(declarations: list[str], groups: list[str]) -> list[str]:
+    """Retain vector groups only while they describe the current declarations.
+
+    :param declarations: Current scalar interface, possibly edited after parsing.
+    :param groups: Original connector grouping preserved by the reader.
+    :return: Consistent grouped or scalar declaration order.
+    """
+    flattened: list[str] = list(name.strip() for group in groups for name in group.split(';'))
+    if flattened == declarations:
+        return groups
+    else:
+        return declarations
+
+
 class _ConnectionBuilder:
     """Reconstruct source relationships before any symbolic model exists."""
     __slots__ = ('circuit', 'elements', 'definitions', 'scopes', 'owners', 'variables',
                  'relations', 'diagnostics', 'native_bindings', 'visited_definitions', 'visited_references',
-                 'equipment_instances')
+                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions')
 
     def __init__(self, circuit: DgsCircuit) -> None:
         """Index source evidence without mutating its records.
@@ -263,6 +277,14 @@ class _ConnectionBuilder:
         self.visited_definitions: set[str] = set()
         self.visited_references: set[str] = set()
         self.equipment_instances: dict[tuple[str, ...], _Instance] = dict()
+        # Topology belongs to definitions and can be reused by their many
+        # concrete instances. Runtime variables are always created afresh.
+        self.node_sets: dict[str, set[str]] = dict()
+        self.resolvers: dict[tuple[str, tuple[str, ...]], DgsGraphicalRoutingResolver] = dict()
+        self.boundary_definitions: set[str] = set(
+            identifier for cable in circuit.blksigs
+            for identifier in (_pointer(cable.pnodfrom), _pointer(cable.pnodto))
+            if identifier in self.definitions)
 
     def declare(self, instance: _Instance, category: DgsVariableCategory,
                 declarations: list[str], producers: set[str]) -> None:
@@ -321,8 +343,8 @@ class _ConnectionBuilder:
         category: DgsVariableCategory
         declarations: list[str]
         for category, declarations in (
-            (DgsVariableCategory.INPUT, definition.input_groups or definition.inputs),
-            (DgsVariableCategory.OUTPUT, definition.output_groups or definition.outputs),
+            (DgsVariableCategory.INPUT, _interface_groups(definition.inputs, definition.input_groups)),
+            (DgsVariableCategory.OUTPUT, _interface_groups(definition.outputs, definition.output_groups)),
             (DgsVariableCategory.LOWER_LIMIT, definition.lower_limit_inputs),
             (DgsVariableCategory.UPPER_LIMIT, definition.upper_limit_inputs),
             (DgsVariableCategory.STATE, definition.states),
@@ -523,6 +545,11 @@ class _ConnectionBuilder:
         :param path: Diagnostic context.
         :return: Nodes with proven membership in this definition.
         """
+        cached: set[str] | None = self.node_sets.get(definition_id, None)
+        if cached is not None:
+            return set(cached)
+        else:
+            pass
         selected: set[str] = set((definition_id,))
         identifier: str
         scopes: set[str]
@@ -557,6 +584,7 @@ class _ConnectionBuilder:
                 else:
                     pass
             changed = len(selected) != before
+        self.node_sets[definition_id] = set(selected)
         return selected
 
     def endpoint(self, cable: BlkSig, source: bool, nodes: dict[str, _Instance],
@@ -592,6 +620,25 @@ class _ConnectionBuilder:
             category = DgsVariableCategory.INTERNAL
         node: _Instance | None = nodes.get(identifier, None)
         element: DGSElement | None = self.elements.get(identifier, None)
+        if source and identifier == definition_id and category == DgsVariableCategory.INPUT and node is not None:
+            # Graphical boundary pin numbers may be sparse. An explicit local
+            # input label is authoritative, as in the executable DGS parser.
+            labels: list[str] = list(re.sub(r'\(\d+\)$', '', name.strip()) for name in cable.loc_name.split(';'))
+            labelled_members: list[int] = list()
+            label: str
+            for label in labels:
+                matches: list[int] = list(index for index in node.categories.get(category, list())
+                                          if self.variables[index].name == label)
+                if len(matches) == 1:
+                    labelled_members.append(matches[0])
+                else:
+                    pass
+            if len(labelled_members) == len(labels):
+                return tuple(labelled_members)
+            else:
+                pass
+        else:
+            pass
         if source and isinstance(element, (BlkSum, BlkMul, BlkDiv, BlkSwt)):
             position = 0
         else:
@@ -639,8 +686,17 @@ class _ConnectionBuilder:
             selected.update(slots)
         else:
             pass
-        resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(
-            self.circuit, definition_id, definition.inputs, set(selected))
+        if len(selected) == 1 and definition_id not in self.boundary_definitions:
+            return boundary
+        else:
+            pass
+        resolver_key: tuple[str, tuple[str, ...]] = (definition_id, tuple(sorted(selected)))
+        resolver: DgsGraphicalRoutingResolver | None = self.resolvers.get(resolver_key, None)
+        if resolver is None:
+            resolver = DgsGraphicalRoutingResolver(self.circuit, definition_id, definition.inputs, set(selected))
+            self.resolvers[resolver_key] = resolver
+        else:
+            pass
         # Validate complete cable components, not just each node's local
         # candidates: two incompatible boundary owners must never be merged.
         identifier: str

@@ -537,3 +537,26 @@ def test_fanout_group_retains_each_source_target_and_limit_input_role() -> None:
     assert all(result.relations[index].source == u for index in group.connection_indices)
     assert set(result.relations[index].target for index in group.connection_indices) == set(group.members) - set((u,))
     assert not result.diagnostics
+
+
+def test_boundary_input_labels_override_sparse_or_stale_graphical_ordinals() -> None:
+    """An edited input list and an explicit local cable label stay consistent.
+
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    root: BlkDef = BlkDef.parse_line('root;first', {'FID': 0, 'ID': 0, 'cInput': 1})
+    root.inputs.append('second')
+    child: BlkDef = _definition('child', ('x',))
+    source.blkdefs.extend((root, child))
+    source.blkrefs.append(_reference('instance', 'child', 'root'))
+    cable: BlkSig = _wire('wire', 'root', 'instance', 'root', 1, 1)
+    cable.loc_name = 'second(1)'
+    source.blksigs.append(cable)
+    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    second: int = _index(result, ('root',), 'second')
+    first: int = _index(result, ('root',), 'first')
+    x: int = _index(result, ('root', 'instance'), 'x')
+    assert result.group_by_variable[second] == result.group_by_variable[x]
+    assert result.group_by_variable[first] != result.group_by_variable[x]
+    assert not result.diagnostics

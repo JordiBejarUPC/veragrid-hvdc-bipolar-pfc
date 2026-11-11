@@ -21,6 +21,7 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     _build_dgs_element_index,
     _build_voltage_alias_expressions,
@@ -1779,6 +1780,7 @@ class DynamicModelImport:
                                                  native_specs: List[_DgsRmsMeasurementSpec],
                                                  physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
                                                  var_factory: VarFactory,
+                                                 variable_bindings: DgsVariableBindings | None = None,
                                                  ) -> Set[int]:
         """Create native early measurements and connect exact controller inputs.
 
@@ -1786,6 +1788,7 @@ class DynamicModelImport:
         :param native_specs: Exact native meter construction specifications.
         :param physical_inputs_by_reference: Shared physical placeholder lookup.
         :param var_factory: Factory owning early measurement variables.
+        :param variable_bindings: Optional correspondence of the DGS assembly only.
         :return: Object identities of controller inputs replaced successfully.
         """
         replaced_input_object_ids: Set[int] = set()
@@ -1855,6 +1858,10 @@ class DynamicModelImport:
                         old=connection.target_var,
                         new=output_var,
                     )
+                    if variable_bindings is not None:
+                        variable_bindings.replace_variables(list(((connection.target_var, output_var),)))
+                    else:
+                        pass
                     replaced_input_object_ids.add(id(connection.target_var))
                     connected_count += 1
 
@@ -1862,18 +1869,25 @@ class DynamicModelImport:
                 pass
             else:
                 block.children.append(measurement_block)
+                if variable_bindings is not None:
+                    variable_bindings.register_named_interface(
+                        variable_bindings.assembly_path + (spec.source_fid,), measurement_block, output_by_alias)
+                else:
+                    pass
         return replaced_input_object_ids
 
     def _add_required_dgs_rms_measurements(self,
                                            block: Block,
                                            host_device: DynamicDevice,
                                            native_specs: List[_DgsRmsMeasurementSpec],
+                                           variable_bindings: DgsVariableBindings | None = None,
                                            ) -> None:
         """Materialize and connect measurements required by one imported model.
 
         :param block: Imported DGS composite root.
         :param host_device: Exact static device that owns the final RMS template.
         :param native_specs: Exact native meters resolved from the DGS graph.
+        :param variable_bindings: Correspondence for parser-built models; absent for whole-device templates.
         :return: None.
         """
         measurement_var_factory: VarFactory = VarFactory()
@@ -1884,6 +1898,7 @@ class DynamicModelImport:
                 native_specs=native_specs,
                 physical_inputs_by_reference=physical_inputs_by_reference,
                 var_factory=measurement_var_factory,
+                variable_bindings=variable_bindings,
             )
         )
         unconnected_inputs: List[Tuple[Block, Var]] = (
@@ -1993,6 +2008,10 @@ class DynamicModelImport:
                                             old=input_var,
                                             new=measurement_output,
                                         )
+                                        if variable_bindings is not None:
+                                            variable_bindings.replace_variables(list(((input_var, measurement_output),)))
+                                        else:
+                                            pass
                                         replaced_input_object_ids.add(id(input_var))
                                     else:
                                         pass
@@ -2006,6 +2025,11 @@ class DynamicModelImport:
                 for root_input in block.in_vars
                 if id(root_input) not in replaced_input_object_ids
             )
+        if variable_bindings is not None:
+            variable_bindings.register_slot_aliases(variable_bindings.assembly_path)
+            variable_bindings.validate(variable_bindings.assembly_path)
+        else:
+            pass
 
     def _native_runtime_validation_kind(self, direct_result: DgsDirectRootBuildResult) -> NativeDgsEquipmentKind | None:
         """Resolve the physical boundary contract from native equipment detection.
@@ -2119,6 +2143,7 @@ class DynamicModelImport:
                 block=source_block,
                 host_device=host_device,
                 native_specs=native_measurement_specs,
+                variable_bindings=None if direct_result is None else direct_result.variable_bindings,
             )
         else:
             pass
