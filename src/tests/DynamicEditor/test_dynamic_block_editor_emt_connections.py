@@ -28,7 +28,7 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_bl
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models as dialog_models
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
     initialize_template_builder_from_block,
 )

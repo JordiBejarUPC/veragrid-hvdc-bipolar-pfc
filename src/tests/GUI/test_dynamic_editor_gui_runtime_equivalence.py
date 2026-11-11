@@ -12,7 +12,7 @@ from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_preparation import prepare_block_for_editing
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import resolve_navigation_content_block
-from VeraGridEngine.Templates.template_catalogue import create_generic_block
+from VeraGridEngine.Templates.device_template_materialization import create_generic_block
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
