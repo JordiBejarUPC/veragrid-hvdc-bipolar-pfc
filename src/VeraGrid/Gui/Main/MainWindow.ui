@@ -209,6 +209,12 @@
                     <verstretch>0</verstretch>
                    </sizepolicy>
                   </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>300</width>
+                    <height>0</height>
+                   </size>
+                  </property>
                   <property name="maximumSize">
                    <size>
                     <width>400</width>
@@ -246,6 +252,17 @@
                       <number>0</number>
                      </property>
                      <widget class="QWidget" name="tab_4">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>400</width>
+                        <height>387</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Diagrams settings and control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
@@ -253,9 +270,6 @@
                       <attribute name="label">
                        <string>Diagrams</string>
                       </attribute>
-                      <property name="toolTip">
-                       <string>Diagrams settings and control</string>
-                      </property>
                       <layout class="QVBoxLayout" name="verticalLayout_38">
                        <property name="leftMargin">
                         <number>4</number>
@@ -372,6 +386,17 @@
                       </layout>
                      </widget>
                      <widget class="QWidget" name="tab_17">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>400</width>
+                        <height>387</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Scenarios selection and control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/tree.png</normaloff>:/Icons/icons/tree.png</iconset>
@@ -379,9 +404,6 @@
                       <attribute name="label">
                        <string>Scenarios</string>
                       </attribute>
-                      <property name="toolTip">
-                       <string>Scenarios selection and control</string>
-                      </property>
                       <layout class="QVBoxLayout" name="verticalLayout_48">
                        <item>
                         <widget class="QTreeView" name="multiverseTreeView">
@@ -437,6 +459,17 @@
                       </layout>
                      </widget>
                      <widget class="QWidget" name="tab">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>400</width>
+                        <height>387</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Results variations control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/data.png</normaloff>:/Icons/icons/data.png</iconset>
@@ -444,9 +477,6 @@
                       <attribute name="label">
                        <string>Variations</string>
                       </attribute>
-                      <property name="toolTip">
-                       <string>Results variations control</string>
-                      </property>
                       <layout class="QVBoxLayout" name="verticalLayout">
                        <property name="leftMargin">
                         <number>0</number>
@@ -698,7 +728,7 @@
                    <enum>QTabWidget::TabPosition::East</enum>
                   </property>
                   <property name="currentIndex">
-                   <number>0</number>
+                   <number>2</number>
                   </property>
                   <property name="documentMode">
                    <bool>true</bool>
@@ -1754,7 +1784,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>281</width>
+                 <width>284</width>
                  <height>523</height>
                 </rect>
                </property>
@@ -1810,7 +1840,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>86</width>
+                 <width>98</width>
                  <height>88</height>
                 </rect>
                </property>

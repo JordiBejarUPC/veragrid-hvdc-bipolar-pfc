@@ -22,7 +22,8 @@ class ImpedanceTriplet:
 
     """
     __slots__ = ("i", "j", "imp")
-    def __init__(self, i: int = 0, j: int = 0, imp:complex = complex(0,0)) -> None:
+
+    def __init__(self, i: int = 0, j: int = 0, imp: complex = complex(0, 0)) -> None:
         """
 
         :param i:
@@ -33,14 +34,14 @@ class ImpedanceTriplet:
         self.j = j
         self.imp = imp
 
-    def to_list(self) -> List[int|float]:
+    def to_list(self) -> List[int | float]:
         """
 
         :return:
         """
         return [self.i, self.j, self.imp.real, self.imp.imag]
 
-    def from_list(self, value: List[int|float]) -> "ImpedanceTriplet":
+    def from_list(self, value: List[int | float]) -> "ImpedanceTriplet":
         """
 
         :param value:
@@ -50,6 +51,7 @@ class ImpedanceTriplet:
         self.j = int(value[1])
         self.imp = complex(value[2], value[3])
         return self
+
 
 class ImpedanceTripletList:
     __slots__ = ("__list",)
@@ -75,7 +77,7 @@ class ImpedanceTripletList:
         """
         return [x.to_list() for x in self.__list]
 
-    def parse(self, data: List[List[int|float]]) -> None:
+    def parse(self, data: List[List[int | float]]) -> None:
         """
 
         :param data:
@@ -83,7 +85,6 @@ class ImpedanceTripletList:
         """
         for entry in data:
             self.append(ImpedanceTriplet().from_list(entry))
-
 
 
 class TransformerNW(PhysicalDevice):
@@ -167,9 +168,10 @@ class TransformerNW(PhysicalDevice):
         GCProp(
             prop_name="internal_impedances",
             units="p.u.",
-            tpe= SubObjectType.ImpedanceTripletList,
+            tpe=SubObjectType.ImpedanceTripletList,
             definition="Internal Impedance List",
             cat=[PrpCat.TP],
+            display=False
         ),
     )
 
@@ -233,8 +235,6 @@ class TransformerNW(PhysicalDevice):
         self._internal_impedances = ImpedanceTripletList()
 
         self.initialize_windings(winding_count=winding_count, buses=buses)
-
-
 
     @property
     def active_prof(self) -> ProfileBool:
@@ -460,7 +460,8 @@ class TransformerNW(PhysicalDevice):
             if winding.rate <= 0.0:
                 winding.rate = nominal_power
 
-            hv = winding.HV if winding.HV is not None else (winding.bus_from.Vnom if winding.bus_from is not None else 1.0)
+            hv = winding.HV if winding.HV is not None else (
+                winding.bus_from.Vnom if winding.bus_from is not None else 1.0)
             lv = winding.LV if winding.LV is not None and winding.LV > 0.0 else 1.0
 
             z_series, y_shunt = get_impedances(

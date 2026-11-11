@@ -15,6 +15,7 @@ from VeraGrid.Gui.DeviceEditors.LineEditor.line_device_editor import LineDeviceE
 from VeraGrid.Gui.DeviceEditors.LoadDesigner.load_device_editor import LoadDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
 from VeraGrid.Gui.DeviceEditors.Transformer3wEditor.transformer3w_device_editor import Transformer3WDeviceEditorDialog
+from VeraGrid.Gui.DeviceEditors.TransformerNWEditor.transformer_nw_device_editor import TransformerNWDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.TransformerEditor.transformer_device_editor import TransformerDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.VscEditor.vsc_device_editor import VscDeviceEditorDialog
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
@@ -50,6 +51,8 @@ def build_device_editor_dialog(api_object: EditableDevice,
         return TransformerDeviceEditorDialog(api_object=api_object, circuit=circuit)
     elif api_object.device_type == DeviceType.Transformer3WDevice:
         return Transformer3WDeviceEditorDialog(api_object=api_object, circuit=circuit)
+    elif api_object.device_type == DeviceType.TransformerNwDevice:
+        return TransformerNWDeviceEditorDialog(api_object=api_object, circuit=circuit)
     elif api_object.device_type == DeviceType.VscDevice:
         return VscDeviceEditorDialog(api_object=api_object, circuit=circuit, main_gui=main_gui)
     else:
