@@ -387,38 +387,26 @@ class Ui_mainWindow(object):
         icon53.addFile(u":/Icons/icons/expansion_planning.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.actionInvestments_evaluation.setIcon(icon53)
         self.actionInvestments_evaluation.setFont(font1)
-        self.actionNew_bus_branch_diagram_from_selection = QAction(mainWindow)
-        self.actionNew_bus_branch_diagram_from_selection.setObjectName(u"actionNew_bus_branch_diagram_from_selection")
-        icon54 = QIcon()
-        icon54.addFile(u":/Icons/icons/schematic.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionNew_bus_branch_diagram_from_selection.setIcon(icon54)
-        self.actionNew_bus_branch_diagram_from_selection.setFont(font1)
-        self.actionAdd_general_bus_branch_diagram = QAction(mainWindow)
-        self.actionAdd_general_bus_branch_diagram.setObjectName(u"actionAdd_general_bus_branch_diagram")
-        self.actionAdd_general_bus_branch_diagram.setIcon(icon54)
-        self.actionAdd_general_bus_branch_diagram.setFont(font1)
-        self.actionAdd_map = QAction(mainWindow)
-        self.actionAdd_map.setObjectName(u"actionAdd_map")
-        self.actionAdd_map.setIcon(icon37)
-        self.actionAdd_map.setFont(font1)
         self.actionRemove_selected_diagram = QAction(mainWindow)
         self.actionRemove_selected_diagram.setObjectName(u"actionRemove_selected_diagram")
         self.actionRemove_selected_diagram.setIcon(icon28)
         self.actionReport_a_bug = QAction(mainWindow)
         self.actionReport_a_bug.setObjectName(u"actionReport_a_bug")
-        icon55 = QIcon()
-        icon55.addFile(u":/Icons/icons/bug.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionReport_a_bug.setIcon(icon55)
+        icon54 = QIcon()
+        icon54.addFile(u":/Icons/icons/bug.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionReport_a_bug.setIcon(icon54)
         self.actionReport_a_bug.setFont(font1)
         self.actionSearchDiagram = QAction(mainWindow)
         self.actionSearchDiagram.setObjectName(u"actionSearchDiagram")
-        icon56 = QIcon()
-        icon56.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionSearchDiagram.setIcon(icon56)
+        icon55 = QIcon()
+        icon55.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionSearchDiagram.setIcon(icon55)
         self.actionSearchDiagram.setFont(font1)
         self.actionProcess_topology = QAction(mainWindow)
         self.actionProcess_topology.setObjectName(u"actionProcess_topology")
-        self.actionProcess_topology.setIcon(icon54)
+        icon56 = QIcon()
+        icon56.addFile(u":/Icons/icons/schematic.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionProcess_topology.setIcon(icon56)
         self.actionProcess_topology.setFont(font1)
         self.actionEdit_simulation_time_limits = QAction(mainWindow)
         self.actionEdit_simulation_time_limits.setObjectName(u"actionEdit_simulation_time_limits")
@@ -490,7 +478,7 @@ class Ui_mainWindow(object):
         self.actionReliability.setMenuRole(QAction.MenuRole.NoRole)
         self.actionGrid_reduction = QAction(mainWindow)
         self.actionGrid_reduction.setObjectName(u"actionGrid_reduction")
-        self.actionGrid_reduction.setIcon(icon54)
+        self.actionGrid_reduction.setIcon(icon56)
         self.actionGrid_reduction.setMenuRole(QAction.MenuRole.NoRole)
         self.actionSubstation_wizard = QAction(mainWindow)
         self.actionSubstation_wizard.setObjectName(u"actionSubstation_wizard")
@@ -610,13 +598,13 @@ class Ui_mainWindow(object):
         self.actionClean_Room.setMenuRole(QAction.MenuRole.NoRole)
         self.actionCandidate_investment_generator = QAction(mainWindow)
         self.actionCandidate_investment_generator.setObjectName(u"actionCandidate_investment_generator")
-        self.actionCandidate_investment_generator.setIcon(icon54)
+        self.actionCandidate_investment_generator.setIcon(icon56)
         self.actionProcedural_grid_expansion = QAction(mainWindow)
         self.actionProcedural_grid_expansion.setObjectName(u"actionProcedural_grid_expansion")
-        self.actionProcedural_grid_expansion.setIcon(icon54)
+        self.actionProcedural_grid_expansion.setIcon(icon56)
         self.actionCatalogue_element_optimization = QAction(mainWindow)
         self.actionCatalogue_element_optimization.setObjectName(u"actionCatalogue_element_optimization")
-        self.actionCatalogue_element_optimization.setIcon(icon54)
+        self.actionCatalogue_element_optimization.setIcon(icon56)
         self.actionRun_Dynamic_EMT_Simulation = QAction(mainWindow)
         self.actionRun_Dynamic_EMT_Simulation.setObjectName(u"actionRun_Dynamic_EMT_Simulation")
         icon86 = QIcon()
@@ -746,20 +734,13 @@ class Ui_mainWindow(object):
         self.tabWidget_6.setObjectName(u"tabWidget_6")
         sizePolicy.setHeightForWidth(self.tabWidget_6.sizePolicy().hasHeightForWidth())
         self.tabWidget_6.setSizePolicy(sizePolicy)
-        self.tabWidget_6.setTabPosition(QTabWidget.TabPosition.North)
+        self.tabWidget_6.setTabPosition(QTabWidget.TabPosition.East)
         self.tab_4 = QWidget()
         self.tab_4.setObjectName(u"tab_4")
         self.verticalLayout_38 = QVBoxLayout(self.tab_4)
         self.verticalLayout_38.setObjectName(u"verticalLayout_38")
-        self.verticalLayout_38.setContentsMargins(0, 0, 0, 4)
-        self.toolBox = QToolBox(self.tab_4)
-        self.toolBox.setObjectName(u"toolBox")
-        self.page = QWidget()
-        self.page.setObjectName(u"page")
-        self.page.setGeometry(QRect(0, 0, 396, 319))
-        self.verticalLayout_37 = QVBoxLayout(self.page)
-        self.verticalLayout_37.setObjectName(u"verticalLayout_37")
-        self.frame_36 = QFrame(self.page)
+        self.verticalLayout_38.setContentsMargins(4, 4, 0, 4)
+        self.frame_36 = QFrame(self.tab_4)
         self.frame_36.setObjectName(u"frame_36")
         self.frame_36.setFrameShape(QFrame.Shape.NoFrame)
         self.frame_36.setFrameShadow(QFrame.Shadow.Raised)
@@ -774,15 +755,15 @@ class Ui_mainWindow(object):
 
         self.diagramSearchButton = QPushButton(self.frame_36)
         self.diagramSearchButton.setObjectName(u"diagramSearchButton")
-        self.diagramSearchButton.setIcon(icon56)
+        self.diagramSearchButton.setIcon(icon55)
         self.diagramSearchButton.setFlat(True)
 
         self.horizontalLayout_26.addWidget(self.diagramSearchButton)
 
 
-        self.verticalLayout_37.addWidget(self.frame_36)
+        self.verticalLayout_38.addWidget(self.frame_36)
 
-        self.diagramsTreeView = QTreeView(self.page)
+        self.diagramsTreeView = QTreeView(self.tab_4)
         self.diagramsTreeView.setObjectName(u"diagramsTreeView")
         self.diagramsTreeView.setFrameShape(QFrame.Shape.NoFrame)
         self.diagramsTreeView.setDragEnabled(True)
@@ -790,346 +771,7 @@ class Ui_mainWindow(object):
         self.diagramsTreeView.setDefaultDropAction(Qt.DropAction.MoveAction)
         self.diagramsTreeView.setHeaderHidden(True)
 
-        self.verticalLayout_37.addWidget(self.diagramsTreeView)
-
-        self.toolBox.addItem(self.page, icon46, u"Diagrams")
-        self.page_2 = QWidget()
-        self.page_2.setObjectName(u"page_2")
-        self.page_2.setGeometry(QRect(0, 0, 382, 360))
-        self.verticalLayout_51 = QVBoxLayout(self.page_2)
-        self.verticalLayout_51.setObjectName(u"verticalLayout_51")
-        self.frame_24 = QFrame(self.page_2)
-        self.frame_24.setObjectName(u"frame_24")
-        self.frame_24.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_24.setFrameShadow(QFrame.Shadow.Raised)
-        self.verticalLayout_50 = QVBoxLayout(self.frame_24)
-        self.verticalLayout_50.setObjectName(u"verticalLayout_50")
-        self.verticalLayout_50.setContentsMargins(0, 0, 0, 0)
-        self.label_118 = QLabel(self.frame_24)
-        self.label_118.setObjectName(u"label_118")
-
-        self.verticalLayout_50.addWidget(self.label_118)
-
-        self.tile_provider_comboBox = QComboBox(self.frame_24)
-        self.tile_provider_comboBox.setObjectName(u"tile_provider_comboBox")
-
-        self.verticalLayout_50.addWidget(self.tile_provider_comboBox)
-
-        self.label_154 = QLabel(self.frame_24)
-        self.label_154.setObjectName(u"label_154")
-        sizePolicy2 = QSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
-        sizePolicy2.setHorizontalStretch(0)
-        sizePolicy2.setVerticalStretch(0)
-        sizePolicy2.setHeightForWidth(self.label_154.sizePolicy().hasHeightForWidth())
-        self.label_154.setSizePolicy(sizePolicy2)
-
-        self.verticalLayout_50.addWidget(self.label_154)
-
-        self.frame_52 = QFrame(self.frame_24)
-        self.frame_52.setObjectName(u"frame_52")
-        self.frame_52.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_52.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_27 = QHBoxLayout(self.frame_52)
-        self.horizontalLayout_27.setObjectName(u"horizontalLayout_27")
-        self.horizontalLayout_27.setContentsMargins(0, 0, 0, 0)
-        self.preset1_pushButton = QPushButton(self.frame_52)
-        self.preset1_pushButton.setObjectName(u"preset1_pushButton")
-        self.preset1_pushButton.setIcon(icon36)
-
-        self.horizontalLayout_27.addWidget(self.preset1_pushButton)
-
-        self.preset2_pushButton = QPushButton(self.frame_52)
-        self.preset2_pushButton.setObjectName(u"preset2_pushButton")
-        icon93 = QIcon()
-        icon93.addFile(u":/Icons/icons/community.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.preset2_pushButton.setIcon(icon93)
-
-        self.horizontalLayout_27.addWidget(self.preset2_pushButton)
-
-        self.preset3_pushButton = QPushButton(self.frame_52)
-        self.preset3_pushButton.setObjectName(u"preset3_pushButton")
-        icon94 = QIcon()
-        icon94.addFile(u":/Icons/icons/region.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.preset3_pushButton.setIcon(icon94)
-
-        self.horizontalLayout_27.addWidget(self.preset3_pushButton)
-
-        self.preset4_pushButton = QPushButton(self.frame_52)
-        self.preset4_pushButton.setObjectName(u"preset4_pushButton")
-        icon95 = QIcon()
-        icon95.addFile(u":/Icons/icons/municipality.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.preset4_pushButton.setIcon(icon95)
-
-        self.horizontalLayout_27.addWidget(self.preset4_pushButton)
-
-
-        self.verticalLayout_50.addWidget(self.frame_52)
-
-        self.label = QLabel(self.frame_24)
-        self.label.setObjectName(u"label")
-        sizePolicy2.setHeightForWidth(self.label.sizePolicy().hasHeightForWidth())
-        self.label.setSizePolicy(sizePolicy2)
-
-        self.verticalLayout_50.addWidget(self.label)
-
-        self.frame_63 = QFrame(self.frame_24)
-        self.frame_63.setObjectName(u"frame_63")
-        self.frame_63.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_63.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_29 = QHBoxLayout(self.frame_63)
-        self.horizontalLayout_29.setObjectName(u"horizontalLayout_29")
-        self.horizontalLayout_29.setContentsMargins(0, 0, 0, 0)
-        self.max_node_size_spinBox = QDoubleSpinBox(self.frame_63)
-        self.max_node_size_spinBox.setObjectName(u"max_node_size_spinBox")
-        self.max_node_size_spinBox.setDecimals(5)
-        self.max_node_size_spinBox.setMinimum(0.000100000000000)
-        self.max_node_size_spinBox.setMaximum(9999.000000000000000)
-        self.max_node_size_spinBox.setSingleStep(0.100000000000000)
-        self.max_node_size_spinBox.setValue(40.000000000000000)
-
-        self.horizontalLayout_29.addWidget(self.max_node_size_spinBox)
-
-        self.min_node_size_spinBox = QDoubleSpinBox(self.frame_63)
-        self.min_node_size_spinBox.setObjectName(u"min_node_size_spinBox")
-        self.min_node_size_spinBox.setDecimals(5)
-        self.min_node_size_spinBox.setMinimum(0.000100000000000)
-        self.min_node_size_spinBox.setMaximum(9999.000000000000000)
-        self.min_node_size_spinBox.setSingleStep(0.100000000000000)
-        self.min_node_size_spinBox.setValue(1.000000000000000)
-
-        self.horizontalLayout_29.addWidget(self.min_node_size_spinBox)
-
-
-        self.verticalLayout_50.addWidget(self.frame_63)
-
-        self.label_14 = QLabel(self.frame_24)
-        self.label_14.setObjectName(u"label_14")
-        sizePolicy2.setHeightForWidth(self.label_14.sizePolicy().hasHeightForWidth())
-        self.label_14.setSizePolicy(sizePolicy2)
-
-        self.verticalLayout_50.addWidget(self.label_14)
-
-        self.frame_64 = QFrame(self.frame_24)
-        self.frame_64.setObjectName(u"frame_64")
-        self.frame_64.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_64.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_30 = QHBoxLayout(self.frame_64)
-        self.horizontalLayout_30.setObjectName(u"horizontalLayout_30")
-        self.horizontalLayout_30.setContentsMargins(0, 0, 0, 0)
-        self.min_branch_size_spinBox = QDoubleSpinBox(self.frame_64)
-        self.min_branch_size_spinBox.setObjectName(u"min_branch_size_spinBox")
-        self.min_branch_size_spinBox.setDecimals(5)
-        self.min_branch_size_spinBox.setMinimum(0.000100000000000)
-        self.min_branch_size_spinBox.setMaximum(9999.000000000000000)
-        self.min_branch_size_spinBox.setSingleStep(0.100000000000000)
-        self.min_branch_size_spinBox.setValue(1.000000000000000)
-
-        self.horizontalLayout_30.addWidget(self.min_branch_size_spinBox)
-
-        self.max_branch_size_spinBox = QDoubleSpinBox(self.frame_64)
-        self.max_branch_size_spinBox.setObjectName(u"max_branch_size_spinBox")
-        self.max_branch_size_spinBox.setDecimals(5)
-        self.max_branch_size_spinBox.setMinimum(0.000100000000000)
-        self.max_branch_size_spinBox.setMaximum(9999.000000000000000)
-        self.max_branch_size_spinBox.setSingleStep(0.100000000000000)
-        self.max_branch_size_spinBox.setValue(20.000000000000000)
-
-        self.horizontalLayout_30.addWidget(self.max_branch_size_spinBox)
-
-
-        self.verticalLayout_50.addWidget(self.frame_64)
-
-        self.label_113 = QLabel(self.frame_24)
-        self.label_113.setObjectName(u"label_113")
-        sizePolicy2.setHeightForWidth(self.label_113.sizePolicy().hasHeightForWidth())
-        self.label_113.setSizePolicy(sizePolicy2)
-
-        self.verticalLayout_50.addWidget(self.label_113)
-
-        self.arrow_size_size_spinBox = QDoubleSpinBox(self.frame_24)
-        self.arrow_size_size_spinBox.setObjectName(u"arrow_size_size_spinBox")
-        self.arrow_size_size_spinBox.setDecimals(5)
-        self.arrow_size_size_spinBox.setMinimum(0.000100000000000)
-        self.arrow_size_size_spinBox.setMaximum(9999.000000000000000)
-        self.arrow_size_size_spinBox.setSingleStep(0.100000000000000)
-        self.arrow_size_size_spinBox.setValue(1.000000000000000)
-
-        self.verticalLayout_50.addWidget(self.arrow_size_size_spinBox)
-
-        self.branch_width_based_on_flow_checkBox = QCheckBox(self.frame_24)
-        self.branch_width_based_on_flow_checkBox.setObjectName(u"branch_width_based_on_flow_checkBox")
-        self.branch_width_based_on_flow_checkBox.setChecked(False)
-
-        self.verticalLayout_50.addWidget(self.branch_width_based_on_flow_checkBox)
-
-        self.redraw_pushButton = QPushButton(self.frame_24)
-        self.redraw_pushButton.setObjectName(u"redraw_pushButton")
-
-        self.verticalLayout_50.addWidget(self.redraw_pushButton)
-
-        self.verticalSpacer_13 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.verticalLayout_50.addItem(self.verticalSpacer_13)
-
-
-        self.verticalLayout_51.addWidget(self.frame_24)
-
-        self.toolBox.addItem(self.page_2, icon36, u"Map settings")
-        self.page_3 = QWidget()
-        self.page_3.setObjectName(u"page_3")
-        self.page_3.setGeometry(QRect(0, 0, 396, 319))
-        self.verticalLayout_47 = QVBoxLayout(self.page_3)
-        self.verticalLayout_47.setObjectName(u"verticalLayout_47")
-        self.frame_49 = QFrame(self.page_3)
-        self.frame_49.setObjectName(u"frame_49")
-        self.frame_49.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_49.setFrameShadow(QFrame.Shadow.Raised)
-        self.verticalLayout_31 = QVBoxLayout(self.frame_49)
-        self.verticalLayout_31.setObjectName(u"verticalLayout_31")
-        self.verticalLayout_31.setContentsMargins(0, 0, 0, 0)
-        self.label_35 = QLabel(self.frame_49)
-        self.label_35.setObjectName(u"label_35")
-
-        self.verticalLayout_31.addWidget(self.label_35)
-
-        self.defaultBusVoltageSpinBox = QDoubleSpinBox(self.frame_49)
-        self.defaultBusVoltageSpinBox.setObjectName(u"defaultBusVoltageSpinBox")
-        self.defaultBusVoltageSpinBox.setDecimals(1)
-        self.defaultBusVoltageSpinBox.setMaximum(999999999.000000000000000)
-        self.defaultBusVoltageSpinBox.setValue(10.000000000000000)
-
-        self.verticalLayout_31.addWidget(self.defaultBusVoltageSpinBox)
-
-        self.label_22 = QLabel(self.frame_49)
-        self.label_22.setObjectName(u"label_22")
-
-        self.verticalLayout_31.addWidget(self.label_22)
-
-        self.explosion_factor_doubleSpinBox = QDoubleSpinBox(self.frame_49)
-        self.explosion_factor_doubleSpinBox.setObjectName(u"explosion_factor_doubleSpinBox")
-        self.explosion_factor_doubleSpinBox.setDecimals(3)
-        self.explosion_factor_doubleSpinBox.setMinimum(1.000000000000000)
-        self.explosion_factor_doubleSpinBox.setMaximum(999999999.000000000000000)
-        self.explosion_factor_doubleSpinBox.setSingleStep(0.100000000000000)
-        self.explosion_factor_doubleSpinBox.setValue(1.500000000000000)
-
-        self.verticalLayout_31.addWidget(self.explosion_factor_doubleSpinBox)
-
-        self.ask_before_appliying_layout_checkBox = QCheckBox(self.frame_49)
-        self.ask_before_appliying_layout_checkBox.setObjectName(u"ask_before_appliying_layout_checkBox")
-        self.ask_before_appliying_layout_checkBox.setChecked(True)
-        self.ask_before_appliying_layout_checkBox.setTristate(False)
-
-        self.verticalLayout_31.addWidget(self.ask_before_appliying_layout_checkBox)
-
-        self.automatic_layout_comboBox = QComboBox(self.frame_49)
-        self.automatic_layout_comboBox.setObjectName(u"automatic_layout_comboBox")
-
-        self.verticalLayout_31.addWidget(self.automatic_layout_comboBox)
-
-        self.use_schematic_objects_color_checkBox = QCheckBox(self.frame_49)
-        self.use_schematic_objects_color_checkBox.setObjectName(u"use_schematic_objects_color_checkBox")
-        self.use_schematic_objects_color_checkBox.setChecked(False)
-        self.use_schematic_objects_color_checkBox.setTristate(False)
-
-        self.verticalLayout_31.addWidget(self.use_schematic_objects_color_checkBox)
-
-        self.verticalSpacer_17 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.verticalLayout_31.addItem(self.verticalSpacer_17)
-
-
-        self.verticalLayout_47.addWidget(self.frame_49)
-
-        self.toolBox.addItem(self.page_3, icon54, u"Schematic settings")
-        self.page_4 = QWidget()
-        self.page_4.setObjectName(u"page_4")
-        self.page_4.setGeometry(QRect(0, 0, 396, 319))
-        self.verticalLayout_29 = QVBoxLayout(self.page_4)
-        self.verticalLayout_29.setObjectName(u"verticalLayout_29")
-        self.frame_51 = QFrame(self.page_4)
-        self.frame_51.setObjectName(u"frame_51")
-        self.frame_51.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_51.setFrameShadow(QFrame.Shadow.Raised)
-        self.verticalLayout_4 = QVBoxLayout(self.frame_51)
-        self.verticalLayout_4.setObjectName(u"verticalLayout_4")
-        self.verticalLayout_4.setContentsMargins(0, 0, 0, 0)
-        self.label_43 = QLabel(self.frame_51)
-        self.label_43.setObjectName(u"label_43")
-        sizePolicy2.setHeightForWidth(self.label_43.sizePolicy().hasHeightForWidth())
-        self.label_43.setSizePolicy(sizePolicy2)
-
-        self.verticalLayout_4.addWidget(self.label_43)
-
-        self.palette_comboBox = QComboBox(self.frame_51)
-        self.palette_comboBox.setObjectName(u"palette_comboBox")
-
-        self.verticalLayout_4.addWidget(self.palette_comboBox)
-
-        self.label_32 = QLabel(self.frame_51)
-        self.label_32.setObjectName(u"label_32")
-
-        self.verticalLayout_4.addWidget(self.label_32)
-
-        self.resolution_factor_spinBox = QSpinBox(self.frame_51)
-        self.resolution_factor_spinBox.setObjectName(u"resolution_factor_spinBox")
-        self.resolution_factor_spinBox.setMinimum(1)
-        self.resolution_factor_spinBox.setMaximum(100)
-        self.resolution_factor_spinBox.setValue(10)
-
-        self.verticalLayout_4.addWidget(self.resolution_factor_spinBox)
-
-        self.label_150 = QLabel(self.frame_51)
-        self.label_150.setObjectName(u"label_150")
-
-        self.verticalLayout_4.addWidget(self.label_150)
-
-        self.fps_spinBox = QSpinBox(self.frame_51)
-        self.fps_spinBox.setObjectName(u"fps_spinBox")
-        self.fps_spinBox.setMinimum(1)
-        self.fps_spinBox.setMaximum(9999)
-        self.fps_spinBox.setValue(30)
-
-        self.verticalLayout_4.addWidget(self.fps_spinBox)
-
-        self.verticalSpacer_14 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.verticalLayout_4.addItem(self.verticalSpacer_14)
-
-
-        self.verticalLayout_29.addWidget(self.frame_51)
-
-        icon96 = QIcon()
-        icon96.addFile(u":/Icons/icons/picture.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.toolBox.addItem(self.page_4, icon96, u"General settings")
-
-        self.verticalLayout_38.addWidget(self.toolBox)
-
-        self.frame_43 = QFrame(self.tab_4)
-        self.frame_43.setObjectName(u"frame_43")
-        self.frame_43.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_43.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_23 = QHBoxLayout(self.frame_43)
-        self.horizontalLayout_23.setObjectName(u"horizontalLayout_23")
-        self.horizontalLayout_23.setContentsMargins(0, 0, 0, 0)
-        self.available_results_to_color_comboBox = QComboBox(self.frame_43)
-        self.available_results_to_color_comboBox.setObjectName(u"available_results_to_color_comboBox")
-        self.available_results_to_color_comboBox.setMinimumSize(QSize(0, 0))
-
-        self.horizontalLayout_23.addWidget(self.available_results_to_color_comboBox)
-
-        self.colour_results_pushButton = QPushButton(self.frame_43)
-        self.colour_results_pushButton.setObjectName(u"colour_results_pushButton")
-        self.colour_results_pushButton.setMaximumSize(QSize(32, 16777215))
-        icon97 = QIcon()
-        icon97.addFile(u":/Icons/icons/color_grid.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.colour_results_pushButton.setIcon(icon97)
-        self.colour_results_pushButton.setFlat(True)
-
-        self.horizontalLayout_23.addWidget(self.colour_results_pushButton)
-
-
-        self.verticalLayout_38.addWidget(self.frame_43)
+        self.verticalLayout_38.addWidget(self.diagramsTreeView)
 
         self.grid_colouring_frame = QFrame(self.tab_4)
         self.grid_colouring_frame.setObjectName(u"grid_colouring_frame")
@@ -1138,22 +780,6 @@ class Ui_mainWindow(object):
         self.gridLayout_31 = QGridLayout(self.grid_colouring_frame)
         self.gridLayout_31.setObjectName(u"gridLayout_31")
         self.gridLayout_31.setContentsMargins(0, 0, 4, 0)
-        self.diagram_step_slider = QSlider(self.grid_colouring_frame)
-        self.diagram_step_slider.setObjectName(u"diagram_step_slider")
-        self.diagram_step_slider.setOrientation(Qt.Orientation.Horizontal)
-
-        self.gridLayout_31.addWidget(self.diagram_step_slider, 4, 0, 1, 2)
-
-        self.schematic_step_label = QLabel(self.grid_colouring_frame)
-        self.schematic_step_label.setObjectName(u"schematic_step_label")
-        font2 = QFont()
-        font2.setPointSize(8)
-        self.schematic_step_label.setFont(font2)
-        self.schematic_step_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.schematic_step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout_31.addWidget(self.schematic_step_label, 3, 0, 1, 2)
-
 
         self.verticalLayout_38.addWidget(self.grid_colouring_frame)
 
@@ -1187,9 +813,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_48.addWidget(self.frame_58)
 
-        icon98 = QIcon()
-        icon98.addFile(u":/Icons/icons/tree.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_6.addTab(self.tab_17, icon98, "")
+        icon93 = QIcon()
+        icon93.addFile(u":/Icons/icons/tree.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_6.addTab(self.tab_17, icon93, "")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
         self.verticalLayout = QVBoxLayout(self.tab)
@@ -1205,6 +831,48 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_2.addWidget(self.tabWidget_6)
 
+        self.frame_43 = QFrame(self.diagram_selection_frame)
+        self.frame_43.setObjectName(u"frame_43")
+        self.frame_43.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_43.setFrameShadow(QFrame.Shadow.Raised)
+        self.horizontalLayout_23 = QHBoxLayout(self.frame_43)
+        self.horizontalLayout_23.setObjectName(u"horizontalLayout_23")
+        self.horizontalLayout_23.setContentsMargins(0, 0, 0, 0)
+        self.available_results_to_color_comboBox = QComboBox(self.frame_43)
+        self.available_results_to_color_comboBox.setObjectName(u"available_results_to_color_comboBox")
+        self.available_results_to_color_comboBox.setMinimumSize(QSize(0, 0))
+
+        self.horizontalLayout_23.addWidget(self.available_results_to_color_comboBox)
+
+        self.colour_results_pushButton = QPushButton(self.frame_43)
+        self.colour_results_pushButton.setObjectName(u"colour_results_pushButton")
+        self.colour_results_pushButton.setMaximumSize(QSize(32, 16777215))
+        icon94 = QIcon()
+        icon94.addFile(u":/Icons/icons/color_grid.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.colour_results_pushButton.setIcon(icon94)
+        self.colour_results_pushButton.setFlat(True)
+
+        self.horizontalLayout_23.addWidget(self.colour_results_pushButton)
+
+
+        self.verticalLayout_2.addWidget(self.frame_43)
+
+        self.schematic_step_label = QLabel(self.diagram_selection_frame)
+        self.schematic_step_label.setObjectName(u"schematic_step_label")
+        font2 = QFont()
+        font2.setPointSize(8)
+        self.schematic_step_label.setFont(font2)
+        self.schematic_step_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.schematic_step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout_2.addWidget(self.schematic_step_label)
+
+        self.diagram_step_slider = QSlider(self.diagram_selection_frame)
+        self.diagram_step_slider.setObjectName(u"diagram_step_slider")
+        self.diagram_step_slider.setOrientation(Qt.Orientation.Horizontal)
+
+        self.verticalLayout_2.addWidget(self.diagram_step_slider)
+
         self.diagram_selection_splitter.addWidget(self.diagram_selection_frame)
 
         self.verticalLayout_5.addWidget(self.diagram_selection_splitter)
@@ -1212,7 +880,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_30.addWidget(self.frame_6)
 
-        self.modelTabWidget.addTab(self.GridSectionTab, icon54, "")
+        self.modelTabWidget.addTab(self.GridSectionTab, icon56, "")
         self.DataTab = QWidget()
         self.DataTab.setObjectName(u"DataTab")
         self.verticalLayout_8 = QVBoxLayout(self.DataTab)
@@ -1285,7 +953,7 @@ class Ui_mainWindow(object):
 
         self.filter_pushButton = QPushButton(self.frame_54)
         self.filter_pushButton.setObjectName(u"filter_pushButton")
-        self.filter_pushButton.setIcon(icon56)
+        self.filter_pushButton.setIcon(icon55)
 
         self.horizontalLayout_28.addWidget(self.filter_pushButton)
 
@@ -1300,9 +968,9 @@ class Ui_mainWindow(object):
 
         self.structure_analysis_pushButton = QPushButton(self.frame_54)
         self.structure_analysis_pushButton.setObjectName(u"structure_analysis_pushButton")
-        icon99 = QIcon()
-        icon99.addFile(u":/Icons/icons/histogram.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.structure_analysis_pushButton.setIcon(icon99)
+        icon95 = QIcon()
+        icon95.addFile(u":/Icons/icons/histogram.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.structure_analysis_pushButton.setIcon(icon95)
 
         self.horizontalLayout_28.addWidget(self.structure_analysis_pushButton)
 
@@ -1329,17 +997,17 @@ class Ui_mainWindow(object):
 
         self.goToTsPointButton = QPushButton(self.frame_9)
         self.goToTsPointButton.setObjectName(u"goToTsPointButton")
-        icon100 = QIcon()
-        icon100.addFile(u":/Icons/icons/time_series (search).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.goToTsPointButton.setIcon(icon100)
+        icon96 = QIcon()
+        icon96.addFile(u":/Icons/icons/time_series (search).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.goToTsPointButton.setIcon(icon96)
 
         self.horizontalLayout_25.addWidget(self.goToTsPointButton)
 
         self.set_profile_state_button = QPushButton(self.frame_9)
         self.set_profile_state_button.setObjectName(u"set_profile_state_button")
-        icon101 = QIcon()
-        icon101.addFile(u":/Icons/icons/copy2left.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_profile_state_button.setIcon(icon101)
+        icon97 = QIcon()
+        icon97.addFile(u":/Icons/icons/copy2left.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_profile_state_button.setIcon(icon97)
 
         self.horizontalLayout_25.addWidget(self.set_profile_state_button)
 
@@ -1362,17 +1030,17 @@ class Ui_mainWindow(object):
 
         self.add_object_pushButton = QPushButton(self.frame_9)
         self.add_object_pushButton.setObjectName(u"add_object_pushButton")
-        icon102 = QIcon()
-        icon102.addFile(u":/Icons/icons/plus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.add_object_pushButton.setIcon(icon102)
+        icon98 = QIcon()
+        icon98.addFile(u":/Icons/icons/plus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.add_object_pushButton.setIcon(icon98)
 
         self.horizontalLayout_25.addWidget(self.add_object_pushButton)
 
         self.delete_selected_objects_pushButton = QPushButton(self.frame_9)
         self.delete_selected_objects_pushButton.setObjectName(u"delete_selected_objects_pushButton")
-        icon103 = QIcon()
-        icon103.addFile(u":/Icons/icons/minus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.delete_selected_objects_pushButton.setIcon(icon103)
+        icon99 = QIcon()
+        icon99.addFile(u":/Icons/icons/minus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.delete_selected_objects_pushButton.setIcon(icon99)
 
         self.horizontalLayout_25.addWidget(self.delete_selected_objects_pushButton)
 
@@ -1426,9 +1094,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_11.addWidget(self.frame_20)
 
-        icon104 = QIcon()
-        icon104.addFile(u":/Icons/icons/area_transfer.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_5.addTab(self.tab_2, icon104, "")
+        icon100 = QIcon()
+        icon100.addFile(u":/Icons/icons/area_transfer.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_5.addTab(self.tab_2, icon100, "")
         self.tab_16 = QWidget()
         self.tab_16.setObjectName(u"tab_16")
         self.verticalLayout_42 = QVBoxLayout(self.tab_16)
@@ -1461,44 +1129,44 @@ class Ui_mainWindow(object):
 
         self.delete_profiles_structure_pushButton = QPushButton(self.frame)
         self.delete_profiles_structure_pushButton.setObjectName(u"delete_profiles_structure_pushButton")
-        icon105 = QIcon()
-        icon105.addFile(u":/Icons/icons/new (delete).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.delete_profiles_structure_pushButton.setIcon(icon105)
+        icon101 = QIcon()
+        icon101.addFile(u":/Icons/icons/new (delete).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.delete_profiles_structure_pushButton.setIcon(icon101)
 
         self.horizontalLayout.addWidget(self.delete_profiles_structure_pushButton)
 
         self.edit_profiles_pushButton = QPushButton(self.frame)
         self.edit_profiles_pushButton.setObjectName(u"edit_profiles_pushButton")
-        icon106 = QIcon()
-        icon106.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.edit_profiles_pushButton.setIcon(icon106)
+        icon102 = QIcon()
+        icon102.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.edit_profiles_pushButton.setIcon(icon102)
         self.edit_profiles_pushButton.setFlat(False)
 
         self.horizontalLayout.addWidget(self.edit_profiles_pushButton)
 
         self.edit_profiles_from_models_pushButton = QPushButton(self.frame)
         self.edit_profiles_from_models_pushButton.setObjectName(u"edit_profiles_from_models_pushButton")
-        icon107 = QIcon()
-        icon107.addFile(u":/Icons/icons/import_models.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.edit_profiles_from_models_pushButton.setIcon(icon107)
+        icon103 = QIcon()
+        icon103.addFile(u":/Icons/icons/import_models.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.edit_profiles_from_models_pushButton.setIcon(icon103)
         self.edit_profiles_from_models_pushButton.setFlat(False)
 
         self.horizontalLayout.addWidget(self.edit_profiles_from_models_pushButton)
 
         self.crop_profiles_pushButton = QPushButton(self.frame)
         self.crop_profiles_pushButton.setObjectName(u"crop_profiles_pushButton")
-        icon108 = QIcon()
-        icon108.addFile(u":/Icons/icons/time_series_crop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.crop_profiles_pushButton.setIcon(icon108)
+        icon104 = QIcon()
+        icon104.addFile(u":/Icons/icons/time_series_crop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.crop_profiles_pushButton.setIcon(icon104)
         self.crop_profiles_pushButton.setFlat(False)
 
         self.horizontalLayout.addWidget(self.crop_profiles_pushButton)
 
         self.crop_cluster_profiles_pushButton = QPushButton(self.frame)
         self.crop_cluster_profiles_pushButton.setObjectName(u"crop_cluster_profiles_pushButton")
-        icon109 = QIcon()
-        icon109.addFile(u":/Icons/icons/time_series_crop_cluster.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.crop_cluster_profiles_pushButton.setIcon(icon109)
+        icon105 = QIcon()
+        icon105.addFile(u":/Icons/icons/time_series_crop_cluster.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.crop_cluster_profiles_pushButton.setIcon(icon105)
         self.crop_cluster_profiles_pushButton.setFlat(False)
 
         self.horizontalLayout.addWidget(self.crop_cluster_profiles_pushButton)
@@ -1509,9 +1177,9 @@ class Ui_mainWindow(object):
 
         self.plot_time_series_pushButton = QPushButton(self.frame)
         self.plot_time_series_pushButton.setObjectName(u"plot_time_series_pushButton")
-        icon110 = QIcon()
-        icon110.addFile(u":/Icons/icons/plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.plot_time_series_pushButton.setIcon(icon110)
+        icon106 = QIcon()
+        icon106.addFile(u":/Icons/icons/plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.plot_time_series_pushButton.setIcon(icon106)
 
         self.horizontalLayout.addWidget(self.plot_time_series_pushButton)
 
@@ -1535,25 +1203,25 @@ class Ui_mainWindow(object):
         self.horizontalLayout_4.setContentsMargins(0, 0, 0, 0)
         self.copy_profile_pushButton = QPushButton(self.frame_12)
         self.copy_profile_pushButton.setObjectName(u"copy_profile_pushButton")
-        icon111 = QIcon()
-        icon111.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.copy_profile_pushButton.setIcon(icon111)
+        icon107 = QIcon()
+        icon107.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.copy_profile_pushButton.setIcon(icon107)
 
         self.horizontalLayout_4.addWidget(self.copy_profile_pushButton)
 
         self.paste_profiles_pushButton = QPushButton(self.frame_12)
         self.paste_profiles_pushButton.setObjectName(u"paste_profiles_pushButton")
-        icon112 = QIcon()
-        icon112.addFile(u":/Icons/icons/paste.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.paste_profiles_pushButton.setIcon(icon112)
+        icon108 = QIcon()
+        icon108.addFile(u":/Icons/icons/paste.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.paste_profiles_pushButton.setIcon(icon108)
 
         self.horizontalLayout_4.addWidget(self.paste_profiles_pushButton)
 
         self.set_linear_combination_profile_pushButton = QPushButton(self.frame_12)
         self.set_linear_combination_profile_pushButton.setObjectName(u"set_linear_combination_profile_pushButton")
-        icon113 = QIcon()
-        icon113.addFile(u":/Icons/icons/copy2right.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_linear_combination_profile_pushButton.setIcon(icon113)
+        icon109 = QIcon()
+        icon109.addFile(u":/Icons/icons/copy2right.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_linear_combination_profile_pushButton.setIcon(icon109)
 
         self.horizontalLayout_4.addWidget(self.set_linear_combination_profile_pushButton)
 
@@ -1569,37 +1237,37 @@ class Ui_mainWindow(object):
 
         self.profile_add_pushButton = QPushButton(self.frame_12)
         self.profile_add_pushButton.setObjectName(u"profile_add_pushButton")
-        self.profile_add_pushButton.setIcon(icon102)
+        self.profile_add_pushButton.setIcon(icon98)
 
         self.horizontalLayout_4.addWidget(self.profile_add_pushButton)
 
         self.profile_subtract_pushButton = QPushButton(self.frame_12)
         self.profile_subtract_pushButton.setObjectName(u"profile_subtract_pushButton")
-        self.profile_subtract_pushButton.setIcon(icon103)
+        self.profile_subtract_pushButton.setIcon(icon99)
 
         self.horizontalLayout_4.addWidget(self.profile_subtract_pushButton)
 
         self.profile_multiply_pushButton = QPushButton(self.frame_12)
         self.profile_multiply_pushButton.setObjectName(u"profile_multiply_pushButton")
-        icon114 = QIcon()
-        icon114.addFile(u":/Icons/icons/multiply.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.profile_multiply_pushButton.setIcon(icon114)
+        icon110 = QIcon()
+        icon110.addFile(u":/Icons/icons/multiply.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.profile_multiply_pushButton.setIcon(icon110)
 
         self.horizontalLayout_4.addWidget(self.profile_multiply_pushButton)
 
         self.profile_divide_pushButton = QPushButton(self.frame_12)
         self.profile_divide_pushButton.setObjectName(u"profile_divide_pushButton")
-        icon115 = QIcon()
-        icon115.addFile(u":/Icons/icons/divide.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.profile_divide_pushButton.setIcon(icon115)
+        icon111 = QIcon()
+        icon111.addFile(u":/Icons/icons/divide.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.profile_divide_pushButton.setIcon(icon111)
 
         self.horizontalLayout_4.addWidget(self.profile_divide_pushButton)
 
         self.set_profile_value_pushButton = QPushButton(self.frame_12)
         self.set_profile_value_pushButton.setObjectName(u"set_profile_value_pushButton")
-        icon116 = QIcon()
-        icon116.addFile(u":/Icons/icons/copy2up.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_profile_value_pushButton.setIcon(icon116)
+        icon112 = QIcon()
+        icon112.addFile(u":/Icons/icons/copy2up.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_profile_value_pushButton.setIcon(icon112)
 
         self.horizontalLayout_4.addWidget(self.set_profile_value_pushButton)
 
@@ -1614,9 +1282,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_42.addWidget(self.frame_12)
 
-        icon117 = QIcon()
-        icon117.addFile(u":/Icons/icons/time_series.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_5.addTab(self.tab_16, icon117, "")
+        icon113 = QIcon()
+        icon113.addFile(u":/Icons/icons/time_series.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_5.addTab(self.tab_16, icon113, "")
 
         self.verticalLayout_26.addWidget(self.tabWidget_5)
 
@@ -1656,9 +1324,9 @@ class Ui_mainWindow(object):
         self.compute_simulation_data_pushButton = QPushButton(self.frame_28)
         self.compute_simulation_data_pushButton.setObjectName(u"compute_simulation_data_pushButton")
         self.compute_simulation_data_pushButton.setMaximumSize(QSize(32, 16777215))
-        icon118 = QIcon()
-        icon118.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.compute_simulation_data_pushButton.setIcon(icon118)
+        icon114 = QIcon()
+        icon114.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.compute_simulation_data_pushButton.setIcon(icon114)
 
         self.gridLayout_19.addWidget(self.compute_simulation_data_pushButton, 0, 5, 1, 1)
 
@@ -1696,7 +1364,7 @@ class Ui_mainWindow(object):
         self.plotArraysButton = QPushButton(self.frame_29)
         self.plotArraysButton.setObjectName(u"plotArraysButton")
         self.plotArraysButton.setMinimumSize(QSize(32, 0))
-        self.plotArraysButton.setIcon(icon110)
+        self.plotArraysButton.setIcon(icon106)
 
         self.gridLayout_23.addWidget(self.plotArraysButton, 0, 8, 1, 1)
 
@@ -1708,7 +1376,7 @@ class Ui_mainWindow(object):
         self.copyArraysButton = QPushButton(self.frame_29)
         self.copyArraysButton.setObjectName(u"copyArraysButton")
         self.copyArraysButton.setMinimumSize(QSize(32, 0))
-        self.copyArraysButton.setIcon(icon111)
+        self.copyArraysButton.setIcon(icon107)
 
         self.gridLayout_23.addWidget(self.copyArraysButton, 0, 4, 1, 1)
 
@@ -1727,9 +1395,9 @@ class Ui_mainWindow(object):
 
         self.horizontalLayout_7.addWidget(self.simulationDataSplitter)
 
-        icon119 = QIcon()
-        icon119.addFile(u":/Icons/icons/spmat.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.compiledArraysTab, icon119, "")
+        icon115 = QIcon()
+        icon115.addFile(u":/Icons/icons/spmat.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.modelTabWidget.addTab(self.compiledArraysTab, icon115, "")
         self.commentsTab = QWidget()
         self.commentsTab.setObjectName(u"commentsTab")
         self.verticalLayout_18 = QVBoxLayout(self.commentsTab)
@@ -1739,13 +1407,13 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_18.addWidget(self.comments_textEdit)
 
-        icon120 = QIcon()
-        icon120.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.commentsTab, icon120, "")
+        icon116 = QIcon()
+        icon116.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.modelTabWidget.addTab(self.commentsTab, icon116, "")
 
         self.verticalLayout_9.addWidget(self.modelTabWidget)
 
-        self.mainTabWidget.addTab(self.GridTab, icon54, "")
+        self.mainTabWidget.addTab(self.GridTab, icon56, "")
         self.ResultsTab = QWidget()
         self.ResultsTab.setObjectName(u"ResultsTab")
         self.verticalLayout_13 = QVBoxLayout(self.ResultsTab)
@@ -1786,10 +1454,10 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_28.addWidget(self.frame_61)
 
-        self.toolBox_3.addItem(self.toolBox_3Page1, icon110, u"Results")
+        self.toolBox_3.addItem(self.toolBox_3Page1, icon106, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 86, 88))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -1855,7 +1523,7 @@ class Ui_mainWindow(object):
         self.search_results_Button.setObjectName(u"search_results_Button")
         self.search_results_Button.setMinimumSize(QSize(32, 0))
         self.search_results_Button.setMaximumSize(QSize(32, 16777215))
-        self.search_results_Button.setIcon(icon56)
+        self.search_results_Button.setIcon(icon55)
         self.search_results_Button.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.search_results_Button)
@@ -1871,39 +1539,39 @@ class Ui_mainWindow(object):
 
         self.results_traspose_checkBox = QCheckBox(self.frame_8)
         self.results_traspose_checkBox.setObjectName(u"results_traspose_checkBox")
-        icon121 = QIcon()
-        icon121.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_traspose_checkBox.setIcon(icon121)
+        icon117 = QIcon()
+        icon117.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_traspose_checkBox.setIcon(icon117)
 
         self.horizontalLayout_2.addWidget(self.results_traspose_checkBox)
 
         self.results_as_cdf_checkBox = QCheckBox(self.frame_8)
         self.results_as_cdf_checkBox.setObjectName(u"results_as_cdf_checkBox")
-        icon122 = QIcon()
-        icon122.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_cdf_checkBox.setIcon(icon122)
+        icon118 = QIcon()
+        icon118.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_cdf_checkBox.setIcon(icon118)
 
         self.horizontalLayout_2.addWidget(self.results_as_cdf_checkBox)
 
         self.results_as_abs_checkBox = QCheckBox(self.frame_8)
         self.results_as_abs_checkBox.setObjectName(u"results_as_abs_checkBox")
-        icon123 = QIcon()
-        icon123.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_abs_checkBox.setIcon(icon123)
+        icon119 = QIcon()
+        icon119.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_abs_checkBox.setIcon(icon119)
 
         self.horizontalLayout_2.addWidget(self.results_as_abs_checkBox)
 
         self.stacked_plot_checkBox = QCheckBox(self.frame_8)
         self.stacked_plot_checkBox.setObjectName(u"stacked_plot_checkBox")
-        icon124 = QIcon()
-        icon124.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.stacked_plot_checkBox.setIcon(icon124)
+        icon120 = QIcon()
+        icon120.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.stacked_plot_checkBox.setIcon(icon120)
 
         self.horizontalLayout_2.addWidget(self.stacked_plot_checkBox)
 
         self.copy_results_pushButton = QPushButton(self.frame_8)
         self.copy_results_pushButton.setObjectName(u"copy_results_pushButton")
-        self.copy_results_pushButton.setIcon(icon111)
+        self.copy_results_pushButton.setIcon(icon107)
 
         self.horizontalLayout_2.addWidget(self.copy_results_pushButton)
 
@@ -1921,7 +1589,7 @@ class Ui_mainWindow(object):
 
         self.plot_data_pushButton = QPushButton(self.frame_8)
         self.plot_data_pushButton.setObjectName(u"plot_data_pushButton")
-        self.plot_data_pushButton.setIcon(icon110)
+        self.plot_data_pushButton.setIcon(icon106)
 
         self.horizontalLayout_2.addWidget(self.plot_data_pushButton)
 
@@ -1946,11 +1614,11 @@ class Ui_mainWindow(object):
         self.verticalLayout_46.setObjectName(u"verticalLayout_46")
         self.frame_3 = QFrame(self.tab_5)
         self.frame_3.setObjectName(u"frame_3")
-        sizePolicy3 = QSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum)
-        sizePolicy3.setHorizontalStretch(0)
-        sizePolicy3.setVerticalStretch(0)
-        sizePolicy3.setHeightForWidth(self.frame_3.sizePolicy().hasHeightForWidth())
-        self.frame_3.setSizePolicy(sizePolicy3)
+        sizePolicy2 = QSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum)
+        sizePolicy2.setHorizontalStretch(0)
+        sizePolicy2.setVerticalStretch(0)
+        sizePolicy2.setHeightForWidth(self.frame_3.sizePolicy().hasHeightForWidth())
+        self.frame_3.setSizePolicy(sizePolicy2)
         self.frame_3.setMaximumSize(QSize(16777215, 16777215))
         self.frame_3.setFrameShape(QFrame.Shape.NoFrame)
         self.frame_3.setFrameShadow(QFrame.Shadow.Raised)
@@ -1969,7 +1637,7 @@ class Ui_mainWindow(object):
         self.search_dynamic_objects_Button.setObjectName(u"search_dynamic_objects_Button")
         self.search_dynamic_objects_Button.setMinimumSize(QSize(32, 0))
         self.search_dynamic_objects_Button.setMaximumSize(QSize(32, 16777215))
-        self.search_dynamic_objects_Button.setIcon(icon56)
+        self.search_dynamic_objects_Button.setIcon(icon55)
         self.search_dynamic_objects_Button.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.search_dynamic_objects_Button)
@@ -1980,9 +1648,9 @@ class Ui_mainWindow(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon125 = QIcon()
-        icon125.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon125)
+        icon121 = QIcon()
+        icon121.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon121)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
@@ -1994,7 +1662,7 @@ class Ui_mainWindow(object):
 
         self.dynamicsTablePlotButton = QPushButton(self.frame_3)
         self.dynamicsTablePlotButton.setObjectName(u"dynamicsTablePlotButton")
-        self.dynamicsTablePlotButton.setIcon(icon110)
+        self.dynamicsTablePlotButton.setIcon(icon106)
 
         self.horizontalLayout_15.addWidget(self.dynamicsTablePlotButton)
 
@@ -2052,9 +1720,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon126 = QIcon()
-        icon126.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon126, "")
+        icon122 = QIcon()
+        icon122.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon122, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -2097,7 +1765,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_19.addWidget(self.resultsReportTextEdit)
 
-        self.resultsTabWidget.addTab(self.tab_6, icon120, "")
+        self.resultsTabWidget.addTab(self.tab_6, icon116, "")
         self.results_splitter.addWidget(self.resultsTabWidget)
 
         self.verticalLayout_45.addWidget(self.results_splitter)
@@ -2105,7 +1773,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_13.addWidget(self.frame_33)
 
-        self.mainTabWidget.addTab(self.ResultsTab, icon110, "")
+        self.mainTabWidget.addTab(self.ResultsTab, icon106, "")
         self.main_console_tab = QWidget()
         self.main_console_tab.setObjectName(u"main_console_tab")
         self.verticalLayout_22 = QVBoxLayout(self.main_console_tab)
@@ -2164,9 +1832,9 @@ class Ui_mainWindow(object):
 
         self.runSourceCodeButton = QPushButton(self.frame_55)
         self.runSourceCodeButton.setObjectName(u"runSourceCodeButton")
-        icon127 = QIcon()
-        icon127.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.runSourceCodeButton.setIcon(icon127)
+        icon123 = QIcon()
+        icon123.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.runSourceCodeButton.setIcon(icon123)
 
         self.horizontalLayout_3.addWidget(self.runSourceCodeButton)
 
@@ -2235,9 +1903,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_33.addWidget(self.consoleFrame)
 
-        icon128 = QIcon()
-        icon128.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_2.addTab(self.pythonConsoleTab, icon128, "")
+        icon124 = QIcon()
+        icon124.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_2.addTab(self.pythonConsoleTab, icon124, "")
         self.sourceCodeTab = QWidget()
         self.sourceCodeTab.setObjectName(u"sourceCodeTab")
         self.verticalLayout_39 = QVBoxLayout(self.sourceCodeTab)
@@ -2261,7 +1929,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_22.addWidget(self.frame_10)
 
-        self.mainTabWidget.addTab(self.main_console_tab, icon128, "")
+        self.mainTabWidget.addTab(self.main_console_tab, icon124, "")
         self.SettingsTab = QWidget()
         self.SettingsTab.setObjectName(u"SettingsTab")
         self.gridLayout_8 = QGridLayout(self.SettingsTab)
@@ -2616,7 +2284,7 @@ class Ui_mainWindow(object):
         self.find_automatic_precission_Button = QPushButton(self.frame_19)
         self.find_automatic_precission_Button.setObjectName(u"find_automatic_precission_Button")
         self.find_automatic_precission_Button.setMaximumSize(QSize(30, 16777215))
-        self.find_automatic_precission_Button.setIcon(icon118)
+        self.find_automatic_precission_Button.setIcon(icon114)
 
         self.gridLayout_22.addWidget(self.find_automatic_precission_Button, 8, 2, 1, 1)
 
@@ -3821,7 +3489,7 @@ class Ui_mainWindow(object):
 
         self.horizontalLayout_12.addWidget(self.frame_40)
 
-        self.settingsTabWidget.addTab(self.transfer_tab, icon104, "")
+        self.settingsTabWidget.addTab(self.transfer_tab, icon100, "")
         self.contingencies_tab = QWidget()
         self.contingencies_tab.setObjectName(u"contingencies_tab")
         self.horizontalLayout_42 = QHBoxLayout(self.contingencies_tab)
@@ -5283,9 +4951,9 @@ class Ui_mainWindow(object):
         self.unlockButton = QPushButton(self.progress_frame)
         self.unlockButton.setObjectName(u"unlockButton")
         self.unlockButton.setMaximumSize(QSize(24, 16777215))
-        icon129 = QIcon()
-        icon129.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.unlockButton.setIcon(icon129)
+        icon125 = QIcon()
+        icon125.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.unlockButton.setIcon(icon125)
         self.unlockButton.setFlat(True)
 
         self.gridLayout_7.addWidget(self.unlockButton, 6, 4, 1, 1)
@@ -5351,8 +5019,6 @@ class Ui_mainWindow(object):
         self.menuModel = QMenu(self.menuBar)
         self.menuModel.setObjectName(u"menuModel")
         self.menuModel.setFont(font)
-        self.menuDiagrams = QMenu(self.menuBar)
-        self.menuDiagrams.setObjectName(u"menuDiagrams")
         self.menuplugins = QMenu(self.menuBar)
         self.menuplugins.setObjectName(u"menuplugins")
         self.menuEvents = QMenu(self.menuBar)
@@ -5370,7 +5036,6 @@ class Ui_mainWindow(object):
 
         self.menuBar.addAction(self.menuProject.menuAction())
         self.menuBar.addAction(self.menuActions.menuAction())
-        self.menuBar.addAction(self.menuDiagrams.menuAction())
         self.menuBar.addAction(self.menuModel.menuAction())
         self.menuBar.addAction(self.menuEvents.menuAction())
         self.menuBar.addAction(self.menuSimulations.menuAction())
@@ -5474,9 +5139,6 @@ class Ui_mainWindow(object):
         self.menuModel.addAction(self.actionSetSelectedBusArea)
         self.menuModel.addAction(self.actionSetSelectedBusZone)
         self.menuModel.addSeparator()
-        self.menuDiagrams.addAction(self.actionAdd_general_bus_branch_diagram)
-        self.menuDiagrams.addAction(self.actionNew_bus_branch_diagram_from_selection)
-        self.menuDiagrams.addAction(self.actionAdd_map)
         self.menuEvents.addAction(self.actionInitialize_contingencies)
         self.menuEvents.addAction(self.actionAdd_selected_to_contingency)
         self.menuEvents.addAction(self.actionAdd_selected_as_new_investment)
@@ -5520,7 +5182,6 @@ class Ui_mainWindow(object):
         self.toolBar.addAction(self.actionEdit_simulation_time_limits)
         self.toolBar.addAction(self.actionactivate_time_series)
         self.toolBar.addSeparator()
-        self.toolBar.addSeparator()
         self.toolBar.addAction(self.actionShow_dynamic_models_editor)
         self.toolBar.addAction(self.actionLaunch_data_analysis_tool)
         self.toolBar.addAction(self.actionAdd_default_catalogue)
@@ -5530,7 +5191,6 @@ class Ui_mainWindow(object):
         self.mainTabWidget.setCurrentIndex(0)
         self.modelTabWidget.setCurrentIndex(0)
         self.tabWidget_6.setCurrentIndex(0)
-        self.toolBox.setCurrentIndex(0)
         self.tabWidget_5.setCurrentIndex(0)
         self.resultsTabWidget.setCurrentIndex(0)
         self.tabWidget_2.setCurrentIndex(0)
@@ -5774,9 +5434,6 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionInvestments_evaluation.setShortcut(QCoreApplication.translate("mainWindow", u"Ctrl+I, Ctrl+E", None))
 #endif // QT_CONFIG(shortcut)
-        self.actionNew_bus_branch_diagram_from_selection.setText(QCoreApplication.translate("mainWindow", u"New schematic from selection", None))
-        self.actionAdd_general_bus_branch_diagram.setText(QCoreApplication.translate("mainWindow", u"New schematic", None))
-        self.actionAdd_map.setText(QCoreApplication.translate("mainWindow", u"New map", None))
         self.actionRemove_selected_diagram.setText(QCoreApplication.translate("mainWindow", u"Remove selected diagram", None))
         self.actionReport_a_bug.setText(QCoreApplication.translate("mainWindow", u"Report a bug or feature", None))
         self.actionSearchDiagram.setText(QCoreApplication.translate("mainWindow", u"Search", None))
@@ -5910,105 +5567,6 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(tooltip)
         self.diagramsTreeView.setToolTip(QCoreApplication.translate("mainWindow", u"Tree of available diagrams and categories", None))
 #endif // QT_CONFIG(tooltip)
-        self.toolBox.setItemText(self.toolBox.indexOf(self.page), QCoreApplication.translate("mainWindow", u"Diagrams", None))
-        self.label_118.setText(QCoreApplication.translate("mainWindow", u"Map tile provider", None))
-#if QT_CONFIG(tooltip)
-        self.tile_provider_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Map tile provides (map background)", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_154.setText(QCoreApplication.translate("mainWindow", u"Preset", None))
-#if QT_CONFIG(tooltip)
-        self.preset1_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Apply country meaningful sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.preset1_pushButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.preset2_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Apply region meaningful sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.preset2_pushButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.preset3_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Apply municipality meaningful sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.preset3_pushButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.preset4_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Apply street meaningful sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.preset4_pushButton.setText("")
-        self.label.setText(QCoreApplication.translate("mainWindow", u"Node size", None))
-#if QT_CONFIG(tooltip)
-        self.max_node_size_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum node / substation sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.max_node_size_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" px", None))
-#if QT_CONFIG(tooltip)
-        self.min_node_size_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Minimum node / substation sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.min_node_size_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" px", None))
-        self.label_14.setText(QCoreApplication.translate("mainWindow", u"Branch size", None))
-#if QT_CONFIG(tooltip)
-        self.min_branch_size_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Minimum branch sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.min_branch_size_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" px", None))
-#if QT_CONFIG(tooltip)
-        self.max_branch_size_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum branch sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.max_branch_size_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" px", None))
-        self.label_113.setText(QCoreApplication.translate("mainWindow", u"Arrow size", None))
-#if QT_CONFIG(tooltip)
-        self.arrow_size_size_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Branch arrow sizes", None))
-#endif // QT_CONFIG(tooltip)
-        self.arrow_size_size_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" px", None))
-        self.branch_width_based_on_flow_checkBox.setText(QCoreApplication.translate("mainWindow", u"Width based on flow", None))
-#if QT_CONFIG(tooltip)
-        self.redraw_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Redraw the map or schematic with the new parameters", None))
-#endif // QT_CONFIG(tooltip)
-        self.redraw_pushButton.setText(QCoreApplication.translate("mainWindow", u"Redraw", None))
-        self.toolBox.setItemText(self.toolBox.indexOf(self.page_2), QCoreApplication.translate("mainWindow", u"Map settings", None))
-        self.label_35.setText(QCoreApplication.translate("mainWindow", u"Default voltage", None))
-#if QT_CONFIG(tooltip)
-        self.defaultBusVoltageSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Bus default voltage</span></p><p>This is the voltage that drag&amp;drop buses have when they are created from the schematic.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.defaultBusVoltageSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" kV", None))
-        self.label_22.setText(QCoreApplication.translate("mainWindow", u"Node expansion factor", None))
-#if QT_CONFIG(tooltip)
-        self.explosion_factor_doubleSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>When expanding or contracting the distances between nodes, this is the factor that applies.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.ask_before_appliying_layout_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Ask before running the automatic grid layout. This is because you might have a layout already and ruin it accidentally.", None))
-#endif // QT_CONFIG(tooltip)
-        self.ask_before_appliying_layout_checkBox.setText(QCoreApplication.translate("mainWindow", u"Layout algorithm \n"
-"(mark to ask)", None))
-#if QT_CONFIG(tooltip)
-        self.automatic_layout_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Algorithm to use for the automatic </p><p>layout of the grid nodes</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.use_schematic_objects_color_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Ask before running the automatic grid layout. This is because you might have a layout already and ruin it accidentally.", None))
-#endif // QT_CONFIG(tooltip)
-        self.use_schematic_objects_color_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use the objects' color", None))
-        self.toolBox.setItemText(self.toolBox.indexOf(self.page_3), QCoreApplication.translate("mainWindow", u"Schematic settings", None))
-        self.label_43.setText(QCoreApplication.translate("mainWindow", u"Palette", None))
-#if QT_CONFIG(tooltip)
-        self.palette_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Select the colour palette", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_32.setText(QCoreApplication.translate("mainWindow", u"Export resolution", None))
-#if QT_CONFIG(tooltip)
-        self.resolution_factor_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Resolution factor.</p><p>1K = 1920 x 1080 pixels</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.resolution_factor_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" K", None))
-        self.label_150.setText(QCoreApplication.translate("mainWindow", u"Video FPS", None))
-#if QT_CONFIG(tooltip)
-        self.fps_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Video frames per second", None))
-#endif // QT_CONFIG(tooltip)
-        self.fps_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" FPS", None))
-        self.toolBox.setItemText(self.toolBox.indexOf(self.page_4), QCoreApplication.translate("mainWindow", u"General settings", None))
-#if QT_CONFIG(tooltip)
-        self.available_results_to_color_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Available results", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.colour_results_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Color the grid with the selected study", None))
-#endif // QT_CONFIG(tooltip)
-        self.colour_results_pushButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.diagram_step_slider.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Time slider</span></p><p>Move this time slider to select the appropriate time slot to view.</p><p>The first position sets the snapshot values, the rest attend to the time series values.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.schematic_step_label.setText(QCoreApplication.translate("mainWindow", u"Snapshot", None))
         self.tabWidget_6.setTabText(self.tabWidget_6.indexOf(self.tab_4), QCoreApplication.translate("mainWindow", u"Diagrams", None))
 #if QT_CONFIG(tooltip)
         self.tabWidget_6.setTabToolTip(self.tabWidget_6.indexOf(self.tab_4), QCoreApplication.translate("mainWindow", u"Diagrams settings and control", None))
@@ -6021,6 +5579,17 @@ class Ui_mainWindow(object):
         self.tabWidget_6.setTabText(self.tabWidget_6.indexOf(self.tab), QCoreApplication.translate("mainWindow", u"Variations", None))
 #if QT_CONFIG(tooltip)
         self.tabWidget_6.setTabToolTip(self.tabWidget_6.indexOf(self.tab), QCoreApplication.translate("mainWindow", u"Results variations control", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.available_results_to_color_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Available results", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.colour_results_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Color the grid with the selected study", None))
+#endif // QT_CONFIG(tooltip)
+        self.colour_results_pushButton.setText("")
+        self.schematic_step_label.setText(QCoreApplication.translate("mainWindow", u"Snapshot", None))
+#if QT_CONFIG(tooltip)
+        self.diagram_step_slider.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Time slider</span></p><p>Move this time slider to select the appropriate time slot to view.</p><p>The first position sets the snapshot values, the rest attend to the time series values.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.GridSectionTab), QCoreApplication.translate("mainWindow", u"Diagrams", None))
 #if QT_CONFIG(tooltip)
@@ -6988,7 +6557,6 @@ class Ui_mainWindow(object):
         self.menuActions.setTitle(QCoreApplication.translate("mainWindow", u"Actions", None))
         self.menuSimulations.setTitle(QCoreApplication.translate("mainWindow", u"Simulations", None))
         self.menuModel.setTitle(QCoreApplication.translate("mainWindow", u"Model", None))
-        self.menuDiagrams.setTitle(QCoreApplication.translate("mainWindow", u"Diagram", None))
         self.menuplugins.setTitle(QCoreApplication.translate("mainWindow", u"plugins", None))
         self.menuEvents.setTitle(QCoreApplication.translate("mainWindow", u"Events", None))
         self.menuUtils.setTitle(QCoreApplication.translate("mainWindow", u"Utils", None))

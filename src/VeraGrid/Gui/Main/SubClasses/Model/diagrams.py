@@ -203,7 +203,6 @@ class DiagramsMain(CompiledArraysMain):
                          palettes.Colormaps.Heatmap,
                          palettes.Colormaps.TSO]
         self.cmap_index_dict = {pal: i for i, pal in enumerate(palettes_list)}
-        self.ui.palette_comboBox.setModel(gf.ComboModel(enum_values=palettes_list))
 
         # map tile sources
         self.tile_sources: List[Tiles] = create_map_tile_sources(cache_dir=tiles_path())
@@ -213,10 +212,6 @@ class DiagramsMain(CompiledArraysMain):
         self.tile_name_dict['Carto voyager'] = self.tile_sources[0]
         self.tile_name_dict['Carto positron'] = self.tile_sources[1]
         self.tile_name_dict['Carto dark matter'] = self.tile_sources[2]
-        self.ui.tile_provider_comboBox.setModel(
-            gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.tile_sources])
-        )
-        self.ui.tile_provider_comboBox.setCurrentIndex(0)
 
         # Automatic layout modes
         self.layout_algorithms_dict = dict()
@@ -234,11 +229,6 @@ class DiagramsMain(CompiledArraysMain):
         self.layout_algorithms_dict['bipartite'] = nx.bipartite_layout
         self.layout_algorithms_dict['multipartite'] = nx.multipartite_layout
 
-        mdl = gf.ComboModel(text_items=[(name, name) for name in self.layout_algorithms_dict.keys()])
-        self.ui.automatic_layout_comboBox.setModel(mdl)
-        idx = self.ui.automatic_layout_comboBox.findData('power_system_layout')
-        if idx > -1:
-            self.ui.automatic_layout_comboBox.setCurrentIndex(idx)
 
         # list of steps in the schematic
         self.schematic_list_steps = list()
@@ -264,23 +254,13 @@ class DiagramsMain(CompiledArraysMain):
         self.ui.actionAdd_emt_event_to_selected.triggered.connect(self.add_emt_event_to_selected)
         self.ui.actionAdd_short_circuit_events.triggered.connect(self.add_short_circuit_events)
 
-        self.ui.actionAdd_general_bus_branch_diagram.triggered.connect(self.add_complete_bus_branch_diagram)
-        self.ui.actionNew_bus_branch_diagram_from_selection.triggered.connect(
-            self.new_bus_branch_diagram_from_selection)
-        self.ui.actionAdd_map.triggered.connect(self.add_map_diagram)
 
         self.ui.actionEdit_simulation_time_limits.triggered.connect(self.edit_time_interval)
 
 
         # Buttons
-        self.ui.colour_results_pushButton.clicked.connect(self.colour_diagrams)
-        self.ui.redraw_pushButton.clicked.connect(self.redraw_current_diagram)
         self.ui.diagramSearchButton.clicked.connect(self.search_diagram)
 
-        self.ui.preset1_pushButton.clicked.connect(self.preset_1)
-        self.ui.preset2_pushButton.clicked.connect(self.preset_2)
-        self.ui.preset3_pushButton.clicked.connect(self.preset_3)
-        self.ui.preset4_pushButton.clicked.connect(self.preset_4)
 
         # list / tree clicks
         diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
@@ -288,10 +268,6 @@ class DiagramsMain(CompiledArraysMain):
             diagrams_view.clicked.connect(self.set_selected_diagram_on_click)
             if hasattr(diagrams_view, 'doubleClicked'):
                 diagrams_view.doubleClicked.connect(self.set_selected_diagram_on_click)
-
-        # combobox change
-        self.ui.palette_comboBox.currentIndexChanged.connect(self.set_diagrams_palette)
-        self.ui.tile_provider_comboBox.currentIndexChanged.connect(self.set_diagrams_map_tile_provider)
 
         # TODO: this lambda calls to colour twice is the simulation is run the first time
         self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(lambda: self.colour_diagrams(False))
@@ -302,18 +278,6 @@ class DiagramsMain(CompiledArraysMain):
         self.ui.db_step_slider.valueChanged.connect(self.objects_time_slider_change)
 
         # spinbox change
-        self.ui.explosion_factor_doubleSpinBox.valueChanged.connect(self.explosion_factor_change)
-        self.ui.defaultBusVoltageSpinBox.valueChanged.connect(self.default_voltage_change)
-
-        self.ui.min_branch_size_spinBox.valueChanged.connect(self.set_diagrams_size_constraints)
-        self.ui.max_branch_size_spinBox.valueChanged.connect(self.set_diagrams_size_constraints)
-        self.ui.min_node_size_spinBox.valueChanged.connect(self.set_diagrams_size_constraints)
-        self.ui.max_node_size_spinBox.valueChanged.connect(self.set_diagrams_size_constraints)
-        self.ui.arrow_size_size_spinBox.valueChanged.connect(self.set_diagrams_size_constraints)
-
-        # check boxes
-        self.ui.branch_width_based_on_flow_checkBox.clicked.connect(self.set_diagrams_size_constraints)
-        self.ui.use_schematic_objects_color_checkBox.clicked.connect(self.re_colour_schematic)
 
         # TreeView
         self.ui.combinationsTreeView.clicked.connect(self.combinations_tree_clicked)
@@ -402,7 +366,14 @@ class DiagramsMain(CompiledArraysMain):
         Get the default marked voltage
         :return:
         """
-        return self.ui.defaultBusVoltageSpinBox.value()
+        diagram_widget = self.get_selected_diagram_widget()
+
+        if isinstance(diagram_widget, SchematicWidget):
+            return diagram_widget.default_bus_voltage
+        elif isinstance(diagram_widget, GridMapWidget):
+            return diagram_widget.diagram.default_bus_voltage
+        else:
+            return 10.0
 
     def auto_layout(self):
         """
@@ -411,32 +382,12 @@ class DiagramsMain(CompiledArraysMain):
 
         diagram_widget = self.get_selected_diagram_widget()
 
-        if diagram_widget:
-            if isinstance(diagram_widget, SchematicWidget):
-
-                # guilty assumption
-                do_it = True
-
-                # if the ask, checkbox is checked, then ask
-                if self.ui.ask_before_appliying_layout_checkBox.isChecked():
-                    reply: bool = yes_no_question(
-                        text=self.tr("Are you sure that you want to try an automatic layout?"),
-                        title=self.tr("Message"),
-                        parent=self,
-                    )
-
-                    if reply:
-                        do_it = True
-                    else:
-                        do_it = False
-
-                if do_it:
-                    diagram_widget.auto_layout(sel=self.ui.automatic_layout_comboBox.currentData())
-
-            else:
-                info_msg(self.tr("The current diagram cannot be automatically layed out"))
+        if isinstance(diagram_widget, SchematicWidget):
+            diagram_widget.run_automatic_layout()
+        elif diagram_widget is not None:
+            info_msg(self.tr("The current diagram cannot be automatically layed out"))
         else:
-            pass  # asked and decided ot to change the layout
+            pass
 
     def bigger_nodes(self):
         """
@@ -511,14 +462,6 @@ class DiagramsMain(CompiledArraysMain):
             return diagram_widget.get_substations()
         else:
             return list()
-
-    def explosion_factor_change(self):
-        """
-        Change the node explosion factor
-        """
-        for diagram in self.diagram_widgets_list:
-            if isinstance(diagram, SchematicWidget):
-                diagram.expand_factor = self.ui.explosion_factor_doubleSpinBox.value()
 
     def zoom_in(self):
         """
@@ -1728,13 +1671,12 @@ class DiagramsMain(CompiledArraysMain):
         :param t_idx: current time step (if None, the snapshot is taken)
         :param allow_popups: if true, messages me pop up
         """
-        use_flow_based_width = self.ui.branch_width_based_on_flow_checkBox.isChecked()
-        min_branch_width = self.ui.min_branch_size_spinBox.value()
-        max_branch_width = self.ui.max_branch_size_spinBox.value()
-        min_bus_width = self.ui.min_node_size_spinBox.value()
-        max_bus_width = self.ui.max_node_size_spinBox.value()
-
-        cmap = self.ui.palette_comboBox.currentData()
+        use_flow_based_width = diagram_widget.diagram.use_flow_based_width
+        min_branch_width = diagram_widget.diagram.min_branch_width
+        max_branch_width = diagram_widget.diagram.max_branch_width
+        min_bus_width = diagram_widget.diagram.min_bus_width
+        max_bus_width = diagram_widget.diagram.max_bus_width
+        cmap = diagram_widget.diagram.palette
         normalized_current_study: SimulationTypes | None = None
         current_study_label: str
         simulation_type_candidate: SimulationTypes
@@ -2210,12 +2152,10 @@ class DiagramsMain(CompiledArraysMain):
         """
         diagram_widget = self.get_selected_diagram_widget()
 
-        use_api_color = self.ui.use_schematic_objects_color_checkBox.isChecked()
-
         if diagram_widget:
 
             if isinstance(diagram_widget, SchematicWidget):
-                diagram_widget.recolour(use_api_color=use_api_color)
+                diagram_widget.recolour(use_api_color=diagram_widget.diagram.use_api_colors)
 
     def set_diagrams_tree_view(self) -> None:
         """
@@ -2391,14 +2331,14 @@ class DiagramsMain(CompiledArraysMain):
             diagram_widget = SchematicWidget(
                 gui=self,
                 diagram=diagram,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                default_bus_voltage=self.get_default_voltage(),
                 time_index=self.get_diagram_slider_index()
             )
             diagram_widget.setStretchFactor(1, 10)
             diagram_widget.center_nodes()
             return diagram_widget
         elif isinstance(diagram, dev.MapDiagram):
-            default_tile_source = self.ui.tile_provider_comboBox.currentData()
+            default_tile_source = self.tile_sources[0]
             tile_source = self.tile_name_dict.get(diagram.tile_source, default_tile_source)
             return GridMapWidget(
                 gui=self,
@@ -2473,7 +2413,7 @@ class DiagramsMain(CompiledArraysMain):
         diagram_widget = SchematicWidget(
             gui=self,
             diagram=diagram,
-            default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+            default_bus_voltage=self.get_default_voltage(),
             time_index=self.get_diagram_slider_index()
         )
 
@@ -2577,7 +2517,7 @@ class DiagramsMain(CompiledArraysMain):
         diagram_widget = SchematicWidget(
             gui=self,
             diagram=diagram,
-            default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+            default_bus_voltage=self.get_default_voltage(),
             time_index=self.get_diagram_slider_index()
         )
 
@@ -2594,36 +2534,6 @@ class DiagramsMain(CompiledArraysMain):
         Add a general bus-branch diagram
         """
         self.add_complete_bus_branch_diagram_now(name='All bus-branch')
-
-    def new_bus_branch_diagram_from_selection(self):
-        """
-        Add a bus-branch diagram of a particular selection of objects
-        """
-        widget = self.get_selected_diagram_widget()
-
-        if widget:
-
-            if isinstance(widget, SchematicWidget):
-                diagram = widget.create_schematic_from_selection()
-
-                widget = SchematicWidget(
-                    gui=self,
-                    diagram=diagram,
-                    default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
-                    time_index=self.get_diagram_slider_index()
-                )
-
-                self.add_diagram_widget_and_diagram(diagram_widget=widget, diagram=diagram)
-                self.set_diagrams_list_view()
-
-            elif isinstance(widget, GridMapWidget):
-                substation_graphics = widget.get_selected_substations()
-
-                substations = list()
-                for graphic_obj in substation_graphics:
-                    substations.append(graphic_obj.api_object)
-
-                self.new_bus_branch_diagram_from_substation(substations=substations)
 
     def add_bus_vicinity_diagram_from_model(self):
         """
@@ -2681,7 +2591,7 @@ class DiagramsMain(CompiledArraysMain):
                     diagram_widget = SchematicWidget(
                         gui=self,
                         diagram=diagram,
-                        default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                        default_bus_voltage=self.get_default_voltage(),
                         time_index=self.get_diagram_slider_index()
                     )
 
@@ -2715,7 +2625,7 @@ class DiagramsMain(CompiledArraysMain):
             diagram_widget = SchematicWidget(
                 gui=self,
                 diagram=diagram,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                default_bus_voltage=self.get_default_voltage(),
                 time_index=self.get_diagram_slider_index()
             )
 
@@ -2745,7 +2655,7 @@ class DiagramsMain(CompiledArraysMain):
             diagram_widget = SchematicWidget(
                 gui=self,
                 diagram=diagram,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                default_bus_voltage=self.get_default_voltage(),
                 time_index=self.get_diagram_slider_index()
             )
 
@@ -2835,7 +2745,7 @@ class DiagramsMain(CompiledArraysMain):
             DeviceType.ExternalGridDevice
         ]
 
-        cmap = self.ui.palette_comboBox.currentData()
+        cmap = palettes.Colormaps.VeraGrid
 
         if self.circuit.get_substation_number() > 0:
             # showing this menu only makes sense if there is anything there
@@ -2874,25 +2784,25 @@ class DiagramsMain(CompiledArraysMain):
                 prog_func=None,
                 text_func=None,
                 name='Map diagram',
-                use_flow_based_width=self.ui.branch_width_based_on_flow_checkBox.isChecked(),
-                min_branch_width=self.ui.min_branch_size_spinBox.value(),
-                max_branch_width=self.ui.max_branch_size_spinBox.value(),
-                min_bus_width=self.ui.min_node_size_spinBox.value(),
-                max_bus_width=self.ui.max_node_size_spinBox.value(),
-                arrow_size=self.ui.arrow_size_size_spinBox.value(),
+                use_flow_based_width=False,
+                min_branch_width=1.0,
+                max_branch_width=20.0,
+                min_bus_width=1.0,
+                max_bus_width=40.0,
+                arrow_size=1.0,
                 palette=cmap,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value()
+                default_bus_voltage=self.get_default_voltage()
             )
         else:
             # self.show_warning_toast("No substations to draw...")
             diagram = MapDiagram(name='Map diagram')
 
         # set other default properties of the diagram
-        diagram.tile_source = self.ui.tile_provider_comboBox.currentData().tile_set_name
+        diagram.tile_source = self.tile_sources[0].tile_set_name
         diagram.start_level = 5
 
         # select the tile source
-        tile_source = self.ui.tile_provider_comboBox.currentData()
+        tile_source = self.tile_sources[0]
 
         # create the map widget
         map_widget = GridMapWidget(gui=self,
@@ -3089,25 +2999,6 @@ class DiagramsMain(CompiledArraysMain):
                     if hasattr(diagrams_view, 'scrollTo'):
                         diagrams_view.scrollTo(index)
 
-        # set the properties
-        self._enable_setting_auto_upgrade = False
-        self.ui.branch_width_based_on_flow_checkBox.setChecked(widget.diagram.use_flow_based_width)
-        self.ui.min_branch_size_spinBox.setValue(widget.diagram.min_branch_width)
-        self.ui.max_branch_size_spinBox.setValue(widget.diagram.max_branch_width)
-        self.ui.min_node_size_spinBox.setValue(widget.diagram.min_bus_width)
-        self.ui.max_node_size_spinBox.setValue(widget.diagram.max_bus_width)
-        self.ui.arrow_size_size_spinBox.setValue(widget.diagram.arrow_size)
-        self.ui.use_schematic_objects_color_checkBox.setChecked(widget.diagram.use_api_colors)
-        self.ui.palette_comboBox.setCurrentIndex(self.cmap_index_dict.get(widget.diagram.palette, 0))
-
-        if isinstance(widget, GridMapWidget):
-            self.ui.tile_provider_comboBox.setEnabled(True)
-            self.ui.tile_provider_comboBox.setCurrentIndex(self.tile_index_dict[widget.map.tile_src.tile_set_name])
-        else:
-            self.ui.tile_provider_comboBox.setEnabled(False)
-
-        self.ui.defaultBusVoltageSpinBox.setValue(widget.diagram.default_bus_voltage)
-        self._enable_setting_auto_upgrade = True
 
     def diagrams_time_slider_change(self) -> None:
         """
@@ -3203,12 +3094,37 @@ class DiagramsMain(CompiledArraysMain):
                     # save
                     diagram.take_picture(filename)
 
-    def record_video(self):
+    def has_selected_time_series_results(self) -> bool:
+        """Check whether the selected colouring study contains time-series results.
+
+        :return: True when the selected result can provide video frames.
         """
-        Save the schematic
-        :return:
+        selected_study: SimulationTypes | None = self.ui.available_results_to_color_comboBox.currentData()
+        has_time_series_results: bool = False
+
+        if isinstance(selected_study, SimulationTypes):
+            driver: Any
+            for driver in self.get_available_drivers():
+                if driver.tpe == selected_study and driver.results is not None:
+                    time_indices: Any = driver.results.time_indices
+                    has_time_series_results = time_indices is not None and len(time_indices) > 0
+                else:
+                    pass
+        else:
+            pass
+
+        return has_time_series_results
+
+    def record_video(self) -> None:
+        """Open video export after validating time-series input and results.
+
+        :return: None.
         """
-        if self.circuit.has_time_series:
+        if not self.circuit.has_time_series or self.circuit.get_time_number() == 0:
+            self.show_warning_toast(self.tr("There are no time series."))
+        elif not self.has_selected_time_series_results():
+            self.show_warning_toast(self.tr("Select a time series simulation to record a video."))
+        else:
             diagram = self.get_selected_diagram_widget()
             if diagram is not None:
                 if isinstance(diagram, (SchematicWidget, GridMapWidget)):
@@ -3237,7 +3153,7 @@ class DiagramsMain(CompiledArraysMain):
                         self.video_thread = VideoExportWorker(
                             filename=filename,
                             diagram=diagram,
-                            fps=self.ui.fps_spinBox.value(),
+                            fps=diagram.get_video_settings_window().ui.fps_spinBox.value(),
                             start_idx=self.get_simulation_start(),
                             end_idx=self.get_simulation_end(),
                             current_study=self.ui.available_results_to_color_comboBox.currentData(),
@@ -3250,8 +3166,6 @@ class DiagramsMain(CompiledArraysMain):
             else:
                 self.show_error_toast("There is no diagram selected")
 
-        else:
-            self.show_error_toast("There are no time series")
 
     def post_video_export(self):
         """
@@ -3880,20 +3794,6 @@ class DiagramsMain(CompiledArraysMain):
         else:
             pass
 
-    def default_voltage_change(self):
-        """
-        When the default voltage changes, update all the diagrams
-        """
-        val = self.ui.defaultBusVoltageSpinBox.value()
-
-        for diagram in self.diagram_widgets_list:
-
-            if isinstance(diagram, SchematicWidget):
-                diagram.default_bus_voltage = val
-
-            elif isinstance(diagram, GridMapWidget):
-                pass
-
     def delete_from_all_diagrams(self, elements: List[ALL_DEV_TYPES]) -> None:
         """
         Delete elements from all editors
@@ -3993,10 +3893,14 @@ class DiagramsMain(CompiledArraysMain):
                           icon_path=":/Icons/icons/schematic.png",
                           function_ptr=self.add_complete_bus_branch_diagram)
 
-        gf.add_menu_entry(menu=context_menu,
-                          text=self.tr("New schematic from selection"),
-                          icon_path=":/Icons/icons/schematic.png",
-                          function_ptr=self.new_bus_branch_diagram_from_selection)
+        diagram_widget: SchematicWidget | GridMapWidget | None = self.get_selected_diagram_widget()
+        if isinstance(diagram_widget, SchematicWidget) or isinstance(diagram_widget, GridMapWidget):
+            gf.add_menu_entry(menu=context_menu,
+                              text=self.tr("New schematic from selection"),
+                              icon_path=":/Icons/icons/schematic.png",
+                              function_ptr=diagram_widget.new_schematic_from_selection)
+        else:
+            pass
 
         gf.add_menu_entry(menu=context_menu,
                           text=self.tr("New map"),
@@ -4082,55 +3986,6 @@ class DiagramsMain(CompiledArraysMain):
         except ValueError as e:
             print(e)
 
-    def set_diagrams_size_constraints(self):
-        """
-        Set the size constraints
-        """
-        if self._enable_setting_auto_upgrade:
-            diagram_widget = self.get_selected_diagram_widget()
-
-            if diagram_widget is not None:
-                diagram_widget.set_size_constraints(
-                    use_flow_based_width=self.ui.branch_width_based_on_flow_checkBox.isChecked(),
-                    min_branch_width=self.ui.min_branch_size_spinBox.value(),
-                    max_branch_width=self.ui.max_branch_size_spinBox.value(),
-                    min_bus_width=self.ui.min_node_size_spinBox.value(),
-                    max_bus_width=self.ui.max_node_size_spinBox.value(),
-                    arrow_size=self.ui.arrow_size_size_spinBox.value(),
-                )
-                diagram_widget.diagram.default_bus_voltage = self.ui.defaultBusVoltageSpinBox.value()
-
-    def set_diagrams_palette(self):
-        """
-        Set the size constraints
-        """
-        if self._enable_setting_auto_upgrade:
-            diagram_widget = self.get_selected_diagram_widget()
-
-            if diagram_widget is not None:
-                cmap = self.ui.palette_comboBox.currentData()
-                diagram_widget.diagram.palette = cmap
-
-                current_study = self.ui.available_results_to_color_comboBox.currentData()
-                val = self.ui.diagram_step_slider.value()
-                t_idx = val if val > -1 else None
-
-                self.grid_colour_function(diagram_widget=diagram_widget,
-                                          current_study=current_study,
-                                          t_idx=t_idx)
-
-    def set_diagrams_map_tile_provider(self):
-        """
-        Set the size constraints
-        """
-        if self._enable_setting_auto_upgrade:
-            diagram_widget = self.get_selected_diagram_widget()
-
-            if diagram_widget is not None:
-                if isinstance(diagram_widget, GridMapWidget):
-                    tile_src = self.ui.tile_provider_comboBox.currentData()
-                    diagram_widget.map.tile_src = tile_src
-
     def consolidate_diagram_coordinates(self):
         """
         Consolidate the diagram coordinates into the DB
@@ -4179,12 +4034,16 @@ class DiagramsMain(CompiledArraysMain):
         if len(indices) > 0:
 
             diagram_widget = self.get_selected_diagram_widget()
-            use_flow_based_width = self.ui.branch_width_based_on_flow_checkBox.isChecked()
-            min_branch_width = self.ui.min_branch_size_spinBox.value()
-            max_branch_width = self.ui.max_branch_size_spinBox.value()
-            min_bus_width = self.ui.min_node_size_spinBox.value()
-            max_bus_width = self.ui.max_node_size_spinBox.value()
-            cmap = self.ui.palette_comboBox.currentData()
+            if diagram_widget is None:
+                return
+            else:
+                pass
+            use_flow_based_width = diagram_widget.diagram.use_flow_based_width
+            min_branch_width = diagram_widget.diagram.min_branch_width
+            max_branch_width = diagram_widget.diagram.max_branch_width
+            min_bus_width = diagram_widget.diagram.min_bus_width
+            max_bus_width = diagram_widget.diagram.max_bus_width
+            cmap = diagram_widget.diagram.palette
 
             text = indices[0].data(role=QtCore.Qt.ItemDataRole.DisplayRole)
             sel_idx = indices[0].row()
@@ -4433,50 +4292,6 @@ class DiagramsMain(CompiledArraysMain):
 
             if exec_dialog_safely(dialog=dlg):
                 diagram_widget.rotate(dlg.value)
-
-    def preset_1(self):
-        """
-        Country sizes
-        """
-        self.ui.min_node_size_spinBox.setValue(2)
-        self.ui.max_node_size_spinBox.setValue(8)
-        self.ui.min_branch_size_spinBox.setValue(1)
-        self.ui.max_branch_size_spinBox.setValue(3)
-        self.ui.arrow_size_size_spinBox.setValue(1.5)
-        self.redraw_current_diagram()
-
-    def preset_2(self):
-        """
-        Region sizes
-        """
-        self.ui.min_node_size_spinBox.setValue(1)
-        self.ui.max_node_size_spinBox.setValue(2)
-        self.ui.min_branch_size_spinBox.setValue(0.1)
-        self.ui.max_branch_size_spinBox.setValue(0.2)
-        self.ui.arrow_size_size_spinBox.setValue(0.15)
-        self.redraw_current_diagram()
-
-    def preset_3(self):
-        """
-        Municipality sizes
-        """
-        self.ui.min_node_size_spinBox.setValue(0.1)
-        self.ui.max_node_size_spinBox.setValue(0.2)
-        self.ui.min_branch_size_spinBox.setValue(0.01)
-        self.ui.max_branch_size_spinBox.setValue(0.02)
-        self.ui.arrow_size_size_spinBox.setValue(0.015)
-        self.redraw_current_diagram()
-
-    def preset_4(self):
-        """
-        Street sizes
-        """
-        self.ui.min_node_size_spinBox.setValue(0.01)
-        self.ui.max_node_size_spinBox.setValue(0.02)
-        self.ui.min_branch_size_spinBox.setValue(0.001)
-        self.ui.max_branch_size_spinBox.setValue(0.002)
-        self.ui.arrow_size_size_spinBox.setValue(0.0015)
-        self.redraw_current_diagram()
 
     def set_diagram_branches_reticular_style(self):
         """

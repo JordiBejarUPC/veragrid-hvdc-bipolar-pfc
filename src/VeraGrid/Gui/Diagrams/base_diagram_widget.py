@@ -37,6 +37,8 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 from VeraGrid.Gui.messages import yes_no_question, info_msg
 from VeraGrid.Gui.object_model import ObjectsModel
+from VeraGrid.Gui.Diagrams.PictureSettings.picture_settings_window import PictureSettingsWindow
+from VeraGrid.Gui.Diagrams.VideoSettings.video_settings_window import VideoSettingsWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.result_table_data import get_result_table_series
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
@@ -271,6 +273,8 @@ class BaseDiagramWidget(QSplitter):
         self._video_time_label: QLabel | None = None
         self._video_time_label_view: QGraphicsView | None = None
         self._video_time_label_position: QtCore.Qt.AlignmentFlag = QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight
+        self._picture_settings_window: PictureSettingsWindow | None = None
+        self._video_settings_window: VideoSettingsWindow | None = None
 
     def register_video_time_label_canvas(self, view: QGraphicsView) -> None:
         """
@@ -772,8 +776,45 @@ class BaseDiagramWidget(QSplitter):
         gf.add_menu_entry(menu=menu, text="Consolidate coordinates", icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.gui.consolidate_diagram_coordinates)
         gf.add_menu_entry(menu=menu, text="Delete selected", icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
         menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text="Take picture", icon_path=":/Icons/icons/picture.png", function_ptr=self.gui.take_picture)
-        gf.add_menu_entry(menu=menu, text="Record video", icon_path=":/Icons/icons/record.png", function_ptr=self.gui.record_video)
+        gf.add_menu_entry(menu=menu, text="Take picture", icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text="Record video", icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
+
+    def show_picture_settings(self) -> None:
+        """Open picture-export settings for this diagram.
+
+        :return: None.
+        """
+        if self._picture_settings_window is None:
+            self._picture_settings_window = PictureSettingsWindow(editor=self)
+        else:
+            pass
+        self._picture_settings_window.show()
+        self._picture_settings_window.raise_()
+        self._picture_settings_window.activateWindow()
+
+    def show_video_settings(self) -> None:
+        """Open video-export settings for this diagram.
+
+        :return: None.
+        """
+        if self._video_settings_window is None:
+            self._video_settings_window = VideoSettingsWindow(editor=self)
+        else:
+            pass
+        self._video_settings_window.show()
+        self._video_settings_window.raise_()
+        self._video_settings_window.activateWindow()
+
+    def get_video_settings_window(self) -> VideoSettingsWindow:
+        """Return the persistent video-export settings window for this diagram.
+
+        :return: Diagram-owned video-export settings window.
+        """
+        if self._video_settings_window is None:
+            self._video_settings_window = VideoSettingsWindow(editor=self)
+        else:
+            pass
+        return self._video_settings_window
 
     def show_diagram_context_menu(self, global_position: QtCore.QPoint) -> None:
         """

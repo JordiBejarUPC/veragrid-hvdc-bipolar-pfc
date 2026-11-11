@@ -810,7 +810,7 @@ class DataBaseTableMain(DiagramsMain):
             diagram_widget = SchematicWidget(
                 gui=self,
                 diagram=diagram,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                default_bus_voltage=self.get_default_voltage(),
                 time_index=self.get_diagram_slider_index()
             )
 
@@ -865,7 +865,7 @@ class DataBaseTableMain(DiagramsMain):
                 self.show_warning_toast("No substations to draw...")
                 return
 
-            cmap = self.ui.palette_comboBox.currentData()
+            cmap = palettes.Colormaps.VeraGrid
             subgrid = self.circuit.slice_buses(buses=list(selected_buses))
 
             diagram = generate_map_diagram(
@@ -884,17 +884,17 @@ class DataBaseTableMain(DiagramsMain):
                 prog_func=None,
                 text_func=None,
                 name='Map diagram',
-                use_flow_based_width=self.ui.branch_width_based_on_flow_checkBox.isChecked(),
-                min_branch_width=self.ui.min_branch_size_spinBox.value(),
-                max_branch_width=self.ui.max_branch_size_spinBox.value(),
-                min_bus_width=self.ui.min_node_size_spinBox.value(),
-                max_bus_width=self.ui.max_node_size_spinBox.value(),
-                arrow_size=self.ui.arrow_size_size_spinBox.value(),
+                use_flow_based_width=False,
+                min_branch_width=1.0,
+                max_branch_width=20.0,
+                min_bus_width=1.0,
+                max_bus_width=40.0,
+                arrow_size=1.0,
                 palette=cmap,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value()
+                default_bus_voltage=self.get_default_voltage()
             )
 
-            default_tile_source = self.ui.tile_provider_comboBox.currentData()
+            default_tile_source = self.tile_sources[0]
             tile_source = self.tile_name_dict.get(diagram.tile_source, default_tile_source)
 
             diagram_widget = GridMapWidget(

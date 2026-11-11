@@ -820,7 +820,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
                         diagram_widget = schematic_widget.SchematicWidget(
                             gui=self.editor.gui,
                             diagram=diagram,
-                            default_bus_voltage=self.editor.gui.ui.defaultBusVoltageSpinBox.value(),
+                            default_bus_voltage=self.editor.diagram.default_bus_voltage,
                             time_index=self.editor.gui.get_diagram_slider_index()
                         )
 

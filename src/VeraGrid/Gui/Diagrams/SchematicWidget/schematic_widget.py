@@ -85,6 +85,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (
     should_auto_layout_before_first_draw,
     apply_initial_auto_layout_to_diagram,
 )
+from VeraGrid.Gui.Diagrams.DiagramSettings.diagram_settings_window import DiagramSettingsWindow
+from VeraGrid.Gui.Diagrams.LayoutSettings.layout_settings_window import LayoutSettingsWindow
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
@@ -744,6 +746,8 @@ class SchematicWidget(BaseDiagramWidget):
         self._is_loading_diagram: bool = False
         self._is_batch_refreshing_branches: bool = False
         self._saved_viewport_update_mode: QGraphicsView.ViewportUpdateMode | None = None
+        self._settings_window: DiagramSettingsWindow | None = None
+        self._layout_settings_window: LayoutSettingsWindow | None = None
 
         if diagram is not None:
             self.draw()
@@ -759,6 +763,8 @@ class SchematicWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
+        gf.add_menu_entry(menu=menu, text="New schematic from selection", icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text="Schematic settings", icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
         gf.add_menu_entry(menu=menu, text="Expand", icon_path=":/Icons/icons/plus (gray).png", function_ptr=self.expand_and_center_nodes)
         gf.add_menu_entry(menu=menu, text="Shrink", icon_path=":/Icons/icons/minus (gray).png", function_ptr=self.shrink_and_center_nodes)
         gf.add_menu_entry(menu=menu, text="Automatic grid layout", icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
@@ -778,6 +784,31 @@ class SchematicWidget(BaseDiagramWidget):
         menu.addSeparator()
         BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
 
+    def show_settings(self) -> None:
+        """Open the settings window owned by this schematic editor.
+
+        :return: None.
+        """
+        if self._settings_window is None:
+            self._settings_window = DiagramSettingsWindow(editor=self)
+        else:
+            pass
+        self._settings_window.show()
+        self._settings_window.raise_()
+        self._settings_window.activateWindow()
+
+    def new_schematic_from_selection(self) -> None:
+        """Create and register a schematic containing this schematic's selected devices."""
+        diagram: SchematicDiagram = self.create_schematic_from_selection()
+        diagram_widget: SchematicWidget = SchematicWidget(
+            gui=self.gui,
+            diagram=diagram,
+            default_bus_voltage=self.default_bus_voltage,
+            time_index=self.gui.get_diagram_slider_index(),
+        )
+        self.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
+        self.gui.set_diagrams_list_view()
+
     def expand_and_center_nodes(self) -> None:
         """Expand schematic node distances and recenter the resulting view."""
         self.expand_node_distances()
@@ -789,17 +820,17 @@ class SchematicWidget(BaseDiagramWidget):
         self.center_nodes()
 
     def run_automatic_layout(self) -> None:
-        """Run the layout configured in the diagram controls after confirmation when requested."""
-        do_layout: bool = True
-        if self.gui.ui.ask_before_appliying_layout_checkBox.isChecked():
-            do_layout = yes_no_question(text=self.tr("Are you sure that you want to try an automatic layout?"),
-                                        title=self.tr("Message"), parent=self)
+        """Open the automatic-layout controls for this schematic.
+
+        :return: None.
+        """
+        if self._layout_settings_window is None:
+            self._layout_settings_window = LayoutSettingsWindow(editor=self)
         else:
             pass
-        if do_layout:
-            self.auto_layout(sel=self.gui.ui.automatic_layout_comboBox.currentData())
-        else:
-            pass
+        self._layout_settings_window.show()
+        self._layout_settings_window.raise_()
+        self._layout_settings_window.activateWindow()
 
     def correct_selected_buses_location(self) -> None:
         """Move the selected buses toward their neighbours when a selection exists."""
