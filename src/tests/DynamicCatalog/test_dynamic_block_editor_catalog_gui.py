@@ -25,6 +25,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     DynamicEditorLibrary,
     IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
+    get_dynamic_library_device_specs,
     get_dynamic_library_international_standard_descriptors,
     get_dynamic_library_procedural_descriptors,
 )
@@ -51,6 +52,7 @@ from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.veragrid.user_defined_block_io import export_user_defined_blocks
+from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 
 pytestmark = pytest.mark.filterwarnings("error")
 
@@ -1107,6 +1109,69 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     editor.prepare_to_delete()
     editor.close()
     application.processEvents()
+
+
+def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
+        tmp_path: Path,
+) -> None:
+    """Preserve structural catalogue selections through the user archive path.
+
+    :param tmp_path: Pytest-owned destination for the temporary block archive.
+    :return: None.
+    """
+    source_circuit: MultiCircuit = MultiCircuit()
+    catalogue_spec: LibraryDeviceTemplateSpec | None = None
+    candidate_spec: LibraryDeviceTemplateSpec
+    for candidate_spec in get_dynamic_library_device_specs(
+            mode=DynamicSimulationMode.RMS,
+    ):
+        if candidate_spec.source == BlockType.GFL_VSC_HVDC_RMS:
+            catalogue_spec = candidate_spec
+        else:
+            pass
+
+    assert catalogue_spec is not None
+    catalogue_template: RmsModelTemplate | EmtModelTemplate | None = (
+        build_dynamic_library_device_template(
+            spec=catalogue_spec,
+            var_factory=source_circuit.var_factory,
+        )
+    )
+    assert isinstance(catalogue_template, RmsModelTemplate)
+    source_contract_kind: str | None = catalogue_template.block.modal_template_kind
+    source_contract_config: dict[str, str | int | float | bool | None] | None = (
+        catalogue_template.block.modal_template_config
+    )
+    assert source_contract_kind is not None
+    assert source_contract_config is not None
+
+    # Export the materialized catalogue graph through the same symbolic-only
+    # archive used by the GUI and API, without retaining its Python builder.
+    archive_path: Path = tmp_path / "catalogue_contract.block.veragrid"
+    export_user_defined_blocks(
+        file_name=str(archive_path),
+        blocks=list((catalogue_template.block,)),
+        source_var_factory=source_circuit.var_factory,
+    )
+
+    # Importing in RMS mode turns the graph into a user template while keeping
+    # the structural choices required by the General Structure editor.
+    destination_circuit: MultiCircuit = MultiCircuit()
+    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+        file_name=str(archive_path),
+        circuit=destination_circuit,
+        mode=DynamicSimulationMode.RMS,
+    )
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
+    assert import_driver.logger.error_count() == 0
+    assert len(imported_templates) == 1
+    assert isinstance(imported_templates[0], RmsModelTemplate)
+    imported_template: RmsModelTemplate = imported_templates[0]
+    assert imported_template.is_user_defined
+    assert destination_circuit.rms_models == list((imported_template,))
+    assert imported_template.block.modal_template_kind == source_contract_kind
+    assert imported_template.block.modal_template_config == source_contract_config
+    assert imported_template.block.modal_template_config is not source_contract_config
 
 
 def test_selected_blocks_include_their_internal_signal_pair() -> None:
