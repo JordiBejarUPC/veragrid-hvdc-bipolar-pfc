@@ -2950,6 +2950,24 @@ class DiagramsMain(CompiledArraysMain):
         # add the diagram to the circuit
         self.circuit.add_diagram(diagram, folder=folder)
 
+    def remove_diagram_widget_and_diagram(self, diagram_widget: DIAGRAM_WIDGETS) -> None:
+        """
+        Remove one diagram widget and its diagram without asking the user (counterpart of
+        add_diagram_widget_and_diagram, used by tools that manage their own temporary diagrams)
+        :param diagram_widget: Diagram widget previously added with add_diagram_widget_and_diagram
+        """
+        if diagram_widget in self.diagram_widgets_list:
+            # release the widget resources and drop the pointer
+            self.dispose_diagram_widget(diagram_widget)
+            self.diagram_widgets_list.remove(diagram_widget)
+
+            # remove the diagram from the circuit and refresh the diagrams panel;
+            # the caller decides which diagram is displayed next
+            self.circuit.remove_diagram(diagram_widget.diagram)
+            self.set_diagrams_list_view()
+        else:
+            pass
+
     def remove_diagram(self):
         """
         Remove one or more selected diagrams or folders

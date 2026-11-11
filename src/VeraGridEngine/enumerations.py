@@ -7076,6 +7076,7 @@ class ProceduralGridMethods(Enum):
     SteinerAlone = "Steiner tree"
     SteinerAndOptimization = "Steiner tree + optimization"
     CatalogueOptimizationOnly = "Catalogue optimization only"
+    Pareto = "Pareto"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
