@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -10,6 +11,9 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
+from VeraGridEngine.IO.veragrid.user_defined_block_import_driver import (
+    UserDefinedBlockImportDriver,
+)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
@@ -27,6 +31,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
+from VeraGridEngine.Templates.template_catalogue import signal_pair
 from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
 )
@@ -37,9 +42,11 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DynEditorGraphicsModes
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
+from VeraGridEngine.IO.veragrid.user_defined_block_io import export_user_defined_blocks
 
 pytestmark = pytest.mark.filterwarnings("error")
 
@@ -884,6 +891,220 @@ def test_library_separates_catalogue_and_user_templates() -> None:
     ) is emt_user_template
 
 
+def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> None:
+    """Preserve a From/To pair through export, import, and editor rebuild.
+
+    :param tmp_path: Pytest-owned destination for the temporary block archive.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+
+    # Build the same symbolic and Qt-free diagram state authored by the editor
+    # when one reusable composite contains a From/Goto signal pair.
+    vf1: VarFactory = VarFactory()
+    from_block: Block
+    to_block: Block
+    from_block, to_block = signal_pair(var_factory=vf1, item_name="1")
+    source_block: Block = Block(
+        name="Signal pair user model",
+        children=list((from_block, to_block)),
+        in_vars=list(from_block.in_vars),
+        out_vars=list(to_block.out_vars),
+    )
+    source_block.diagram.add_node(
+        name=from_block.name,
+        x=-50.0,
+        y=0.0,
+        tpe="signal_in",
+        device_uid=from_block.uid,
+    )
+    source_block.diagram.add_node(
+        name=to_block.name,
+        x=50.0,
+        y=0.0,
+        tpe="signal_out",
+        device_uid=to_block.uid,
+    )
+
+    archive_path: Path = tmp_path / "signal_pair.block.veragrid"
+    export_user_defined_blocks(
+        file_name=str(archive_path),
+        blocks=list((source_block,)),
+        source_var_factory=vf1,
+    )
+
+    # Import into a different circuit so persisted identities must be remapped
+    # while the pair still resolves to one destination-factory variable.
+    circuit: MultiCircuit = MultiCircuit()
+    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+        file_name=str(archive_path),
+        circuit=circuit,
+        mode=DynamicSimulationMode.RMS,
+    )
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
+    assert import_driver.logger.error_count() == 0
+    assert len(imported_templates) == 1
+    assert isinstance(imported_templates[0], RmsModelTemplate)
+    imported_template: RmsModelTemplate = imported_templates[0]
+    assert imported_template.is_user_defined
+
+    restored_from_block: Block | None = None
+    restored_to_block: Block | None = None
+    restored_child: Block
+    for restored_child in imported_template.block.children:
+        if restored_child.name == "From1":
+            restored_from_block = restored_child
+        elif restored_child.name == "To1":
+            restored_to_block = restored_child
+        else:
+            pass
+
+    assert restored_from_block is not None
+    assert restored_to_block is not None
+    assert restored_from_block.in_vars[0] is restored_to_block.out_vars[0]
+    restored_node_types: set[str] = set()
+    restored_node: BlockDiagramNode
+    for restored_node in imported_template.block.diagram.node_data.values():
+        restored_node_types.add(restored_node.tpe)
+    assert restored_node_types == set(("signal_in", "signal_out"))
+
+    # Reopen the imported template through the same private editor document
+    # used by a workspace tab and verify the graphics pair is reconstructed.
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=imported_template.block,
+        source_var_factory=circuit.var_factory,
+    )
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        root_block=document.working_root_block,
+        current_block=document.working_root_block,
+        api_object=_ApiStub(),
+        circuit=circuit,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list((imported_template,)),
+        is_root_editor=False,
+        modal=False,
+        workspace_embedded=True,
+        document=document,
+    )
+    paired_items: list[graph.PairedItem] = list()
+    scene_item: QtWidgets.QGraphicsItem
+    for scene_item in editor.scene.items():
+        if isinstance(scene_item, graph.PairedItem):
+            paired_items.append(scene_item)
+        else:
+            pass
+
+    assert len(paired_items) == 2
+    signal_input_item: graph.PairedItem | None = None
+    signal_output_item: graph.PairedItem | None = None
+    paired_item: graph.PairedItem
+    for paired_item in paired_items:
+        if paired_item.is_signal_in:
+            signal_input_item = paired_item
+        else:
+            signal_output_item = paired_item
+
+    assert signal_input_item is not None
+    assert signal_output_item is not None
+    assert signal_input_item.get_signal_var() is signal_output_item.get_signal_var()
+    assert signal_input_item.paired_items is not None
+    assert signal_output_item in signal_input_item.paired_items
+
+    # A raw tag is an internal implementation child, not an independent model
+    # root. Selecting it directly must therefore produce no export candidate.
+    signal_input_item.setSelected(True)
+    signal_output_item.setSelected(True)
+    assert editor.get_selected_blocks_for_export() == list()
+    assert not editor.ui.actionImport_user_defined_models.icon().isNull()
+    assert not editor.ui.actionExport_selected_user_defined_models.icon().isNull()
+
+    editor.has_unapplied_changes = False
+    editor.prepare_to_delete()
+    editor.close()
+    application.processEvents()
+
+
+def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> None:
+    """Wrap the complete selected subgraph in one decomposable user template.
+
+    :param tmp_path: Pytest-owned destination for the temporary block archive.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    editor: DynamicBlockEditorGUI = _build_editor(mode=DynamicSimulationMode.RMS)
+
+    # Build two ordinary canvas blocks and connect their only internal signal
+    # through the same scene path used by an interactive editor connection.
+    source_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=100.0,
+        y_pos=100.0,
+    )
+    target_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=300.0,
+        y_pos=100.0,
+    )
+    assert source_item is not None
+    assert target_item is not None
+    editor.scene.connect_ports(source_item.outputs[0], target_item.inputs[0])
+    assert len(editor.diagram.con_data) == 1
+
+    editor.scene.clearSelection()
+    source_item.setSelected(True)
+    target_item.setSelected(True)
+    selected_blocks: list[Block] = editor.get_selected_blocks_for_export()
+    exported_root: Block | None = editor.build_user_defined_export_block(
+        selected_blocks=selected_blocks,
+        name="Connected user model",
+    )
+
+    # The selected blocks become children of one generic parent. Only the two
+    # ports not consumed by the internal wire remain on its public interface.
+    assert exported_root is not None
+    assert exported_root.is_decomposable
+    assert exported_root.children == selected_blocks
+    assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
+    assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
+    assert len(exported_root.diagram.node_data) == 2
+    assert len(exported_root.diagram.con_data) == 1
+
+    # Exercise the production BlockSaver and BlockParser archive path. One
+    # wrapper root must import as one template with the internal edge intact.
+    archive_path: Path = tmp_path / "connected_user_model.block.veragrid"
+    export_user_defined_blocks(
+        file_name=str(archive_path),
+        blocks=list((exported_root,)),
+        source_var_factory=editor.var_factory,
+    )
+    destination_circuit: MultiCircuit = MultiCircuit()
+    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+        file_name=str(archive_path),
+        circuit=destination_circuit,
+        mode=DynamicSimulationMode.RMS,
+    )
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
+    assert import_driver.logger.error_count() == 0
+    assert len(imported_templates) == 1
+    assert isinstance(imported_templates[0], RmsModelTemplate)
+    assert imported_templates[0].is_user_defined
+    imported_root: Block = imported_templates[0].block
+    assert imported_root.name == "Connected user model"
+    assert len(imported_root.children) == 2
+    assert len(imported_root.in_vars) == 1
+    assert len(imported_root.out_vars) == 1
+    assert len(imported_root.diagram.node_data) == 2
+    assert len(imported_root.diagram.con_data) == 1
+    assert imported_root.children[0].out_vars[0].uid == imported_root.children[1].in_vars[0].uid
+
+    editor.has_unapplied_changes = False
+    editor.prepare_to_delete()
+    editor.close()
+    application.processEvents()
+
+
 def test_workspace_rms_device_clone_preserves_internal_symbolic_connections() -> None:
     """Preserve directed controller wiring when a workspace drops a fresh RMS device.
 
@@ -1160,6 +1381,42 @@ def test_change_color_handles_arithmetic_blocks(monkeypatch: pytest.MonkeyPatch)
     assert diagram_node is not None
     assert block_item.brush().color().name() == custom_color
     assert diagram_node.color == custom_color
+
+    editor.has_unapplied_changes = False
+    editor.close()
+
+
+def test_arithmetic_block_movement_updates_its_own_diagram_node() -> None:
+    """Persist each arithmetic item position through its instance callback.
+
+    :return: None.
+    """
+    editor: DynamicBlockEditorGUI = _build_editor(DynamicSimulationMode.EMT)
+    first_item: graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | None = (
+        editor.create_basic_arithmetic_op_item(BlockType.SUM, 10.0, 20.0)
+    )
+    second_item: graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | None = (
+        editor.create_basic_arithmetic_op_item(BlockType.SUM, 200.0, 220.0)
+    )
+    assert isinstance(first_item, graph.RoundBaseArithmeticOpItem)
+    assert isinstance(second_item, graph.RoundBaseArithmeticOpItem)
+
+    first_node: BlockDiagramNode | None = editor.get_diagram_node_for_block_uid(
+        first_item.subsys.uid
+    )
+    second_node: BlockDiagramNode | None = editor.get_diagram_node_for_block_uid(
+        second_item.subsys.uid
+    )
+    assert first_node is not None
+    assert second_node is not None
+
+    # Moving the first SUM must update only its own persisted position. The old
+    # class-level callback accidentally wrote through the last-created SUM.
+    first_item.setPos(QtCore.QPointF(80.0, 120.0))
+    assert first_node.x == 80.0
+    assert first_node.y == 120.0
+    assert second_node.x == 200.0
+    assert second_node.y == 220.0
 
     editor.has_unapplied_changes = False
     editor.close()

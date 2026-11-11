@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 import copy
+from pathlib import Path
 from typing import cast, Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
 from PySide6 import QtWidgets, QtGui, QtCore
 from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButtonBox, QLineEdit)
@@ -99,7 +100,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_proper
     resolve_block_documentation_url,
 )
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
-from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
+from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel, LogsDialogue
 from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicPlotCandidate,
     DynamicsResultsHandler,
@@ -127,6 +128,10 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
 )
+from VeraGridEngine.IO.veragrid.user_defined_block_import_driver import (
+    UserDefinedBlockImportDriver,
+)
+from VeraGridEngine.IO.veragrid.user_defined_block_io import export_user_defined_blocks
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,
@@ -1742,6 +1747,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     dirtyStateChanged = Signal(bool)
     dynamicPlotDefinitionsChanged = Signal(object, object)
+    dynamicTemplateCatalogueChanged = Signal(MultiCircuit)
 
     UNARY_MATH_BLOCK_TYPES: set[BlockType] = set(
         (BlockType.CONST, BlockType.GAIN, BlockType.ABS, BlockType.POWER, BlockType.SIN,
@@ -1985,6 +1991,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Button do it to save built scene
         self.ui.actionSave.triggered.connect(self.apply_changes)
+        self.ui.actionImport_user_defined_models.triggered.connect(
+            self.import_user_defined_models
+        )
+        self.ui.actionExport_selected_user_defined_models.triggered.connect(
+            self.export_selected_user_defined_models
+        )
 
         # make sure that all blocks have a name and create automatic one if missing
         dialog_models.ensure_block_tree_names(self.main_block, prefix="block")
@@ -4213,8 +4225,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     block_model.uid))
 
             self.block_counters[block_type] = count
-            graph.RoundBaseArithmeticOpItem.position_changed_callback = self.build_position_changed_callback(
-                block_model.uid)
             self.main_block.add(block_model)
             self.scene.add_block_item(block_uid=block_model.uid, item=round_base_op_item)
             round_base_op_item.setPos(QtCore.QPointF(x_pos, y_pos))
@@ -4239,8 +4249,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     block_model.uid))
 
             self.block_counters[block_type] = count
-            graph.RoundBaseArithmeticOpItem.position_changed_callback = self.build_position_changed_callback(
-                block_model.uid)
             self.main_block.add(block_model)
             self.scene.add_block_item(block_uid=block_model.uid, item=rect_base_op_item)
             rect_base_op_item.setPos(QtCore.QPointF(x_pos, y_pos))
@@ -5591,6 +5599,326 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             x_pos=x_pos,
             y_pos=y_pos,
         )
+
+    def get_selected_blocks_for_export(self) -> List[Block]:
+        """Return reusable blocks selected on the current canvas.
+
+        Graphical connections, protected root interfaces, measurements, and
+        individual From/To tags are not symbolic block roots. A selected
+        ordinary block still includes its full recursive child tree, including
+        any From/To pairs contained by that tree. The export action places all
+        returned blocks inside one decomposable generic parent.
+
+        :return: Unique selected block roots in symbolic child order.
+        """
+        selected_blocks_by_uid: Dict[int, Block] = dict()
+        selected_item: QGraphicsItem
+
+        # First reduce the Qt selection to stable symbolic identities. Qt does
+        # not promise a deterministic selected-item order across sessions.
+        for selected_item in self.scene.selectedItems():
+            is_exportable_block_item: bool = isinstance(
+                selected_item,
+                (
+                    graph.BlockItem,
+                    graph.GenericBlockItem,
+                    graph.RoundBaseArithmeticOpItem,
+                    graph.RectBaseArithmeticOpItem,
+                    graph.UnOpItem,
+                ),
+            )
+            if is_exportable_block_item and not isinstance(
+                    selected_item,
+                    graph.ProtectedConnectionBlockItem,
+            ):
+                selected_block: Block | None = selected_item.subsys
+            else:
+                selected_block = None
+
+            if selected_block is not None and selected_block.uid not in selected_blocks_by_uid:
+                selected_blocks_by_uid[selected_block.uid] = selected_block
+            else:
+                pass
+
+        # Preserve the parent's symbolic child order so archive child and port
+        # ordering is reproducible regardless of how the user selected items.
+        selected_blocks: List[Block] = list()
+        ordered_block_uids: set[int] = set()
+        child_block: Block
+        for child_block in self.main_block.children:
+            if child_block.uid in selected_blocks_by_uid:
+                selected_blocks.append(child_block)
+                ordered_block_uids.add(child_block.uid)
+            else:
+                pass
+
+        # An atomic current block can exceptionally be represented directly in
+        # its own diagram. Append such selected nodes in persisted diagram order.
+        diagram_node: BlockDiagramNode
+        for diagram_node in self.diagram.node_data.values():
+            selected_diagram_block: Block | None = selected_blocks_by_uid.get(
+                diagram_node.device_uid,
+                None,
+            )
+            if (selected_diagram_block is not None
+                    and selected_diagram_block.uid not in ordered_block_uids):
+                selected_blocks.append(selected_diagram_block)
+                ordered_block_uids.add(selected_diagram_block.uid)
+            else:
+                pass
+
+        return selected_blocks
+
+    def build_user_defined_export_block(
+            self,
+            selected_blocks: List[Block],
+            name: str,
+    ) -> Block | None:
+        """Build one generic symbolic parent around the selected canvas blocks.
+
+        The exported parent owns the selected blocks as children and retains
+        their Qt-free diagram nodes and internal wires. Ports without a wire
+        inside the selection form the public interface of the new parent. This
+        includes ports whose original wire crosses the selection boundary,
+        because the external endpoint is not part of the exported model.
+
+        :param selected_blocks: Canvas blocks included in the exported model.
+        :param name: Name assigned to the reusable generic parent.
+        :return: Composite parent block, or ``None`` for an empty selection.
+        """
+        if len(selected_blocks) == 0:
+            return None
+        else:
+            pass
+
+        # The diagram connection endpoints identify which child ports remain
+        # internal after the selected blocks are moved below one parent.
+        selected_block_uids: set[int] = set()
+        selected_block: Block
+        for selected_block in selected_blocks:
+            selected_block_uids.add(selected_block.uid)
+
+        internal_input_ports: set[tuple[int, int]] = set()
+        internal_output_ports: set[tuple[int, int]] = set()
+        exported_connections: Dict[int, BlockDiagramConnection] = dict()
+        connection_uid: int
+        connection: BlockDiagramConnection
+        for connection_uid, connection in self.diagram.con_data.items():
+            endpoints_are_selected: bool = (
+                connection.from_uid in selected_block_uids
+                and connection.to_uid in selected_block_uids
+            )
+            if endpoints_are_selected:
+                internal_output_ports.add((connection.from_uid, connection.port_number_from))
+                internal_input_ports.add((connection.to_uid, connection.port_number_to))
+                exported_connections[connection_uid] = connection.copy()
+            else:
+                pass
+
+        # Parent ports reuse the exact child variables. This is the established
+        # Block contract for a decomposable wrapper and does not allocate aliases
+        # that could diverge from the internal symbolic graph.
+        interface_inputs: List[Var] = list()
+        interface_outputs: List[Var] = list()
+        port_index: int
+        port_var: Var
+        for selected_block in selected_blocks:
+            for port_index, port_var in enumerate(selected_block.in_vars):
+                if (selected_block.uid, port_index) not in internal_input_ports:
+                    interface_inputs.append(port_var)
+                else:
+                    pass
+
+            for port_index, port_var in enumerate(selected_block.out_vars):
+                if (selected_block.uid, port_index) not in internal_output_ports:
+                    interface_outputs.append(port_var)
+                else:
+                    pass
+
+        # Copy only the selected graphical projection. Child subdiagrams remain
+        # owned by their Block and are remapped by the ordinary block duplicator.
+        exported_diagram: BlockDiagram = BlockDiagram()
+        exported_diagram.status = self.diagram.status
+        node_uid: int
+        node: BlockDiagramNode
+        for node_uid, node in self.diagram.node_data.items():
+            node_is_selected: bool = (
+                node.device_uid in selected_block_uids
+                or node_uid in selected_block_uids
+            )
+            if node_is_selected:
+                selected_node_uid: int = (
+                    node.device_uid
+                    if node.device_uid in selected_block_uids
+                    else node_uid
+                )
+                exported_node: BlockDiagramNode = node.copy()
+                exported_node.device_uid = selected_node_uid
+
+                # Export the position currently visible to the user. This also
+                # repairs stale diagrams written by older arithmetic items that
+                # shared their movement callback between instances.
+                selected_scene_item: graph.DynamicBlockGraphicsItem | None = (
+                    self.get_scene_item_by_block_uid(block_uid=selected_node_uid)
+                )
+                if selected_scene_item is not None:
+                    exported_node.x = selected_scene_item.pos().x()
+                    exported_node.y = selected_scene_item.pos().y()
+                else:
+                    pass
+                exported_diagram.node_data[selected_node_uid] = exported_node
+            else:
+                pass
+        exported_diagram.con_data = exported_connections
+
+        # This temporary parent is never inserted into the open editor. The
+        # exporter duplicates it into its isolated factory before BlockSaver
+        # serializes the single reusable model root.
+        exported_block: Block = Block(
+            children=selected_blocks,
+            in_vars=interface_inputs,
+            out_vars=interface_outputs,
+            is_decomposable=True,
+            name=name,
+        )
+        exported_block.diagram = exported_diagram
+        return exported_block
+
+    @QtCore.Slot()
+    def export_selected_user_defined_models(self) -> None:
+        """Export the selected canvas as one generic VeraGrid block model.
+
+        :return: None.
+        """
+        selected_blocks: List[Block] = self.get_selected_blocks_for_export()
+        if len(selected_blocks) == 0:
+            self.toast_manager.show_warning_toast(
+                self.tr("Select at least one reusable block to export."),
+            )
+            return
+        else:
+            pass
+
+        file_name: str
+        _selected_filter: str
+        file_name, _selected_filter = QtWidgets.QFileDialog.getSaveFileName(
+            self,
+            self.tr("Export user-defined block models"),
+            "user_models",
+            self.tr("VeraGrid user block archives (*.block.veragrid)"),
+        )
+        archive_suffix: str = ".block.veragrid"
+        duplicated_archive_suffix: str = archive_suffix + archive_suffix
+        if len(file_name) == 0:
+            return
+        elif file_name.lower().endswith(duplicated_archive_suffix):
+            # The native Windows dialog can append the selected multi-part
+            # filter even when the user already typed the complete suffix.
+            file_name = file_name[:-len(archive_suffix)]
+        elif not file_name.lower().endswith(archive_suffix):
+            file_name = file_name + archive_suffix
+        else:
+            pass
+
+        archive_file_name: str = Path(file_name).name
+        model_name: str = archive_file_name[:-len(archive_suffix)]
+        if len(model_name) == 0:
+            model_name = "user_model"
+        else:
+            pass
+
+        exported_block: Block | None = self.build_user_defined_export_block(
+            selected_blocks=selected_blocks,
+            name=model_name,
+        )
+        if exported_block is None:
+            self.toast_manager.show_warning_toast(
+                self.tr("Select at least one reusable block to export."),
+            )
+            return
+        else:
+            pass
+
+        # The canvas blocks belong to the editor's isolated working factory,
+        # not to the persistent circuit factory used by imported templates.
+        try:
+            export_user_defined_blocks(
+                file_name=file_name,
+                blocks=list((exported_block,)),
+                source_var_factory=self.var_factory,
+            )
+        except (KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
+            self.toast_manager.show_error_toast(
+                self.tr("The selected models could not be exported: {message}").format(
+                    message=str(error),
+                ),
+            )
+        else:
+            self.toast_manager.show_info_toast(
+                self.tr("Exported one user-defined model containing {count} block(s).").format(
+                    count=len(selected_blocks),
+                ),
+            )
+
+    @QtCore.Slot()
+    def import_user_defined_models(self) -> None:
+        """Import reusable blocks into the active editor mode and circuit.
+
+        :return: None.
+        """
+        file_name: str
+        _selected_filter: str
+        file_name, _selected_filter = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Import user-defined block models"),
+            "",
+            self.tr("VeraGrid user block archives (*.block.veragrid)"),
+        )
+        if len(file_name) == 0:
+            return
+        else:
+            pass
+
+        # The active editor determines RMS or EMT. The archive deliberately
+        # remains domain-neutral so the same file can be imported in both modes.
+        driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+            file_name=file_name,
+            circuit=self.circuit,
+            mode=self.mode,
+        )
+        imported_templates: List[RmsModelTemplate | EmtModelTemplate] = driver.run()
+
+        if driver.logger.error_count() > 0 or driver.logger.warning_count() > 0:
+            logs_dialogue: LogsDialogue = LogsDialogue(
+                name=self.tr("User-defined model import"),
+                logger=driver.logger,
+                parent=self,
+            )
+            exec_dialog_safely(dialog=logs_dialogue)
+        else:
+            pass
+
+        if len(imported_templates) > 0:
+            if self.workspace_embedded:
+                # The shared workspace session refreshes every editor belonging
+                # to this circuit, including detached workspace windows.
+                self.dynamicTemplateCatalogueChanged.emit(self.circuit)
+            else:
+                # Legacy standalone editors have no workspace session. Their
+                # local catalogue list is still shared with rebuilt editors.
+                self.templates_list.extend(imported_templates)
+                self.refresh_dynamic_library_templates(
+                    templates_list=self.templates_list,
+                )
+
+            self.toast_manager.show_info_toast(
+                self.tr("Imported {count} {mode} user-defined model(s).").format(
+                    count=len(imported_templates),
+                    mode=self.mode.name,
+                ),
+            )
+        else:
+            pass
 
     @QtCore.Slot()
     def copy_selected_blocks(self) -> None:
@@ -11151,6 +11479,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         self._prepared_to_delete = True
+        try:
+            self.ui.actionImport_user_defined_models.triggered.disconnect(
+                self.import_user_defined_models
+            )
+        except (RuntimeError, TypeError):
+            pass
+        try:
+            self.ui.actionExport_selected_user_defined_models.triggered.disconnect(
+                self.export_selected_user_defined_models
+            )
+        except (RuntimeError, TypeError):
+            pass
         self.cancel_dynamic_plot_assignment()
         # Close property tooling before any of the model or scene
         # objects referenced by its signals are dismantled.

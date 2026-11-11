@@ -506,7 +506,9 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     circuit.add_fmu_template(second_template)
     editor.ui.librarySearchLineEdit.setText("FMU")
 
-    workspace.session.refresh_dynamic_library_templates(circuit=circuit)
+    # User-template imports originate in the nested editor toolbar and notify
+    # the session through the tab before every matching library is refreshed.
+    editor.dynamicTemplateCatalogueChanged.emit(circuit)
 
     refreshed_editor = page.editor
     assert refreshed_editor is editor
