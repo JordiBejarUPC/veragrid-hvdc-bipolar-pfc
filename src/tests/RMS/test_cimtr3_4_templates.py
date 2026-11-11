@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """PSS/E CIMTR3/CIMTR4 induction-machine template checks."""
 
 import math
@@ -6,14 +10,14 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     build_international_standard_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr3 import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr3 import (
     Cimtr3Parameters,
     build_cimtr3_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr4 import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr4 import (
     Cimtr4Parameters,
     build_cimtr4_template,
 )

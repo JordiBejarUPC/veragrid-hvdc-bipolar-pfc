@@ -1,11 +1,15 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the two memories and MW limits of the auxiliary frequency response."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.auxiliary_signals.cpaaut import (
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.auxiliary_signals.cpaaut import (
     build_cpaaut_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "project": "VeraGrid DGS Genstat Options 20261110",
+      "class": "ElmGenstat",
+      "target": "AMD_PV_Converter_CT_EQ",
+      "baseline": "genstat_delay_base.dgs",
+      "fields": [
+        "iSimModel",
+        "Tdelay",
+        "iAstabint",
+        "av_mode",
+        "ip_ctrl",
+        "iDelay",
+        "umin"
+      ],
+      "variants": [
+        {
+          "attribute": "iDelay",
+          "value": 1,
+          "file": "genstat_delay_on.dgs"
+        },
+        {
+          "attribute": "Tdelay",
+          "value": 0.02,
+          "file": "genstat_delay_20ms.dgs"
+        }
+      ],
+      "export_fields": [
+        "loc_name",
+        "fold_id",
+        "bus1",
+        "outserv",
+        "sgn",
+        "cosn",
+        "ngnum",
+        "pgini",
+        "qgini",
+        "av_mode",
+        "mode_inp",
+        "ip_ctrl",
+        "cCategory",
+        "c_pmod",
+        "ddroop",
+        "usp_max",
+        "usp_min",
+        "usetp",
+        "cQ_min",
+        "cQ_max",
+        "phtech",
+        "nneutral",
+        "r0",
+        "x0",
+        "r2",
+        "x2"
+      ],
+      "base_settings": {
+        "iDelay": 0
+      }
+    }
+  ]
+}

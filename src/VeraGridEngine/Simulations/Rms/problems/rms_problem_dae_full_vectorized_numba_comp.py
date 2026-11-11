@@ -53,7 +53,7 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
 from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
-from VeraGridEngine.Templates.Rms.bus_rms_template import (
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     RmsBusVoltageBoundary,
     build_isolated_bus_voltage_boundaries,
     build_dc_bus_nodal_power_equation,
@@ -578,8 +578,10 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         "_rhs_algeb_energy_balance_fn",
         "_j11_fn_by_types",
         "_j12_fn_by_types",
+        "_j13_fn_by_types",
         "_j21_fn_by_types",
         "_j22_fn_by_types",
+        "_j23_fn_by_types",
         "_jbalance_fn",
         "_jbalance_state_fn",
         "_balance_equations",
@@ -742,6 +744,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
         self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
         self._raw_partial_fns_by_type = {}
+        self._j13_fn_by_types = {}
+        self._j23_fn_by_types = {}
         self._raw_balance_fns = None
 
         # mapping from model uid â†’ global start index of its state equations
@@ -1920,8 +1924,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
                      "j21_raw", "j22_raw", "j23_raw")
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
+        self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
+        self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
         for model_type in self.equivalence_dict.keys():
-            if  self._algebraic_eqs_equiv_class_dict[model_type] or self._state_eqs_equiv_class_dict[model_type]:
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
 
                 rms_compiler = RMSCompilerVec(
                     variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
@@ -2024,9 +2031,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
 
         variable_parameters_init = np.ones(self.get_variable_parameter_number())
 
-        # TODO: think about this thing of calling twice here
         self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-        self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
@@ -2191,6 +2196,12 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             self._cp_gather_idx, self._constant_params, self.get_x0(),
             np.zeros(self.get_diff_var_number()), self._variable_parameters_values)
 
+
+    def get_forced_event_times(self) -> list[float]:
+        """Expose aligned symbolic events to adaptive integration."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
 
     def get_category_ad_backend(self) -> FullVecCategoryAdJacobian:
         """Expose preparation statistics and the reusable category evaluator.
@@ -2563,7 +2574,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
         """Commit manufacturer model outputs after an accepted RMS step."""
         updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
-        if updater is not None and self._manufacturer_native_runtime_session is not None:
+        if updater is not None:
             if self._constant_params is None:
                 constant_params: Vec = np.zeros(0, dtype=float)
             else:
@@ -2933,7 +2944,6 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             mode_snapshot = ev_param[runtime_mode_slice].copy()
 
         updated = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
 
         if runtime_mode_slice.start == runtime_mode_slice.stop:
             return updated
@@ -4382,7 +4392,6 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         )
 
         n_states = self.get_states_number()
-        n_diff = self.get_diff_var_number()
         vp = self._variable_parameters_values
         cp = self._constant_params
 
@@ -4390,7 +4399,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         E_value = np.zeros((n_vars, n_vars))
         E_partial = E_call(x, dx, vp, cp, h=0).toarray()
 
-        E_value[:, :n_diff] = E_partial
+        for j, dvar in enumerate(xdot):
+            col_idx = self._uid2idx_vars[dvar.base_var.uid]
+            E_value[:, col_idx] += E_partial[:, j]
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value

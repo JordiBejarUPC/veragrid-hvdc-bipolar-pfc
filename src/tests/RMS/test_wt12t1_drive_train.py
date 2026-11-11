@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Source-equation checks for the Type 1/2 wind shaft."""
 
@@ -7,11 +11,11 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     InternationalStandardModel,
     build_international_standard_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12t1_drive_train import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12t1_drive_train import (
     Wt12t1DriveTrainSettings,
     build_wt12t1_drive_train_template,
 )

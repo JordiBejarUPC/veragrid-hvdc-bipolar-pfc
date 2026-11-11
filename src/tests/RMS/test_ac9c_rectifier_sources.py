@@ -1,18 +1,22 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the composed AC9C dual potential-source channels and SW1 mapping."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_potential_source import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_potential_source import (
     Ac9cPotentialSourceSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_sources import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_sources import (
     Ac9cPotentialSourceSelection,
     ac9c_potential_source_selection_from_psse,
     build_ac9c_rectifier_sources_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_supply import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_supply import (
     Ac9cRectifierSupplySettings,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

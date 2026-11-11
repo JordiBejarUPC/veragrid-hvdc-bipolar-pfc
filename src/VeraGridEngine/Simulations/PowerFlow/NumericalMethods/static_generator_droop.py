@@ -3,12 +3,14 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
+from scipy.sparse import csc_matrix
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
-from VeraGridEngine.enumerations import GeneratorControlMode, BusMode
+from VeraGridEngine.enumerations import GeneratorControlMode, BusMode, ShuntControlMode
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop, generator_qv_droop
+from VeraGridEngine.Utils.Sparse.csc2 import CSC, scipy_to_mat
 
 
 class StaticGeneratorDroop:
@@ -30,7 +32,11 @@ class StaticGeneratorDroop:
         self.vset: Vec = nc.load_data.q_droop_vset[self.idx]
         self.vmin: Vec = nc.load_data.q_droop_vmin[self.idx]
         self.vmax: Vec = nc.load_data.q_droop_vmax[self.idx]
-        self.shunt_idx: IntVec = np.flatnonzero(nc.shunt_data.active & (nc.shunt_data.q_droop > 0.0))
+        self.shunt_idx: IntVec = np.flatnonzero(
+            nc.shunt_data.active
+            & (nc.shunt_data.control_mode_int == ShuntControlMode.QVDroop.idx())
+            & (nc.shunt_data.q_droop_snom > 0.0)
+        )
         self.bus_idx = np.r_[self.bus_idx, nc.shunt_data.bus_idx[self.shunt_idx]]
         self.reference = np.r_[self.reference, np.zeros(len(self.shunt_idx), dtype=complex)]
         self.snom = np.r_[self.snom, nc.shunt_data.q_droop_snom[self.shunt_idx]]
@@ -84,3 +90,32 @@ class StaticGeneratorDroop:
                   (self.power(voltage[self.bus_idx]).imag - self.reference.imag)[:count])
         return result
 
+    def dq_dvm_per_device(self, voltage: CxVec) -> Vec:
+        """Return the injected Q sensitivity to each selected device's voltage magnitude.
+
+        :param voltage: Voltage of each selected device in power() order, p.u.
+        :return: Reactive power sensitivity of each device in system p.u.
+        """
+        vm: Vec = np.abs(voltage)
+        offset: int = len(self.idx) + len(self.shunt_idx)
+        inside: np.ndarray = (self.vmin < vm[:offset]) & (vm[:offset] < self.vmax)
+        values: Vec = np.zeros(len(self.bus_idx))
+        values[:offset] = np.where(inside, -self.snom * 100.0 / (self.droop + 1e-20) / self.sbase, 0.0)
+        data: GeneratorData = self.generator_data
+        for position, member in enumerate(self.generator_idx, start=offset):
+            deviation: float = data.v[member] - vm[position]
+            if abs(deviation) > data.dead_band[member]:
+                gain: float = data.k_droop[member] * data.qmax[member]
+                reactive: float = (deviation - np.copysign(data.dead_band[member], deviation)) * gain
+                if data.qmin[member] < reactive < data.qmax[member]:
+                    values[position] = -gain / self.sbase
+        return values
+
+    def dq_dvm(self, voltage: CxVec) -> CSC:
+        """Return the injected droop Q derivative by bus voltage magnitude.
+
+        :param voltage: Bus voltages in pu.
+        :return: nbus x nbus diagonal matrix in system pu.
+        """
+        values: Vec = self.dq_dvm_per_device(voltage[self.bus_idx])
+        return scipy_to_mat(csc_matrix((values, (self.bus_idx, self.bus_idx)), shape=(self.nbus, self.nbus)))

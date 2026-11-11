@@ -1,15 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """REECA1 cascaded Q/V PI regulator checks."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_coordinated_qv import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_coordinated_qv import (
     Reeca1CoordinatedQvSettings,
     build_reeca1_coordinated_qv_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_constant_q import Reeca1ConstantQSettings
+from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_constant_q import Reeca1ConstantQSettings
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 

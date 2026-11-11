@@ -300,8 +300,9 @@ reopening a saved native file loses the measurement reference. At an empty
 two-branch boundary, a closed ideal AC switch's terminal powers and currents
 are recovered by KCL after topology reduction.
 
-Three-phase `ElmVac` voltage sources become terminal-voltage `ExternalGrid`
-references. Two-terminal `ElmDcibi` sources with zero internal conductance and
+Three-phase `ElmVac` voltage sources use an `ExternalGrid` reference at the source.
+When the export declares series impedance, it is retained between the source
+and its terminal. Two-terminal `ElmDcibi` sources with zero internal conductance and
 capacitance become paired fixed-axis `CurrentInjection` devices. Their currents
 retain their signs on negative DC poles. Explicit DC `ElmSind` resistance data
 are converted from ohms to the existing `DcLine` representation. Blocked IGBT
@@ -321,14 +322,13 @@ pi circuit.
 
 Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
 become [ControllableShunt](devices/controllable_shunt.md) devices in Q-V droop mode.
-`Srated`, `ddroop` and `usetp` retain the existing VSC curve's rating, percentage
-and local voltage reference, with zero reactive reference. Positive-sequence and
-ABC power flow evaluate this curve inside the nonlinear solve; ABC uses `abs(U1)`
-to set total Q and adjusts one physical AB/BC/CA susceptance. This preserves I2
-and blocks terminal I0. Other SVC modes and the explicit VSC import route
-keep their existing mappings. The voltage clamps are 0.9 and 1.1 pu by default;
-the VSC curve currently does not clip reactive power. Native `.veragrid` files
-retain these settings; the reverse DGS exporter does not yet represent this droop control.
+`Srated` and `ddroop` set `Qdroop = 100 * Srated / ddroop`. The capacitor and
+reactor bank define the susceptance limits. The DGS control node and voltage target
+set the reference. Positive-sequence power flow supports remote voltage measurement.
+ABC power flow uses local `abs(U1)` and adjusts one physical AB/BC/CA susceptance,
+which retains I2 and blocks terminal I0. The explicit VSC import route uses its
+converter droop settings. Native `.veragrid` files retain the shunt settings.
+The reverse DGS exporter does not yet represent this shunt droop control.
 Reimport the original DGS to replace older SVC equivalents saved as static generators;
 generic static generators and batteries with droop keep their existing current-source model.
 

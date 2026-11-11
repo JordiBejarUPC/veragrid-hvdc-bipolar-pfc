@@ -16,11 +16,11 @@ import VeraGridEngine.api as gce
 from VeraGridEngine.enumerations import (WindingType, ShuntConnectionType, VarPowerFlowReferenceType as Ref,
     EmtInitializationMethod, EmtSolverTypes, DynamicIntegrationMethod, SolverType)
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
-from VeraGridEngine.Templates.Emt.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
-from VeraGridEngine.Templates.Emt.balanced_source_emt_template import get_balanced_3ph_voltage_source_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transformer_emt_template
+from VeraGridEngine.Templates.Emt.sources.balanced_source_emt_template import get_balanced_3ph_voltage_source_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_transformer_emt_template
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import compute_transformer_equivalent_circuit_values
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae

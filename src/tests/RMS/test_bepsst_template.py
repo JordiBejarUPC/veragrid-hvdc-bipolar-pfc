@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """BEPSST PSS signal path and restricted PSS/E constant binding checks."""
 
 import pytest
@@ -12,7 +16,7 @@ from VeraGridEngine.IO.raw.dyr_to_veragrid import (
     validate_dynamic_parameters,
 )
 from VeraGridEngine.IO.raw.versioned.base.dyr import DyrRecord
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.enumerations import InternationalStandardModel
 

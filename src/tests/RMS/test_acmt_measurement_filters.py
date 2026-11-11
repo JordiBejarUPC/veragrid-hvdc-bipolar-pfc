@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check ACMT voltage and frequency measurement-filter states."""
 from __future__ import annotations
@@ -5,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.load_characteristics.acmt_measurement_filters import (
+from VeraGridEngine.Templates.Rms.load_characteristics.acmt_measurement_filters import (
     AcmtMeasurementFilterParameters,
     build_acmt_measurement_filters,
 )

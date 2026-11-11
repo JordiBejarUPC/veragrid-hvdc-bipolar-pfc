@@ -19,7 +19,7 @@ from benchmarks.dynamics_andes.RMS.rms_simulation import run_veragrid_rms_benchm
 from benchmarks.dynamics_andes.RMS.rms_simulation import save_rms_timing_repetitions
 from benchmarks.dynamics_andes.RMS.rms_results_comparison import compare_rms_case
 from benchmarks.dynamics_andes.small_signal.IEEE14.ieee14_dynamic_model import get_ieee14_andes_style_state_labels
-from benchmarks.dynamics_andes.small_signal.IEEE14.ieee14_benchmark_case import build_ieee14_rms_benchmark_grid
+from benchmarks.dynamics_andes.fixtures import load_benchmark_grid
 
 
 def main() -> None:
@@ -62,7 +62,7 @@ def main() -> None:
         print(f"\nIEEE14 base: repetition {repetition_index + 1}/{repetitions}")
         workflow_start: float = time.perf_counter()
         build_start: float = time.perf_counter()
-        grid: gce.MultiCircuit = build_ieee14_rms_benchmark_grid()
+        grid: gce.MultiCircuit = load_benchmark_grid("IEEE14")
         build_seconds: float = time.perf_counter() - build_start
         base_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
             grid=grid,
@@ -85,7 +85,7 @@ def main() -> None:
         print(f"\nIEEE14 event: repetition {repetition_index + 1}/{repetitions}")
         workflow_start = time.perf_counter()
         build_start = time.perf_counter()
-        grid = build_ieee14_rms_benchmark_grid()
+        grid = load_benchmark_grid("IEEE14")
         build_seconds = time.perf_counter() - build_start
         event_timing_samples[repetition_index, :] = run_veragrid_rms_benchmark(
             grid=grid,

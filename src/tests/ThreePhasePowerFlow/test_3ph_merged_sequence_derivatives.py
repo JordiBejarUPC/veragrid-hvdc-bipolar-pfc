@@ -161,16 +161,20 @@ def test_synchronous_slack_passive_derivatives(ideal_zero: bool) -> None:
 @pytest.mark.parametrize('connection', (vge.ShuntConnectionType.GroundedStar,
                                       vge.ShuntConnectionType.FloatingStar, vge.ShuntConnectionType.Delta))
 @pytest.mark.parametrize('magnitude', (.85, .985, 1.15))
-def test_physical_shunt_droop_derivatives(connection: vge.ShuntConnectionType, magnitude: float) -> None:
+@pytest.mark.parametrize('legacy', (True, False))
+def test_physical_shunt_droop_derivatives(connection: vge.ShuntConnectionType, magnitude: float, legacy: bool) -> None:
     """Include the voltage normalization and all conducting sequences of a SVC.
 
     :param connection: Physical shunt connection.
-    :param magnitude: U1 magnitude inside or outside the voltage clamps.
+    :param magnitude: U1 magnitude selecting the linear region or either limit.
+    :param legacy: Use the stored percentage droop and voltage clamps.
     :return: None.
     """
     grid: vge.MultiCircuit = make_source_grid(25.0)
     shunt: vge.ControllableShunt = vge.ControllableShunt(control_mode=vge.ShuntControlMode.QVDroop,
-                                                       Snom=8.0, droop=3.0, vset=1.01)
+                                                       Snom=8.0, droop=3.0, vset=1.01,
+                                                       qdroop=0.0 if legacy else 8.0 * 100.0 / 3.0,
+                                                       Bmin=-18.0, Bmax=18.0)
     shunt.conn = connection
     grid.add_controllable_shunt(grid.buses[1], shunt)
     control: PositiveSequenceControl
@@ -180,7 +184,15 @@ def test_physical_shunt_droop_derivatives(connection: vge.ShuntConnectionType, m
     voltage[3:6] += (magnitude - .985) * np.exp(.03j) * control.rotation
     current: CxVec = source_currents(control, voltage)[3:6]
     v1: complex = voltage[3:6] @ control.rotation.conj() / 3.0
-    q: float = control.static_droop.power(np.array((v1,)))[0].imag
+    if legacy:
+        q: float = control.static_droop.power(np.array((v1,)))[0].imag
+    else:
+        conducting: CxVec = voltage[3:6]
+        if connection != vge.ShuntConnectionType.GroundedStar:
+            conducting = conducting - np.mean(conducting)
+        squared: float = float(np.mean(np.abs(conducting) ** 2))
+        q = float(np.clip(shunt.Qdroop * (shunt.Vset - abs(v1)),
+                          shunt.Bmin * squared, shunt.Bmax * squared) / grid.Sbase)
     np.testing.assert_allclose(np.mean(voltage[3:6] * current.conj()), 1j * q, atol=1e-12)
     assert abs(current @ control.rotation / 3.0) > 1e-5
     assert_current_derivatives(control, voltage, lookup)

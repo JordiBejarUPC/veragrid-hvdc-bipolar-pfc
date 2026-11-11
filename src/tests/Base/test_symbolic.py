@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import ast
 import copy
@@ -8,6 +12,7 @@ import numpy as np
 from typing import Any, Callable, Dict
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.jit_compiler import SubexpressionAnalyzer
 from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import DAGNode, structural_hash, to_dag
 from VeraGridEngine.Utils.Symbolic.block import (
@@ -38,6 +43,58 @@ from tests.symbolic_block_roundtrip import parse_saved_blocks
 # -----------------------------------------------------------------------------
 # Atomic & basic operations
 # -----------------------------------------------------------------------------
+
+def test_seeded_equipment_output_breaks_explicit_initialization_cycle() -> None:
+    """A solved Q boundary seeds susceptance without reinitializing Q from it."""
+    q = sym.Var("Qsvs")
+    b = sym.Var("bsvs")
+    model = Block(
+        name="SVC",
+        algebraic_vars=[q, b],
+        algebraic_eqs=[q - b],
+        init_eqs={q: b, b: q},
+        post_init_seed_eqs={b: q, q: b},
+        external_mapping={VarPowerFlowReferenceType.Vm: None, VarPowerFlowReferenceType.Q: q},
+    )
+    equations, _, order, _ = build_explicit_init_graph(
+        model, preserved_var_uids={q.uid},
+    )
+    assert q not in equations
+    assert equations[b] is q
+    assert order == [b]
+
+
+def test_unrelated_explicit_initialization_cycle_still_raises() -> None:
+    """A seed without a declared physical boundary must not hide a cycle."""
+    a = sym.Var("a")
+    b = sym.Var("b")
+    model = Block(
+        name="unrelated cycle",
+        algebraic_vars=[a, b],
+        init_eqs={a: b, b: a},
+        external_mapping={VarPowerFlowReferenceType.Q: a},
+    )
+    with pytest.raises(RuntimeError, match="Cycle detected"):
+        build_explicit_init_graph(model, preserved_var_uids={a.uid})
+
+
+def test_seeded_equipment_boundary_handles_intermediate_initializer() -> None:
+    """The known power-flow output can break a longer declared seed loop."""
+    q = sym.Var("Q")
+    b = sym.Var("susceptance")
+    intermediate = sym.Var("intermediate")
+    model = Block(
+        name="equipment",
+        algebraic_vars=[q, b, intermediate],
+        init_eqs={q: intermediate, intermediate: b, b: q},
+        post_init_seed_eqs={b: q},
+        external_mapping={VarPowerFlowReferenceType.Q: q},
+    )
+    equations, _, order, _ = build_explicit_init_graph(
+        model, preserved_var_uids={q.uid},
+    )
+    assert q not in equations
+    assert [var.uid for var in order] == [b.uid, intermediate.uid]
 
 @pytest.mark.parametrize("use_jit", (False, True))
 def test_complex_projection_derivatives_match_real_coordinate_finite_difference(use_jit: bool) -> None:

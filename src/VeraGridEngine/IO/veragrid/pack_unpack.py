@@ -70,6 +70,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'facility': dev.Facility(),
 
+        'market_units_group': dev.MarketUnitsGroup(),
         'market_unit': dev.MarketUnit(),
 
         'manufacturer_native_model': dev.ManufacturerNativeModel(),

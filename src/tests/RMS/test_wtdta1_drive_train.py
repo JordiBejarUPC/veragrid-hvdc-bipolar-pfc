@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Source-equation checks for the native WTDTA1 shaft stage."""
 
@@ -6,7 +10,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wtdta1_drive_train import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wtdta1_drive_train import (
     Wtdta1DriveTrainSettings,
     build_wtdta1_drive_train_template,
 )

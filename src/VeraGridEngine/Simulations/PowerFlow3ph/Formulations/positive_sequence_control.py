@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, BoolVec
 from VeraGridEngine.enumerations import (BusMode, GeneratorControlMode, ShuntConnectionType, GeneratorType,
                                          ShuntControlMode)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import fortescue_012_to_abc
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 
 
@@ -168,7 +169,8 @@ class PositiveSequenceControl:
                  'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases',
                  'static_phases', 'static_power', 'generator_share', 'generator_offset',
                  'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc',
-                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern', 'generator_droop_idx',
+                 'pq_phases', 'pq_power', 'pq_yabc', 'generator_droop_idx',
+                 'shunt_droop', 'droop_shunt_phases', 'droop_shunt_pattern',
                  'slack_bus_idx', 'slack_phases', 'slack_yabc', 'slack_vset')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
@@ -282,7 +284,12 @@ class PositiveSequenceControl:
         self.generator_offset: Vec = np.zeros(count)
         self.shunt_slope: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.shunt_offset: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
+        # Positive-sequence static injections use a separate fixed-power or
+        # Q-V droop law and introduce no additional Newton coordinates.
         self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
+        self.shunt_droop: ShuntDroop = ShuntDroop(nc)
+        if np.any(self.shunt_droop.control_bus_idx != self.shunt_droop.bus_idx):
+            raise ValueError('Remote shunt Q-V droop has no three-phase power flow model.')
         self.generator_droop_idx: IntVec = np.searchsorted(pq_idx, self.static_droop.generator_idx)
         static_idx: IntVec = np.flatnonzero(nc.load_data.active & nc.load_data.is_positive_sequence
                                           & (nc.load_data.S != 0j))
@@ -299,8 +306,13 @@ class PositiveSequenceControl:
             raise ValueError('Q-V droop requires all three terminal phases.')
         else:
             pass
-        self.droop_shunt_pattern: np.ndarray = np.zeros((len(self.static_droop.shunt_idx), 3, 3), dtype=complex)
-        for index, member in enumerate(self.static_droop.shunt_idx):
+        droop_shunts: IntVec = np.r_[self.static_droop.shunt_idx, self.shunt_droop.idx]
+        self.droop_shunt_phases: np.ndarray = bus_lookup[
+            4 * nc.shunt_data.bus_idx[droop_shunts, None] + np.arange(1, 4)]
+        if np.any(self.droop_shunt_phases < 0):
+            raise ValueError('Shunt Q-V droop requires all three terminal phases.')
+        self.droop_shunt_pattern: np.ndarray = np.zeros((len(droop_shunts), 3, 3), dtype=complex)
+        for index, member in enumerate(droop_shunts):
             connection: int = nc.shunt_data.conn[member]
             if connection == ShuntConnectionType.GroundedStar.idx():
                 self.droop_shunt_pattern[index] = np.eye(3, dtype=complex)
@@ -384,6 +396,24 @@ class PositiveSequenceControl:
             else:
                 pass
 
+    def _evaluate_droop_shunts(self, voltage: CxVec,
+                              legacy_power: Vec) -> tuple[np.ndarray, Vec, Vec, BoolVec]:
+        """Evaluate the physical shunt current parameters for both stored droop conventions.
+
+        :param voltage: Retained conductor voltages in p.u.
+        :param legacy_power: Reactive injections from the legacy percentage droop in system p.u.
+        :return: Conducting voltages, their squared magnitudes, susceptances and limit flags.
+        """
+        phase_voltage: np.ndarray = voltage[self.droop_shunt_phases]
+        conducting: np.ndarray = np.einsum('nij,nj->ni', self.droop_shunt_pattern, phase_voltage)
+        squared: Vec = np.mean(np.abs(conducting) ** 2, axis=1)
+        first_new: int = len(legacy_power)
+        control_magnitude: Vec = np.abs(phase_voltage[first_new:] @ self.rotation.conj() / 3.0)
+        new_power, limited = self.shunt_droop.q_and_limits(squared[first_new:], control_magnitude)
+        susceptance: Vec = np.divide(np.r_[legacy_power, new_power], squared,
+                                     out=np.zeros_like(squared), where=squared > 0.0)
+        return conducting, squared, susceptance, np.r_[np.zeros(first_new, dtype=bool), limited]
+
     def add_currents(self, currents: CxVec, voltage: CxVec, q: Vec) -> None:
         """Add voltage-controlled and fixed-power positive-sequence sources.
 
@@ -420,13 +450,9 @@ class PositiveSequenceControl:
         droop_i1: CxVec = np.conj(droop_power[:nstatic] / droop_v1[:nstatic])
         np.add.at(currents, self.droop_phases[:nstatic],
                   droop_i1[:, None] * self.rotation * self.sbase / 3.0)
-        # A physical SVC shares one susceptance across its conducting sequences.
-        # Normalise by their total squared voltage to retain the same Q-U1 law.
-        shunt_voltage: np.ndarray = np.einsum('nij,nj->ni', self.droop_shunt_pattern,
-                                              voltage[self.droop_phases[nstatic:shunt_end]])
-        shunt_b: Vec = droop_power[nstatic:shunt_end].imag / np.mean(np.abs(shunt_voltage)**2, axis=1)
-        np.add.at(currents, self.droop_phases[nstatic:shunt_end],
-                  -1j * shunt_b[:, None] * shunt_voltage * self.sbase / 3.0)
+        # One physical susceptance acts across all conducting sequences.
+        shunt_voltage, _, shunt_b, _ = self._evaluate_droop_shunts(voltage, droop_power[nstatic:shunt_end].imag)
+        np.add.at(currents, self.droop_shunt_phases, -1j * shunt_b[:, None] * shunt_voltage * self.sbase / 3.0)
         # Fixed-power sequence injections use the same U1 projection. Their passive
         # I0/I2 response is already compiled into Ybus, so do not add it here again.
         static_v1: CxVec = voltage[self.static_phases] @ self.rotation.conj() / 3.0
@@ -560,28 +586,16 @@ class PositiveSequenceControl:
 
         # Differentiate each existing Q-U1 law in its active smooth interval.
         # Clamps and the synchronous dead band have zero power sensitivity.
+        droop_slopes: Vec = self.static_droop.dq_dvm_per_device(droop_v1)
+        sequence_factor: CxVec = self.rotation.conj() / 3.0
         for droop in range(len(droop_power)):
+            if nstatic <= droop < shunt_end:
+                continue  # Both physical shunt laws are differentiated below.
             phases: IntVec = self.droop_phases[droop]
             local_voltage: CxVec = voltage[phases]
             bus: int = original_bus[phases[0]]
             v1: complex = droop_v1[droop]
-            slope: float = 0.0
-            if droop < shunt_end:
-                if self.static_droop.vmin[droop] < abs(v1) < self.static_droop.vmax[droop]:
-                    slope = (-self.static_droop.snom[droop] * 100.0
-                             / (self.static_droop.droop[droop] + 1e-20) / self.sbase)
-                else:
-                    pass
-            else:
-                member: int = self.static_droop.generator_idx[droop - shunt_end]
-                data: GeneratorData = self.static_droop.generator_data
-                reactive: float = droop_power[droop].imag * self.sbase
-                if (abs(data.v[member] - abs(v1)) > data.dead_band[member]
-                        and data.qmin[member] < reactive < data.qmax[member]):
-                    slope = -data.k_droop[member] * data.qmax[member] / self.sbase
-                else:
-                    pass
-            sequence_factor: CxVec = self.rotation.conj() / 3.0
+            slope: float = droop_slopes[droop]
             angle_u1: CxVec = 1j * local_voltage * sequence_factor
             magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
             angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
@@ -594,28 +608,35 @@ class PositiveSequenceControl:
                     magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
                 d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
                 d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
-            elif droop < shunt_end:
-                # A physical SVC uses B=Q/mean(|pattern V|^2). Differentiate
-                # both B and the conducting voltage to retain its I0/I2 paths.
-                pattern: np.ndarray = self.droop_shunt_pattern[droop - nstatic]
-                conducting: CxVec = pattern @ local_voltage
-                squared: float = float(np.mean(np.abs(conducting) ** 2))
-                angle_voltage: np.ndarray = pattern @ np.diag(1j * local_voltage)
-                magnitude_voltage: np.ndarray = pattern @ np.diag(local_voltage / np.abs(local_voltage))
-                angle_squared: Vec = 2.0 * np.real(conducting.conj() @ angle_voltage) / 3.0
-                magnitude_squared: Vec = 2.0 * np.real(conducting.conj() @ magnitude_voltage) / 3.0
-                susceptance: float = droop_power[droop].imag / squared
-                angle_b: Vec = (angle_power.imag - susceptance * angle_squared) / squared
-                magnitude_b: Vec = (magnitude_power.imag - susceptance * magnitude_squared) / squared
-                d_va[bus, 1:4, 1:4] -= 1j * (
-                    conducting[:, None] * angle_b[None, :] + susceptance * angle_voltage)
-                d_vm[bus, 1:4, 1:4] -= 1j * (
-                    conducting[:, None] * magnitude_b[None, :] + susceptance * magnitude_voltage)
             else:
                 # PQ source derivatives above already include the passive response
                 # and 1/U1. Add only the synchronous droop power sensitivity.
                 d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
                 d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
+
+        # For B=Q/mean(|pattern V|^2), both B and the conducting voltage
+        # depend on the phases. At a physical B limit only the latter varies.
+        shunt_voltage, squared, susceptance, limited = self._evaluate_droop_shunts(
+            voltage, droop_power[nstatic:shunt_end].imag)
+        shunt_slopes: Vec = np.r_[droop_slopes[nstatic:shunt_end], -self.shunt_droop.slope]
+        for index, phases in enumerate(self.droop_shunt_phases):
+            bus: int = original_bus[phases[0]]
+            local_voltage: CxVec = voltage[phases]
+            pattern: np.ndarray = self.droop_shunt_pattern[index]
+            conducting: CxVec = shunt_voltage[index]
+            b: float = susceptance[index]
+            v1: complex = local_voltage @ sequence_factor
+            for change, jacobian in ((1j * local_voltage, d_va),
+                                     (local_voltage / np.abs(local_voltage), d_vm)):
+                d_conducting: np.ndarray = pattern * change[None, :]
+                d_current: np.ndarray = b * d_conducting
+                if not limited[index] and squared[index] > 0.0:
+                    d_squared: Vec = 2.0 * np.real(conducting.conj() @ d_conducting) / 3.0
+                    d_reactive: Vec = (shunt_slopes[index] * np.real(np.conj(v1) * change * sequence_factor) / abs(v1)
+                                       if abs(v1) > 0.0 else np.zeros(3))
+                    d_b: Vec = (d_reactive - b * d_squared) / squared[index]
+                    d_current += conducting[:, None] * d_b[None, :]
+                jacobian[bus, 1:4, 1:4] -= 1j * d_current
 
         return d_va, d_vm, d_q
 

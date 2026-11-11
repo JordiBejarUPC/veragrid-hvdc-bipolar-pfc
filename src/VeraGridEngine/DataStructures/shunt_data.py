@@ -83,6 +83,7 @@ class ShuntData:
         self.qmin: Vec = np.zeros(nelm, dtype=float)
         self.qmax: Vec = np.zeros(nelm, dtype=float)
         self.q_share: Vec = np.zeros(nelm, dtype=float)
+        # MVAr/p.u. for Qdroop, or percent when a legacy rating is set.
         self.q_droop: Vec = np.zeros(nelm, dtype=float)
         self.q_droop_snom: Vec = np.zeros(nelm, dtype=float)
 

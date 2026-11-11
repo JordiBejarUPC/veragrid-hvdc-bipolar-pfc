@@ -221,10 +221,11 @@ def test_elmsvs_import_preserves_droop_and_other_routes(use_vsc: bool) -> None:
         assert units['SVS_Ucontrol'].control2 == ConverterControlType.Vm_ac
     else:
         units = dict((unit.name, unit) for unit in grid.controllable_shunts)
-        assert units['SVS_Droop'].control_mode == ShuntControlMode.QVDroop
-        assert units['SVS_Droop'].Snom == 30.0
-        assert units['SVS_Droop'].droop == 3.0
-        assert units['SVS_Droop'].Vset == 1.0
+        shunt = units['SVS_Droop']
+        assert shunt.control_mode == ShuntControlMode.QVDroop
+        assert shunt.Qdroop == pytest.approx(30.0 * 100.0 / 3.0)
+        assert (shunt.Bmin, shunt.Bmax) == pytest.approx((-10.0, 40.0))
+        assert shunt.Vset == 1.0
         assert set(unit.name for unit in grid.controllable_shunts) == set((
             'SVS_Droop', 'SVS_NoControl', 'SVS_Qcontrol', 'SVS_Ucontrol'))
 

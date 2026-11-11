@@ -1,10 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Source-equation checks for the WT2E1 rotor-resistance controller."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt2e1_rotor_resistance import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt2e1_rotor_resistance import (
     Wt2e1Settings,
     build_wt2e1_rotor_resistance_template,
 )

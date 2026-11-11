@@ -1,0 +1,299 @@
+{
+  "cases": [
+    {
+      "project": "VeraGrid Native HVDC_Offshore_Wind 20261",
+      "class": "ElmVsc",
+      "target": "Conv_Offshore",
+      "baseline": "vsc_base.dgs",
+      "fields": [
+        "vsctype",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iZarmDCside",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "Cdc",
+        "Rarm",
+        "Larm",
+        "mmcCmod",
+        "MmmcSM"
+      ],
+      "variants": [
+        {
+          "attribute": "vsctype",
+          "value": 0,
+          "file": "vsc_topology_0.dgs"
+        },
+        {
+          "attribute": "vsctype",
+          "value": 1,
+          "file": "vsc_topology_1.dgs"
+        },
+        {
+          "attribute": "vsctype",
+          "value": 2,
+          "file": "vsc_topology_2.dgs"
+        },
+        {
+          "attribute": "i_ctrl",
+          "value": 0,
+          "file": "vsc_i_ctrl_0.dgs"
+        },
+        {
+          "attribute": "i_ctrl",
+          "value": 1,
+          "file": "vsc_i_ctrl_1.dgs"
+        },
+        {
+          "attribute": "i_mod",
+          "value": 0,
+          "file": "vsc_i_mod_0.dgs"
+        },
+        {
+          "attribute": "i_mod",
+          "value": 1,
+          "file": "vsc_i_mod_1.dgs"
+        },
+        {
+          "attribute": "iVIsource",
+          "value": 0,
+          "file": "vsc_iVIsource_0.dgs"
+        },
+        {
+          "attribute": "iVIsource",
+          "value": 1,
+          "file": "vsc_iVIsource_1.dgs"
+        },
+        {
+          "attribute": "iZarmDCside",
+          "value": 0,
+          "file": "vsc_iZarmDCside_0.dgs"
+        },
+        {
+          "attribute": "iZarmDCside",
+          "value": 1,
+          "file": "vsc_iZarmDCside_1.dgs"
+        },
+        {
+          "attribute": "iVacMax",
+          "value": 0,
+          "file": "vsc_iVacMax_0.dgs"
+        },
+        {
+          "attribute": "iVacMax",
+          "value": 1,
+          "file": "vsc_iVacMax_1.dgs"
+        }
+      ],
+      "export_fields": [
+        "c_pmod",
+        "loc_name",
+        "for_name",
+        "fold_id",
+        "outserv",
+        "Unom",
+        "usetp",
+        "psetp",
+        "qsetp",
+        "Pnold",
+        "P_max",
+        "Snom",
+        "Pcu",
+        "uk",
+        "Rarm",
+        "Larm",
+        "mmcCmod",
+        "NmmcSM",
+        "MmmcSM",
+        "iZarmDCside",
+        "swtLossFactor",
+        "resLossFactor",
+        "usetpdc",
+        "Unomdc",
+        "vsctype",
+        "Cdc",
+        "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
+        "m:P:busac",
+        "m:Q:busac"
+      ]
+    },
+    {
+      "project": "VeraGrid Native HVDC_Offshore_Wind 20261",
+      "class": "ElmVsc",
+      "target": "Conv_Offshore",
+      "baseline": "vsc_two_level_base.dgs",
+      "fields": [
+        "vsctype",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iZarmDCside",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "Cdc",
+        "Rarm",
+        "Larm",
+        "mmcCmod",
+        "MmmcSM"
+      ],
+      "variants": [
+        {
+          "attribute": "i_ctrl",
+          "value": 1,
+          "file": "vsc_two_level_i_ctrl_1.dgs"
+        },
+        {
+          "attribute": "i_mod",
+          "value": 1,
+          "file": "vsc_two_level_i_mod_1.dgs"
+        },
+        {
+          "attribute": "iVIsource",
+          "value": 1,
+          "file": "vsc_two_level_iVIsource_1.dgs"
+        },
+        {
+          "attribute": "iVacMax",
+          "value": 1,
+          "file": "vsc_two_level_iVacMax_1.dgs"
+        }
+      ],
+      "export_fields": [
+        "c_pmod",
+        "loc_name",
+        "for_name",
+        "fold_id",
+        "outserv",
+        "Unom",
+        "usetp",
+        "psetp",
+        "qsetp",
+        "Pnold",
+        "P_max",
+        "Snom",
+        "Pcu",
+        "uk",
+        "Rarm",
+        "Larm",
+        "mmcCmod",
+        "NmmcSM",
+        "MmmcSM",
+        "iZarmDCside",
+        "swtLossFactor",
+        "resLossFactor",
+        "usetpdc",
+        "Unomdc",
+        "vsctype",
+        "Cdc",
+        "i_acdc",
+        "i_ctrl",
+        "i_mod",
+        "iVIsource",
+        "iVacMax",
+        "Pmmax",
+        "Kd",
+        "Td",
+        "Kq",
+        "Tq",
+        "i_det",
+        "m:P:busac",
+        "m:Q:busac"
+      ],
+      "base_settings": {
+        "vsctype": 0
+      }
+    },
+    {
+      "project": "VeraGrid DGS Genstat Options 20261110",
+      "class": "ElmGenstat",
+      "target": "AMD_PV_Converter_CT_EQ",
+      "baseline": "genstat_base.dgs",
+      "fields": [
+        "iSimModel",
+        "Tdelay",
+        "iAstabint",
+        "av_mode",
+        "ip_ctrl"
+      ],
+      "variants": [
+        {
+          "attribute": "iSimModel",
+          "value": 0,
+          "file": "genstat_model_0.dgs"
+        },
+        {
+          "attribute": "iSimModel",
+          "value": 1,
+          "file": "genstat_model_1.dgs"
+        },
+        {
+          "attribute": "iSimModel",
+          "value": 2,
+          "file": "genstat_model_2.dgs"
+        },
+        {
+          "attribute": "iSimModel",
+          "value": 3,
+          "file": "genstat_model_3.dgs"
+        },
+        {
+          "attribute": "iSimModel",
+          "value": 4,
+          "file": "genstat_model_4.dgs"
+        },
+        {
+          "attribute": "ip_ctrl",
+          "value": 1,
+          "file": "genstat_reference_machine.dgs"
+        }
+      ],
+      "export_fields": [
+        "loc_name",
+        "fold_id",
+        "bus1",
+        "outserv",
+        "sgn",
+        "cosn",
+        "ngnum",
+        "pgini",
+        "qgini",
+        "av_mode",
+        "mode_inp",
+        "ip_ctrl",
+        "cCategory",
+        "c_pmod",
+        "ddroop",
+        "usp_max",
+        "usp_min",
+        "usetp",
+        "cQ_min",
+        "cQ_max",
+        "phtech",
+        "nneutral",
+        "r0",
+        "x0",
+        "r2",
+        "x2"
+      ]
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Steady-state source equations for PSS/E CIMTR induction models."""
 
 import math
@@ -5,7 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr_operating_point import (
+from VeraGridEngine.Templates.Rms.induction_machines.cimtr_operating_point import (
     CimtrOperatingPoint,
     _cimtr_equilibrium_residual,
     solve_cimtr_operating_point,

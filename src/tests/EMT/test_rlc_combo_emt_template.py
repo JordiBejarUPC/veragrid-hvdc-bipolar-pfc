@@ -1,11 +1,15 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
 import pytest
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_exponential_emt_template import get_exponential_load_emt
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     ShuntCComboEmtTemplate,
     ShuntLComboEmtTemplate,
     ShuntRComboEmtTemplate,
@@ -15,7 +19,7 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     get_shunt_r_emt_template,
     get_shunt_rlc_combo_emt_template,
 )
-from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 from VeraGridEngine.enumerations import BlockType, ShuntConnectionType, VarPowerFlowReferenceType
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device

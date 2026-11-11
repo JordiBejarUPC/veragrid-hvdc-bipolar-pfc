@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the AC9C compensated-voltage transducer reductions."""
 
@@ -6,7 +10,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_voltage_transducer import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_voltage_transducer import (
     build_ac9c_voltage_transducer_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

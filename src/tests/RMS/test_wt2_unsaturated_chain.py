@@ -1,15 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Connected unsaturated Type 2 wind plant core checks."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12t1_drive_train import Wt12t1DriveTrainSettings
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt2_unsaturated_chain import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12t1_drive_train import Wt12t1DriveTrainSettings
+from VeraGridEngine.Templates.Rms.renewable_controls.wt2_unsaturated_chain import (
     build_wt2_unsaturated_chain,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt2_active_stall_chain import build_wt2_active_stall_chain
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt2e1_rotor_resistance import Wt2e1Settings
+from VeraGridEngine.Templates.Rms.renewable_controls.wt2_active_stall_chain import build_wt2_active_stall_chain
+from VeraGridEngine.Templates.Rms.renewable_controls.wt2e1_rotor_resistance import Wt2e1Settings
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.symbolic_block_roundtrip import roundtrip_block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var

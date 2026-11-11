@@ -2538,6 +2538,47 @@ def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> L
     return vars_found
 
 
+def event_parameter_assignments(eqs: List[Expr], names: Dict[int, str],
+                                input_name: str) -> list[tuple[int, Dict[int, str]]]:
+    """Return output indices and bindings for a single ordered evaluation.
+
+    A parameter's reference to itself reads the incoming value. References to
+    other parameters read their freshly computed values.
+    """
+    index_by_binding = {f"{input_name}[{i}]": i for i in range(len(eqs))}
+    indices = {uid: index_by_binding[name] for uid, name in names.items()
+               if name in index_by_binding}
+
+    dependencies = []
+    dependency_uids = []
+    dependents = [[] for _ in eqs]
+    for i, eq in enumerate(eqs):
+        referenced = {var.uid: indices[var.uid] for var in get_expression_vars(eq)
+                      if var.uid in indices and indices[var.uid] != i}
+        deps = set(referenced.values())
+        dependency_uids.append(referenced)
+        dependencies.append(deps)
+        for dep in deps:
+            dependents[dep].append(i)
+
+    ready = [i for i, deps in enumerate(dependencies) if not deps]
+    order = []
+    while ready:
+        i = ready.pop()
+        order.append(i)
+        for dependent in dependents[i]:
+            dependencies[dependent].remove(i)
+            if not dependencies[dependent]:
+                ready.append(dependent)
+
+    if len(order) != len(eqs):
+        cyclic = [i for i, deps in enumerate(dependencies) if deps]
+        raise ValueError(f"Cyclic event-parameter dependencies at indices {cyclic}")
+
+    return [(i, {uid: f"out[{index}]" for uid, index in dependency_uids[i].items()})
+            for i in order]
+
+
 def _get_binop_symbol(op_node: ast.operator) -> str | None:
     """
     Translate a Python AST binary operator into a symbolic operator token.

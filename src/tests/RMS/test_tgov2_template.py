@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check native TGOV2 state and absolute fast-valving boundaries."""
 
@@ -5,7 +9,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Rms.international_standards.governors.tgov2 import (
+from VeraGridEngine.Templates.Rms.governors.tgov2 import (
     TGOV2Parameters,
     build_tgov2_template,
 )

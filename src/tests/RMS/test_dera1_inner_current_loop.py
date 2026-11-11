@@ -1,10 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the DERA1 trip-gated Id/Iq loop realization."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.dera1_inner_current_loop import (
+from VeraGridEngine.Templates.Rms.renewable_controls.dera1_inner_current_loop import (
     Dera1InnerCurrentLoopSettings,
     build_dera1_inner_current_loop_template,
 )

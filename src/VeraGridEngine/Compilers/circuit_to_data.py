@@ -1078,20 +1078,36 @@ def get_shunt_data(
                 s = elm.step if 0 <= elm.step < len(cum_b) else 0
                 data.Y[ii] += complex(cum_g[s], cum_b[s])
 
-            if elm.control_mode == ShuntControlMode.QVDroop:
-                if data.active[ii] and (
-                        not np.all(np.isfinite((elm.Snom, elm.droop, data.vset[ii], elm.Vmin, elm.Vmax)))
-                        or elm.Snom <= 0.0 or elm.droop <= 0.0 or elm.Vmin <= 0.0
-                        or not elm.Vmin <= data.vset[ii] <= elm.Vmax
-                        or elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC)
-                        or (elm.control_bus is not None and elm.control_bus != elm.bus)):
-                    raise ValueError('Shunt Q-V droop requires a local AC three-phase bus, positive rating/droop '
-                                     'and ordered voltage clamps: ' + elm.name)
-                else:
+            if elm.control_mode == ShuntControlMode.QVDroop and data.active[ii]:
+                scale = 1000.0 if elm.use_kw else 1.0
+                if elm.Qdroop == 0.0 and elm.Snom != 0.0:
+                    # Legacy SVCs clamp the measured voltage and store the droop in percent.
+                    if (not np.all(np.isfinite((elm.Snom, elm.droop, data.vset[ii], elm.Vmin, elm.Vmax)))
+                            or elm.Snom <= 0.0 or elm.droop <= 0.0 or elm.Vmin <= 0.0
+                            or not elm.Vmin <= data.vset[ii] <= elm.Vmax
+                            or elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC)
+                            or (elm.control_bus is not None and elm.control_bus != elm.bus)):
+                        raise ValueError('Shunt Q-V droop requires a local AC three-phase bus, positive rating/droop '
+                                         'and ordered voltage clamps: ' + elm.name)
                     data.q_droop[ii] = elm.droop
-                    data.q_droop_snom[ii] = elm.Snom / (1000.0 if elm.use_kw else 1.0)
-                    # The droop controller supplies B; retain only fixed conductance.
+                    data.q_droop_snom[ii] = elm.Snom / scale
+                    data.controllable_bus_idx[ii] = i
                     data.Y[ii] = complex(elm.get_Y_at(t_idx).real)
+                else:
+                    # The droop sets B from the control voltage and keeps it in [Bmin, Bmax]; the bus stays PQ.
+                    if (not np.all(np.isfinite((elm.Qdroop, elm.Bmin, elm.Bmax, data.vset[ii])))
+                            or elm.Qdroop <= 0.0 or elm.Bmin > elm.Bmax or data.vset[ii] <= 0.0):
+                        raise ValueError('Shunt Q-V droop requires a positive Qdroop, Bmin <= Bmax and a positive Vset: '
+                                         + elm.name)
+                    if elm.bus.is_dc:
+                        raise ValueError('Shunt Q-V droop requires an AC bus: ' + elm.name)
+                    if fill_three_phase and not (elm.phA and elm.phB and elm.phC):
+                        raise ValueError('Shunt Q-V droop requires three connected phases in three-phase power flow: '
+                                         + elm.name)
+                    data.q_droop[ii] = elm.Qdroop / scale
+                    data.qmin[ii] = elm.Bmin / scale
+                    data.qmax[ii] = elm.Bmax / scale
+                    data.controllable_bus_idx[ii] = i if elm.control_bus is None else bus_dict[elm.control_bus]
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:

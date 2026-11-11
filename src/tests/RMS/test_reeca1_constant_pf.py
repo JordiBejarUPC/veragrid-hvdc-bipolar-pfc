@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """REECA1 local constant-power-factor reference checks."""
 
@@ -6,11 +10,11 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_constant_pf import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_constant_pf import (
     Reeca1ConstantPfSettings,
     build_reeca1_constant_pf_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
+from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain import build_renewable_partial_chain
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 

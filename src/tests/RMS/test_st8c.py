@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Native PSS/E ST8C structure and selector coverage."""
 from __future__ import annotations
 
@@ -6,12 +10,12 @@ import pytest
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st8c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.st8c import (
     St8cLimiterLocation,
     St8cParameters,
     build_st8c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_sources import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_sources import (
     Ac9cPotentialSourceSelection,
 )
 

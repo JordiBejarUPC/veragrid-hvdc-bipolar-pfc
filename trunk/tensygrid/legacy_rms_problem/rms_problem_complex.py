@@ -26,8 +26,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProb
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
-from VeraGridEngine.Templates.Rms.bus_complex_rms_template import initialize_bus_complex_rms, polar_to_complex
-from VeraGridEngine.Templates.Rms.line_complex_rms_template import get_line_complex_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_complex_rms_template import initialize_bus_complex_rms, polar_to_complex
+from VeraGridEngine.Templates.Rms.line.line_complex_rms_template import get_line_complex_rms_template
 
 
 def _tic():

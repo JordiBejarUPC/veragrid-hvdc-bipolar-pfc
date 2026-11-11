@@ -4,18 +4,22 @@ A `ControllableShunt` provides reactive support with continuous, discrete, locke
 
 ### Q-V droop control
 
-Q-V droop reuses the VSC curve: injected `Q = Snom * (Vset - abs(U1)) / (droop/100)`,
-with the measured magnitude clamped between `Vmin` and `Vmax`. Q is zero at Vset.
-`Snom` is in MVA and `droop` in percent. As in the existing VSC curve, Q is not clipped
-to the shunt's B limits. This mode requires a positive rating/droop and a local ABC AC bus.
+With `Qdroop` in MVAr per pu, the shunt requests `Q = Qdroop * (Vset - abs(Vcontrol))`
+and limits its susceptance to `[Bmin, Bmax]`, in MVAr at 1 pu. Positive-sequence power
+flow can use a remote control bus. Three-phase power flow uses the local `abs(U1)`.
+
+Existing native models with `Qdroop = 0` and a rated `Snom` retain their original curve
+`Q = Snom * (Vset - abs(U1)) / (droop/100)`. The measured magnitude is clamped
+between `Vmin` and `Vmax`, and Q follows the original curve without a B limit.
+This legacy configuration requires a positive rating and droop percentage and a local ABC AC bus.
 
 In ABC, Q is the total three-phase reactive injection. For Y/D,
 `Bpu = (Q/Sbase) / (abs(U1)^2 + abs(U2)^2)` and `Iabc = -j*Bpu*(Uabc-U0)`.
 For Yg, include `abs(U0)^2` in the denominator and use `Uabc` directly.
 Thus delta blocks I0 while retaining I2, and total Q still follows the same droop law.
-In balance this reduces to the existing positive-sequence equivalent. Fixed G remains
-in the network admittance; fixed B and step data are not added to the droop susceptance.
-No additional Newton unknowns or Jacobian changes are required.
+In balance this reduces to the positive-sequence equivalent. Legacy models retain
+fixed G in the network admittance. Fixed B and step data are excluded from the droop
+susceptance. No additional Newton unknowns are required.
 
 The settings survive native save/load and island slicing. This implementation covers
 power flow, not OPF/dynamics or reverse DGS export of droop settings.
@@ -71,6 +75,7 @@ Here, native `qmin` describes one capacitor step, not the whole bank. Legacy exp
 without bank data retain the earlier `qmin/qmax` fallback. Reimport the DGS to update
 previously imported connections and bank limits.
 
-With droop enabled it uses Q-V droop mode, mapping `Srated`, `ddroop` and `usetp`
-to `Snom`, `droop` and `Vset`. The separate [StaticGenerator Q-V droop](static_generator.md)
-route is unchanged. Reimport DGS to update SVCs previously stored as static generators.
+With droop enabled the importer sets `Qdroop = 100 * Srated / ddroop`, maps the
+capacitor and reactor limits to `Bmin` and `Bmax`, and uses the configured control
+bus and voltage target. The separate [StaticGenerator Q-V droop](static_generator.md)
+uses its own current-source model. Reimport DGS to apply this mapping to existing SVCs.

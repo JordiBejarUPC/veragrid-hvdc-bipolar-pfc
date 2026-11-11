@@ -9,7 +9,7 @@ from trunk.tensygrid.templates.bridge_filter_2level_3ph_emt_mti_template import 
     get_bridge_filter_2level_3ph_emt_mti_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import find_name_in_block
-import VeraGridEngine.Templates.Emt.bridge_filter_control_2level_3ph_emt_template as control_ref
+import VeraGridEngine.Templates.Emt.converters.bridge_filter_control_2level_3ph_emt_template as control_ref
 
 
 def get_bridge_filter_control_2level_3ph_emt_mti_template(

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Independent derivative columns in the compiled scalar RMS Jacobian."""
 
 import numpy as np
@@ -10,6 +14,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp import (
     RmsProblemDae as CompiledRmsProblemDae,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import (
     RmsProblemDaeFullVec as CompiledFullVectorizedRmsProblem,
 )
@@ -80,6 +86,16 @@ def test_raw_partials_reconstruct_existing_backward_euler_jacobian(problem_class
     problem.set_events_group(built.grid.rms_events_groups[0])
     x, dx = problem.get_x0(), problem.get_dx0()
     j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(x, dx)
+    if problem_class is CompiledFullVectorizedRmsProblem:
+        assert problem._j13_fn_by_types is problem._raw_partial_fns_by_type["j13_raw"]
+        assert problem._j23_fn_by_types is problem._raw_partial_fns_by_type["j23_raw"]
+    elif problem_class is RmsProblemDae:
+        np.testing.assert_allclose(
+            problem._j13_fn(x, dx, problem._variable_parameters_values,
+                            problem._constant_params, 0.0).toarray(), j13.toarray())
+        np.testing.assert_allclose(
+            problem._j23_fn(x, dx, problem._variable_parameters_values,
+                            problem._constant_params, 0.0).toarray(), j23.toarray())
     np.testing.assert_allclose(
         problem.evaluate_equation_jacobian(x, dx).toarray(),
         sparse.bmat([[j11, j12], [j21, j22]], format="csc").toarray(),
@@ -101,3 +117,21 @@ def test_raw_partials_reconstruct_existing_backward_euler_jacobian(problem_class
                 sparse.bmat([[j11, j12], [j21, j22]], format="csc"))
     np.testing.assert_allclose(expected.toarray(), chained.toarray(),
                                rtol=1e-10, atol=1e-10)
+
+
+@pytest.mark.parametrize("problem_class", (
+    RmsProblemDaeVec, RmsProblemDaeFullVec, CompiledFullVectorizedRmsProblem,
+))
+def test_vectorized_derivative_function_maps_are_named(problem_class):
+    built = _build_rms_driver()
+    problem = problem_class(
+        built.grid,
+        RmsOptions(time_step=0.01, simulation_time=0.03,
+                   initialization_method=RmsInitializationMethod.Explicit,
+                   use_init_values=False),
+        built.pf_results,
+    )
+    problem.set_events_group(built.grid.rms_events_groups[0])
+
+    assert problem._j13_fn_by_types is problem._raw_partial_fns_by_type["j13_raw"]
+    assert problem._j23_fn_by_types is problem._raw_partial_fns_by_type["j23_raw"]

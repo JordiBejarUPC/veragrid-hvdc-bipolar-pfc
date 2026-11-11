@@ -1,12 +1,16 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check AC3C's native PID controller and limiter insertion points."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.dc_exciter import RotatingLimiterLocation
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac3c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.dc_exciter import RotatingLimiterLocation
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.excitation_systems.ac3c import (
     Ac3cParameters, build_ac3c_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

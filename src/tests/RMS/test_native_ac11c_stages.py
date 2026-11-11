@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Structural checks for the AC11C filtered-PI building block."""
 
@@ -5,8 +9,8 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac11c import (
+from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
+from VeraGridEngine.Templates.Rms.excitation_systems.ac11c import (
     Ac11cLimiterLocation,
     Ac11cParameters,
     Ac11cPowerSource,
@@ -15,7 +19,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac1
     add_ac11c_filtered_pi,
     build_ac11c_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms import build_international_standard_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.enumerations import InternationalStandardModel
 

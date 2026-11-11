@@ -42,7 +42,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     get_unambiguous_elmcomp_direct_instances,
     get_unique_elmcomp_slot_entries,
 )
-from VeraGridEngine.Templates.Rms.rms_meter_templates import (
+from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_current_meter_outputs_from_pq,
     build_rms_physical_signal_meter_block,
     build_rms_phase_locked_loop_block,
@@ -56,7 +56,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     build_name_to_vars_lookup,
 )
-from VeraGridEngine.Templates.Rms.bus_rms_template import get_bus_rms_algebraic_vars
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     Const,
@@ -927,10 +927,10 @@ def _build_voltage_alias_expressions(
 
     for signal_name in signal_names:
         normalized_name = signal_name.lower()
-        if "u1r" in normalized_name or normalized_name == "ur":
+        if "u1r" in normalized_name or normalized_name in ("ur", "xr_pos", "alpha"):
             source_expression = native_outputs["ur"]
         else:
-            if "u1i" in normalized_name or normalized_name == "ui":
+            if "u1i" in normalized_name or normalized_name in ("ui", "xi_pos", "beta"):
                 source_expression = native_outputs["ui"]
             else:
                 if normalized_name.startswith("cosphi"):
@@ -1198,10 +1198,10 @@ def _build_current_alias_expressions(
 
     for signal_name in signal_names:
         normalized_name = signal_name.lower()
-        if "i1r" in normalized_name or normalized_name == "ir":
+        if "i1r" in normalized_name or normalized_name in ("ir", "xr_pos", "alpha"):
             alias_expressions[signal_name] = Const(current_scale) * native_outputs["ir"]
         else:
-            if "i1i" in normalized_name or normalized_name == "ii":
+            if "i1i" in normalized_name or normalized_name in ("ii", "xi_pos", "beta"):
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["ii"]
             else:
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["i"]

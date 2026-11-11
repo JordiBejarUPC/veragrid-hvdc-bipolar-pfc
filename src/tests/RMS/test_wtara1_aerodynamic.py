@@ -1,10 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Published block-diagram checks for the WTARA1 aerodynamic stage."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wtara1_aerodynamic import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wtara1_aerodynamic import (
     Wtara1AerodynamicSettings,
     build_wtara1_aerodynamic_template,
 )

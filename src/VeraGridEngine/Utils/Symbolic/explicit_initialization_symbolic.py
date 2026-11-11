@@ -1055,6 +1055,48 @@ def add_resolvable_direct_algebraic_initializers(
                         resolved_uids.add(target_var.uid)
                         assignment_added = True
 
+def restore_seeded_equipment_boundaries(
+        mdl: Block,
+        init_vars: Dict[Var, Union[Expr, Const]],
+        preserved_uids: set[int],
+) -> None:
+    """Use an explicit physical seed to break a seeded algebraic identity cycle.
+
+    Only a pair declared in ``post_init_seed_eqs`` qualifies: the seed depends
+    on a power-flow output, while that output's initializer depends on the
+    seeded variable. Unrelated cycles remain errors in the dependency graph.
+    """
+    for block in mdl.get_all_blocks():
+        for output_var in block.external_mapping.values():
+            if output_var is None or output_var.uid not in preserved_uids or output_var not in block.algebraic_vars:
+                continue
+            output_init = next(
+                (expr for var, expr in init_vars.items() if var.uid == output_var.uid),
+                None,
+            )
+            if output_init is None:
+                continue
+            output_dependencies = get_expression_vars(output_init)
+            for seed_var, seed_expr in block.post_init_seed_eqs.items():
+                if not any(
+                    initialization_dependency_reaches_uid(
+                        start_var=dependency,
+                        target_uid=seed_var.uid,
+                        init_vars=init_vars,
+                        visited_uids=set(),
+                    )
+                    for dependency in output_dependencies
+                ):
+                    continue
+                if output_var.uid not in {var.uid for var in get_expression_vars(seed_expr)}:
+                    continue
+                for init_var in list(init_vars):
+                    if init_var.uid in (output_var.uid, seed_var.uid):
+                        init_vars.pop(init_var)
+                init_vars[seed_var] = seed_expr
+                break
+
+
 def build_explicit_init_graph(
         mdl: Block,
         preserved_var_uids: Optional[set[int]] = None,
@@ -1079,6 +1121,7 @@ def build_explicit_init_graph(
     else:
         preserved_uids = set(preserved_var_uids)
     build_init_dict(mdl, init_vars, init_event)
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
     apply_procedural_initializers(
         mdl=mdl,
         init_event=init_event,
@@ -1109,6 +1152,7 @@ def build_explicit_init_graph(
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
     )
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
 
     graph: Dict[Var, List[Var]] = defaultdict(list)
     in_degree: Dict[Var, int] = defaultdict(int)
@@ -1426,9 +1470,11 @@ def build_explicit_external_uid_values(
     :return: External values keyed by the exact variable UIDs used by the block.
     """
     external_uid_values: Dict[int, float] = dict()
+    equation_groups: List[List[Union[Expr, Const]]] = list()
+    procedural_initializers: Dict[Var, Union[Expr, Const]] = dict()
     runtime_block: Block
     for runtime_block in mdl.get_all_blocks():
-        equation_groups: List[List[Union[Expr, Const]]] = list([
+        equation_groups.extend((
             list(runtime_block.algebraic_eqs),
             list(runtime_block.state_eqs),
             list(runtime_block.differential_eqs),
@@ -1437,29 +1483,26 @@ def build_explicit_external_uid_values(
             list(runtime_block.event_dict.values()),
             list(runtime_block.mode_dict.values()),
             list(runtime_block.boolean_guards.values()),
-        ])
-        equation_group: List[Union[Expr, Const]]
-        equation: Union[Expr, Const]
-        equation_var: Var
-        for equation_group in equation_groups:
-            for equation in equation_group:
-                for equation_var in find_vars_order(equation):
-                    external_value: float | None = external_name_values.get(
-                        equation_var.name,
-                        None,
-                    )
-                    if external_value is None:
-                        pass
-                    else:
-                        external_uid_values[equation_var.uid] = float(external_value)
-                else:
+        ))
+        procedural_initializers.update(runtime_block.event_dict)
+        procedural_initializers.update(runtime_block.mode_dict)
+
+    # Use the same startup expressions as build_explicit_init_graph. A time
+    # dependency may exist only in procedural logic, while its mode declaration
+    # still contains a constant fallback. Do not mutate the model's modes here.
+    apply_procedural_initializers(mdl=mdl, init_event=procedural_initializers)
+    equation_groups.append(list(procedural_initializers.values()))
+    equation_group: List[Union[Expr, Const]]
+    equation: Union[Expr, Const]
+    equation_var: Var
+    for equation_group in equation_groups:
+        for equation in equation_group:
+            for equation_var in find_vars_order(equation):
+                external_value: float | None = external_name_values.get(equation_var.name, None)
+                if external_value is None:
                     pass
-            else:
-                pass
-        else:
-            pass
-    else:
-        pass
+                else:
+                    external_uid_values[equation_var.uid] = float(external_value)
 
     return external_uid_values
 

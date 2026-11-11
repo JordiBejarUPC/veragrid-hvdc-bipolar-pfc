@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Converter-stage checks before PSS/E REGCA1 high-voltage binding is enabled."""
 
@@ -5,7 +9,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.regca1_low_voltage import (
+from VeraGridEngine.Templates.Rms.renewable_controls.regca1_low_voltage import (
     Regca1LowVoltageSettings,
     build_regca1_low_voltage_template,
 )

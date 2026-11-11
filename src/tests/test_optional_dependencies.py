@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Optional third-party installations must not prevent engine startup."""
 
 from pathlib import Path
@@ -23,10 +27,7 @@ def test_broken_optional_dependencies_do_not_break_startup(failure: str) -> None
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'optional dependency startup passed' in result.stdout
-    if failure == 'absent':
-        assert 'Optional integration disabled' not in result.stderr
-    else:
-        assert 'Optional integration disabled' in result.stderr
+    assert 'Optional integration disabled' not in result.stderr
 
 
 def test_pypsa_missing_format_api_is_reported() -> None:

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the AC9C rotating-exciter field and rectifier equations."""
 
@@ -6,7 +10,7 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rotating_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rotating_exciter import (
     Ac9cRotatingExciterSettings,
     build_ac9c_rotating_exciter_template,
 )

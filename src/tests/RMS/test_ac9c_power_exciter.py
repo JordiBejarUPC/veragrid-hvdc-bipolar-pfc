@@ -1,22 +1,26 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the connected AC9C power-stage, feedback and field section."""
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_field_feedback import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_field_feedback import (
     Ac9cFieldFeedbackSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_freewheel_voltage import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_freewheel_voltage import (
     Ac9cFreewheelVoltageSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_power_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_exciter import (
     build_ac9c_power_exciter_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_power_stage import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_stage import (
     Ac9cPowerStageType,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rotating_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rotating_exciter import (
     Ac9cRotatingExciterSettings,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

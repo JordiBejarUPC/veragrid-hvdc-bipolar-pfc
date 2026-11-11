@@ -40,17 +40,17 @@ from VeraGridEngine.Simulations.EMT.injection_operating_point import (
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from tests.EMT.test_injection_operating_point import _build_balanced_results, build_balanced_emt_injection_operating_point
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_emt_multilinear_template import (
     get_emt_ideal_converter_multilinear,
 )
-from VeraGridEngine.Templates.Emt.converter_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import (
     get_emt_ideal_converter,
     get_full_pseudo_emt_converter,
 )
-from VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_soft_switched_emt_template import (
     get_soft_switched_emt_converter,
 )
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import (
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import (
     get_switched_emt_converter,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Check the REEC_C SOC state and its boundary-controlled power limits."""
 from __future__ import annotations
@@ -5,14 +9,14 @@ from __future__ import annotations
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reecc1_battery import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reecc1_battery import (
     Reecc1BatterySettings,
     build_reecc1_battery_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_active_power import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_active_power import (
     Reeca1ActivePowerSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.renewable_partial_chain import (
+from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain import (
     build_renewable_partial_chain,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

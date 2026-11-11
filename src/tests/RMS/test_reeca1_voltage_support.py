@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """REECA1 immediate fault-current injection checks."""
 
@@ -6,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.reeca1_voltage_support import (
+from VeraGridEngine.Templates.Rms.renewable_controls.reeca1_voltage_support import (
     Reeca1VoltageSupportSettings,
     build_reeca1_voltage_support_template,
 )

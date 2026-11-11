@@ -8,7 +8,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from trunk.tensygrid.templates.bridge_filter_control_2level_3ph_emt_mti_template import (
     get_bridge_filter_control_2level_3ph_emt_mti_template,
 )
-import VeraGridEngine.Templates.Emt.converter_switched_emt_template as switched_ref
+import VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template as switched_ref
 
 
 def get_switched_emt_converter_mti(

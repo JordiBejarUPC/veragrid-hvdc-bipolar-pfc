@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """AC9C controller interconnection checks."""
 from __future__ import annotations
@@ -7,38 +11,38 @@ import math
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c import (
     build_ac9c_controller_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_current_regulator import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_current_regulator import (
     Ac9cCurrentRegulatorSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_field_feedback import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_field_feedback import (
     Ac9cFieldFeedbackSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_freewheel_voltage import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_freewheel_voltage import (
     Ac9cFreewheelVoltageSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_pid import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_pid import (
     Ac9cPidSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_potential_source import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_potential_source import (
     Ac9cPotentialSourceSettings,
     build_ac9c_potential_source_template,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_supply import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_supply import (
     Ac9cRectifierSupplySettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_power_stage import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_stage import (
     Ac9cPowerStageType,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rectifier_bridge import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_bridge import (
     Ac9cRectifierBridgeSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c_rotating_exciter import (
+from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rotating_exciter import (
     Ac9cRotatingExciterSettings,
 )
-from VeraGridEngine.Templates.Rms.international_standards import (
+from VeraGridEngine.Templates.Rms import (
     build_international_standard_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block

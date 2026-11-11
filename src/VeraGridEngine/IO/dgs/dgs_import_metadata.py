@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Import-owned metadata independent of model runtime declarations."""
 from __future__ import annotations
@@ -89,11 +93,25 @@ def assign_import_template(device: DynamicDevice,
                            template: RmsModelTemplate | EmtModelTemplate) -> None:
     """Assign a template without updating the import dictionary.
 
+    The setters publish the template before they build and validate its model,
+    so a rejected template is removed here and the host keeps no half assignment.
+
     :param device: Exact physical host receiving the model.
     :param template: Reusable template to instantiate.
     :return: None.
+    :raises TypeError, ValueError, KeyError: The host rejected the template.
     """
     if isinstance(template, RmsModelTemplate):
-        device.rms_template = template
+        try:
+            device.rms_template = template
+        except (TypeError, ValueError, KeyError):
+            device.rms_template = None
+            raise
     else:
-        device.emt_template = template
+        previous_emt_model: Block | None = device.emt_model
+        try:
+            device.emt_template = template
+        except (TypeError, ValueError, KeyError):
+            device.emt_template = None
+            device.emt_model = previous_emt_model
+            raise

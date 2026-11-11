@@ -2992,6 +2992,9 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         "target_param_idx",
         "initialized",
         "last_reset_high",
+        "target_var_uid",
+        "accepted_boundary_only",
+        "forced_event_time",
     ]
     logic_tpe = ProceduralLogicType.ResetOnRisingEdge
 
@@ -3001,8 +3004,25 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         reset_expr: Expr | Comparison,
         value_expr: Expr | Comparison,
         name: str = "",
+        target_var_uid: int | None = None,
+        accepted_boundary_only: bool = False,
+        forced_event_time: float | None = None,
     ) -> None:
+        """Declare a retained assignment on a condition's rising edge.
+
+        :param target_var_name: Persisted target name for older declarations.
+        :param reset_expr: Condition whose rising edge performs the assignment.
+        :param value_expr: Expression sampled at the event boundary.
+        :param name: Display name.
+        :param target_var_uid: Exact target identity when available.
+        :param accepted_boundary_only: Commit only after an accepted RMS step.
+        :param forced_event_time: Known temporal boundary requiring step alignment.
+        :return: None.
+        """
         super().__init__(name=name)
+        self.target_var_uid: int | None = target_var_uid
+        self.accepted_boundary_only: bool = accepted_boundary_only
+        self.forced_event_time: float | None = forced_event_time
         self.target_var_name = target_var_name
         self.reset_expr = reset_expr
         self.value_expr = value_expr
@@ -3021,7 +3041,11 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        target_var = _find_var_by_name(problem.sys_block, self.target_var_name)
+        target_var: Var
+        if self.target_var_uid is None:
+            target_var = _find_var_by_name(problem.sys_block, self.target_var_name)
+        else:
+            target_var = _resolve_procedural_output_var(problem, self.target_var_uid)
         self.target_state_idx = int(problem.uid2idx_vars.get(target_var.uid, -1))
         self.target_param_idx = int(problem.uid2idx_event_params.get(target_var.uid, -1))
         self._prepare_numeric_expression(self.reset_expr)
@@ -3030,8 +3054,40 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         if self.target_state_idx < 0 and self.target_param_idx < 0:
             raise KeyError(f"Reset target '{self.target_var_name}' is not a state/algebraic variable nor a runtime parameter")
 
+        if self.accepted_boundary_only and self.target_param_idx >= 0:
+            self._register_output_parameter_index(self.target_param_idx)
+        else:
+            pass
         self.initialized = False
         self.last_reset_high = False
+
+    def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
+        """Align a known assignment time without sampling a provisional state.
+
+        :param t_prev: Previous accepted time.
+        :param t_target: Requested step boundary.
+        :return: Known event boundary inside the requested interval.
+        """
+        super().get_next_forced_event_time(t_prev, t_target)
+        if self.forced_event_time is not None and t_prev < self.forced_event_time <= t_target:
+            return self.forced_event_time
+        else:
+            return None
+
+    def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
+        """Capture an imported assignment from the accepted boundary snapshot.
+
+        :param t: Accepted boundary time.
+        :param x: Accepted state vector.
+        :param params: Retained runtime parameters.
+        :return: None.
+        """
+        if self.accepted_boundary_only:
+            # Time and state must describe the same accepted solution.
+            self._sample_time = float(t)
+            self._apply_assignment(t, x, params)
+        else:
+            pass
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -3042,7 +3098,21 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         :param params: Runtime parameter vector.
         :return: None
         """
-        reset_high = self._eval_bool(self.reset_expr, t, x, params)
+        if self.accepted_boundary_only and self.initialized:
+            # Newton retries and pre-step updates cannot consume this event.
+            pass
+        else:
+            self._apply_assignment(t, x, params)
+
+    def _apply_assignment(self, t: float, x: Vec, params: Vec) -> None:
+        """Apply one edge while leaving the destination unchanged otherwise.
+
+        :param t: Evaluation time.
+        :param x: State snapshot corresponding to that time.
+        :param params: Mutable runtime parameter values.
+        :return: None.
+        """
+        reset_high: bool = self._eval_bool(self.reset_expr, t, x, params)
 
         if not self.initialized:
             self.initialized = True
@@ -3050,7 +3120,7 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
             return
 
         if (not self.last_reset_high) and reset_high:
-            reset_value = self.evaluate_numeric_expression(self.value_expr, t, x, params)
+            reset_value: float = self.evaluate_numeric_expression(self.value_expr, t, x, params)
             if self.target_state_idx >= 0:
                 x[self.target_state_idx] = reset_value
             else:
@@ -3071,6 +3141,9 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
             reset_expr=_subs_expr_like(self.reset_expr, var_mapping),
             value_expr=_subs_expr_like(self.value_expr, var_mapping),
             name=self.name,
+            target_var_uid=_remap_var_uid(self.target_var_uid, var_mapping),
+            accepted_boundary_only=self.accepted_boundary_only,
+            forced_event_time=self.forced_event_time,
         )
 
 
@@ -5902,13 +5975,19 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             return min(candidates)
 
     def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
-        """Commit due manufacturer controllers after an accepted network step.
+        """Commit retained assignments and native controllers after an accepted step.
 
         :param t: Accepted solver boundary.
         :param x: Accepted network state.
         :param params: Mutable runtime parameter vector.
         :return: None.
         """
+        logic: ProceduralLogicBase
+        for logic in self.logic_entries:
+            if isinstance(logic, ResetOnRisingEdgeLogic):
+                logic.commit_boundary(t, x, params)
+            else:
+                pass
         if self.runtime_session is not None:
             self.runtime_session.commit_boundary(t, x, params)
         else:
@@ -6097,6 +6176,9 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, ResetOnRisingEdgeLogic):
         data.update({
             "target_var_name": entry.target_var_name,
+            "target_var_uid": entry.target_var_uid,
+            "accepted_boundary_only": entry.accepted_boundary_only,
+            "forced_event_time": entry.forced_event_time,
             "reset_expr": _expr_like_to_dict(entry.reset_expr),
             "value_expr": _expr_like_to_dict(entry.value_expr),
         })
@@ -6478,11 +6560,29 @@ def _reset_on_rising_edge_logic_from_dict(data: ProceduralLogicData) -> ResetOnR
     :param data: Serialized logic dictionary.
     :return: Reset-on-rising-edge procedural logic entry.
     """
+    target_uid: object = data.get("target_var_uid", None)
+    accepted_only: object = data.get("accepted_boundary_only", False)
+    event_time: object = data.get("forced_event_time", None)
+    if target_uid is not None and (not isinstance(target_uid, int) or isinstance(target_uid, bool)):
+        raise TypeError("Reset target UID must be an integer")
+    else:
+        pass
+    if not isinstance(accepted_only, bool):
+        raise TypeError("Reset accepted-boundary flag must be boolean")
+    else:
+        pass
+    if event_time is not None and (isinstance(event_time, bool) or not isinstance(event_time, (int, float)) or not math.isfinite(float(event_time))):
+        raise TypeError("Reset boundary time must be finite")
+    else:
+        pass
     return ResetOnRisingEdgeLogic(
         target_var_name=str(data["target_var_name"]),
         reset_expr=_expr_like_from_dict(_get_expr_like_field(data, "reset_expr")),
         value_expr=_expr_like_from_dict(_get_expr_like_field(data, "value_expr")),
         name=str(data.get("name", "")),
+        target_var_uid=target_uid,
+        accepted_boundary_only=accepted_only,
+        forced_event_time=None if event_time is None else float(event_time),
     )
 
 

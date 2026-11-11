@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Continuous equation checks for the Type 1/2 active-stall controller."""
 
@@ -5,7 +9,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec, TimedPulseLogic
-from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12a1u_b_active_stall import (
+from VeraGridEngine.Templates.Rms.renewable_controls.wt12a1u_b_active_stall import (
     Wt12a1uBSettings,
     build_wt12a1u_b_active_stall_template,
 )
