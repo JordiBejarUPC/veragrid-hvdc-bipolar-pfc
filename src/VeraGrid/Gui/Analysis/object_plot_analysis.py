@@ -710,36 +710,39 @@ def analyze_transformers(elements: List[Transformer2W],
                                                          lower_limit=tap_min,
                                                          upper_limit=tap_max))
 
-        # check virtual taps
-        tap_f, tap_t = elm.get_virtual_taps()
+        # Missing terminals are already logged above and cannot yield meaningful virtual taps.
+        if elm.bus_from is not None and elm.bus_to is not None:
+            tap_f, tap_t = elm.get_virtual_taps()
 
-        if (1.0 - transformer_virtual_tap_tolerance) > tap_f or tap_f > (
-                1.0 + transformer_virtual_tap_tolerance):
-            logger.add(object_type=object_type.value,
-                       element_name=elm.name,
-                       element_index=i,
-                       severity=LogSeverity.Error,
-                       propty='HV or LV',
-                       message='Large nominal voltage mismatch at the "from" bus',
-                       lower=str(1.0 - transformer_virtual_tap_tolerance),
-                       val=str(tap_f),
-                       upper=str(1.0 + transformer_virtual_tap_tolerance))
-            fixable_errors.append(FixableTransformerVtaps(grid_element=elm,
-                                                          maximum_difference=transformer_virtual_tap_tolerance))
+            if (1.0 - transformer_virtual_tap_tolerance) > tap_f or tap_f > (
+                    1.0 + transformer_virtual_tap_tolerance):
+                logger.add(object_type=object_type.value,
+                           element_name=elm.name,
+                           element_index=i,
+                           severity=LogSeverity.Error,
+                           propty='HV or LV',
+                           message='Large nominal voltage mismatch at the "from" bus',
+                           lower=str(1.0 - transformer_virtual_tap_tolerance),
+                           val=str(tap_f),
+                           upper=str(1.0 + transformer_virtual_tap_tolerance))
+                fixable_errors.append(FixableTransformerVtaps(grid_element=elm,
+                                                              maximum_difference=transformer_virtual_tap_tolerance))
 
-        if (1.0 - transformer_virtual_tap_tolerance) > tap_t or tap_t > (
-                1.0 + transformer_virtual_tap_tolerance):
-            logger.add(object_type=object_type.value,
-                       element_name=elm.name,
-                       element_index=i,
-                       severity=LogSeverity.Error,
-                       propty='HV or LV',
-                       message='Large nominal voltage mismatch at the "to" bus',
-                       lower=str(1.0 - transformer_virtual_tap_tolerance),
-                       val=str(tap_t),
-                       upper=str(1.0 + transformer_virtual_tap_tolerance))
-            fixable_errors.append(FixableTransformerVtaps(grid_element=elm,
-                                                          maximum_difference=transformer_virtual_tap_tolerance))
+            if (1.0 - transformer_virtual_tap_tolerance) > tap_t or tap_t > (
+                    1.0 + transformer_virtual_tap_tolerance):
+                logger.add(object_type=object_type.value,
+                           element_name=elm.name,
+                           element_index=i,
+                           severity=LogSeverity.Error,
+                           propty='HV or LV',
+                           message='Large nominal voltage mismatch at the "to" bus',
+                           lower=str(1.0 - transformer_virtual_tap_tolerance),
+                           val=str(tap_t),
+                           upper=str(1.0 + transformer_virtual_tap_tolerance))
+                fixable_errors.append(FixableTransformerVtaps(grid_element=elm,
+                                                              maximum_difference=transformer_virtual_tap_tolerance))
+        else:
+            pass
 
         # check VCC
         vcc = elm.get_vcc(Sbase=Sbase)

@@ -15,7 +15,7 @@ from warnings import warn
 from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData, QIODevice, QByteArray,
                             QDataStream, QModelIndex, QTimer, QCoreApplication)
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
-                           QDragEnterEvent, QDragMoveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
+                           QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
                            QContextMenuEvent)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu)
 from PySide6.QtSvg import QSvgGenerator
@@ -373,6 +373,8 @@ class CustomGraphicsView(QGraphicsView):
         self.drag_mode = QGraphicsView.DragMode.ScrollHandDrag
         self.setDragMode(self.drag_mode)
         self.setRubberBandSelectionMode(Qt.ItemSelectionMode.IntersectsItemShape)
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
         self.setMouseTracking(True)
         self.setInteractive(True)
         self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
@@ -704,6 +706,7 @@ class SchematicWidget(BaseDiagramWidget):
         # override events
         self.editor_graphics_view.dragEnterEvent = self.graphicsDragEnterEvent
         self.editor_graphics_view.dragMoveEvent = self.graphicsDragMoveEvent
+        self.editor_graphics_view.dragLeaveEvent = self.graphicsDragLeaveEvent
         self.editor_graphics_view.dropEvent = self.graphicsDropEvent
         self.editor_graphics_view.wheelEvent = self.graphicsWheelEvent
         self.editor_graphics_view.keyPressEvent = self.graphicsKeyPressEvent
@@ -891,22 +894,37 @@ class SchematicWidget(BaseDiagramWidget):
             self.gui.show_warning_toast(self.tr("The circuit is not valid for simulation."))
 
     def graphicsDragEnterEvent(self, event: QDragEnterEvent) -> None:
-        """
+        """Show a copy cursor when a library component can be dropped.
 
-        @param event:
-        @return:
+        :param event: Drag-enter event from the schematic canvas.
+        :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            event.accept()
+            self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
     def graphicsDragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """
-        Move element
-        @param event:
-        @return:
+        """Keep the copy cursor while a valid library component is dragged.
+
+        :param event: Drag-move event from the schematic canvas.
+        :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            event.accept()
+            self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def graphicsDragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """Restore the regular canvas cursor after a drag leaves it.
+
+        :param event: Drag-leave event from the schematic canvas.
+        :return: None.
+        """
+        self.editor_graphics_view.viewport().unsetCursor()
+        event.accept()
 
     def graphicsDropEvent(self, event: QDropEvent) -> None:
         """
@@ -914,7 +932,9 @@ class SchematicWidget(BaseDiagramWidget):
         @param event:
         @return:
         """
+        self.editor_graphics_view.viewport().unsetCursor()
         if event.mimeData().hasFormat('component/name'):
+            event.acceptProposedAction()
             obj_type = event.mimeData().data('component/name')
 
             point0 = self.editor_graphics_view.mapToScene(int(event.position().x()), int(event.position().y()))
@@ -982,6 +1002,8 @@ class SchematicWidget(BaseDiagramWidget):
                                         r=0,
                                         draw_labels=graphic_object.draw_labels,
                                         graphic_object=graphic_object)
+        else:
+            event.ignore()
 
     def _query_graphic_of_type(self,
                                elm: ALL_DEV_TYPES | None,

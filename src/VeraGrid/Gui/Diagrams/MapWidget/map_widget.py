@@ -56,7 +56,7 @@ from enum import Enum
 from PySide6.QtCore import Qt, QEvent, QPointF, QRectF
 from PySide6.QtGui import (QPainter, QColor, QPixmap, QCursor,
                            QMouseEvent, QKeyEvent, QWheelEvent,
-                           QResizeEvent, QEnterEvent, QPaintEvent, QDragEnterEvent, QDragMoveEvent, QDropEvent,
+                           QResizeEvent, QEnterEvent, QPaintEvent, QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent,
                            QContextMenuEvent)
 from PySide6.QtWidgets import (QSizePolicy, QWidget, QGraphicsScene, QGraphicsView, QStackedLayout,
                                QGraphicsSceneMouseEvent, QGraphicsItem, QLabel, QGraphicsProxyWidget)
@@ -139,6 +139,8 @@ class MapView(QGraphicsView):
 
         self.map_widget = map_widget
         self.setStyleSheet("QGraphicsView { border: none; }")
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
 
         # Create a QLabel
         self.attribution_label = QLabel(self.tr("Bottom Left Label"))
@@ -312,29 +314,50 @@ class MapView(QGraphicsView):
             else:
                 event.ignore()
 
-    def dragEnterEvent(self, event: QDragEnterEvent):
-        """
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        """Show a copy cursor when a library component can be dropped.
 
-        :param event:
-        :return:
+        :param event: Drag-enter event from the map canvas.
+        :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            event.accept()
+            self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
-    def dragMoveEvent(self, event: QDragMoveEvent):
-        """
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        """Keep the copy cursor while a valid library component is dragged.
 
-        :param event:
-        :return:
+        :param event: Drag-move event from the map canvas.
+        :return: None.
         """
-        pass
+        if event.mimeData().hasFormat('component/name'):
+            self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
-    def dropEvent(self, event: QDropEvent):
-        """
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """Restore the regular map cursor after a drag leaves it.
 
-        :param event:
-        :return:
+        :param event: Drag-leave event from the map canvas.
+        :return: None.
         """
+        self.viewport().unsetCursor()
+        event.accept()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        """Restore the cursor and forward the component drop to the map editor.
+
+        :param event: Drop event from the map canvas.
+        :return: None.
+        """
+        self.viewport().unsetCursor()
+        if event.mimeData().hasFormat('component/name'):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
         super().dropEvent(event)
         self.map_widget.dropEvent(event)
 

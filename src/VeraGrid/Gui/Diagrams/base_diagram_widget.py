@@ -9,6 +9,7 @@ import numpy as np
 import cv2
 
 from PySide6 import QtCore
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QImage
 from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu)
@@ -205,7 +206,9 @@ class BaseDiagramWidget(QSplitter):
         # Actual libraryView object
         self.library_view = QListView(self)
         self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
-        self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        # Palette entries create new devices, so a drag must copy them to a diagram rather than move palette rows.
+        self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
+        self.library_view.setDefaultDropAction(Qt.DropAction.CopyAction)
         # change_font_size(self.library_view, 9)
 
         # library model
