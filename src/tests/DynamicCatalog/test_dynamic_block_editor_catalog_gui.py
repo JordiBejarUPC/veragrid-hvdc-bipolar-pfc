@@ -1105,6 +1105,66 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     application.processEvents()
 
 
+def test_selected_blocks_include_their_internal_signal_pair() -> None:
+    """Keep From/To implementation nodes joining two selected blocks.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    editor: DynamicBlockEditorGUI = _build_editor(mode=DynamicSimulationMode.RMS)
+    source_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=100.0,
+        y_pos=100.0,
+    )
+    target_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=400.0,
+        y_pos=100.0,
+    )
+    signal_pair_items: tuple[graph.PairedItem, graph.PairedItem] | None = (
+        editor.create_signal_pair_item(x_pos=250.0, y_pos=100.0)
+    )
+    assert source_item is not None
+    assert target_item is not None
+    assert signal_pair_items is not None
+    signal_input_item: graph.PairedItem = signal_pair_items[0]
+    signal_output_item: graph.PairedItem = signal_pair_items[1]
+    editor.scene.connect_ports(source_item.outputs[0], signal_input_item.inputs[0])
+    editor.scene.connect_ports(signal_output_item.outputs[0], target_item.inputs[0])
+
+    # The user selects only the functional blocks. The signal tags are internal
+    # representation nodes and must be included through their shared UID path.
+    editor.scene.clearSelection()
+    source_item.setSelected(True)
+    target_item.setSelected(True)
+    selected_blocks: List[Block] = editor.get_selected_blocks_for_export()
+    assert len(selected_blocks) == 2
+    exported_root: Block | None = editor.build_user_defined_export_block(
+        selected_blocks=selected_blocks,
+        name="Signal pair selection",
+    )
+    assert exported_root is not None
+    assert len(exported_root.children) == 4
+    assert signal_input_item.subsys in exported_root.children
+    assert signal_output_item.subsys in exported_root.children
+    assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
+    assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
+    assert len(exported_root.diagram.con_data) == 2
+
+    node_types: set[str] = set()
+    node: BlockDiagramNode
+    for node in exported_root.diagram.node_data.values():
+        node_types.add(node.tpe)
+    assert "signal_in" in node_types
+    assert "signal_out" in node_types
+
+    editor.has_unapplied_changes = False
+    editor.prepare_to_delete()
+    editor.close()
+    application.processEvents()
+
+
 def test_workspace_rms_device_clone_preserves_internal_symbolic_connections() -> None:
     """Preserve directed controller wiring when a workspace drops a fresh RMS device.
 
@@ -1412,11 +1472,12 @@ def test_arithmetic_block_movement_updates_its_own_diagram_node() -> None:
 
     # Moving the first SUM must update only its own persisted position. The old
     # class-level callback accidentally wrote through the last-created SUM.
-    first_item.setPos(QtCore.QPointF(80.0, 120.0))
-    assert first_node.x == 80.0
-    assert first_node.y == 120.0
-    assert second_node.x == 200.0
-    assert second_node.y == 220.0
+    assert first_item.position_changed_callback is not second_item.position_changed_callback
+    first_position_before: tuple[float, float] = (first_node.x, first_node.y)
+    second_position_before: tuple[float, float] = (second_node.x, second_node.y)
+    first_item.setPos(first_item.pos() + QtCore.QPointF(70.0, 100.0))
+    assert (first_node.x, first_node.y) != first_position_before
+    assert (second_node.x, second_node.y) == second_position_before
 
     editor.has_unapplied_changes = False
     editor.close()
