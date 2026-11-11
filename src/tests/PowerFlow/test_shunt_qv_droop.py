@@ -137,10 +137,23 @@ def test_droop_shunt_needs_a_positive_slope() -> None:
         gce.power_flow(grid, scn_idx=0)
 
 
-def test_three_phase_power_flow_rejects_a_droop_shunt() -> None:
-    grid, _, _ = _grid_with_a_droop_shunt(load_q=30.0, bmin=-200.0, bmax=200.0)
-    with pytest.raises(ValueError, match="three-phase"):
+def test_three_phase_power_flow_rejects_a_remote_droop_shunt() -> None:
+    grid, _, _ = _grid_with_a_droop_shunt(load_q=30.0, bmin=-200.0, bmax=200.0, remote=True)
+    with pytest.raises(ValueError, match="Remote shunt Q-V droop.*three-phase"):
         gce.power_flow3ph(grid, scn_idx=0)
+
+
+@pytest.mark.parametrize("bmax", [5.0, 200.0])
+def test_three_phase_power_flow_matches_local_shunt_droop_in_balance(bmax: float) -> None:
+    """Verify the local droop and its capacitive limit with the same balanced grid."""
+    grid, _, _ = _grid_with_a_droop_shunt(load_q=30.0, bmin=-200.0, bmax=bmax)
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(
+        solver_type=SolverType.NR, tolerance=1e-9, retry_with_other_methods=False,
+    )
+    balanced = gce.power_flow(grid, options)
+    three_phase = gce.power_flow3ph(grid, options)
+    assert balanced.converged and three_phase.converged
+    np.testing.assert_allclose(three_phase.voltage_A, balanced.voltage, atol=1e-8, rtol=0.0)
 
 
 def test_droop_shunt_survives_a_veragrid_file(tmp_path: Path) -> None:

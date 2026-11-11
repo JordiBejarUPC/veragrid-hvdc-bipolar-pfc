@@ -234,6 +234,26 @@ def compute_asynchronous_generator_q_per_bus(
     return q_per_bus
 
 
+@nb.njit(cache=True)
+def generator_qv_droop(vm: float, vset: float, k_droop: float,
+                       dead_band: float, qmin: float, qmax: float) -> float:
+    """Evaluate the existing generator Q-V curve, with Q in the supplied limits' units.
+
+    :param vm: Voltage magnitude (positive-sequence magnitude in ABC), pu.
+    :param vset: Zero-Q voltage reference, pu.
+    :param k_droop: Gain multiplying qmax per pu voltage deviation.
+    :param dead_band: Half-width of the zero-Q voltage band, pu.
+    :param qmin: Lower reactive-power limit.
+    :param qmax: Upper reactive-power limit and gain base.
+    :return: Reactive-power injection, including the existing saturation.
+    """
+    dv = vset - vm
+    if abs(dv) <= dead_band:
+        return 0.0
+    deviation = dv - dead_band if dv > 0.0 else dv + dead_band
+    return max(qmin, min(qmax, deviation * k_droop * qmax))
+
+
 def voltage_q_droop(ut: complex,
                     u_setpoint_min: float,
                     u_setpoint_max: float,
@@ -995,7 +1015,7 @@ def power_flow_post_process_nonlinear(Sbus: CxVec,
 def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
                                    active: IntVec, X: Vec, tap_module: Vec, tap_angle: Vec,
                                    F: IntVec, T: IntVec,
-                                   branch_rates: Vec, Sbase: float):
+                                   branch_rates: Vec, Sbase: float, theta: Vec | None = None):
     """
 
     :param Sbus:
@@ -1008,11 +1028,13 @@ def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
     :param T:
     :param branch_rates:
     :param Sbase:
+    :param theta: Solved unwrapped bus angles, when available from the linear model.
     :return:
     """
 
     # DC power flow
-    theta = np.angle(V, deg=False)
+    if theta is None:
+        theta = np.angle(V, deg=False)
     theta_f = theta[F]
     theta_t = theta[T]
 
@@ -1262,37 +1284,9 @@ def split_bus_quantity(
                 # The droop-controlled generator reactive power is known once
                 # the final bus voltage is known, so it behaves as a fixed
                 # contribution in the post-processing split.
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 qfixed_per_bus[bus_idx] += q_droop_value
                 qmin_control_per_bus[bus_idx] += 0.0
@@ -1414,37 +1408,9 @@ def split_bus_quantity(
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
                 # Recompute the same droop law so the reported per-generator Q
                 # matches the fixed contribution used in the bus decomposition.
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 q_gen[gen_idx] = q_droop_value
             else:
@@ -1582,37 +1548,9 @@ def split_reactive_power_between_generators_and_batteries(
                 qmax_control_per_bus[bus_idx] += Qmax_gen[gen_idx]
                 control_count_per_bus[bus_idx] += 1
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 qfixed_per_bus[bus_idx] += q_droop_value
             else:
@@ -1695,37 +1633,9 @@ def split_reactive_power_between_generators_and_batteries(
                 else:
                     q_gen[gen_idx] = 0.0
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 q_gen[gen_idx] = q_droop_value
             else:

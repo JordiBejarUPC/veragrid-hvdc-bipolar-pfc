@@ -1359,6 +1359,8 @@ class ElmVsc(DGSElement):
         "i_det",
         "m_p_busac",
         "m_q_busac",
+        "p_pctrl",
+        "iQorient",
     )
 
     element_type = "ElmVsc"
@@ -1370,7 +1372,7 @@ class ElmVsc(DGSElement):
         DgsProperty("for_name", "a:100", "Foreign key", py_name="for_name"),
         DgsProperty("fold_id", "p", "Parent folder", py_name="fold_id"),
         DgsProperty("outserv", "i", "Out-of-service flag", py_name="outserv"),
-        DgsProperty("Unom", "r", "Nominal DC voltage in kV", py_name="Unom"),
+        DgsProperty("Unom", "r", "Nominal AC voltage in kV", py_name="Unom"),
         DgsProperty("usetp", "r", "AC voltage setpoint in p.u.", py_name="usetp"),
         DgsProperty("psetp", "r", "Active-power setpoint in MW", py_name="psetp"),
         DgsProperty("qsetp", "r", "Reactive-power setpoint in MVAr", py_name="qsetp"),
@@ -1402,6 +1404,8 @@ class ElmVsc(DGSElement):
         DgsProperty("Kq", "r", "Integrated current controller q-axis proportional gain", py_name="Kq", optional=True),
         DgsProperty("Tq", "r", "Integrated current controller q-axis integration time constant", py_name="Tq", optional=True),
         DgsProperty("i_det", "i", "Native two-level EMT model selector", py_name="i_det", optional=True),
+        DgsProperty("p_pctrl", "p", "Cubicle measuring the controlled AC flow", py_name="p_pctrl", optional=True),
+        DgsProperty("iQorient", "i", "Native reactive-flow orientation", py_name="iQorient", optional=True),
         DgsProperty(
             "m:P:busac", "r", "Optional solved AC active-power evidence in MW",
             py_name="m_p_busac", optional=True,
@@ -1458,6 +1462,8 @@ class ElmVsc(DGSElement):
         self.i_det: int | None = None
         self.m_p_busac: float | None = None
         self.m_q_busac: float | None = None
+        self.p_pctrl: str | None = None
+        self.iQorient: int | None = None
 
 
 # Alex review required: minimal source schema used to build the final monopolar VSC.
@@ -1635,6 +1641,7 @@ class ElmLne(DGSElement):
         "GPScoords_SIZECOL",
         "nlnum",
         "inAir",
+        "i_dist",
     )
     element_type = 'ElmLne'
     properties_list = [
@@ -1652,6 +1659,7 @@ class ElmLne(DGSElement):
         DgsProperty('GPScoords:SIZECOL', 'i', 'Number of Stored GPS Coordinate Columns', py_name='GPScoords_SIZECOL'),
         DgsProperty('nlnum', 'i', 'Number of Parallel Line Systems', py_name='nlnum'),
         DgsProperty('inAir', 'i', 'Installation Flag: In Air: Underground/Other', py_name='inAir'),
+        DgsProperty('i_dist', 'i', 'Distributed-parameter line model enabled', py_name='i_dist', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -1669,6 +1677,7 @@ class ElmLne(DGSElement):
         self.GPScoords_SIZECOL: int = 0
         self.nlnum: int = 1
         self.inAir: int = 0
+        self.i_dist: int | None = None
 
 
 class ElmZpu(DGSElement):
@@ -1742,6 +1751,9 @@ class ElmScap(DGSElement):
         "ucn",
         "Curn",
         "xcap",
+        "ccap",
+        "gcap",
+        "nphases",
         "outserv",
     )
     element_type = 'ElmScap'
@@ -1755,6 +1767,9 @@ class ElmScap(DGSElement):
         DgsProperty('ucn', 'r', 'Rated Voltage in kV', py_name='ucn'),
         DgsProperty('Curn', 'r', 'Rated Current in kA', py_name='Curn'),
         DgsProperty('xcap', 'r', 'Reactance 1/B in Ohm', py_name='xcap'),
+        DgsProperty('ccap', 'r', 'Capacitance in F', py_name='ccap', optional=True),
+        DgsProperty('gcap', 'r', 'Parallel conductance in S', py_name='gcap', optional=True),
+        DgsProperty('nphases', 'i', 'Number of phases', py_name='nphases', optional=True),
 
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
     ]
@@ -1769,6 +1784,9 @@ class ElmScap(DGSElement):
         self.ucn: float = 0.0
         self.Curn: float = 0.0
         self.xcap: float = 0.0
+        self.ccap: float | None = None
+        self.gcap: float | None = None
+        self.nphases: int | None = None
 
         self.outserv: int = 0
 
@@ -1785,6 +1803,8 @@ class ElmSind(DGSElement):
         "Sn",
         "uk",
         "Pcu",
+        "rrea",
+        "xrea",
         "Rin",
         "initial_resistance_column_declared",
         "outserv",
@@ -1805,6 +1825,8 @@ class ElmSind(DGSElement):
         DgsProperty('Sn', 'r', 'Rated Power in MVA', py_name='Sn'),
         DgsProperty('uk', 'r', 'Short-Circuit Voltage uk in %', py_name='uk'),
         DgsProperty('Pcu', 'r', 'Copper Losses in kW', py_name='Pcu'),
+        DgsProperty('rrea', 'r', 'Series resistance in Ohm', py_name='rrea', optional=True),
+        DgsProperty('xrea', 'r', 'Series reactance in Ohm', py_name='xrea', optional=True),
         DgsProperty(
             's:Rin',
             'r',
@@ -1828,6 +1850,8 @@ class ElmSind(DGSElement):
         self.Sn: float = 0.0
         self.uk: float = 0.0
         self.Pcu: float = 0.0
+        self.rrea: float | None = None
+        self.xrea: float | None = None
         self.Rin: float | None = None
         self.initial_resistance_column_declared: bool = False
 
@@ -1946,6 +1970,7 @@ class ElmVac(DGSElement):
         "Qgen",
         "Pzload",
         "Qzload",
+        "nphase",
     )
     element_type = 'ElmVac'
     properties_list = [
@@ -1979,6 +2004,7 @@ class ElmVac(DGSElement):
         DgsProperty('Qgen', 'r', 'Generated Reactive Power in Mvar', py_name='Qgen'),
         DgsProperty('Pzload', 'r', 'Constant Z Load - Active Power in MW', py_name='Pzload'),
         DgsProperty('Qzload', 'r', 'Constant Z Load - Reactive Power in Mvar', py_name='Qzload'),
+        DgsProperty('nphase', 'i', 'Number of phases', py_name='nphase', optional=True),
     ]
 
     def __init__(self):
@@ -2010,6 +2036,94 @@ class ElmVac(DGSElement):
         self.Qgen: float = 0.0
         self.Pzload: float = 0.0
         self.Qzload: float = 0.0
+        self.nphase: int | None = None
+
+
+class ElmDcibi(DGSElement):
+    """Retain a two-terminal native DC current source without solved targets."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'Inom', 'isetp', 'Gi', 'Ci')
+    element_type = 'ElmDcibi'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('Inom', 'r', 'Nominal current in A', py_name='Inom', optional=True),
+        DgsProperty('isetp', 'r', 'Configured current in pu', py_name='isetp', optional=True),
+        DgsProperty('Gi', 'r', 'Internal conductance in S', py_name='Gi', optional=True),
+        DgsProperty('Ci', 'r', 'Internal capacitance in uF', py_name='Ci', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize empty source data, preserving absent physical values.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.Inom: float | None = None
+        self.isetp: float | None = None
+        self.Gi: float | None = None
+        self.Ci: float | None = None
+
+
+class ElmValve(DGSElement):
+    """Retain the physical state needed to recognize an open DC IGBT."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'swtch', 'iblock', 'igate', 'iopt_apdiode', 'iopt_snubber',
+                 'Ron', 'Uf', 'Goff', 'Cp', 'Gp', 'inom')
+    element_type = 'ElmValve'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('swtch', 'i', 'Native valve topology', py_name='swtch', optional=True),
+        DgsProperty('iblock', 'i', 'Initial blocked state', py_name='iblock', optional=True),
+        DgsProperty('igate', 'i', 'Initial gate signal', py_name='igate', optional=True),
+        DgsProperty('iopt_apdiode', 'i', 'Antiparallel diode enabled', py_name='iopt_apdiode', optional=True),
+        DgsProperty('iopt_snubber', 'i', 'Snubber enabled', py_name='iopt_snubber', optional=True),
+        DgsProperty('Ron', 'r', 'On resistance in Ohm', py_name='Ron', optional=True),
+        DgsProperty('Uf', 'r', 'Forward voltage in V', py_name='Uf', optional=True),
+        DgsProperty('Goff', 'r', 'Off conductance in S', py_name='Goff', optional=True),
+        DgsProperty('Cp', 'r', 'Snubber capacitance in uF', py_name='Cp', optional=True),
+        DgsProperty('Gp', 'r', 'Snubber conductance in S', py_name='Gp', optional=True),
+        DgsProperty('inom', 'r', 'Rated current in A', py_name='inom', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize an unclassified valve without assuming its state.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.swtch: int | None = None
+        self.iblock: int | None = None
+        self.igate: int | None = None
+        self.iopt_apdiode: int | None = None
+        self.iopt_snubber: int | None = None
+        self.Ron: float | None = None
+        self.Uf: float | None = None
+        self.Goff: float | None = None
+        self.Cp: float | None = None
+        self.Gp: float | None = None
+        self.inom: float | None = None
 
 
 class ElmLod(DGSElement):
@@ -2483,12 +2597,18 @@ class ElmSym(DGSElement):
         "cosgini",
         "pf_recap",
         "av_mode",
+        "ddroop",
         "phtech",
         "ip_ctrl",
         "c_pmod",
         "pQlimType",
         "scaleQmin",
         "scaleQmax",
+        "cgnd",
+        "iintgnd",
+        "resy",
+        "xesy",
+        "bus1n",
         "excitation_base_mode",
         "excitation_current_base",
         "excitation_voltage_base_ratio",
@@ -2509,16 +2629,17 @@ class ElmSym(DGSElement):
         DgsProperty('qgini', 'r', 'Reactive Power Setpoint in MVAr', py_name='qgini'),
         DgsProperty('usetp', 'r', 'Voltage Setpoint in p.u.', py_name='usetp'),
         DgsProperty('iv_mode', 'i', 'Voltage Control Mode Code', py_name='iv_mode'),
-        DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in MVAr', py_name='q_min'),
-        DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in MVAr', py_name='q_max'),
+        DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in pu on machine nominal MVA', py_name='q_min'),
+        DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in pu on machine nominal MVA', py_name='q_max'),
         DgsProperty('Pmin_uc', 'r', 'Minimum Active Power Limit in MW', py_name='Pmin_uc'),
         DgsProperty('Pmax_uc', 'r', 'Maximum Active Power Limit in MW', py_name='Pmax_uc'),
-        DgsProperty('iqtype', 'i', 'Reactive Power Capability Mode Code', py_name='iqtype'),
+        DgsProperty('iqtype', 'i', 'Use fixed reactive power limits specified in type', py_name='iqtype'),
         DgsProperty('for_name', 'a:50', 'Foreign Key', py_name='for_name'),
         DgsProperty('cCategory', 'a', 'Generator Category', py_name='cCategory'),
         DgsProperty('cosgini', 'r', 'Initial Power Factor', py_name='cosgini'),
         DgsProperty('pf_recap', 'i', 'Power Factor Sign: Overexcited:Underexcited', py_name='pf_recap'),
-        DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
+        DgsProperty('av_mode', 'a', 'Local Controller Mode', py_name='av_mode'),
+        DgsProperty('ddroop', 'r', 'Voltage droop in percent on rated apparent power', py_name='ddroop', optional=True),
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
         DgsProperty('ip_ctrl', 'i', 'Reference machine', py_name='ip_ctrl'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
@@ -2527,6 +2648,12 @@ class ElmSym(DGSElement):
                     optional=True),
         DgsProperty('scaleQmax', 'r', 'Scaling of the upper reactive limit in percent', py_name='scaleQmax',
                     optional=True),
+        DgsProperty('cgnd', 'i', 'Star Point:Connected:Not connected', py_name='cgnd', optional=True),
+        DgsProperty('iintgnd', 'i', 'N-Connection:None:At terminal:Separate terminal',
+                    py_name='iintgnd', optional=True),
+        DgsProperty('resy', 'r', 'Internal Grounding Resistance in Ohm', py_name='resy', optional=True),
+        DgsProperty('xesy', 'r', 'Internal Grounding Reactance in Ohm', py_name='xesy', optional=True),
+        DgsProperty('bus1n', 'p', 'Separate Neutral Cubicle', py_name='bus1n', optional=True),
         DgsProperty('ifdBaseType', 'a:10', 'Field-current base selector', py_name='excitation_base_mode', optional=True),
         DgsProperty('ifdBaseValue', 'r', 'Field-current base value', py_name='excitation_current_base', optional=True),
         DgsProperty('efdBaseRatio', 'r', 'Field-voltage base ratio', py_name='excitation_voltage_base_ratio', optional=True),
@@ -2557,12 +2684,18 @@ class ElmSym(DGSElement):
         self.cosgini: float = 0.0
         self.pf_recap: int = 0
         self.av_mode: str = ""
+        self.ddroop: float | None = None
         self.phtech: int = 0
         self.ip_ctrl: int = 0
         self.c_pmod: str = ""
         self.pQlimType: str | None = None
         self.scaleQmin: float | None = None
         self.scaleQmax: float | None = None
+        self.cgnd: int | None = None
+        self.iintgnd: int | None = None
+        self.resy: float | None = None
+        self.xesy: float | None = None
+        self.bus1n: str | None = None
         self.excitation_base_mode: str | None = None
         self.excitation_current_base: float | None = None
         self.excitation_voltage_base_ratio: float | None = None
@@ -4801,15 +4934,15 @@ class TypSym(DGSElement):
         ),
         DgsProperty('Q_min', 'r', 'Minimum Reactive Power Capability in MVAr', py_name='Q_min'),
         DgsProperty('Q_max', 'r', 'Maximum Reactive Power Capability in MVAr', py_name='Q_max'),
-        DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in MVAr', py_name='q_min'),
-        DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in MVAr', py_name='q_max'),
+        DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in pu on machine nominal MVA', py_name='q_min'),
+        DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in pu on machine nominal MVA', py_name='q_max'),
         DgsProperty('for_name', 'a:50', 'Foreign Key', py_name='for_name'),
         DgsProperty('nphase', 'i', 'Number of Phases', py_name='nphase'),
-        DgsProperty('nslty', 'i', 'Neutral Grounding Type Code', py_name='nslty'),
-        DgsProperty('x0sy', 'r', 'Zero-Sequence Reactance in p.u.', py_name='x0sy'),
-        DgsProperty('r0sy', 'r', 'Zero-Sequence Resistance in p.u.', py_name='r0sy'),
-        DgsProperty('x2sy', 'r', 'Negative-Sequence Reactance in p.u.', py_name='x2sy'),
-        DgsProperty('r2sy', 'r', 'Negative-Sequence Resistance in p.u.', py_name='r2sy'),
+        DgsProperty('nslty', 'i', 'Connection:D:Y:YN', py_name='nslty', optional=True),
+        DgsProperty('x0sy', 'r', 'Zero-Sequence Reactance in p.u.', py_name='x0sy', optional=True),
+        DgsProperty('r0sy', 'r', 'Zero-Sequence Resistance in p.u.', py_name='r0sy', optional=True),
+        DgsProperty('x2sy', 'r', 'Negative-Sequence Reactance in p.u.', py_name='x2sy', optional=True),
+        DgsProperty('r2sy', 'r', 'Negative-Sequence Resistance in p.u.', py_name='r2sy', optional=True),
         DgsProperty('iopt_data', 'i', 'Machine Data Option Code', py_name='iopt_data'),
         DgsProperty('xds', 'r', 'Transient d-Axis Reactance in p.u.', py_name='xds'),
         DgsProperty('xqs', 'r', 'Transient q-Axis Reactance in p.u.', py_name='xqs'),
@@ -4901,11 +5034,11 @@ class TypSym(DGSElement):
         self.q_max: float = 0.0
         self.for_name: str = ""
         self.nphase: int = 3
-        self.nslty: int = 0
-        self.x0sy: float = 0.0
-        self.r0sy: float = 0.0
-        self.x2sy: float = 0.0
-        self.r2sy: float = 0.0
+        self.nslty: int | None = None
+        self.x0sy: float | None = None
+        self.r0sy: float | None = None
+        self.x2sy: float | None = None
+        self.r2sy: float | None = None
         self.iopt_data: int = 0
         self.xds: float = 0.0
         self.xqs: float = 0.0
@@ -6419,6 +6552,7 @@ class TypTow(DGSElement):
         "nlcir",
         "gearth",
         "i_mode",
+        "iTransMode",
         "pcond_e_SIZEROW",
         "pcond_e",
         "nphas_SIZEROW",
@@ -6471,6 +6605,7 @@ class TypTow(DGSElement):
         DgsProperty(name='nlcir', dgs_type='i', description='Number of Line Circuits', py_name='nlcir'),
         DgsProperty(name='gearth', dgs_type='r', description='Earth conductivity in uS/cm', py_name='gearth'),
         DgsProperty(name='i_mode', dgs_type='i', description='Tower model mode code', py_name='i_mode'),
+        DgsProperty(name='iTransMode', dgs_type='i', description='Transposition: 0 none, 1 circuit-wise, 2 symmetrical, 3 perfect', py_name='iTransMode'),
         DgsProperty(name='pcond_e:SIZEROW', dgs_type='i', description='Earth conductor vector size',
                     py_name='pcond_e_SIZEROW'),
         DgsProperty(name='pcond_e:0', dgs_type='p', description='Earth conductor pointer 0', py_name='pcond_e_0'),
@@ -6571,6 +6706,7 @@ class TypTow(DGSElement):
         self.nlcir: int = 1
         self.gearth: float = 0.0
         self.i_mode: int = 0
+        self.iTransMode: int = 0
 
         # Dynamic fields (variable-size vectors/matrices)
         self.pcond_e_SIZEROW: int = 0

@@ -3995,6 +3995,7 @@ class ResultTypes(Enum):
     # PF
     BusVoltageModule = 'V: Voltage module'
 
+    BusVoltageModuleABC = 'VABC: Voltage module ABC'
     BusVoltageModuleA = 'VA: Voltage module A'
     BusVoltageModuleB = 'VB: Voltage module B'
     BusVoltageModuleC = 'VC: Voltage module C'

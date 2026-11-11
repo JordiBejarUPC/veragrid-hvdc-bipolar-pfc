@@ -201,9 +201,8 @@ class InjectionParent(DynamicDevice):
             prop_name='phN',
             units='',
             tpe=bool,
-            definition='Is the neutral connected?',
+            definition='Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.',
             cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
-            display=False,
         ),
 
         GCProp(

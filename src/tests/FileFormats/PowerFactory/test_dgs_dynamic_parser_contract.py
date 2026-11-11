@@ -846,13 +846,15 @@ def test_complete_hvdc_vsc_exports_preserve_static_and_dynamic_sections(
     """Parse immutable generic HVDC exports without losing either model domain.
 
     :param file_name: Exact tracked fixture name.
-    :param expected_sha256: Provenance checksum of the source export.
+    :param expected_sha256: Provenance checksum of the LF-normalized source export.
     :param expected_counts: Expected converter, PLL, composite, DSL, block and bus counts.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
     source_bytes: bytes = dgs_path.read_bytes()
-    source_sha256: str = hashlib.sha256(source_bytes).hexdigest().upper()
+    # Git may check out the same text fixture with CRLF on Windows. Preserve
+    # the content provenance check independently of that checkout convention.
+    source_sha256: str = hashlib.sha256(source_bytes.replace(b'\r\n', b'\n')).hexdigest().upper()
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(path=str(dgs_path))
     parsed_counts: tuple[int, int, int, int, int, int, int] = (
@@ -1219,22 +1221,24 @@ def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
 
 
 @pytest.mark.parametrize(
-    ("file_name", "second_active_power_setpoint"),
+    ("file_name", "second_active_power_setpoint", "first_dc_voltage_setpoint"),
     (
-        ("hvdc_vsc_v1_complete_static_dynamic.dgs", -1000.0),
-        ("hvdc_vsc_v2_complete_static_dynamic.dgs", -1000.0),
-        ("hvdc_vsc_v3_complete_static_dynamic.dgs", 1000.0),
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", -1000.0, 1.0),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", -1000.0, 1.0),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", 1000.0, 2.0),
     ),
 )
 # Alex review required: converter controls use configured setpoints, never solved m:* columns.
 def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
         file_name: str,
         second_active_power_setpoint: float,
+        first_dc_voltage_setpoint: float,
 ) -> None:
     """Build generic HVDC converters from configured targets, never ``m:*`` results.
 
     :param file_name: Exact tracked fixture name.
     :param second_active_power_setpoint: Configured active-power target of converter two.
+    :param first_dc_voltage_setpoint: Configured DC voltage converted to the bus base.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
@@ -1244,7 +1248,8 @@ def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
 
     assert len(circuit.vsc_devices) == 2
     assert first_converter.control1 is ConverterControlType.Vm_dc
-    assert first_converter.control1_val == pytest.approx(1.0)
+    # V3 regulates 1050 kV pole-to-pole on 525 kV pole bases; V1/V2 are monopolar.
+    assert first_converter.control1_val == pytest.approx(first_dc_voltage_setpoint)
     assert first_converter.control2 is ConverterControlType.Qac
     assert first_converter.control2_val == pytest.approx(0.0)
     assert second_converter.control1 is ConverterControlType.Pac
@@ -5371,8 +5376,7 @@ def test_dgs_dynamic_import_materializes_the_selected_domain_end_to_end(
     "dynamic_simulation_mode",
     [
         DynamicSimulationMode.RMS,
-        # at the moment, only implemented parser for EMT
-        # DynamicSimulationMode.EMT,
+        DynamicSimulationMode.EMT,
     ],
 )
 def test_file_open_installs_dgs_models_in_the_explicit_dynamic_simulation_mode(

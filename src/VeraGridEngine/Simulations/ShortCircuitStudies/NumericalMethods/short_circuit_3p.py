@@ -285,21 +285,20 @@ def short_circuit_abc(nc: NumericalCircuit,
     # -----------------------------------------------------------------------------------------------------------------
     S = (Spf / (nc.Sbase / 3)) - Vpf * np.conj(Yloads_expanded * Vpf)
 
-    idx4 = np.array([1, 2, 3])
-    idx3 = np.array([0, 1, 2])
-
-    gen_idx = nc.generator_data.bus_idx
-    n_buses = len(nc.generator_data.bus_idx)
-
-    Inorton = np.zeros(shape=len(Vpf_masked), dtype=complex)
+    idx4: IntVec = np.array([1, 2, 3])
+    gen_idx: IntVec = nc.generator_data.bus_idx
+    n_buses: int = len(gen_idx)
+    Inorton: CxVec = np.zeros(shape=len(Vpf_masked), dtype=complex)
 
     for i in range(n_buses):
-        U = Vpf[gen_idx[i] + idx4]
-        Y = Ygen[np.ix_(gen_idx[i] + idx4, gen_idx[i] + idx4)]
-        I = np.conj(S[np.ix_(gen_idx[i] + idx4)] / U)
-        E = U + spsolve(Y, I)
-        Inorton_i = Y @ E
-        Inorton[np.ix_(gen_idx[i] + idx3)] = Inorton_i
+        # NABC indices use four entries per bus, then the phase-presence mask.
+        phase_idx: IntVec = 4 * gen_idx[i] + idx4
+        U: CxVec = Vpf[phase_idx]
+        Y: sp.csc_matrix = Ygen[np.ix_(phase_idx, phase_idx)]
+        I: CxVec = np.conj(S[phase_idx] / U)
+        E: CxVec = U + spsolve(Y, I)
+        Inorton_i: CxVec = Y @ E
+        Inorton[bus_lookup[phase_idx]] = Inorton_i
 
     # -----------------------------------------------------------------------------------------------------------------
     # Short-circuit voltage

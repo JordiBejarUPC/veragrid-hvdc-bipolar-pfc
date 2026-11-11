@@ -33,4 +33,3 @@ pf_options = PowerFlowOptions(solver_type=SolverType.NR,
                               control_taps_phase=False,
                               verbose=0)
 res_pf = vge.power_flow(grid=grid, options=pf_options)
-

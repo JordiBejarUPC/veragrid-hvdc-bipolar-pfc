@@ -679,8 +679,8 @@ def convert_generator(gen: dev.Generator, tpe_new_id: str, new_id: str,
 
     e.qgini = q
 
-    e.q_min = gen.get_Qmin_at(t, scn_idx=scn_idx) / Sbase
-    e.q_max = gen.get_Qmax_at(t, scn_idx=scn_idx) / Sbase
+    e.q_min = gen.get_Qmin_at(t, scn_idx=scn_idx) / tpe.sgn
+    e.q_max = gen.get_Qmax_at(t, scn_idx=scn_idx) / tpe.sgn
     e.usetp = gen.get_Vset_at(t, scn_idx=scn_idx)
     if gen.bus is not None:
         e.ip_ctrl = 1 if gen.bus.get_is_slack_at(t, scn_idx=scn_idx) else 0
@@ -691,6 +691,13 @@ def convert_generator(gen: dev.Generator, tpe_new_id: str, new_id: str,
     e.Pmax_uc = gen.get_Pmax_at(t, scn_idx=scn_idx)
 
     e.av_mode = "constv" if gen.control_mode == GeneratorControlMode.V else "constq"
+    if gen.control_mode == GeneratorControlMode.QVDroop:
+        slope: float = gen.k_droop * gen.get_Qmax_at(t)
+        if not math.isfinite(slope) or slope <= 0.0 or gen.Snom <= 0.0 or gen.dead_band != 0.0:
+            raise ValueError(f'{gen.name}: DGS voltage droop requires a positive gain/rating and zero dead band.')
+        e.av_mode = "vdroop"
+        e.ddroop = 100.0 * gen.Snom / slope
+        e.qgini = 0.0  # VeraGrid's Vset is the zero-Q intercept, including any imported Q reference.
 
     return tpe, e
 
