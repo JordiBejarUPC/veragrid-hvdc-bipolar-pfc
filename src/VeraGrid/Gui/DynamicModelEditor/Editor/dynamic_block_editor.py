@@ -5698,11 +5698,94 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for selected_block in selected_blocks:
             selected_block_uids.add(selected_block.uid)
 
+        # Signal-pair tags are implementation nodes rather than independent
+        # user models. Include them automatically only when their shared
+        # variable carries a complete path between two selected blocks.
+        potential_signal_input_uids: set[int] = set()
+        potential_signal_output_uids: set[int] = set()
+        connection: BlockDiagramConnection
+        for connection in self.diagram.con_data.values():
+            if connection.from_uid in selected_block_uids:
+                potential_signal_input_uids.add(connection.to_uid)
+            else:
+                pass
+            if connection.to_uid in selected_block_uids:
+                potential_signal_output_uids.add(connection.from_uid)
+            else:
+                pass
+
+        connected_signal_inputs: List[tuple[Block, int]] = list()
+        connected_signal_outputs: List[tuple[Block, int]] = list()
+        source_signal_uids: set[int] = set()
+        target_signal_uids: set[int] = set()
+        scene_item: QGraphicsItem
+        for scene_item in self.scene.items():
+            if isinstance(scene_item, graph.PairedItem) and scene_item.subsys is not None:
+                signal_var: Var | None = scene_item.get_signal_var()
+                if signal_var is None:
+                    pass
+                elif (
+                        scene_item.is_signal_in
+                        and scene_item.subsys.uid in potential_signal_input_uids
+                ):
+                    connected_signal_inputs.append((
+                        scene_item.subsys,
+                        signal_var.non_mutable_uid,
+                    ))
+                    source_signal_uids.add(signal_var.non_mutable_uid)
+                elif (
+                        not scene_item.is_signal_in
+                        and scene_item.subsys.uid in potential_signal_output_uids
+                ):
+                    connected_signal_outputs.append((
+                        scene_item.subsys,
+                        signal_var.non_mutable_uid,
+                    ))
+                    target_signal_uids.add(signal_var.non_mutable_uid)
+                else:
+                    pass
+            else:
+                pass
+
+        internal_signal_uids: set[int] = source_signal_uids.intersection(target_signal_uids)
+        supporting_block_uids: set[int] = set()
+        supporting_block: Block
+        signal_uid: int
+        for supporting_block, signal_uid in connected_signal_inputs:
+            if signal_uid in internal_signal_uids:
+                supporting_block_uids.add(supporting_block.uid)
+            else:
+                pass
+        for supporting_block, signal_uid in connected_signal_outputs:
+            if signal_uid in internal_signal_uids:
+                supporting_block_uids.add(supporting_block.uid)
+            else:
+                pass
+
+        # Keep the parent's canonical child order when the implementation tags
+        # are inserted into the exported hierarchy.
+        exported_block_uids: set[int] = selected_block_uids.union(supporting_block_uids)
+        exported_blocks: List[Block] = list()
+        ordered_exported_block_uids: set[int] = set()
+        child_block: Block
+        for child_block in self.main_block.children:
+            if child_block.uid in exported_block_uids:
+                exported_blocks.append(child_block)
+                ordered_exported_block_uids.add(child_block.uid)
+            else:
+                pass
+        for selected_block in selected_blocks:
+            if selected_block.uid not in ordered_exported_block_uids:
+                exported_blocks.append(selected_block)
+                ordered_exported_block_uids.add(selected_block.uid)
+            else:
+                pass
+        selected_block_uids = exported_block_uids
+
         internal_input_ports: set[tuple[int, int]] = set()
         internal_output_ports: set[tuple[int, int]] = set()
         exported_connections: Dict[int, BlockDiagramConnection] = dict()
         connection_uid: int
-        connection: BlockDiagramConnection
         for connection_uid, connection in self.diagram.con_data.items():
             endpoints_are_selected: bool = (
                 connection.from_uid in selected_block_uids
@@ -5722,7 +5805,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         interface_outputs: List[Var] = list()
         port_index: int
         port_var: Var
-        for selected_block in selected_blocks:
+        for selected_block in exported_blocks:
             for port_index, port_var in enumerate(selected_block.in_vars):
                 if (selected_block.uid, port_index) not in internal_input_ports:
                     interface_inputs.append(port_var)
@@ -5775,7 +5858,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # exporter duplicates it into its isolated factory before BlockSaver
         # serializes the single reusable model root.
         exported_block: Block = Block(
-            children=selected_blocks,
+            children=exported_blocks,
             in_vars=interface_inputs,
             out_vars=interface_outputs,
             is_decomposable=True,
