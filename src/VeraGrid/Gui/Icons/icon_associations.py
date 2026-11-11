@@ -56,6 +56,7 @@ device_type_icons = {
     DeviceType.MarketUnitsGroupDevice.value: ":/Icons/icons/market_unit.png",
     DeviceType.MarketUnitDevice.value: ":/Icons/icons/market_unit.png",
     DeviceType.ControlPc.value: ":/Icons/icons/control_pc.png",
+    DeviceType.ScenarioDevice.value: ":/Icons/icons/stochastic_scenario.png",
 
     "Contingencies": ":/Icons/icons/contingency_group.png",
     DeviceType.ContingencyGroupDevice.value: ":/Icons/icons/contingency_group.png",
