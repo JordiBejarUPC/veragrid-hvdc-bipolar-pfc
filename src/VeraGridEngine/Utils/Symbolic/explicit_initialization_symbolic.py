@@ -1470,9 +1470,11 @@ def build_explicit_external_uid_values(
     :return: External values keyed by the exact variable UIDs used by the block.
     """
     external_uid_values: Dict[int, float] = dict()
+    equation_groups: List[List[Union[Expr, Const]]] = list()
+    procedural_initializers: Dict[Var, Union[Expr, Const]] = dict()
     runtime_block: Block
     for runtime_block in mdl.get_all_blocks():
-        equation_groups: List[List[Union[Expr, Const]]] = list([
+        equation_groups.extend((
             list(runtime_block.algebraic_eqs),
             list(runtime_block.state_eqs),
             list(runtime_block.differential_eqs),
@@ -1481,29 +1483,26 @@ def build_explicit_external_uid_values(
             list(runtime_block.event_dict.values()),
             list(runtime_block.mode_dict.values()),
             list(runtime_block.boolean_guards.values()),
-        ])
-        equation_group: List[Union[Expr, Const]]
-        equation: Union[Expr, Const]
-        equation_var: Var
-        for equation_group in equation_groups:
-            for equation in equation_group:
-                for equation_var in find_vars_order(equation):
-                    external_value: float | None = external_name_values.get(
-                        equation_var.name,
-                        None,
-                    )
-                    if external_value is None:
-                        pass
-                    else:
-                        external_uid_values[equation_var.uid] = float(external_value)
-                else:
+        ))
+        procedural_initializers.update(runtime_block.event_dict)
+        procedural_initializers.update(runtime_block.mode_dict)
+
+    # Use the same startup expressions as build_explicit_init_graph. A time
+    # dependency may exist only in procedural logic, while its mode declaration
+    # still contains a constant fallback. Do not mutate the model's modes here.
+    apply_procedural_initializers(mdl=mdl, init_event=procedural_initializers)
+    equation_groups.append(list(procedural_initializers.values()))
+    equation_group: List[Union[Expr, Const]]
+    equation: Union[Expr, Const]
+    equation_var: Var
+    for equation_group in equation_groups:
+        for equation in equation_group:
+            for equation_var in find_vars_order(equation):
+                external_value: float | None = external_name_values.get(equation_var.name, None)
+                if external_value is None:
                     pass
-            else:
-                pass
-        else:
-            pass
-    else:
-        pass
+                else:
+                    external_uid_values[equation_var.uid] = float(external_value)
 
     return external_uid_values
 

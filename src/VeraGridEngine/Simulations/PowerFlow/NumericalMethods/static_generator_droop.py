@@ -3,10 +3,12 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
+from scipy.sparse import csc_matrix
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
+from VeraGridEngine.Utils.Sparse.csc2 import CSC, scipy_to_mat
 
 
 class StaticGeneratorDroop:
@@ -57,3 +59,16 @@ class StaticGeneratorDroop:
         np.add.at(result, self.bus_idx, self.power(voltage[self.bus_idx]).imag - self.reference.imag)
         return result
 
+    def dq_dvm(self, voltage: CxVec) -> CSC:
+        """Derivative of the injected droop Q per bus with respect to the bus voltage modules.
+
+        The droop moves Q only while the voltage stays inside its clamps.
+
+        :param voltage: Bus voltages in pu.
+        :return: nbus x nbus diagonal matrix in system pu.
+        """
+        vm: Vec = np.abs(voltage[self.bus_idx])
+        inside: np.ndarray = (self.vmin < vm) & (vm < self.vmax)
+        slope: Vec = self.snom * 100.0 / (self.droop + 1e-20) / self.sbase
+        values: Vec = np.where(inside, -slope, 0.0)
+        return scipy_to_mat(csc_matrix((values, (self.bus_idx, self.bus_idx)), shape=(self.nbus, self.nbus)))

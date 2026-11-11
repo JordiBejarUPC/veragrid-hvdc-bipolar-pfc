@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Preserve native lookup payload before implementing interpolation semantics."""
 import hashlib
 import json
@@ -7,6 +11,7 @@ import pytest
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import ElmDsl
+from VeraGridEngine.IO.dgs.dgs_to_blocks import get_elmdsl_lookup_tables
 
 DATA = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_lookup_pf2024'
 MANIFEST = json.loads((DATA / 'manifest.json').read_text())
@@ -46,10 +51,15 @@ def test_matrix_dimensions_exclude_padding_and_legacy_files_remain_empty():
     assert legacy.matrix == legacy.matrix2 == []
 
 
-@pytest.mark.parametrize('line', ['1;1;1;*', '1;1;1;bad', '1;-1;1;2', '1;1000000;1;2'])
-def test_invalid_lookup_matrix_is_not_silently_replaced_with_zeros(line):
-    with pytest.raises(ValueError):
-        ElmDsl.parse_line(line, {'FID': 0, 'matrix:SIZEROW': 1, 'matrix:SIZECOL': 2, 'matrix:0:0': 3})
+@pytest.mark.parametrize('line,expected', [('1;1;1;*', [[None]]), ('1;1;1;bad', [[None]]),
+                                           ('1;-1;1;2', []), ('1;1000000;1;2', [])])
+def test_invalid_lookup_matrix_is_not_silently_replaced_with_zeros(line, expected):
+    """A malformed cell is unknown and malformed sizes read as empty, never as zeros.
+
+    The characteristic using it is then left out, so only its root fails closed.
+    """
+    obj = ElmDsl.parse_line(line, {'FID': 0, 'matrix:SIZEROW': 1, 'matrix:SIZECOL': 2, 'matrix:0:0': 3})
+    assert obj.matrix == expected
 
 
 def test_native_array_names_resolve_to_their_instance_columns():
@@ -57,11 +67,15 @@ def test_native_array_names_resolve_to_their_instance_columns():
     circuit.parse_dgs(str(DATA / 'genstat_lookup_tables.dgs'))
     types = {obj.ID: obj for obj in circuit.blkdefs}
     source = next(obj for obj in circuit.elmdsls if obj.loc_name == 'PQ_ctrl')
-    arrays = source.get_lookup_arrays(types[source.typ_id])
-    assert arrays == {'array_PFP': [[0., 0.], [1., 1.]], 'array_QU': [[0., 0.], [1., 1.]]}
+    tables = get_elmdsl_lookup_tables(source, types[source.typ_id], circuit.intmats)
+    assert {name: (table.x_points, table.y_points) for name, table in tables.items()} == {
+        'array_PFP': ((0., 1.), (0., 1.)), 'array_QU': ((0., 1.), (0., 1.))}
+    protection = next(obj for obj in circuit.elmdsls if obj.loc_name == 'prot')
+    tables = get_elmdsl_lookup_tables(protection, types[protection.typ_id], circuit.intmats)
+    # Declaration order: the HVRT pair (never trips high) precedes the LVRT pair (never trips low).
+    assert set(tables['array_HVRT'].y_points) == {10000.}
+    assert set(tables['array_LVRT'].y_points) == {0.}
     signal = next(obj for obj in circuit.elmdsls if obj.loc_name == 'Señales')
-    arrays = signal.get_lookup_arrays(types[signal.typ_id])
-    assert {name: len(points) for name, points in arrays.items()} == {
-        'array_u1_t': 7, 'array_u2_t': 4, 'array_u3_t': 8}
-    # Native repeated times are retained, not sorted or deduplicated silently.
-    assert arrays['array_u1_t'][:2] == [[0., 1.], [0., 0.]]
+    tables = get_elmdsl_lookup_tables(signal, types[signal.typ_id], circuit.intmats)
+    # Repeated native times are not sorted or deduplicated silently: those curves are left out.
+    assert {name: len(table.x_points) for name, table in tables.items()} == {'array_u3_t': 8}

@@ -2291,7 +2291,14 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     trafo.phases = np.array(phases, dtype=int)
 
     if int(typtr2_raw.itapch) != 0 and trafo.tap_changer.total_positions > 0:
-        tap_position = int(tr2.nntap) - int(typtr2_raw.ntpmn)
+        # A solved load flow holds the position PowerFactory reached with its
+        # discrete band, which is the operating point to reproduce.
+        operating_position: int
+        if tr2.c_nntap is None:
+            operating_position = int(tr2.nntap)
+        else:
+            operating_position = int(tr2.c_nntap)
+        tap_position = operating_position - int(typtr2_raw.ntpmn)
         if tap_position < 0:
             tap_position = 0
         else:
@@ -2309,9 +2316,10 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
 
         tc_type = _get_transformer_tap_changer_type(typtr2=typtr2_raw)
         if tc_type == TapChangerTypes.VoltageRegulation:
-            step: float = float(typtr2_raw.dutap) / 100.0
+            # A voltage tap has phitr 0 or 180 degrees, and 180 inverts its sign.
+            step: float = float(typtr2_raw.dutap) / 100.0 * math.cos(math.radians(float(typtr2_raw.phitr)))
             neutral_position: int = int(typtr2_raw.nntap0)
-            current_position: int = int(tr2.nntap)
+            current_position: int = operating_position
 
             tap: float = 1.0 + (current_position - neutral_position) * step
             tap_min: float = 1.0 + (int(typtr2_raw.ntpmn) - neutral_position) * step
@@ -2338,14 +2346,30 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
             else:
                 tap_on_bus = lv_bus
 
+            position_modules: np.ndarray = 1.0 + (
+                    int(typtr2_raw.ntpmn) + np.arange(trafo.tap_changer.total_positions) - neutral_position
+            ) * step
             if tap_on_bus is not bus_vg_from:
                 tap = 1.0 / tap
                 tap_min_inverted = 1.0 / tap_min
                 tap_max_inverted = 1.0 / tap_max
                 tap_min = min(tap_min_inverted, tap_max_inverted)
                 tap_max = max(tap_min_inverted, tap_max_inverted)
+                position_modules = 1.0 / position_modules
             else:
                 pass
+
+            # The generic tap law has no sign, so the changer needs the exact table
+            # to stay on the same module when a user moves the tap.
+            table_accepted: bool = trafo.tap_changer.set_tap_module_phase_values(
+                tap_modules=position_modules,
+                tap_phases=np.zeros(trafo.tap_changer.total_positions),
+            )
+            if table_accepted:
+                pass
+            else:
+                logger.add_warning(msg="DGS tap table rejected, moving this tap follows the generic law",
+                                   device=trafo.name, value=str(position_modules.min()))
 
             tap, tap_min, tap_max = _sanitize_tap_window(
                 tap_value=tap,
@@ -2387,7 +2411,9 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     else:
         pass
 
-    if int(tr2.ntrcn) != 0:
+    # A solved position is frozen: VeraGrid has no discrete band to reach it, and
+    # its continuous control would move the transformer off the operating point.
+    if int(tr2.ntrcn) != 0 and tr2.c_nntap is None:
         trafo.tap_module_control_mode = TapModuleControl.Vm
         if float(tr2.usetp) > 0.0:
             trafo.vset = float(tr2.usetp)
@@ -5113,6 +5139,67 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     return bus, cshunt
 
 
+def convert_dgs_svs_to_droop_shunt(elmsvs: ElmSvs,
+                                   bus: dev.Bus,
+                                   terms_by_id: Dict[str, ElmTerm],
+                                   bus_by_term_id: Dict[str, dev.Bus]) -> dev.ControllableShunt:
+    """
+    Convert a voltage-controlled ElmSvs with droop into a Q-V droop controllable shunt.
+
+    PowerFactory keeps the SVS susceptance within [ymin, ymax] (MVAr at 1 p.u., capacitive positive) and moves it
+    by Srated * 100 / ddroop MVAr per p.u. of control voltage below the setpoint. The setpoint is the target of the
+    controlled node when uset_mode is 1, and usetp otherwise (TechRef SVS, eq. 15-16).
+
+    :param elmsvs: Voltage-controlled ElmSvs with droop
+    :param bus: Bus of the SVS terminal
+    :param terms_by_id: DGS terminals by reference id
+    :param bus_by_term_id: VeraGrid buses by terminal reference id
+    :return: Controllable shunt in ShuntControlMode.QVDroop
+    """
+    fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
+    ymin: float = -(float(elmsvs.tcrmax) + fixed)
+    ymax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
+    ysvs: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
+
+    node_id: str | None = _ref_id(elmsvs.cpCtrlNode)
+    node: ElmTerm | None = terms_by_id.get(node_id, None) if node_id else None
+    control_bus: dev.Bus = bus
+    vset: float = float(elmsvs.usetp)
+    if node is not None and node_id in bus_by_term_id:
+        control_bus = bus_by_term_id[node_id]
+        if elmsvs.uset_mode == 1:
+            vset = float(node.vtarget)
+        else:
+            pass
+    else:
+        pass
+
+    cshunt: dev.ControllableShunt = dev.ControllableShunt(
+        name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
+        idtag=_ref_id(elmsvs.ID),
+        number_of_steps=1,
+        step=0,
+        Bmin=ymin,
+        Bmax=ymax,
+        Gmin=0.0,
+        Gmax=0.0,
+        active=(elmsvs.outserv == 0),
+        vset=vset,
+        qdroop=float(elmsvs.Srated) * 100.0 / float(elmsvs.ddroop) if float(elmsvs.ddroop) > 0.0 else 0.0,
+        control_mode=ShuntControlMode.QVDroop,
+        control_bus=control_bus
+    )
+    # The operating susceptance is what the studies without the droop law see
+    cshunt.b_steps = np.array([ysvs], dtype=float)
+    cshunt.g_steps = np.zeros(1, dtype=float)
+    cshunt.active_steps = np.ones(1, dtype=int)
+    cshunt.step = 0
+    # ElmSvs susceptances connect AB, BC and CA, including with balanced control.
+    cshunt.conn = ShuntConnectionType.Delta
+
+    return cshunt
+
+
 def _pf_from_pq(p_mw: float, q_mvar: float, default: float = 0.8) -> float:
     """
     Pf from pq.
@@ -5534,6 +5621,60 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
             grid.add_generator(bus=bus, api_obj=gen)
 
 
+def _add_elmvac_voltage_source(
+        source: ElmVac,
+        grid: dev.MultiCircuit,
+        terminal: dev.Bus,
+        logger: Logger,
+) -> None:
+    """Represent an AC source and its explicit impedance in PF and RMS.
+
+    :param source: Native voltage source with impedances in ohms.
+    :param grid: Receiving circuit, whose RMS preparation runs after import.
+    :param terminal: Physical source terminal resolved through its cubicle.
+    :param logger: Import diagnostics.
+    :return: None.
+    """
+    active: bool = source.outserv == 0
+    nominal_kv: float = source.Unom if source.Unom > 0.0 else terminal.Vnom
+    if terminal.Vnom <= 0.0 or grid.Sbase <= 0.0:
+        logger.add_error(msg="AC voltage source requires positive voltage and power bases", device=source.loc_name)
+        return
+    else:
+        pass
+    source_bus: dev.Bus = terminal
+    impedance_base: float = terminal.Vnom * terminal.Vnom / grid.Sbase
+    angle: float = math.radians(source.phisetp)
+    magnitude: float = source.usetp * nominal_kv / terminal.Vnom
+    if source.R1 != 0.0 or source.X1 != 0.0:
+        # Both endpoints use the terminal voltage base. The internal source
+        # target carries the nominal-voltage conversion, avoiding a fictitious tap.
+        source_bus = dev.Bus(
+            name=f"{source.loc_name} internal", idtag=f"{_ref_id(source.ID)}:internal",
+            Vnom=terminal.Vnom, Vm0=magnitude, Va0=angle,
+            active=active, is_slack=active)
+        grid.add_bus(source_bus)
+        impedance: dev.SeriesReactance = dev.SeriesReactance(
+            name=f"{source.loc_name} impedance", idtag=f"{_ref_id(source.ID)}:impedance",
+            bus_from=source_bus, bus_to=terminal, active=active,
+            r=source.R1 / impedance_base, x=source.X1 / impedance_base,
+            r0=source.R0 / impedance_base, x0=source.X0 / impedance_base,
+            r2=source.R2 / impedance_base, x2=source.X2 / impedance_base)
+        grid.add_series_reactance(impedance)
+    else:
+        # An ideal source attaches directly; never manufacture an impedance.
+        pass
+    boundary: dev.ExternalGrid = dev.ExternalGrid(
+        name=source.loc_name, idtag=_ref_id(source.ID), active=active,
+        mode=ExternalGridMode.VD, Vm=magnitude, Va=angle)
+    grid.add_external_grid(bus=source_bus, api_obj=boundary)
+    if source.freq > 0.0 and abs(source.freq - grid.fBase) > 1.0e-9:
+        logger.add_warning(msg="AC voltage source nominal frequency differs from the circuit base frequency",
+                           device=source.loc_name, value=source.freq, expected_value=grid.fBase)
+    else:
+        pass
+
+
 def _add_elmvac_loads(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
@@ -5552,7 +5693,12 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmvac in dgs_grid.elmvacs:
-        if elmvac.itype == 2:
+        if elmvac.itype == 0:
+            terminal: dev.Bus = get_injection_bus(
+                elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            _add_elmvac_voltage_source(elmvac, grid, terminal, logger)
+        elif elmvac.itype == 2:
             bus, load = convert_dgs_ward_equivalent_to_load(
                 elmvac=elmvac,
                 stacubic_dict=stacubic_dict,
@@ -5562,6 +5708,9 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_load(bus=bus, api_obj=load)
+        else:
+            logger.add_warning(msg="Unsupported AC voltage source type", device=elmvac.loc_name,
+                               value=elmvac.itype)
 
 
 def _add_elmlod_loads(dgs_grid: DgsCircuit,
@@ -6261,6 +6410,92 @@ def _add_elmvscmono_devices(
             grid.add_vsc(obj=converter)
 
 
+def _get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: float) -> np.ndarray:
+    """
+    Get the capability points of one machine in MW and Mvar.
+
+    :param curve: Capability curve the machine points to.
+    :param source: Machine that scales the reactive limits in percent.
+    :param snom: Nominal power of the machine in MVA.
+    :return: Points (P, Qmin, Qmax) ordered by active power.
+    """
+    base: float
+    if curve.inputmod == 1:
+        base = snom
+    else:
+        base = 1.0
+    points: np.ndarray = base * np.column_stack((curve.active_power, curve.reactive_power_min, curve.reactive_power_max))
+    if source.scaleQmin is None:
+        pass
+    else:
+        points[:, 1] *= source.scaleQmin / 100.0
+    if source.scaleQmax is None:
+        pass
+    else:
+        points[:, 2] *= source.scaleQmax / 100.0
+    return points[np.argsort(points[:, 0], kind="stable")]
+
+
+def _set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircuit, logger: Logger) -> None:
+    """
+    Give every imported machine the capability curve its source element points to.
+
+    :param grid: Circuit holding the imported generators and batteries.
+    :param dgs_grid: Parsed DGS circuit.
+    :param logger: Logger receiving the curves that cannot be applied as declared.
+    :return: None.
+    """
+    curves: Dict[str, IntQlim] = {_ref_id(curve.ID): curve for curve in dgs_grid.intqlims}
+    sources: Dict[str, ElmSym | ElmGenstat] = dict()
+    source: ElmSym | ElmGenstat
+    for source in dgs_grid.elmsyms + dgs_grid.elmgenstats:
+        parallel_count: int = _get_parallel_device_count(count=int(source.ngnum))
+        parallel_index: int
+        for parallel_index in range(parallel_count):
+            sources[_get_parallel_device_idtag(_ref_id(source.ID), parallel_index, parallel_count)] = source
+
+    generator: dev.Generator | dev.Battery
+    for generator in grid.generators + grid.batteries:
+        source_element: ElmSym | ElmGenstat | None = sources.get(generator.idtag, None)
+        if source_element is None or not source_element.pQlimType:
+            curve: IntQlim | None = None
+        else:
+            curve = curves.get(_ref_id(source_element.pQlimType), None)
+            if curve is None or len(curve.active_power) == 0:
+                curve = None
+                logger.add_warning(msg="DGS capability curve unavailable, the declared limits stay",
+                                   device=generator.name, value=source_element.pQlimType)
+            else:
+                pass
+
+        if curve is None:
+            pass
+        else:
+            if curve.voltagedep != 0:
+                logger.add_warning(msg="DGS capability curve read without its voltage dependency",
+                                   device=generator.name, value=curve.loc_name)
+            else:
+                pass
+            generator.q_curve.set(_get_capability_points(curve=curve, source=source_element, snom=float(generator.Snom)))
+            generator.Qmin = generator.q_curve.get_Qmin()
+            generator.Qmax = generator.q_curve.get_Qmax()
+            generator.use_reactive_power_curve = True
+
+
+def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) -> None:
+    """
+    Give every imported machine the nominal frequency of the DGS network.
+
+    :param grid: Circuit holding the imported generators and batteries.
+    :param frequency: Nominal frequency of the source ElmNet in Hz.
+    :return: None.
+    """
+    for generator in grid.generators:
+        generator.freq = frequency
+    for battery in grid.batteries:
+        battery.freq = frequency
+
+
 def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             stacubic_dict: Dict[str, List[int]],
@@ -6530,6 +6765,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
+    terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
         if use_vsc_for_injections:
             dc_bus, vsc = convert_dgs_svs_to_vsc(
@@ -6543,18 +6779,14 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             grid.add_bus(dc_bus)
             grid.add_vsc(vsc)
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
-            # Keep the established VSC droop parameters without inventing a DC terminal for ABC.
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
                                              buses=grid.buses, cubics_by_objid=cubics_by_objid,
                                              bus_by_term_id=bus_by_term_id)
-            static_gen: dev.StaticGenerator = dev.StaticGenerator(
-                name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
-                idtag=_ref_id(elmsvs.ID), active=not bool(elmsvs.outserv), P=0.0, Q=0.0,
-                Snom=float(elmsvs.Srated), control_mode=StaticGeneratorControlMode.QVDroop,
-                vset=float(elmsvs.usetp), droop=float(elmsvs.ddroop))
-            grid.add_static_generator(bus=bus, api_obj=static_gen)
+            droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
+                elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
+            grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
             if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(static_gen)
+                complete_injection_hosts.append(droop_shunt)
         else:
             bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
                 elmsvs=elmsvs,
@@ -8183,13 +8415,12 @@ def dgs_to_circuit(path: str,
     # --- frequency ---
     if len(dgs_grid.elmnets) > 0:
         frnom = dgs_grid.elmnets[0].frnom
-        if frnom is None:
+        if frnom is None or float(frnom) <= 0.0:
             frequency = 50.0
         else:
             frequency = float(frnom)
     else:
         frequency = 50.0
-
     # Native equipment construction and RMS initialization read the circuit
     # base as well as individual device frequencies. Keep both consistent.
     grid.fBase = frequency
@@ -8492,6 +8723,9 @@ def dgs_to_circuit(path: str,
         branch_group_by_id=branch_group_by_id,
     )
 
+    _set_generators_nominal_frequency(grid=grid, frequency=frequency)
+    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+
     # until here all static devices and info is parsed and we have a complete static grid
 
     if use_dynamic_information:
@@ -8522,6 +8756,10 @@ def dgs_to_circuit(path: str,
                 imported_template_ids: Set[int] = set(
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
                 )
+                imported_template_ids.update(
+                    id(part.template)
+                    for parts in dgs_dyn_parser.conversion_result.partitions_by_root_dgs_id.values()
+                    for part in parts if part.template is not None)
                 missing_dgs_models: List[str] = list(
                     host.name for host in complete_injection_hosts
                     if host.rms_template is None
@@ -8539,6 +8777,10 @@ def dgs_to_circuit(path: str,
                 pass
 
             dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            if not dgs_dyn_parser.dynamic_model_import.finalize_partitioned_roots():
+                dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            else:
+                pass
             if use_complete_models_for_injections:
                 for host in complete_injection_hosts:
                     base_template: RmsModelTemplate | None = host.rms_template

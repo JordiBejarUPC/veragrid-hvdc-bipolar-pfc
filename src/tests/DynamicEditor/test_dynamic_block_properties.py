@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Regression tests for the modal Dynamic Editor block properties workflow."""
 
 from __future__ import annotations
@@ -61,8 +65,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     render_wrapped_equation,
     write_equation_pdf,
 )
-from VeraGridEngine.Templates.template_catalogue import create_block_of_type
-from VeraGridEngine.Templates.template_catalogue import (
+from VeraGridEngine.Templates.device_template_materialization import create_block_of_type
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
     get_blocktype2template_builder_dict,
     initialize_template_builder_from_block,
@@ -129,7 +133,7 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template impor
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
-    get_editor_ready_basic_block_catalog_descriptors,
+    get_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
@@ -2589,7 +2593,7 @@ def test_cigre_surge_source_uses_its_catalogue_markdown() -> None:
 def test_every_basic_catalogue_template_resolves_its_own_markdown() -> None:
     """Require one type-id-specific online page for every draggable template."""
     descriptor: BasicBlockTemplateDescriptor
-    for descriptor in get_editor_ready_basic_block_catalog_descriptors():
+    for descriptor in get_basic_block_catalog_descriptors():
         template: EmtModelTemplate = load_basic_block_catalog_template(
             descriptor=descriptor,
             var_factory=VarFactory(),

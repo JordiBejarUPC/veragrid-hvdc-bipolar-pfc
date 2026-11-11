@@ -17,20 +17,18 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.template_catalogue import (
-    build_typ_124__st_1_st_enable_template,
-    build_typ_138__1_1_st_template,
-    build_typ_151__k_1_st_template,
-    build_typ_169__multiply_k_template,
-    build_typ_179__multiply_k_template,
-    build_typ_200__1_1_s_2_x_zeta_wc_ss_wc_x_wc_template,
-    build_typ_214__1_s_template,
-    build_typ_298__1_stb_1_sta_template,
-    build_typ_452__kp_1_ti_s_s_s_rst_variant_template,
-    build_typ_465__kp_1_ti_s_s_s_rst_sig_hold_template,
-    build_typ_75__lim_template,
-    build_typ_76__lim_const_template,
-)
+from VeraGridEngine.Templates.Functions.continuous_dynamics.derivatives.typ_124__st_1_st_enable import build_typ_124__st_1_st_enable_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.integrators.typ_214__1_s import build_typ_214__1_s_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_138__1_1_st import build_typ_138__1_1_st_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_151__k_1_st import build_typ_151__k_1_st_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_200__1_1_s_2_x_zeta_wc_ss_wc_x_wc import build_typ_200__1_1_s_2_x_zeta_wc_ss_wc_x_wc_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_298__1_stb_1_sta import build_typ_298__1_stb_1_sta_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_452__kp_1_ti_s_s_s_rst_variant import build_typ_452__kp_1_ti_s_s_s_rst_variant_template
+from VeraGridEngine.Templates.Functions.continuous_dynamics.transfer_functions.typ_465__kp_1_ti_s_s_s_rst_sig_hold import build_typ_465__kp_1_ti_s_s_s_rst_sig_hold_template
+from VeraGridEngine.Templates.Functions.limits_and_nonlinearities.saturation.typ_75__lim import build_typ_75__lim_template
+from VeraGridEngine.Templates.Functions.limits_and_nonlinearities.saturation.typ_76__lim_const import build_typ_76__lim_const_template
+from VeraGridEngine.Templates.Functions.mathematical_functions.gain.typ_169__multiply_k import build_typ_169__multiply_k_template
+from VeraGridEngine.Templates.Functions.mathematical_functions.gain.typ_179__multiply_k import build_typ_179__multiply_k_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison
@@ -787,7 +785,7 @@ def build_generator_band_trip_relay(
 
 def build_scalar_gain_runtime_template(vf: VarFactory, gain_value: float, name: str) -> EmtModelTemplate:
     """
-    Build one scalar gain template using the BasicBlockCatalog primitives.
+    Build one scalar gain template using the native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -846,7 +844,7 @@ def build_gain_then_first_order_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> first-order` chain from BasicBlockCatalog primitives.
+    Build one `gain -> first-order` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -884,7 +882,7 @@ def build_gain_then_second_order_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> second-order low-pass` chain from BasicBlockCatalog primitives.
+    Build one `gain -> second-order low-pass` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -1765,7 +1763,7 @@ def build_gain_then_lead_lag_chain_runtime_template(
 
 def build_gain_then_integrator_runtime_template(vf: VarFactory, gain_value: float, name: str) -> EmtModelTemplate:
     """
-    Build one `gain -> integrator` chain from BasicBlockCatalog primitives.
+    Build one `gain -> integrator` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory
@@ -1800,7 +1798,7 @@ def build_gain_then_limiter_runtime_template(
         name: str,
 ) -> EmtModelTemplate:
     """
-    Build one `gain -> limiter` chain from BasicBlockCatalog primitives.
+    Build one `gain -> limiter` chain from native basic-block primitives.
 
     :param vf: Variable factory shared by the caller.
     :type vf: VarFactory

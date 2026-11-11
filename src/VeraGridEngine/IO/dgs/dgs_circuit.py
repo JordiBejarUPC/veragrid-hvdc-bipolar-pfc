@@ -51,6 +51,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmTerm,
     ElmTow,
     ElmTr2,
+    IntQlim,
     ElmTr3,
     ElmTr4,
     ElmVac,
@@ -60,6 +61,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     General,
     IntFolder,
     IntGrf,
+    IntMat,
     IntGrfcon,
     IntGrfgroup,
     IntGrfnet,
@@ -208,6 +210,7 @@ class DgsCircuit:
         "elmsyms",
         "elmterms",
         "elmtr2s",
+        "intqlims",
         "elmtr3s",
         "elmtr4s",
         "elmxnets",
@@ -217,6 +220,7 @@ class DgsCircuit:
         "intrefs",
         "inttemplates",
         "intgrfs",
+        "intmats",
         "intgrfcons",
         "intgrfgroups",
         "intgrfnets",
@@ -294,6 +298,7 @@ class DgsCircuit:
         ElmSym,
         ElmTerm,
         ElmTr2,
+        IntQlim,
         ElmTr3,
         ElmTr4,
         ElmXnet,
@@ -304,6 +309,7 @@ class DgsCircuit:
         IntRef,
         IntTemplate,
         IntGrf,
+        IntMat,
         IntGrfcon,
         IntGrfgroup,
         IntGrfnet,
@@ -388,6 +394,7 @@ class DgsCircuit:
         self.elmsyms: List[ElmSym] = list()
         self.elmterms: List[ElmTerm] = list()
         self.elmtr2s: List[ElmTr2] = list()
+        self.intqlims: List[IntQlim] = list()
         self.elmtr3s: List[ElmTr3] = list()
         self.elmtr4s: List[ElmTr4] = list()
         self.elmxnets: List[ElmXnet] = list()
@@ -397,6 +404,7 @@ class DgsCircuit:
         self.intrefs: List[IntRef] = list()
         self.inttemplates: List[IntTemplate] = list()
         self.intgrfs: List[IntGrf] = list()
+        self.intmats: List[IntMat] = list()
         self.intgrfcons: List[IntGrfcon] = list()
         self.intgrfgroups: List[IntGrfgroup] = list()
         self.intgrfnets: List[IntGrfnet] = list()
@@ -471,6 +479,7 @@ class DgsCircuit:
             ElmSym: self.elmsyms,
             ElmTerm: self.elmterms,
             ElmTr2: self.elmtr2s,
+            IntQlim: self.intqlims,
             ElmTr3: self.elmtr3s,
             ElmTr4: self.elmtr4s,
             ElmXnet: self.elmxnets,
@@ -480,6 +489,7 @@ class DgsCircuit:
             IntRef: self.intrefs,
             IntTemplate: self.inttemplates,
             IntGrf: self.intgrfs,
+            IntMat: self.intmats,
             IntGrfcon: self.intgrfcons,
             IntGrfgroup: self.intgrfgroups,
             IntGrfnet: self.intgrfnets,

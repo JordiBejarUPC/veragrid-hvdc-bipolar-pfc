@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Regression tests for the typed retained-mode and procedural-logic editor."""
 
 from __future__ import annotations
@@ -54,7 +58,7 @@ from VeraGridEngine.Utils.procedural_logic import (
 )
 from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
-    get_editor_ready_basic_block_catalog_descriptors,
+    get_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
 
@@ -255,7 +259,7 @@ def test_every_catalogue_runtime_entry_opens_as_a_valid_typed_draft() -> None:
     """Every draggable catalogue block with procedural logic must validate in the modal editor."""
     validated_entry_count: int = 0
     descriptor: BasicBlockTemplateDescriptor
-    for descriptor in get_editor_ready_basic_block_catalog_descriptors():
+    for descriptor in get_basic_block_catalog_descriptors():
         var_factory: VarFactory = VarFactory()
         template: EmtModelTemplate = load_basic_block_catalog_template(
             descriptor=descriptor,

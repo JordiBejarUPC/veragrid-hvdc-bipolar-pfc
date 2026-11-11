@@ -14,13 +14,15 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
 from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSbus_dV_with_I0_numba_sparse_csc
 from VeraGridEngine.Utils.NumericalMethods.common import find_closest_number, make_complex
-from VeraGridEngine.Utils.Sparse.csc2 import (CSC, CxCSC, mat_to_scipy, scipy_to_mat, sp_slice, csc_stack_2d_ff)
+from VeraGridEngine.Utils.Sparse.csc2 import (CSC, CxCSC, mat_to_scipy, scipy_to_mat, sp_slice, csc_stack_2d_ff,
+                                              csc_add_ff)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_for_generalized_method,
                                                                                      DiscreteShuntControlState,
                                                                                      QvDroopControlState,
                                                                                      compute_slack_distribution)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import expand
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_zip_power, compute_power,
@@ -93,7 +95,8 @@ def adv_jacobian(nbus: int,
                  ytt_cbr: CxVec,
                  Yi: IntVec,
                  Yp: IntVec,
-                 Yx: CxVec) -> CSC:
+                 Yx: CxVec,
+                 dQinj_dVm: CSC) -> CSC:
     """
     Analytic Jacobian of the AC/DC formulation
     Rows as in compute_f:
@@ -159,6 +162,7 @@ def adv_jacobian(nbus: int,
     :param Yi: Ybus CSC row indices
     :param Yp: Ybus CSC column pointers
     :param Yx: Ybus CSC values
+    :param dQinj_dVm: nbus x nbus derivative of the voltage-dependent injected Q (droops) w.r.t. Vm
     :return: Jacobian in CSC format
     """
     tap = polar_to_rect(tap_modules, tap_angles)
@@ -205,7 +209,11 @@ def adv_jacobian(nbus: int,
 
     # -------- ROW 2 (Q) --------
     dQ_dVa = sp_slice(dS_dVa.imag, i_k_q, i_u_va)
-    dQ_dVm = sp_slice(dS_dVm.imag, i_k_q, i_u_vm)
+    # The residual is Scalc - Sbus, so the voltage-dependent injections enter with the opposite sign
+    if dQinj_dVm.nnz > 0:
+        dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
+    else:
+        dQ_dVm = sp_slice(dS_dVm.imag, i_k_q, i_u_vm)
     dQ_dIfpvsc = CSC(nkq, nifp, 0, False)  # fully empty
     dQ_dPtvsc = CSC(nkq, npt, 0, False)  # fully empty
     dQ_dQtvsc = deriv.dPQ_dPQft_csc(nbus, nvsc, i_k_q, u_vsc_qt, T_vsc)
@@ -767,6 +775,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "discrete_shunt_control",
         "qv_droop_control",
         "static_droop",
+        "shunt_droop",
     )
 
     def __init__(self, V0: CxVec, S0: CxVec, I0: CxVec, Y0: CxVec,
@@ -901,6 +910,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.discrete_shunt_control = DiscreteShuntControlState(nc=self.nc)
         self.qv_droop_control = QvDroopControlState(S0=self.S0, nc=self.nc)
         self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(self.nc)
+        self.shunt_droop: ShuntDroop = ShuntDroop(self.nc)
 
         # On a flat start the negative DC poles sit at +1 instead
         # of -1 and the grounded buses at 1 instead of 0. Init them correctly
@@ -2366,6 +2376,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         # We add self.Y0 despite it being zero
         Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0)
         Sbus += 1j * self.static_droop.delta_q_bus(V)
+        Sbus += 1j * self.shunt_droop.delta_q_bus(V)
         Scalc_passive = compute_power(adm_.Ybus, V)
 
         Pf_cbr = calcSf(k=self.k_cbr_pf,
@@ -2989,6 +3000,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         V = polar_to_rect(self.Vm, self.Va)
         Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
         Sbus += 1j * self.static_droop.delta_q_bus(V)
+        Sbus += 1j * self.shunt_droop.delta_q_bus(V)
         Imax_vsc = self.nc.vsc_data.rates / self.nc.Sbase
 
         # Update Ybus with the new taps
@@ -3225,6 +3237,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             # voltage sensitivity factors of the Udc * Ifp equations
             pdc_factor: Vec = self.Ifp_vsc[self.k_vsc_pdc].copy()
             droop_factor: Vec = self.Ifp_vsc[self.k_vsc_pfp_droop] - self._pfp_droop_slopes()
+            if len(self.static_droop.idx) > 0 or len(self.shunt_droop.idx) > 0:
+                dQinj_dVm: CSC = csc_add_ff(self.static_droop.dq_dvm(V), self.shunt_droop.dq_dvm(V))
+            else:
+                dQinj_dVm = CSC(self.nc.nbus, self.nc.nbus, 0, True)
 
             # DC current-balance rows and the injection sensitivities
             dc_rows: IntVec = self.i_k_p_dc
@@ -3289,7 +3305,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 ytt_cbr=self.adm.ytt,
                 Yi=self.adm.Ybus.indices,
                 Yp=self.adm.Ybus.indptr,
-                Yx=self.adm.Ybus.data
+                Yx=self.adm.Ybus.data,
+                dQinj_dVm=dQinj_dVm
             )
             return J_sym
 

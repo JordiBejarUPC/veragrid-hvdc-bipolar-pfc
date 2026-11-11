@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Tests for the symbolic explicit-initialization workflow used by RMS problems."""
 
 import numpy as np
@@ -712,3 +716,25 @@ def test_explicit_initialization_result_rejects_failed_legacy_tuple_unpacking() 
 
     with pytest.raises(RuntimeError, match="Expected explicit-initialization failure"):
         list(result)
+
+
+@pytest.mark.parametrize("startup_time, expected", ((0.0, 0.0), (1.0, 1.0)))
+def test_external_time_used_only_by_nested_procedural_initializer(startup_time: float, expected: float) -> None:
+    """Bind time introduced by procedural startup without changing mode fallbacks.
+
+    :param startup_time: Declared external startup instant.
+    :param expected: Sampled comparison at that instant.
+    :return: None.
+    """
+    global_time: Var = Var("glob_time")
+    sampled: Var = Var("sampled_condition")
+    fallback: Const = Const(0.0)
+    child: Block = Block(mode_dict=dict(((sampled, fallback),)),
+                         procedural_logic=list((fixed_sample(sampled, global_time >= Const(0.5)),)))
+    root: Block = Block(children=list((child,)))
+    bindings: dict[int, float] = build_explicit_external_uid_values(root, dict((("glob_time", startup_time),)))
+    assert bindings == dict(((global_time.uid, startup_time),))
+    assert child.mode_dict[sampled] is fallback
+    initializers: dict[Var, Expr | Const]
+    initializers, _, _, _ = build_explicit_init_graph(root)
+    assert initializers[sampled].eval_uid(bindings) == pytest.approx(expected)

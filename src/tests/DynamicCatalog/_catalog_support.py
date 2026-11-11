@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,7 +10,6 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.template_catalogue import get_pending_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
 from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import get_basic_block_catalog_templates_dir
@@ -31,16 +34,6 @@ def descriptor_entries() -> Sequence[BasicBlockTemplateDescriptor]:
     """
 
     return get_basic_block_catalog_descriptors()
-
-
-def pending_descriptor_entries() -> Sequence[BasicBlockTemplateDescriptor]:
-    """
-    Return the pending catalog descriptors.
-
-    :returns: Pending descriptor tuple.
-    """
-
-    return get_pending_basic_block_catalog_descriptors()
 
 
 def descriptor_lookup_by_key() -> dict[str, BasicBlockTemplateDescriptor]:

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Detect, construct and assemble native RMS equipment without legacy wrappers."""
 
 from __future__ import annotations
@@ -10,8 +14,8 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     _resolve_direct_slot_runtime_input_indices,
@@ -41,20 +45,33 @@ class NativeDgsEquipmentKind(Enum):
     StaticVarSystem = "ElmSvs"
 
 
+class NativeDgsStaticSourceModel(Enum):
+    """Exported ElmGenstat iSimModel realizations supported by native builders."""
+
+    InferFromSignals = 0
+    Current = 1
+    Voltage = 2
+    Impedance = 3
+    Power = 4
+
+
 class NativeDgsEquipmentPlan:
     """One construction requirement identified by an exact native slot and FID."""
 
-    __slots__ = ("kind", "entry", "converter_type")
+    __slots__ = ("kind", "entry", "converter_type", "static_source_model")
 
     def __init__(self, kind: NativeDgsEquipmentKind, entry: ElmCompInstanceEntry,
-                 converter_type: PowerFactoryVscType | None = None) -> None:
+                 converter_type: PowerFactoryVscType | None = None,
+                 static_source_model: NativeDgsStaticSourceModel = NativeDgsStaticSourceModel.Current) -> None:
         """Retain source evidence without allocating or mutating a symbolic block.
 
         :param kind: Physical equation family selected from the source class.
         :param entry: Resolved native equipment slot in the selected root.
         :param converter_type: Exact converter topology when exported by the source.
+        :param static_source_model: Native current or voltage command realization.
         :return: None.
         """
+        self.static_source_model: NativeDgsStaticSourceModel = static_source_model
         self.kind: NativeDgsEquipmentKind = kind
         self.entry: ElmCompInstanceEntry = entry
         self.converter_type: PowerFactoryVscType | None = converter_type
@@ -105,7 +122,44 @@ def detect_native_dgs_equipment(
                         converter_type = PowerFactoryVscType(sources[0].vsctype)
                 else:
                     pass
-                plans.append(NativeDgsEquipmentPlan(kind, entry, converter_type))
+                static_model: NativeDgsStaticSourceModel = NativeDgsStaticSourceModel.Current
+                if kind == NativeDgsEquipmentKind.StaticGenerator:
+                    labels: set[str] = set(entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+                    if dgs_circuit is not None:
+                        native_sources: list[ElmGenstat] = list(source for source in dgs_circuit.elmgenstats if source.ID == entry.element_id)
+                        if len(native_sources) == 1:
+                            selector: int | None = native_sources[0].iSimModel
+                            static_model = (NativeDgsStaticSourceModel.Current if selector is None
+                                            else NativeDgsStaticSourceModel(selector))
+                        else:
+                            pass
+                    else:
+                        pass
+                    if static_model == NativeDgsStaticSourceModel.InferFromSignals:
+                        # Detection and construction must select the same law:
+                        # a connected current order takes precedence over voltage.
+                        current_orders: set[str] = labels & {'id_ref', 'iq_ref'}
+                        voltage_orders: set[str] = labels & {'u1r_in', 'u1i_in'}
+                        if current_orders:
+                            static_model = NativeDgsStaticSourceModel.Current
+                        elif voltage_orders == {'u1r_in', 'u1i_in'}:
+                            static_model = NativeDgsStaticSourceModel.Voltage
+                        elif voltage_orders:
+                            raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
+                        else:
+                            static_model = NativeDgsStaticSourceModel.Current
+                    elif static_model in (NativeDgsStaticSourceModel.Impedance, NativeDgsStaticSourceModel.Power):
+                        raise ValueError("Native ElmGenstat impedance/power realization is unsupported")
+                    else:
+                        pass
+                    if (static_model == NativeDgsStaticSourceModel.Voltage and dgs_circuit is not None
+                            and any(source.ID == entry.element_id and source.iDelay not in (None, 0) for source in dgs_circuit.elmgenstats)):
+                        raise ValueError("Native ElmGenstat voltage command delay is unsupported")
+                    else:
+                        pass
+                else:
+                    pass
+                plans.append(NativeDgsEquipmentPlan(kind, entry, converter_type, static_model))
     return tuple(plans)
 
 
@@ -253,9 +307,12 @@ def construct_native_dgs_equipment(
                     float(host.r_series), float(host.x_series), float(host.alpha1), float(host.alpha2), float(host.alpha3))
         else:
             raise ValueError("Native ElmVsc construction requires its detected converter topology")
-        inputs = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        # Complete the VSC realization before entering another equipment family.
+        inputs: set[str] = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
         if {'Pmd', 'Pmq', 'cosref', 'sinref'}.issubset(inputs):
             equipment = add_native_vsc_dq_interface(equipment, system_base_mva, float(host.rate))
+        else:
+            pass
         return equipment
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator and isinstance(host, (Generator, StaticGenerator)):
         sources = [source for source in dgs_circuit.elmgenstats
@@ -268,10 +325,13 @@ def construct_native_dgs_equipment(
             raise ValueError(f"Unsupported native ElmGenstat RMS model: iSimModel={source.iSimModel}, ip_ctrl={source.ip_ctrl}")
         commands = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
         voltage_commands = commands & {'u1r_in', 'u1i_in'}
-        voltage_source = source.iSimModel == 2 or (source.iSimModel == 0 and bool(voltage_commands))
+        # "According to connected input signals": connected current references select the
+        # current source, which ignores cabled voltage references (TechRef Static Generator, section 6)
+        current_commands = commands & {'id_ref', 'iq_ref'}
+        voltage_source = source.iSimModel == 2 or (source.iSimModel == 0 and bool(voltage_commands)
+                                                   and not current_commands)
         if voltage_source:
-            if source.iSimModel == 0 and (voltage_commands != {'u1r_in', 'u1i_in'}
-                                         or commands & {'id_ref', 'iq_ref'}):
+            if source.iSimModel == 0 and voltage_commands != {'u1r_in', 'u1i_in'}:
                 raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
             if source.uk is None or source.Pcu is None:
                 raise ValueError("ElmGenstat voltage source requires exported uk and Pcu")
@@ -357,7 +417,10 @@ def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine:
         return ("pt", "ve")
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator:
-        return ("id_ref", "iq_ref")
+        if plan.static_source_model == NativeDgsStaticSourceModel.Voltage:
+            return ("u1r_in", "u1i_in")
+        else:
+            return ("id_ref", "iq_ref")
     else:
         return ("bsvs",)
 
@@ -489,6 +552,7 @@ def assemble_native_dgs_model(
         direct_result: DgsDirectRootBuildResult,
         dgs_circuit: DgsCircuit,
         logger: Logger,
+        controller_scope: Block | None = None,
 ) -> Block:
     """Connect native equipment by exact BlkSig endpoints and slot port ordinals.
 
@@ -497,6 +561,7 @@ def assemble_native_dgs_model(
     :param direct_result: Imported controller with exact direct-slot relations.
     :param dgs_circuit: Authoritative graphical cable records.
     :param logger: Import diagnostic sink.
+    :param controller_scope: All partition controls receiving native output substitutions.
     :return: Final physical equipment and controller hierarchy.
     """
     control: Block = direct_result.root_block
@@ -532,11 +597,13 @@ def assemble_native_dgs_model(
             else:
                 labels: list[str] = groups[int(cable.inodfrom)]
                 target_variables: list[Var] = _slot_input_variables(other, child, int(cable.inodto))
+                # The cable name lists its signals element by element, so it names a vector connector too
+                cable_labels: list[str] = str(cable.loc_name).split(";")
                 if len(target_variables) == len(labels):
-                    for label, target_variable in zip(labels, target_variables):
+                    for position, (label, target_variable) in enumerate(zip(labels, target_variables)):
                         physical: Var | None = signals.get(label, None)
-                        if physical is None and len(labels) == 1:
-                            physical = signals.get(cable.loc_name, None)
+                        if physical is None and len(cable_labels) == len(labels):
+                            physical = signals.get(cable_labels[position], None)
                         else:
                             pass
                         if physical is None:
@@ -556,14 +623,18 @@ def assemble_native_dgs_model(
                 pass
             else:
                 labels = groups[int(cable.inodto)]
+                cable_labels = str(cable.loc_name).split(";")
+                consumed: list[Var | None] = list(
+                    signals.get(label, signals.get(cable_labels[position], None) if len(cable_labels) == len(labels)
+                                else None) for position, label in enumerate(labels))
                 indices = _resolve_direct_slot_runtime_output_indices(other, child, int(cable.inodfrom))
-                if len(indices) == len(labels):
-                    for label, index in zip(labels, indices):
-                        physical = signals.get(label, None)
-                        if physical is None and len(labels) == 1:
-                            physical = signals.get(cable.loc_name, None)
-                        else:
-                            pass
+                if all(physical is None for physical in consumed):
+                    # A port no physical implementation consumes needs no producer: the current
+                    # source ignores cabled voltage references (TechRef Static Generator, section 6)
+                    logger.add_info(msg="Native auxiliary command is outside the physical contract",
+                                    device=plan.entry.element_name, value=str(cable.loc_name))
+                elif len(indices) == len(labels):
+                    for label, index, physical in zip(labels, indices, consumed):
                         if physical is None:
                             # Preserve the current supported equipment contract:
                             # some native frames advertise auxiliary commands
@@ -611,7 +682,9 @@ def assemble_native_dgs_model(
                         device=plan.entry.element_name, value=command_name)
                 elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
                         and command_name == 'pt' and empty_governor
-                        and len(sources) == 1 and sources[0].i_mot == 0
+                        # Motor mode too: a synchronous condenser (GB i_mot=1) keeps its
+                        # initialized mechanical input when the governor slot is empty
+                        and len(sources) == 1 and sources[0].i_mot in (0, 1)
                         and 'xmdm' not in plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input)
                         and command in equipment.init_eqs):
                     equipment.event_dict[command] = equipment.init_eqs[command]
@@ -631,11 +704,12 @@ def assemble_native_dgs_model(
                 control_substitutions[variable] = physical
             else:
                 pass
-    control.update_model_bulk(control_substitutions)
+    scope: Block = control if controller_scope is None else controller_scope
+    scope.update_model_bulk(control_substitutions)
     equipment_substitutions = dict((target, control_substitutions.get(source, source))
                                     for target, source in equipment_substitutions.items())
     equipment.update_model_bulk(equipment_substitutions)
-    _remove_equipment_owned_control_aliases(control, equipment)
+    _remove_equipment_owned_control_aliases(scope, equipment)
     protected_count: int = construct_protected_native_dgs_blocks(control)
     equipment.children = list((control,))
     equipment.name = control.name
@@ -651,7 +725,12 @@ def assemble_native_dgs_model(
             known_inputs.add(variable.uid)
         else:
             pass
-    equipment.in_vars = external_inputs
+    if controller_scope is None:
+        equipment.in_vars = external_inputs
+    else:
+        # In a partition the native equipment is drawn as a child block, so
+        # command ports remain visible for local and interconnection cables.
+        pass
     logger.add_info(msg="DGS native equipment constructed and assembled", device=plan.entry.element_name,
                     device_class=plan.entry.element_kind, value=plan.entry.element_id,
                     expected_value=f"{plan.kind.name}; protected_blocks={protected_count}")

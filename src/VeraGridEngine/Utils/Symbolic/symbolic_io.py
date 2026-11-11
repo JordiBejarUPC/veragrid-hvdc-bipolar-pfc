@@ -3323,7 +3323,7 @@ def _remember_condition_vars(
         _remember_expr_vars(condition, vars_by_non_mutable_uid)
 
 
-def _collect_block_vars_by_non_mutable_uid(
+def collect_block_vars_by_non_mutable_uid(
         block: Block,
         vars_by_non_mutable_uid: Dict[int, Var] | None = None,
 ) -> Dict[int, Var]:
@@ -3388,7 +3388,7 @@ def _collect_block_vars_by_non_mutable_uid(
 
     child: Block
     for child in block.children:
-        _collect_block_vars_by_non_mutable_uid(child, result)
+        collect_block_vars_by_non_mutable_uid(child, result)
 
     return result
 
@@ -3581,7 +3581,7 @@ def _duplicate_block(block: Block,
     :param old_to_new_block_uid: Source-to-clone block UID map shared across the block tree.
     :return: Duplicated block.
     """
-    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_vars_by_non_mutable_uid: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
     owned_vars_by_non_mutable_uid: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
 
     source_non_mutable_uid: int
@@ -4019,7 +4019,7 @@ def _duplicate_block_uid(
     :param source_non_mutable_uid_to_new_var: Editor variables keyed by stable identity.
     :return: Independent editor block preserving persistent identifiers.
     """
-    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_vars_by_non_mutable_uid: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
     source_consts_by_uid: Dict[int, Const] = _collect_block_consts_by_uid(block)
     source_uid_to_new_const: Dict[int, Const] = dict()
     source_var: Var
