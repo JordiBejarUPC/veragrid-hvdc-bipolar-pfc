@@ -191,3 +191,19 @@ def test_dfig_voltage_controller_is_connected_on_both_sides() -> None:
     owned: set[int] = set(variable.uid for block in result.root_block.get_all_blocks()
                           for variable in block.algebraic_vars)
     assert limiter.in_vars[0].uid in owned
+
+
+def test_held_setpoint_initialized_from_a_wired_input_reads_its_producer() -> None:
+    """A held value initialized from a wired input samples the executable producer.
+
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    target: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'target')
+    target.equations_raw = list(('inc(held)=2*signal', 'inc(signal)=6', 'result=held+signal'))
+    result: DgsDirectRootBuildResult = materialize(source)
+    producer: Block = result.child_block_by_slot_id['source_slot']
+    consumer: Block = result.child_block_by_slot_id['target_slot']
+    held: Var = next(variable for variable in consumer.event_dict if variable.name == 'held')
+    assert held not in consumer.in_vars
+    assert consumer.event_dict[held].get_vars() == list((producer.out_vars[0],))

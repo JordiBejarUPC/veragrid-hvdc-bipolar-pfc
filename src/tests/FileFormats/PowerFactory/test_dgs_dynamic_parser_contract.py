@@ -4303,6 +4303,144 @@ def test_dgs_block_definition_builds_one_self_contained_symbolic_block() -> None
     assert block.algebraic_eqs[0].eval(**equation_bindings) == 0.0
 
 
+@pytest.mark.parametrize(("value", "expected"), (
+        (0.1, 0.0), (0.6, 0.5), (0.65, 0.75), (-0.6, -0.5), (-0.65, -0.75),
+        # Exact halves: the manual only says "closest integer". The symbolic round
+        # rounds them to even; this is a declared risk, not checked in PowerFactory.
+        (0.625, 0.5), (0.875, 1.0), (-0.625, -0.5), (-0.875, -1.0),
+))
+def test_dgs_round_is_the_closest_integer(value: float, expected: float) -> None:
+    """Parse the T3T4 quantizer out=round(in*4)/4 onto the symbolic round.
+
+    :param value: Input value.
+    :param expected: Input rounded to the closest quarter.
+    :return: None.
+    """
+    parsed: ParsedDgsBlockDefinition = _parse_round_quantizer("out=round(in*4)/4")
+    expression: Expr = parsed.algebraic_rhs["out"]
+    variables: list[Var] = get_expression_vars(expression)
+
+    assert parsed.unsupported_lines == []
+    assert "round(" in str(expression) and "floor(" not in str(expression)
+    assert len(variables) == 1
+    assert expression.eval_uid({variables[0].uid: value}) == expected
+
+
+def test_dgs_round_with_two_arguments_stays_unsupported() -> None:
+    """Keep round(x, n) unsupported: the manual defines round with one argument.
+
+    :return: None.
+    """
+    statement: str = "out=round(in*4,2)/4"
+    parsed: ParsedDgsBlockDefinition = _parse_round_quantizer(statement)
+
+    assert parsed.unsupported_lines == [statement]
+
+
+def _parse_round_quantizer(statement: str) -> ParsedDgsBlockDefinition:
+    """Parse one definition with input in, output out and the given statement.
+
+    :param statement: DSL equation of the output.
+    :return: Parsed definition.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "ROUND_QUANTIZER"
+    definition.loc_name = "Round quantizer"
+    definition.inputs = ["in"]
+    definition.outputs = ["out"]
+    definition.equations_raw = [statement]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    return parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+
+@pytest.mark.parametrize(("statement", "z", "x", "expected"), (
+        # At the start of the expression.
+        ("y=.not.z", 0.0, 0.0, 1.0),
+        ("y= .not. z", 1.0, 0.0, 0.0),
+        # In the middle and after a brace or a parenthesis.
+        ("y=x .and. .not.z", 0.0, 1.0, 1.0),
+        ("y=x .and. .not.z", 1.0, 1.0, 0.0),
+        ("y={.not.z} .or. x", 1.0, 0.0, 0.0),
+        ("y=(.not.z) .or. x", 0.0, 0.0, 1.0),
+        # The right operand of .eor. is parsed on its own and starts with .not.
+        ("y=x .eor. .not.z", 1.0, 1.0, 1.0),
+        ("y=x .eor. .not.z", 0.0, 1.0, 0.0),
+))
+def test_dgs_not_operator_parses_at_any_position(statement: str, z: float, x: float, expected: float) -> None:
+    """Parse .not. at the start, in the middle and nested, with its logical value.
+
+    :param statement: DSL equation of the output y.
+    :param z: Value of the negated input.
+    :param x: Value of the other input.
+    :param expected: Logical value of y.
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "NOT_OPERATOR"
+    definition.loc_name = "Not operator"
+    definition.inputs = ["z", "x"]
+    definition.outputs = ["y"]
+    definition.equations_raw = [statement]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+    assert parsed.unsupported_lines == []
+    expression: Expr = parsed.algebraic_rhs["y"]
+    values: dict[int, float] = dict((var.uid, z if var.name.endswith("z") else x)
+                                    for var in get_expression_vars(expression))
+    assert expression.eval_uid(values) == expected
+
+
+@pytest.mark.parametrize("z", (0.0, 0.3, 0.5, 0.7, 1.0))
+@pytest.mark.parametrize(("expression_text", "negations"), (
+        (".not.z", 1),
+        (".not.{.not.z}", 2),
+))
+def test_dgs_not_tests_the_logical_one_of_a_continuous_operand(z: float, expression_text: str,
+                                                               negations: int) -> None:
+    """``.not.z`` is ``z <= 0.5`` for any real z (User Manual 30.4.8.1), in expressions and in boolean slots.
+
+    :param z: Value of the operand.
+    :param expression_text: DSL expression with one or two negations of z.
+    :param negations: Number of negations.
+    :return: None.
+    """
+    z_var: Var = Var("z")
+    values: dict[int, float] = dict(((z_var.uid, z),))
+    negated: float = 1.0 if z <= 0.5 else 0.0
+    expected: float = negated if negations == 1 else 1.0 - negated
+    expression: Expr = DgsExpressionParser(dict((("z", z_var),))).parse(expression_text)
+    assert expression.eval_uid(values) == expected
+    diagnostic = DgsExpressionParser(dict((("z", z_var),))).parse_diagnostic_statement(
+        f"output({expression_text},'negated')")
+    assert diagnostic.condition_expr.eval_uid(values) == expected
+
+
+def test_dgs_not_of_a_flipflop_parses_as_in_the_dfig_voltage_block() -> None:
+    """Parse the exact T3T4 statement VBlock= .not. flipflop(...), which fails when .not. leads, as the negation.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "VBLOCK"
+    definition.loc_name = "VBlock"
+    definition.inputs = ["Vmeas"]
+    definition.outputs = ["VBlock"]
+    definition.equations_raw = ["VBlock= .not. flipflop(abs(Vmeas-1) > 0.085, abs(Vmeas-1) < 0.085)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+
+    assert parsed.unsupported_lines == []
+    expression: Expr = parsed.algebraic_rhs["VBlock"]
+    states: list = get_expression_vars(expression)
+    # VBlock is the negation of the flip-flop state: blocked while the flip-flop is reset.
+    assert expression.eval_uid(dict((var.uid, 0.0) for var in states)) == 1.0
+    assert expression.eval_uid(dict((var.uid, 1.0) for var in states)) == 0.0
+
+
 def test_dgs_block_definition_preserves_open_and_closed_limfix_bounds() -> None:
     """Keep infinite endpoints and bracket semantics as canonical inequalities.
 

@@ -21,6 +21,9 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_rms, connect_bus_variables_emt
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     _build_dgs_element_index,
     _build_voltage_alias_expressions,
@@ -1395,7 +1398,7 @@ class DynamicModelImport:
     """
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
-                 "block_metadata", "_import_metadata")
+                 "block_metadata", "_import_metadata", "_template_factories")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1415,6 +1418,7 @@ class DynamicModelImport:
         self._conversion_result: DgsDynamicTemplateConversionResult = DgsDynamicTemplateConversionResult()
         self.block_metadata: Dict[int, Dict[str, bool | int | float | str | None]] = dict()
         self._import_metadata: DgsImportMetadata = DgsImportMetadata(self.block_metadata)
+        self._template_factories: Dict[int, VarFactory] = dict()
 
     def get_import_metadata(self) -> DgsImportMetadata:
         """Share typed access to the importer's UID-keyed metadata dictionary.
@@ -1779,6 +1783,7 @@ class DynamicModelImport:
                                                  native_specs: List[_DgsRmsMeasurementSpec],
                                                  physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
                                                  var_factory: VarFactory,
+                                                 variable_bindings: DgsVariableBindings | None = None,
                                                  ) -> Set[int]:
         """Create native early measurements and connect exact controller inputs.
 
@@ -1786,6 +1791,7 @@ class DynamicModelImport:
         :param native_specs: Exact native meter construction specifications.
         :param physical_inputs_by_reference: Shared physical placeholder lookup.
         :param var_factory: Factory owning early measurement variables.
+        :param variable_bindings: Optional correspondence of the DGS assembly only.
         :return: Object identities of controller inputs replaced successfully.
         """
         replaced_input_object_ids: Set[int] = set()
@@ -1855,6 +1861,10 @@ class DynamicModelImport:
                         old=connection.target_var,
                         new=output_var,
                     )
+                    if variable_bindings is not None:
+                        variable_bindings.replace_variables(list(((connection.target_var, output_var),)))
+                    else:
+                        pass
                     replaced_input_object_ids.add(id(connection.target_var))
                     connected_count += 1
 
@@ -1862,18 +1872,25 @@ class DynamicModelImport:
                 pass
             else:
                 block.children.append(measurement_block)
+                if variable_bindings is not None:
+                    variable_bindings.register_named_interface(
+                        variable_bindings.assembly_path + (spec.source_fid,), measurement_block, output_by_alias)
+                else:
+                    pass
         return replaced_input_object_ids
 
     def _add_required_dgs_rms_measurements(self,
                                            block: Block,
                                            host_device: DynamicDevice,
                                            native_specs: List[_DgsRmsMeasurementSpec],
+                                           variable_bindings: DgsVariableBindings | None = None,
                                            ) -> None:
         """Materialize and connect measurements required by one imported model.
 
         :param block: Imported DGS composite root.
         :param host_device: Exact static device that owns the final RMS template.
         :param native_specs: Exact native meters resolved from the DGS graph.
+        :param variable_bindings: Correspondence for parser-built models; absent for whole-device templates.
         :return: None.
         """
         measurement_var_factory: VarFactory = VarFactory()
@@ -1884,6 +1901,7 @@ class DynamicModelImport:
                 native_specs=native_specs,
                 physical_inputs_by_reference=physical_inputs_by_reference,
                 var_factory=measurement_var_factory,
+                variable_bindings=variable_bindings,
             )
         )
         unconnected_inputs: List[Tuple[Block, Var]] = (
@@ -1993,6 +2011,10 @@ class DynamicModelImport:
                                             old=input_var,
                                             new=measurement_output,
                                         )
+                                        if variable_bindings is not None:
+                                            variable_bindings.replace_variables(list(((input_var, measurement_output),)))
+                                        else:
+                                            pass
                                         replaced_input_object_ids.add(id(input_var))
                                     else:
                                         pass
@@ -2006,6 +2028,12 @@ class DynamicModelImport:
                 for root_input in block.in_vars
                 if id(root_input) not in replaced_input_object_ids
             )
+        if variable_bindings is not None:
+            variable_bindings.register_slot_aliases(variable_bindings.assembly_path)
+            variable_bindings.connect_frame_signals(variable_bindings.assembly_path)
+            variable_bindings.validate(variable_bindings.assembly_path)
+        else:
+            pass
 
     def _native_runtime_validation_kind(self, direct_result: DgsDirectRootBuildResult) -> NativeDgsEquipmentKind | None:
         """Resolve the physical boundary contract from native equipment detection.
@@ -2119,6 +2147,7 @@ class DynamicModelImport:
                 block=source_block,
                 host_device=host_device,
                 native_specs=native_measurement_specs,
+                variable_bindings=None if direct_result is None else direct_result.variable_bindings,
             )
         else:
             pass
@@ -2159,7 +2188,51 @@ class DynamicModelImport:
                 result = rms_template
             else:
                 result = adapted_template
+        if direct_result is not None and direct_result.variable_bindings is not None:
+            # Keep the source factory until assignment. Cross-factory copying
+            # replays only internal edges, without publishing source variables
+            # or stale parser aliases in the circuit's persistent registry.
+            self._template_factories[result.block.uid] = direct_result.variable_bindings.factory
+        else:
+            pass
         return result
+
+    def _assign_dgs_direct_template(self, device: DynamicDevice,
+                                    template: RmsModelTemplate | EmtModelTemplate) -> None:
+        """Instantiate parser-owned templates through the cross-factory duplicator.
+
+        :param device: Exact host already registered in the destination circuit.
+        :param template: Final reusable source template.
+        :return: None.
+        """
+        source_factory: VarFactory | None = self._template_factories.get(template.block.uid, None)
+        if source_factory is None or not device.auto_update_enabled:
+            assign_import_template(device, template)
+        else:
+            model: Block = duplicate_block_across_factories(
+                template.block, source_factory, self._circuit.var_factory)
+            model.name = template.name
+            # Publish the template through its normal setter, suppressing its
+            # same-factory copy because the instance was already duplicated.
+            try:
+                device.disable_auto_updates()
+                assign_import_template(device, template)
+            finally:
+                device.enable_auto_updates()
+            try:
+                if isinstance(template, RmsModelTemplate):
+                    connect_bus_variables_rms(device, model, self._circuit.var_factory)
+                    device.rms_model = model
+                else:
+                    device.emt_model = model
+                    connect_bus_variables_emt(device, model, self._circuit.var_factory,
+                                              allow_deferred_connection=True)
+            except (TypeError, ValueError, KeyError):
+                if isinstance(template, RmsModelTemplate):
+                    device.rms_template = None
+                else:
+                    device.emt_template = None
+                raise
 
     def _is_selected_dgs_root_for_host(
             self, root_element: ElmComp,
@@ -2424,7 +2497,7 @@ class DynamicModelImport:
                     activated = False
                 else:
                     try:
-                        assign_import_template(host_device, template_obj)
+                        self._assign_dgs_direct_template(host_device, template_obj)
                         activated = True
                     except (TypeError, ValueError, KeyError) as error:
                         # A rejected template stays inspectable, but it must not
@@ -2880,6 +2953,10 @@ class DynamicModelImport:
             template.block = root
             template.comment = f"PowerFactory DGS composite {root_element.ID}; device {part.device.idtag}"
             part.template = template
+            if direct.variable_bindings is not None:
+                self._template_factories[template.block.uid] = direct.variable_bindings.factory
+            else:
+                pass
         self._logger.add_info(msg="DGS composite partitioned into physical devices", device=root_element.loc_name,
                               value=", ".join(part.device.idtag for part in parts))
         return parts
