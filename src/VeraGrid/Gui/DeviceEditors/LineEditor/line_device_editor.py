@@ -66,7 +66,7 @@ class LineDeviceEditor(TemplateDeviceEditor):
     Specialized line editor that extends ``TemplateDeviceEditor``.
     """
 
-    def __init__(self, api_object: Line, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: Line, circuit: MultiCircuit) -> None:
         """
         Build the line editor.
 

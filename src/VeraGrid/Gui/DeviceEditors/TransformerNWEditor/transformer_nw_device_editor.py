@@ -16,7 +16,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 class TransformerNWDeviceEditor(TemplateDeviceEditor):
     """Specialized editor for an N-winding transformer."""
 
-    def __init__(self, api_object: TransformerNW, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: TransformerNW, circuit: MultiCircuit) -> None:
         """Build the N-winding transformer editor.
 
         :param api_object: N-winding transformer edited in place.

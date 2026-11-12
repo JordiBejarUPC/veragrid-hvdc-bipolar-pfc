@@ -22,7 +22,7 @@ class ControllableShuntDeviceEditor(TemplateDeviceEditor):
     Specialized controllable-shunt editor that extends ``TemplateDeviceEditor``.
     """
 
-    def __init__(self, api_object: ControllableShunt, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: ControllableShunt, circuit: MultiCircuit) -> None:
         """
         Build the controllable shunt editor.
 

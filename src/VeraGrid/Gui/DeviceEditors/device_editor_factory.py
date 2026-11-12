@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from PySide6 import QtWidgets
-
+from typing import TYPE_CHECKING
 from VeraGrid.Gui.DeviceEditors.ControllableShuntEditor.controllable_shunt_device_editor import (
     ControllableShuntDeviceEditorDialog,
 )
@@ -18,14 +18,17 @@ from VeraGrid.Gui.DeviceEditors.Transformer3wEditor.transformer3w_device_editor 
 from VeraGrid.Gui.DeviceEditors.TransformerNWEditor.transformer_nw_device_editor import TransformerNWDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.TransformerEditor.transformer_device_editor import TransformerDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.VscEditor.vsc_device_editor import VscDeviceEditorDialog
-from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType
 
+if TYPE_CHECKING:
+    from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
-def build_device_editor_dialog(api_object: EditableDevice,
-                               circuit: MultiCircuit | None = None,
-                               main_gui: object | None = None) -> QtWidgets.QDialog:
+
+def build_device_editor_dialog(api_object: ALL_DEV_TYPES,
+                               circuit: MultiCircuit,
+                               main_gui: VeraGridMainGUI) -> QtWidgets.QDialog:
     """
     Build the best editor dialog for one editable device.
 

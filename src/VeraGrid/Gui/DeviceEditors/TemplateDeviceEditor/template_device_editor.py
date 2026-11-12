@@ -271,7 +271,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
     Base editor dialog with common snapshot/profile and full profile-table tabs.
     """
 
-    def __init__(self, api_object: EditableDevice, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: EditableDevice, circuit: MultiCircuit) -> None:
         """
         Build the base template editor.
 
@@ -280,7 +280,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         """
         QtWidgets.QDialog.__init__(self)
         self.api_object: EditableDevice = api_object
-        self.circuit: MultiCircuit | None = circuit
+        self.circuit: MultiCircuit = circuit
         self.delegate_dictionary: dict[object, list[object]] = self._build_delegate_dictionary()
 
         # Load UI from Qt Designer definition.

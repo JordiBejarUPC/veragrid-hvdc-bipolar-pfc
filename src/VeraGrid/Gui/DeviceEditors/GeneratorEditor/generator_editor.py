@@ -556,7 +556,7 @@ class GeneratorEditor(TemplateDeviceEditor):
     Generator editor that extends ``TemplateDeviceEditor`` with specialized tabs.
     """
 
-    def __init__(self, api_object: Generator, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: Generator, circuit: MultiCircuit) -> None:
         """
         Build the generator editor.
 
