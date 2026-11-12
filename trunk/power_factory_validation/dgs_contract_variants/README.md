@@ -3,7 +3,7 @@
 ## Result — 9 November 2026
 
 Ten native DGS fixtures are saved in
-`src/tests/data/grids/DGS/native_options_pf2024/`. Its README describes coverage,
+`../../native_options_pf2024`. Its README describes coverage,
 parser fixes and remaining runtime gaps; `manifest.json` records exact source
 provenance and hashes, and `import_audit.json` records current import diagnostics.
 The set includes four synchronous-machine/AVR/PSS study cases and six BESS
