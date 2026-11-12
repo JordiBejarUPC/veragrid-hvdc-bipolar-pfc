@@ -11,7 +11,6 @@ from PySide6 import QtGui, QtCore, QtWidgets
 from VeraGrid.Gui.associations_model import AssociationsModel
 from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap, VerticalHeaderWidthResizer
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGrid.Gui.Main.SubClasses.Model.compiled_arrays_model import CompiledArraysModule
 from VeraGridEngine.Topology.VoltageLevels import vl_creation_common_functions as substation_wizards
 import VeraGridEngine.basic_structures as bs
 import VeraGridEngine.Devices as dev
@@ -71,9 +70,6 @@ class DataBaseTableMain(DiagramsMain):
 
         # setup the objects tree
         self.setup_objects_tree()
-
-        # setup the tree for compiled arrays
-        self.setup_compiled_arrays_tree()
 
         ts_search_points_mdl = gf.ComboModel(
             enum_values=[TimeSeriesSearchPoint.HighestLoad,
@@ -238,16 +234,6 @@ class DataBaseTableMain(DiagramsMain):
         """
         super().refresh_runtime_translations()
         self.setup_objects_tree()
-
-    def setup_compiled_arrays_tree(self):
-        """
-
-        :return:
-        """
-        mdl = gf.get_tree_model(d=CompiledArraysModule.available_structures,
-                                top='Arrays')
-
-        self.ui.simulationDataStructuresTreeView.setModel(mdl)
 
     def create_objects_model(self, elements, elm_type: DeviceType) -> ObjectsModel:
         """

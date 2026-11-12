@@ -2807,6 +2807,20 @@
                            <number>0</number>
                           </property>
                           <item>
+                           <widget class="QPushButton" name="resetConsoleButton">
+                            <property name="toolTip">
+                             <string>Reset console</string>
+                            </property>
+                            <property name="text">
+                             <string/>
+                            </property>
+                            <property name="icon">
+                             <iconset resource="../Icons/icons.qrc">
+                              <normaloff>:/Icons/icons/transform.png</normaloff>:/Icons/icons/transform.png</iconset>
+                            </property>
+                           </widget>
+                          </item>
+                          <item>
                            <spacer name="horizontalSpacer_11">
                             <property name="orientation">
                              <enum>Qt::Orientation::Horizontal</enum>
@@ -10547,7 +10561,6 @@ QProgressBar::chunk{
     </property>
     <addaction name="actionClear_stuff_running_right_now"/>
     <addaction name="actionClear_cache"/>
-    <addaction name="actionReset_console"/>
    </widget>
    <widget class="QMenu" name="menuSimulations">
     <property name="font">
@@ -10649,6 +10662,7 @@ QProgressBar::chunk{
     <addaction name="actionOperator_View"/>
     <addaction name="actionShow_dynamic_models_editor"/>
     <addaction name="actionAdd_custom_catalogue"/>
+    <addaction name="actionCompiled_arrays"/>
     <addaction name="actionLaunch_data_analysis_tool"/>
     <addaction name="actionSubstation_wizard"/>
     <addaction name="actionScale"/>
@@ -10984,6 +10998,14 @@ QProgressBar::chunk{
     <string>F12</string>
    </property>
   </action>
+  <action name="actionCompiled_arrays">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/spmat.png</normaloff>:/Icons/icons/spmat.png</iconset>
+   </property>
+   <property name="text"><string>Compiled arrays</string></property>
+   <property name="toolTip"><string>Inspect compiled circuit arrays</string></property>
+  </action>
   <action name="actionOnline_documentation">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11027,18 +11049,6 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>F7</string>
-   </property>
-  </action>
-  <action name="actionReset_console">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/undo.png</normaloff>:/Icons/icons/undo.png</iconset>
-   </property>
-   <property name="text">
-    <string>Reset console</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionOpf_to_Power_flow">

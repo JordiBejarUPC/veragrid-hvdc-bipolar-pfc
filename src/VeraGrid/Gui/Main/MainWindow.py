@@ -145,30 +145,29 @@ class Ui_mainWindow(object):
         icon15.addFile(u":/Icons/icons/inputs_analysis 2.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.actionLaunch_data_analysis_tool.setIcon(icon15)
         self.actionLaunch_data_analysis_tool.setFont(font1)
+        self.actionCompiled_arrays = QAction(mainWindow)
+        self.actionCompiled_arrays.setObjectName(u"actionCompiled_arrays")
+        icon16 = QIcon()
+        icon16.addFile(u":/Icons/icons/spmat.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionCompiled_arrays.setIcon(icon16)
         self.actionOnline_documentation = QAction(mainWindow)
         self.actionOnline_documentation.setObjectName(u"actionOnline_documentation")
-        icon16 = QIcon()
-        icon16.addFile(u":/Icons/icons/new.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionOnline_documentation.setIcon(icon16)
+        icon17 = QIcon()
+        icon17.addFile(u":/Icons/icons/new.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionOnline_documentation.setIcon(icon17)
         self.actionOnline_documentation.setFont(font1)
         self.actionSave_as = QAction(mainWindow)
         self.actionSave_as.setObjectName(u"actionSave_as")
-        icon17 = QIcon()
-        icon17.addFile(u":/Icons/icons/save.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionSave_as.setIcon(icon17)
+        icon18 = QIcon()
+        icon18.addFile(u":/Icons/icons/save.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionSave_as.setIcon(icon18)
         self.actionSave_as.setFont(font1)
         self.actionLinearAnalysis = QAction(mainWindow)
         self.actionLinearAnalysis.setObjectName(u"actionLinearAnalysis")
-        icon18 = QIcon()
-        icon18.addFile(u":/Icons/icons/ptdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionLinearAnalysis.setIcon(icon18)
-        self.actionLinearAnalysis.setFont(font1)
-        self.actionReset_console = QAction(mainWindow)
-        self.actionReset_console.setObjectName(u"actionReset_console")
         icon19 = QIcon()
-        icon19.addFile(u":/Icons/icons/undo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.actionReset_console.setIcon(icon19)
-        self.actionReset_console.setFont(font1)
+        icon19.addFile(u":/Icons/icons/ptdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.actionLinearAnalysis.setIcon(icon19)
+        self.actionLinearAnalysis.setFont(font1)
         self.actionOpf_to_Power_flow = QAction(mainWindow)
         self.actionOpf_to_Power_flow.setObjectName(u"actionOpf_to_Power_flow")
         self.actionOpf_to_Power_flow.setCheckable(True)
@@ -1128,7 +1127,7 @@ class Ui_mainWindow(object):
 
         self.new_profiles_structure_pushButton = QPushButton(self.frame)
         self.new_profiles_structure_pushButton.setObjectName(u"new_profiles_structure_pushButton")
-        self.new_profiles_structure_pushButton.setIcon(icon16)
+        self.new_profiles_structure_pushButton.setIcon(icon17)
 
         self.horizontalLayout.addWidget(self.new_profiles_structure_pushButton)
 
@@ -1322,7 +1321,7 @@ class Ui_mainWindow(object):
         self.exportSimulationDataButton = QPushButton(self.frame_28)
         self.exportSimulationDataButton.setObjectName(u"exportSimulationDataButton")
         self.exportSimulationDataButton.setMaximumSize(QSize(32, 16777215))
-        self.exportSimulationDataButton.setIcon(icon17)
+        self.exportSimulationDataButton.setIcon(icon18)
 
         self.gridLayout_19.addWidget(self.exportSimulationDataButton, 0, 0, 1, 1)
 
@@ -1400,9 +1399,7 @@ class Ui_mainWindow(object):
 
         self.horizontalLayout_7.addWidget(self.simulationDataSplitter)
 
-        icon116 = QIcon()
-        icon116.addFile(u":/Icons/icons/spmat.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.compiledArraysTab, icon116, "")
+        self.modelTabWidget.addTab(self.compiledArraysTab, icon16, "")
         self.commentsTab = QWidget()
         self.commentsTab.setObjectName(u"commentsTab")
         self.verticalLayout_18 = QVBoxLayout(self.commentsTab)
@@ -1412,9 +1409,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_18.addWidget(self.comments_textEdit)
 
-        icon117 = QIcon()
-        icon117.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.commentsTab, icon117, "")
+        icon116 = QIcon()
+        icon116.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.modelTabWidget.addTab(self.commentsTab, icon116, "")
 
         self.verticalLayout_9.addWidget(self.modelTabWidget)
 
@@ -1544,33 +1541,33 @@ class Ui_mainWindow(object):
 
         self.results_traspose_checkBox = QCheckBox(self.frame_8)
         self.results_traspose_checkBox.setObjectName(u"results_traspose_checkBox")
-        icon118 = QIcon()
-        icon118.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_traspose_checkBox.setIcon(icon118)
+        icon117 = QIcon()
+        icon117.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_traspose_checkBox.setIcon(icon117)
 
         self.horizontalLayout_2.addWidget(self.results_traspose_checkBox)
 
         self.results_as_cdf_checkBox = QCheckBox(self.frame_8)
         self.results_as_cdf_checkBox.setObjectName(u"results_as_cdf_checkBox")
-        icon119 = QIcon()
-        icon119.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_cdf_checkBox.setIcon(icon119)
+        icon118 = QIcon()
+        icon118.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_cdf_checkBox.setIcon(icon118)
 
         self.horizontalLayout_2.addWidget(self.results_as_cdf_checkBox)
 
         self.results_as_abs_checkBox = QCheckBox(self.frame_8)
         self.results_as_abs_checkBox.setObjectName(u"results_as_abs_checkBox")
-        icon120 = QIcon()
-        icon120.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_abs_checkBox.setIcon(icon120)
+        icon119 = QIcon()
+        icon119.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_abs_checkBox.setIcon(icon119)
 
         self.horizontalLayout_2.addWidget(self.results_as_abs_checkBox)
 
         self.stacked_plot_checkBox = QCheckBox(self.frame_8)
         self.stacked_plot_checkBox.setObjectName(u"stacked_plot_checkBox")
-        icon121 = QIcon()
-        icon121.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.stacked_plot_checkBox.setIcon(icon121)
+        icon120 = QIcon()
+        icon120.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.stacked_plot_checkBox.setIcon(icon120)
 
         self.horizontalLayout_2.addWidget(self.stacked_plot_checkBox)
 
@@ -1588,7 +1585,7 @@ class Ui_mainWindow(object):
 
         self.saveResultsButton = QPushButton(self.frame_8)
         self.saveResultsButton.setObjectName(u"saveResultsButton")
-        self.saveResultsButton.setIcon(icon17)
+        self.saveResultsButton.setIcon(icon18)
 
         self.horizontalLayout_2.addWidget(self.saveResultsButton)
 
@@ -1653,9 +1650,9 @@ class Ui_mainWindow(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon122 = QIcon()
-        icon122.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon122)
+        icon121 = QIcon()
+        icon121.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon121)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
@@ -1725,9 +1722,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon123 = QIcon()
-        icon123.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon123, "")
+        icon122 = QIcon()
+        icon122.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon122, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -1746,7 +1743,7 @@ class Ui_mainWindow(object):
 
         self.saveResultsLogsButton = QPushButton(self.frame_56)
         self.saveResultsLogsButton.setObjectName(u"saveResultsLogsButton")
-        self.saveResultsLogsButton.setIcon(icon17)
+        self.saveResultsLogsButton.setIcon(icon18)
 
         self.horizontalLayout_5.addWidget(self.saveResultsLogsButton)
 
@@ -1770,7 +1767,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_19.addWidget(self.resultsReportTextEdit)
 
-        self.resultsTabWidget.addTab(self.tab_6, icon117, "")
+        self.resultsTabWidget.addTab(self.tab_6, icon116, "")
         self.results_splitter.addWidget(self.resultsTabWidget)
 
         self.verticalLayout_45.addWidget(self.results_splitter)
@@ -1816,7 +1813,7 @@ class Ui_mainWindow(object):
 
         self.saveSourceCodeButton = QPushButton(self.frame_55)
         self.saveSourceCodeButton.setObjectName(u"saveSourceCodeButton")
-        self.saveSourceCodeButton.setIcon(icon17)
+        self.saveSourceCodeButton.setIcon(icon18)
 
         self.horizontalLayout_3.addWidget(self.saveSourceCodeButton)
 
@@ -1837,9 +1834,9 @@ class Ui_mainWindow(object):
 
         self.runSourceCodeButton = QPushButton(self.frame_55)
         self.runSourceCodeButton.setObjectName(u"runSourceCodeButton")
-        icon124 = QIcon()
-        icon124.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.runSourceCodeButton.setIcon(icon124)
+        icon123 = QIcon()
+        icon123.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.runSourceCodeButton.setIcon(icon123)
 
         self.horizontalLayout_3.addWidget(self.runSourceCodeButton)
 
@@ -1887,6 +1884,14 @@ class Ui_mainWindow(object):
         self.horizontalLayout_11 = QHBoxLayout(self.frame_57)
         self.horizontalLayout_11.setObjectName(u"horizontalLayout_11")
         self.horizontalLayout_11.setContentsMargins(0, 0, 0, 0)
+        self.resetConsoleButton = QPushButton(self.frame_57)
+        self.resetConsoleButton.setObjectName(u"resetConsoleButton")
+        icon124 = QIcon()
+        icon124.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resetConsoleButton.setIcon(icon124)
+
+        self.horizontalLayout_11.addWidget(self.resetConsoleButton)
+
         self.horizontalSpacer_11 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.horizontalLayout_11.addItem(self.horizontalSpacer_11)
@@ -5010,7 +5015,7 @@ class Ui_mainWindow(object):
         self.menuExport_grid.setIcon(icon2)
         self.menuExport_data = QMenu(self.menuProject)
         self.menuExport_data.setObjectName(u"menuExport_data")
-        self.menuExport_data.setIcon(icon17)
+        self.menuExport_data.setIcon(icon18)
         self.menuImport_data = QMenu(self.menuProject)
         self.menuImport_data.setObjectName(u"menuImport_data")
         self.menuImport_data.setIcon(icon32)
@@ -5085,7 +5090,6 @@ class Ui_mainWindow(object):
         self.menuAbout.addAction(self.actionAbout)
         self.menuActions.addAction(self.actionClear_stuff_running_right_now)
         self.menuActions.addAction(self.actionClear_cache)
-        self.menuActions.addAction(self.actionReset_console)
         self.menuSimulations.addAction(self.actionactivate_time_series)
         self.menuSimulations.addAction(self.actionEdit_simulation_time_limits)
         self.menuSimulations.addSeparator()
@@ -5152,6 +5156,7 @@ class Ui_mainWindow(object):
         self.menuUtils.addAction(self.actionOperator_View)
         self.menuUtils.addAction(self.actionShow_dynamic_models_editor)
         self.menuUtils.addAction(self.actionAdd_custom_catalogue)
+        self.menuUtils.addAction(self.actionCompiled_arrays)
         self.menuUtils.addAction(self.actionLaunch_data_analysis_tool)
         self.menuUtils.addAction(self.actionSubstation_wizard)
         self.menuUtils.addAction(self.actionScale)
@@ -5283,6 +5288,10 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionLaunch_data_analysis_tool.setShortcut(QCoreApplication.translate("mainWindow", u"F12", None))
 #endif // QT_CONFIG(shortcut)
+        self.actionCompiled_arrays.setText(QCoreApplication.translate("mainWindow", u"Compiled arrays", None))
+#if QT_CONFIG(tooltip)
+        self.actionCompiled_arrays.setToolTip(QCoreApplication.translate("mainWindow", u"Inspect compiled circuit arrays", None))
+#endif // QT_CONFIG(tooltip)
         self.actionOnline_documentation.setText(QCoreApplication.translate("mainWindow", u"Online documentation", None))
 #if QT_CONFIG(shortcut)
         self.actionOnline_documentation.setShortcut(QCoreApplication.translate("mainWindow", u"F1", None))
@@ -5295,7 +5304,6 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionLinearAnalysis.setShortcut(QCoreApplication.translate("mainWindow", u"F7", None))
 #endif // QT_CONFIG(shortcut)
-        self.actionReset_console.setText(QCoreApplication.translate("mainWindow", u"Reset console", None))
         self.actionOpf_to_Power_flow.setText(QCoreApplication.translate("mainWindow", u"Set OPF results to power flow (non destructive)", None))
 #if QT_CONFIG(tooltip)
         self.actionOpf_to_Power_flow.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Copy OPF data</span></p><p>Set the OPF results into the power flow or time series simulations (non destructive)</p></body></html>", None))
@@ -5848,6 +5856,10 @@ class Ui_mainWindow(object):
         self.runSourceCodeButton.setToolTip(QCoreApplication.translate("mainWindow", u"Run the source code in the console", None))
 #endif // QT_CONFIG(tooltip)
         self.runSourceCodeButton.setText("")
+#if QT_CONFIG(tooltip)
+        self.resetConsoleButton.setToolTip(QCoreApplication.translate("mainWindow", u"Reset console", None))
+#endif // QT_CONFIG(tooltip)
+        self.resetConsoleButton.setText("")
 #if QT_CONFIG(tooltip)
         self.clearConsoleButton.setToolTip(QCoreApplication.translate("mainWindow", u"Clear the console", None))
 #endif // QT_CONFIG(tooltip)

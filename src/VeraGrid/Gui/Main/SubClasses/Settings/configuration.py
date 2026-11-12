@@ -665,9 +665,6 @@ class ConfigurationMain(ResultsMain):
             "profiles": {
                 "scale_factor": self.ui.profile_factor_doubleSpinBox,
             },
-            "compiled_arrays": {
-                "display_mode": self.ui.arrayModeComboBox,
-            },
         }
 
     def get_gui_config_data(self) -> Dict[str, Dict[str, Union[float, int, str, bool]]]:

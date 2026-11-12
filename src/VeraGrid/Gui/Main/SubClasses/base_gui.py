@@ -122,6 +122,11 @@ class BaseMainGui(QMainWindow):
         QMainWindow.__init__(self, parent)
         self.ui = Ui_mainWindow()
         self.ui.setupUi(self)
+        compiled_arrays_tab_index: int = self.ui.modelTabWidget.indexOf(self.ui.compiledArraysTab)
+        if compiled_arrays_tab_index > -1:
+            self.ui.modelTabWidget.removeTab(compiled_arrays_tab_index)
+        else:
+            pass
         # Cache the source-language shortcuts once so language changes do not overwrite them
         # with translated shortcut strings that Qt may parse differently or drop entirely.
         self._action_shortcut_states: list[ActionShortcutState] = collect_action_shortcut_states(self)
@@ -738,9 +743,7 @@ class BaseMainGui(QMainWindow):
         """
         Setup the time sliders
         """
-        for slider in [self.ui.diagram_step_slider,
-                       self.ui.db_step_slider,
-                       self.ui.compiled_arrays_step_slider]:
+        for slider in [self.ui.diagram_step_slider, self.ui.db_step_slider]:
             if self.circuit.has_time_series:
                 slider.setRange(-1, self.circuit.get_time_number() - 1)
             else:

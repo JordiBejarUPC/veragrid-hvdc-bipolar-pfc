@@ -45,7 +45,7 @@ from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_bus_selection_dialogue import DiagramBusSelectorDialogue
 from VeraGrid.Gui.Diagrams.diagrams_model import DiagramsTreeModel
 from VeraGrid.Gui.messages import yes_no_question, error_msg, info_msg
-from VeraGrid.Gui.Main.SubClasses.Model.compiled_arrays import CompiledArraysMain
+from VeraGrid.Gui.Main.SubClasses.Server.server import ServerMain
 from VeraGrid.Gui.Main.object_select_window import ObjectSelectWindow, ListSelectWindow
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import create_map_tile_sources
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
@@ -177,7 +177,7 @@ class VideoExportWorker(QtCore.QThread):
         self.done_signal.emit()
 
 
-class DiagramsMain(CompiledArraysMain):
+class DiagramsMain(ServerMain):
     """
     Diagrams Main
     """
@@ -189,7 +189,7 @@ class DiagramsMain(CompiledArraysMain):
         """
 
         # create main window
-        CompiledArraysMain.__init__(self, parent)
+        ServerMain.__init__(self, parent)
 
         # list of diagrams
         self.diagram_widgets_list: List[DIAGRAM_WIDGETS] = list()
@@ -328,7 +328,7 @@ class DiagramsMain(CompiledArraysMain):
         :return: ``True`` when every known worker has stopped.
         """
         tile_sources_stopped: bool = self.shutdown_tile_sources()
-        threads_stopped: bool = CompiledArraysMain.stop_all_threads(self)
+        threads_stopped: bool = ServerMain.stop_all_threads(self)
         return tile_sources_stopped and threads_stopped
 
     def get_current_objects_model_view(self) -> ObjectModelFilterProxy | None:
