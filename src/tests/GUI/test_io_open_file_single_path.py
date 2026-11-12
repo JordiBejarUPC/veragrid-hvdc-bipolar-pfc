@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Callable, List
-from unittest.mock import Mock
 
 from VeraGrid.Gui.Main.SubClasses.io import IoMain
 from VeraGridEngine.enumerations import SimulationTypes
@@ -223,39 +222,6 @@ def test_open_file_now_accepts_one_string_path_without_iterating_characters(monk
     assert harness.open_file_thread_object.started is True
     assert harness.last_file_driver is harness.open_file_thread_object
     assert harness.stuff_running_now == [SimulationTypes.FileOpen]
-
-
-def test_open_file_now_rejects_user_defined_block_archives(monkeypatch: Any,
-                                                           tmp_path: Path) -> None:
-    """Keep symbolic-only block archives out of the complete-project open workflow.
-
-    :param monkeypatch: Pytest monkeypatch fixture.
-    :param tmp_path: Temporary directory containing the selected archive.
-    :return: None.
-    """
-    file_path: Path = tmp_path / "controller.block.veragrid"
-    file_path.write_text("dummy", encoding="utf-8")
-    error_message: Mock = Mock()
-
-    monkeypatch.setattr(
-        "VeraGrid.Gui.Main.SubClasses.io.filedrv.FileOpenThread",
-        FakeThreadObject,
-    )
-    monkeypatch.setattr(
-        "VeraGrid.Gui.Main.SubClasses.io.error_msg",
-        error_message,
-    )
-
-    harness: FakeIoHarness = FakeIoHarness()
-    IoMain.open_file_now(harness, filenames=str(file_path))
-
-    error_message.assert_called_once()
-    error_text: str = error_message.call_args.kwargs["text"]
-    assert "Dynamic Editor" in error_text
-    assert harness.project_directory == ""
-    assert harness.open_file_thread_object is None
-    assert harness.last_file_driver is None
-    assert harness.stuff_running_now == list()
 
 
 def test_save_file_overwrites_only_native_veragrid_files() -> None:

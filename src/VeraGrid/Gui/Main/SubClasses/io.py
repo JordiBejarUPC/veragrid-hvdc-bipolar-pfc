@@ -866,16 +866,6 @@ class IoMain(ScenariosMain):
                     error_msg(text=self.tr("The file does not exist :( \n {file_name}").format(file_name=f_name),
                               title=self.tr("File opening"))
                     return
-                elif f_name.lower().endswith(".block.veragrid"):
-                    error_msg(
-                        text=self.tr(
-                            "User-defined block archives must be imported from the Dynamic Editor."
-                        ),
-                        title=self.tr("File opening"),
-                    )
-                    return
-                else:
-                    pass
 
             selected_file_name: str = normalized_filenames[0]
 

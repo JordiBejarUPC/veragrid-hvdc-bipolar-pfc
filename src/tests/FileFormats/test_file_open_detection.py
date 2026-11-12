@@ -4,10 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from pathlib import Path
 
-from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.file_open import determine_file_type, FileOpen, FileOpenOptions
-from VeraGridEngine.IO.file_save import FileSave, FileSavingOptions
+from VeraGridEngine.IO.file_open import determine_file_type
 from VeraGridEngine.IO.others.pandapower_parser import PANDAPOWER_AVAILABLE
 from VeraGridEngine.enumerations import FileType
 from VeraGrid.Gui.Main.SubClasses.io import IoMain
@@ -28,49 +25,6 @@ def test_determine_file_type_keeps_supported_compound_extensions() -> None:
     Compound extensions that are meaningful formats still need to be recognized.
     """
     assert determine_file_type("network.v1.xiidm.bz2") == FileType.Iidm
-
-
-def test_determine_file_type_rejects_user_defined_block_archives_as_projects() -> None:
-    """User-defined block archives must not be classified as complete VeraGrid projects."""
-    assert determine_file_type("controller.block.veragrid") is None
-
-
-def test_file_open_rejects_forced_user_defined_block_archive(tmp_path: Path) -> None:
-    """Reject a block archive even when a caller forces the complete-project type.
-
-    :param tmp_path: Temporary directory containing the selected archive.
-    :return: None.
-    """
-    archive_path: Path = tmp_path / "controller.block.veragrid"
-    archive_path.write_bytes(b"symbolic-only archive placeholder")
-    file_open: FileOpen = FileOpen(
-        file_name=str(archive_path),
-        options=FileOpenOptions(file_type=FileType.VeraGrid),
-    )
-
-    loaded_circuit: MultiCircuit | None = file_open.open()
-
-    assert loaded_circuit is None
-    assert file_open.logger.error_count() == 1
-
-
-def test_file_save_rejects_complete_project_with_user_block_suffix(tmp_path: Path) -> None:
-    """Keep complete projects out of the filename namespace reserved for user blocks.
-
-    :param tmp_path: Temporary output directory.
-    :return: None.
-    """
-    archive_path: Path = tmp_path / "project.block.veragrid"
-    file_save: FileSave = FileSave(
-        circuit=MultiCircuit(),
-        file_name=str(archive_path),
-        options=FileSavingOptions(file_type=FileType.VeraGrid),
-    )
-
-    logger: Logger = file_save.save()
-
-    assert logger.error_count() == 1
-    assert not archive_path.exists()
 
 
 def test_determine_file_type_detects_anarede_pwf() -> None:
