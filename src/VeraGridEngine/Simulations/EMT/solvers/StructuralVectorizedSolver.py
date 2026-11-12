@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Tuple, Callable, List, Any, Dict, Union, Set, Optional
 import time
 import hashlib
+import os
 
 import numpy as np
 import numba as nb
@@ -992,16 +993,39 @@ class SparseADJacobian:
         self.col_ptr, self.row_idx, self.data_idx = col_ptr, row_idx, data_idx
 
         # Compile the generic eager AD kernel once and reuse it across graph colors.
+        # Splitting the generated function is opt-in so a large DAE can trade a
+        # few Python dispatches per color for much smaller Numba compilations.
         self._compiler: EagerEquationCompiler = EagerEquationCompiler(
             variables=variables, parameters=parameters, method=method)
-        k_name = f"advec_step_generic_{method.name}_{self.n_rows}_{self.n_cols}"
-        py_ad, signature_tpe = self._compiler.compile_ad_kernel(
-            equations,
-            func_name=k_name,
-            use_cse=use_cse,
-            active_indices=None,
-        )
-        self._ad_kernel = _safe_njit(py_ad, cache=True, fastmath=True, signature=signature_tpe)
+        chunk_rows = int(os.environ.get("VERAGRID_EMT_AD_CHUNK_ROWS", "0"))
+        if chunk_rows > 0 and chunk_rows < self.n_rows:
+            chunks = []
+            for start in range(0, self.n_rows, chunk_rows):
+                stop = min(start + chunk_rows, self.n_rows)
+                py_ad, signature_tpe = self._compiler.compile_ad_kernel(
+                    equations[start:stop],
+                    func_name=f"advec_{method.name}_{start}_{stop}",
+                    use_cse=use_cse,
+                    active_indices=None,
+                )
+                chunks.append((start, stop, _safe_njit(
+                    py_ad, cache=True, fastmath=True, signature=signature_tpe)))
+
+            def chunked_ad(states, seeds, params, history, d_history, h, data_out, history2):
+                for start, stop, kernel in chunks:
+                    kernel(states, seeds, params, history, d_history, h,
+                           data_out[start:stop], history2)
+
+            self._ad_kernel = chunked_ad
+        else:
+            k_name = f"advec_step_generic_{method.name}_{self.n_rows}_{self.n_cols}"
+            py_ad, signature_tpe = self._compiler.compile_ad_kernel(
+                equations,
+                func_name=k_name,
+                use_cse=use_cse,
+                active_indices=None,
+            )
+            self._ad_kernel = _safe_njit(py_ad, cache=True, fastmath=True, signature=signature_tpe)
 
         self._seed_matrix = np.zeros((self.n_colors, self.n_cols), dtype=self.dtype)
         for c in range(self.n_colors):

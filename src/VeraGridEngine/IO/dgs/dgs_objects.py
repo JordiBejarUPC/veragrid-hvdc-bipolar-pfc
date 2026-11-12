@@ -208,6 +208,16 @@ class DGSElement:
 
     def __init_subclass__(cls):
         cls.properties = {p.name: p for p in cls.properties_list}
+        slots = {slot for base in cls.__mro__ for slot in base.__dict__.get('__slots__', ())}
+        if '__dict__' in cls.__dict__:
+            return
+        for prop in cls.properties_list:
+            if prop.py_name in slots:
+                continue
+            parts = prop.name.split(':')
+            if len(parts) > 1 and all(part.isdigit() for part in parts[1:]) and parts[0] in slots:
+                continue
+            raise TypeError(f"{cls.__name__}: DGS field {prop.name} has no declared attribute")
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> "BlkSlot":
@@ -253,7 +263,23 @@ class DGSElement:
         Create DGS line
         :return:
         """
-        return ';'.join(p.format(getattr(self, p.py_name)) for p in self.properties_list)
+        values = []
+        slots = {slot for base in type(self).__mro__ for slot in base.__dict__.get('__slots__', ())}
+        for prop in self.properties_list:
+            parts = prop.name.split(':')
+            indexed_aggregate = (len(parts) > 1 and all(part.isdigit() for part in parts[1:])
+                                 and prop.py_name not in slots and parts[0] in slots)
+            if not indexed_aggregate:
+                value = object.__getattribute__(self, prop.py_name)
+            else:
+                value = object.__getattribute__(self, parts[0])
+                for index in parts[1:]:
+                    if int(index) >= len(value):
+                        value = prop.default_value
+                        break
+                    value = value[int(index)]
+            values.append(prop.format(value))
+        return ';'.join(values)
 
     def __repr__(self):
         """
@@ -261,9 +287,9 @@ class DGSElement:
         :return:
         """
         if hasattr(self, "loc_name"):
-            return getattr(self, "loc_name")
+            return self.loc_name
         else:
-            return getattr(self, "ID")
+            return self.ID
 
 
 class ChaRef(DGSElement):

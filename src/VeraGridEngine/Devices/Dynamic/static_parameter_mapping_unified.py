@@ -4179,19 +4179,45 @@ def assign_series_reactance_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
 ) -> None:
-    """
-    Intentionally leave series-reactance static mapping as a no-op.
+    """Assign the series admittance requested by an RMS branch template."""
+    device_name: str = str(series_reactance.name)
+    resistance: float = float(series_reactance.R)
+    reactance: float = float(series_reactance.X)
+    impedance_squared: float = resistance * resistance + reactance * reactance
 
-    Reachability exists in the EMT builder, but there is no established EMT
-    template/static-key contract for ``SeriesReactance`` yet.
+    assign_common_branch_static_api_mapping(
+        device=series_reactance,
+        mdl=mdl,
+        problem_mapping=problem_mapping,
+        logger=logger,
+    )
+    tap_from, tap_to = series_reactance.get_virtual_taps()
+    for key, value in (
+        (ParamPowerFlowReferenceType.vtap_f, float(tap_from)),
+        (ParamPowerFlowReferenceType.vtap_t, float(tap_to)),
+    ):
+        assign_api_mapping_value_if_present(
+            mdl=mdl, key=key, value=value, logger=logger,
+            device_name=device_name, problem_mapping=problem_mapping,
+        )
+    if impedance_squared <= 1.0e-24:
+        if logger is not None:
+            logger.add_warning(
+                "Series reactance has zero impedance; scalar admittance mapping skipped",
+                device=device_name,
+            )
+        return
 
-    :param series_reactance: Series-reactance device.
-    :param mdl: EMT block.
-    :param problem_mapping: Dictionary with static parameters and their values
-    :param logger: Optional logger.
-    :return: None.
-    """
-    pass
+    for key, value in (
+        (ParamPowerFlowReferenceType.g, resistance / impedance_squared),
+        (ParamPowerFlowReferenceType.b, -reactance / impedance_squared),
+        (ParamPowerFlowReferenceType.bsh, 0.0),
+        (ParamPowerFlowReferenceType.shunt_g_pu, 0.0),
+    ):
+        assign_api_mapping_value_if_present(
+            mdl=mdl, key=key, value=value, logger=logger,
+            device_name=device_name, problem_mapping=problem_mapping,
+        )
 
 
 def assign_switch_static_api_mapping(

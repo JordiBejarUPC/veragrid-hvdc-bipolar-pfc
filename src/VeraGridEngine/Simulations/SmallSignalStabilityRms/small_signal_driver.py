@@ -882,7 +882,17 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
             )
 
             t, y, well_initialized, converged = solver.simulate()
+            if not well_initialized:
+                raise RuntimeError(
+                    "RMS algebraic initialization did not converge before SSA pre-simulation"
+                )
             i = int(self.assessment_time / self.rms_options.time_step)
+            if not converged or len(y) <= i:
+                reached_time = float(t[-1]) if len(t) else 0.0
+                raise RuntimeError(
+                    f"RMS pre-simulation did not reach the SSA assessment time "
+                    f"({reached_time:g} s of {self.assessment_time:g} s requested)"
+                )
             x = y[i]
 
         else:

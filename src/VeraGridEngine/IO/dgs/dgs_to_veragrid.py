@@ -200,8 +200,8 @@ def _get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
     used_indices: Set[int] = set()
     phases: List[int] = []
 
-    for attribute in ("it2p1", "it2p2", "it2p3"):
-        local_index = int(getattr(cubic, attribute))
+    for local_index in (cubic.it2p1, cubic.it2p2, cubic.it2p3):
+        local_index = int(local_index)
         if local_index in active_indices and local_index not in used_indices:
             used_indices.add(local_index)
             phase = phase_map.get((terminal_id, local_index))
@@ -7127,11 +7127,11 @@ def _build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
             if len(cubicle_sides) < 2:
                 continue
 
-            for attribute in ("it2p1", "it2p2", "it2p3"):
+            for attribute, slot in (("it2p1", 0), ("it2p2", 1), ("it2p3", 2)):
                 connected_nodes: List[Tuple[str, int]] = []
 
                 for cubic, terminal_id, active_indices in cubicle_sides:
-                    local_index = int(getattr(cubic, attribute))
+                    local_index = int((cubic.it2p1, cubic.it2p2, cubic.it2p3)[slot])
                     if local_index in active_indices:
                         connected_nodes.append((terminal_id, local_index))
 

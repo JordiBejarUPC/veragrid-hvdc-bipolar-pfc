@@ -1061,7 +1061,7 @@ def build_static_diagram_ids(dgs_grid: DgsCircuit) -> set[str]:
         owner_id: str = normalize_dgs_ref_id(owner.ID)
         if owner_id != "":
             static_owner_ids.add(owner_id)
-        diagram_id: str = normalize_dgs_ref_id(getattr(owner, "pDiagram", ""))
+        diagram_id: str = normalize_dgs_ref_id(owner.pDiagram)
         if diagram_id != "":
             referenced_diagram_ids.add(diagram_id)
 
