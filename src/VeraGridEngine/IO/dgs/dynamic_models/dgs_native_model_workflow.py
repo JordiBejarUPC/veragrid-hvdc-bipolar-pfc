@@ -372,10 +372,13 @@ def construct_native_dgs_equipment(
 def _equipment_signal_aliases(equipment: Block) -> dict[str, Var]:
     """Expose supported native slot labels without changing physical identities.
 
+    An alias only names a signal the equipment does not declare itself; a declared label keeps its own variable.
+
     :param equipment: Newly constructed physical block.
     :return: Canonical labels plus explicit documented private aliases.
     """
-    signals: dict[str, Var] = _local_signal_lookup(equipment)
+    declared: dict[str, Var] = _local_signal_lookup(equipment)
+    signals: dict[str, Var] = dict(declared)
     aliases: tuple[tuple[str, str], ...] = (
         ("cosphi", "cosref"), ("sinphi", "sinref"), ("yUcell", "Ucap"), ("idc", "iDC"),
         ("VT", "Vm"), ("ut", "Vm"), ("ie", "IFDIEEE"), ("pgt", "RPOWER"),
@@ -390,7 +393,7 @@ def _equipment_signal_aliases(equipment: Block) -> dict[str, Var]:
     canonical: str
     for alias, canonical in aliases:
         variable: Var | None = signals.get(canonical, None)
-        if variable is not None:
+        if variable is not None and alias not in declared:
             signals[alias] = variable
         else:
             pass
