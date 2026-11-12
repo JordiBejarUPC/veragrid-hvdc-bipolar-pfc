@@ -460,6 +460,14 @@ class FakeIoApp:
         """
         return None
 
+    def get_default_voltage(self) -> float:
+        """
+        Return the same fallback voltage used when no diagram is selected.
+
+        :return: Default bus voltage in kV.
+        """
+        return 10.0
+
     def add_complete_bus_branch_diagram_now(self, name: str = "") -> None:
         """
         Accept diagram creation requests from smoke constructors.

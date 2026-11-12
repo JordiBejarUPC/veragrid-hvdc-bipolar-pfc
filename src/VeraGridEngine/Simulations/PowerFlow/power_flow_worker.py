@@ -1318,12 +1318,13 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
 
 def _recover_ideal_switch_flows(circuit: MultiCircuit, results: PowerFlowResults,
-                               t_idx: int | None) -> None:
+                               t_idx: int | None, scn_idx: int) -> None:
     """Recover reduced ideal AC-switch flows at an unambiguous KCL boundary.
 
     :param circuit: Original circuit, before buses joined by switches were merged.
     :param results: Converged result with propagated original-bus voltages.
     :param t_idx: Snapshot or profile index used by the solved circuit.
+    :param scn_idx: Stochastic scenario column used by the solved circuit.
     :return: None.
     """
     branch_indices: Dict[BRANCH_TYPES, int] = circuit.get_branches_index_dict(
@@ -1333,7 +1334,7 @@ def _recover_ideal_switch_flows(circuit: MultiCircuit, results: PowerFlowResults
     for switch in circuit.get_switches():
         # The tiny default impedance denotes an ideal switch; finite impedance,
         # retained switches, and open switches keep their existing results.
-        if (switch.get_active_at(t_idx) and not switch.retained and switch.reducible
+        if (switch.get_active_at(t_idx, scn_idx) and not switch.retained and switch.reducible
                 and abs(switch.R) + abs(switch.X) < 1.0e-18
                 and switch.bus_from is not None and switch.bus_to is not None
                 and not switch.bus_from.is_dc and not switch.bus_to.is_dc
@@ -1345,9 +1346,9 @@ def _recover_ideal_switch_flows(circuit: MultiCircuit, results: PowerFlowResults
                 associated_injections: List[INJECTION_DEVICE_TYPES]
                 associated_branches, associated_injections = circuit.get_bus_devices(boundary)
                 active_branches: List[BRANCH_TYPES] = list(
-                    branch for branch in associated_branches if branch.get_active_at(t_idx))
+                    branch for branch in associated_branches if branch.get_active_at(t_idx, scn_idx))
                 if (not recovered and len(active_branches) == 2
-                        and not any(injection.get_active_at(t_idx) for injection in associated_injections)):
+                        and not any(injection.get_active_at(t_idx, scn_idx) for injection in associated_injections)):
                     neighbor: BRANCH_TYPES = active_branches[0] if active_branches[1] is switch else active_branches[1]
                     neighbor_idx: int = branch_indices.get(neighbor, -1)
                     if neighbor_idx > -1 and not neighbor.reducible:
@@ -1365,7 +1366,7 @@ def _recover_ideal_switch_flows(circuit: MultiCircuit, results: PowerFlowResults
                         results.It[switch_idx] = np.conj(results.St[switch_idx]
                                                          / (circuit.Sbase * results.voltage[to_idx] + 1.0e-20))
                         results.losses[switch_idx] = 0.0
-                        results.loading[switch_idx] = results.Sf[switch_idx] / (switch.get_rate_at(t_idx) + 1.0e-9)
+                        results.loading[switch_idx] = results.Sf[switch_idx] / (switch.get_rate_at(t_idx, scn_idx) + 1.0e-9)
                         results.Vbranch[switch_idx] = results.voltage[from_idx] - results.voltage[to_idx]
                         recovered = True
                     else:
@@ -1419,7 +1420,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
 
     # Reconstruct only uniquely determined ideal-switch outputs after solving.
     if nc.topology_performed and res.converged:
-        _recover_ideal_switch_flows(circuit=multi_circuit, results=res, t_idx=t)
+        _recover_ideal_switch_flows(circuit=multi_circuit, results=res, t_idx=t, scn_idx=scn_idx)
     else:
         pass
 

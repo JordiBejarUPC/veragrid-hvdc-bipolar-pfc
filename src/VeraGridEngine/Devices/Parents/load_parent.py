@@ -413,28 +413,28 @@ class LoadParent(InjectionParent):
         else:
             return -p_values[:, scn_idx] - 1j * q_values[:, scn_idx]
 
-    def get_S_at(self, t: int | None, scn_idx: int) -> complex:
+    def get_S_at(self, t: int | None, scn_idx: int = 0) -> complex:
         """
         :param t:
         :return:
         """
         return complex(self.get_P_at(t, scn_idx), self.get_Q_at(t, scn_idx))
 
-    def get_Sa_at(self, t: int | None, scn_idx: int) -> complex:
+    def get_Sa_at(self, t: int | None, scn_idx: int = 0) -> complex:
         """
         :param t:
         :return:
         """
         return complex(self.get_Pa_at(t, scn_idx), self.get_Qa_at(t, scn_idx))
 
-    def get_Sb_at(self, t: int | None, scn_idx: int) -> complex:
+    def get_Sb_at(self, t: int | None, scn_idx: int = 0) -> complex:
         """
         :param t:
         :return:
         """
         return complex(self.get_Pb_at(t, scn_idx), self.get_Qb_at(t, scn_idx))
 
-    def get_Sc_at(self, t: int | None, scn_idx: int) -> complex:
+    def get_Sc_at(self, t: int | None, scn_idx: int = 0) -> complex:
         """
         :param t:
         :return:

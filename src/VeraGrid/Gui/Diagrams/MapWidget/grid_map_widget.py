@@ -344,10 +344,10 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
-        gf.add_menu_entry(menu=menu, text="New schematic from selection", icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-        gf.add_menu_entry(menu=menu, text="Map settings", icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
-        gf.add_menu_entry(menu=menu, text="Reset diagram coordinates to database values", icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text="Color substations by...", icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"), icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
         menu.addSeparator()
         BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
 

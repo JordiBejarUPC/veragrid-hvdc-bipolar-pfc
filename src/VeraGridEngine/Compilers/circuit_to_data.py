@@ -463,7 +463,8 @@ def get_load_data(data: LoadData,
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    S_abc = any([elm.get_Sa_at(t_idx, scn_idx=scn_idx), elm.get_Sb_at(t_idx, scn_idx=scn_idx),
+                    S_abc = any([elm.get_Sa_at(t_idx, scn_idx=scn_idx),
+                                 elm.get_Sb_at(t_idx, scn_idx=scn_idx),
                                  elm.get_Sc_at(t_idx, scn_idx=scn_idx)])
 
                     if not S_abc:
@@ -477,7 +478,8 @@ def get_load_data(data: LoadData,
                         data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                     I_abc = any(
-                        [np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx)), np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx)),
+                        [np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx)),
+                         np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx)),
                          np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))])
 
                     if not I_abc:
@@ -592,17 +594,17 @@ def get_load_data(data: LoadData,
                     data.Y3_star[4 * ii + 3, 3] = Yc
 
                     # Current
-                    data.I3_star[4 * ii + 0] = -np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx)) - np.conj(
-                        elm.get_I2_at(t_idx, scn_idx=scn_idx)) - np.conj(
-                        elm.get_I3_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 0] = (-np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                                                - np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                                                - np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx)))
                     data.I3_star[4 * ii + 1] = np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
                     data.I3_star[4 * ii + 2] = np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
                     data.I3_star[4 * ii + 3] = np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                     # Current
-                    data.S3_star[4 * ii + 0] = -elm.get_Sa_at(t_idx, scn_idx=scn_idx) - elm.get_Sb_at(t_idx,
-                                                                                                      scn_idx=scn_idx) - elm.get_Sc_at(
-                        t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 0] = (-elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                                                - elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                                                - elm.get_Sc_at(t_idx, scn_idx=scn_idx))
                     data.S3_star[4 * ii + 1] = elm.get_Sa_at(t_idx, scn_idx=scn_idx)
                     data.S3_star[4 * ii + 2] = elm.get_Sb_at(t_idx, scn_idx=scn_idx)
                     data.S3_star[4 * ii + 3] = elm.get_Sc_at(t_idx, scn_idx=scn_idx)
@@ -755,7 +757,7 @@ def get_load_data(data: LoadData,
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power sharing data
+            # reactive power-sharing data
             if data.active[ii]:
                 if data.q_droop[ii] > 0.0:
                     bus_data.q_fixed[i] -= data.S[ii].imag
@@ -833,7 +835,7 @@ def get_load_data(data: LoadData,
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power sharing data
+            # reactive power-sharing data
             if data.active[ii]:
                 bus_data.q_fixed[i] += data.S[ii].imag
                 bus_data.ii_fixed[i] += data.I[ii].imag
@@ -884,7 +886,7 @@ def get_load_data(data: LoadData,
                 data.I[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-                # reactive power sharing data
+                # reactive power-sharing data
             if data.active[ii]:
                 bus_data.q_fixed[i] += data.S[ii].imag
                 bus_data.ii_fixed[i] += data.I[ii].imag
@@ -918,6 +920,7 @@ def get_shunt_data(
     :param bus_data:
     :param logger:
     :param t_idx:
+    :param scn_idx:
     :param use_stored_guess:
     :param control_remote_voltage:
     :param fill_three_phase:
@@ -949,7 +952,8 @@ def get_shunt_data(
 
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    Y_abc = any([elm.get_Ya_at(t_idx, scn_idx=scn_idx), elm.get_Yb_at(t_idx, scn_idx=scn_idx),
+                    Y_abc = any([elm.get_Ya_at(t_idx, scn_idx=scn_idx),
+                                 elm.get_Yb_at(t_idx, scn_idx=scn_idx),
                                  elm.get_Yc_at(t_idx, scn_idx=scn_idx)])
 
                     if not Y_abc:
@@ -1032,7 +1036,7 @@ def get_shunt_data(
                 # pass kW to MW
                 data.Y[ii] /= 1000.0
 
-            # reactive power sharing data
+            # reactive power-sharing data
             if data.active[ii]:
                 bus_data.b_fixed[i] += data.Y[ii].imag
 
@@ -1106,7 +1110,7 @@ def get_shunt_data(
                     data.q_droop[ii] = elm.droop
                     data.q_droop_snom[ii] = elm.Snom / scale
                     data.controllable_bus_idx[ii] = i
-                    data.Y[ii] = complex(elm.get_Y_at(t_idx).real)
+                    data.Y[ii] = complex(elm.get_Y_at(t_idx, scn_idx=scn_idx).real)
                 else:
                     # The droop sets B from the control voltage and keeps it in [Bmin, Bmax]; the bus stays PQ.
                     if (not np.all(np.isfinite((elm.Qdroop, elm.Bmin, elm.Bmax, data.vset[ii])))
@@ -1153,11 +1157,7 @@ def get_shunt_data(
                         if elm.conn == ShuntConnectionType.GroundedStar:
                             block = np.diag(phase_y)
                         elif elm.conn == ShuntConnectionType.Delta:
-                            block = delta2StarAdmittance(
-                                Yab=phase_y[0],
-                                Ybc=phase_y[1],
-                                Yca=phase_y[2],
-                            )[1:4, 1:4]
+                            block = delta2StarAdmittance(Yab=phase_y[0], Ybc=phase_y[1], Yca=phase_y[2])[1:4, 1:4]
                         elif np.sum(phase_y) != 0j:
                             block = np.diag(phase_y) - np.outer(phase_y, phase_y) / np.sum(phase_y)
                         else:
@@ -1229,6 +1229,7 @@ def fill_generator_parent(
     :param logger:
     :param bus_data:
     :param t_idx:
+    :param scn_idx:
     :param use_stored_guess:
     :param control_remote_voltage:
     :param fill_three_phase:
@@ -1474,6 +1475,7 @@ def get_battery_data(
     :param bus_data:
     :param opf_results:
     :param t_idx:
+    :param scn_idx:
     :param time_series:
     :param control_remote_voltage:
     :param fill_three_phase:
@@ -1549,6 +1551,7 @@ def fill_parent_branch(i: int,
     :param bus_voltage_used:
     :param use_stored_guess:
     :param t_idx:
+    :param scn_idx:
     :return:
     """
     data.names[i] = elm.name
@@ -1635,6 +1638,7 @@ def fill_controllable_branch(
     :param bus_data:
     :param bus_dict:
     :param t_idx:
+    :param scn_idx:
     :param opf_results:
     :param use_stored_guess:
     :param bus_voltage_used:
@@ -1779,6 +1783,7 @@ def get_branch_data(
     :param apply_temperature: apply the temperature correction?
     :param branch_tolerance_mode: BranchImpedanceMode
     :param t_idx: time index (-1 is useless)
+    :param scn_idx:
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param control_taps_modules: Control TapsModules
@@ -2415,6 +2420,7 @@ def get_vsc_data(
     :param bus_data: BusData
     :param bus_voltage_used:
     :param t_idx: time index (-1 is useless)
+    :param scn_idx:
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param control_remote_voltage: Control RemoteVoltage
@@ -2572,6 +2578,7 @@ def get_hvdc_data(data: HvdcData,
     :param bus_data:
     :param bus_voltage_used:
     :param t_idx:
+    :param scn_idx:
     :param opf_results:
     :param use_stored_guess:
     :param logger:
@@ -2653,6 +2660,7 @@ def get_fluid_node_data(data: FluidNodeData,
     :param data:
     :param circuit:
     :param t_idx:
+    :param scn_idx:
     :param logger:
     :return:
     """

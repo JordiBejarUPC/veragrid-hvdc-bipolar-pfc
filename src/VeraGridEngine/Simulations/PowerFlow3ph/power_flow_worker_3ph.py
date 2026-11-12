@@ -500,13 +500,13 @@ def multi_island_pf_nc_3ph(nc: NumericalCircuit,
 
 
 def multi_island_pf_3ph(multi_circuit: MultiCircuit,
-                        scn_idx: int,
                         options: PowerFlowOptions,
                         opf_results: VALID_OPF_RESULTS | None = None,
                         t: Union[int, None] = None,
                         logger: Logger = Logger(),
                         bus_dict: Union[Dict[Bus, int], None] = None,
-                        areas_dict: Union[Dict[Area, int], None] = None) -> PowerFlowResults3Ph:
+                        areas_dict: Union[Dict[Area, int], None] = None,
+                        scn_idx: int = 0) -> PowerFlowResults3Ph:
     """
     Multiple islands power flow (this is the most generic power flow function)
     :param multi_circuit: MultiCircuit instance

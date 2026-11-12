@@ -3584,7 +3584,8 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_phase,
-        value=transformer.tap_phase,
+        # RMS branch equations need the complete oriented phase shift already used by the PF admittance.
+        value=transformer.tap_phase + transformer.get_clock_phase(),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,

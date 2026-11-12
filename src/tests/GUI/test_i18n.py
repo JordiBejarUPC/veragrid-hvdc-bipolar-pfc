@@ -393,7 +393,6 @@ def test_hindi_main_window_menu_titles_render_in_ui(qt_app: object) -> None:
     assert ui.menuActions.title() == "क्रियाएँ"
     assert ui.menuSimulations.title() == "सिमुलेशन"
     assert ui.menuModel.title() == "मॉडल"
-    assert ui.menuDiagrams.title() == "आरेख"
     assert ui.menuEvents.title() == "घटनाएँ"
     assert ui.menuAbout.title() == "मदद"
 

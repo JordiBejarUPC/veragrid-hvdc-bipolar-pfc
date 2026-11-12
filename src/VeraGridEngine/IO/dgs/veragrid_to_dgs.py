@@ -156,7 +156,7 @@ def _set_tr2_type_connections_from_branch(tr: dev.Transformer2W, tpe: TypTr2) ->
 
 
 def _set_tr2_tap_control_fields_from_vgrid(tr: dev.Transformer2W, element: ElmTr2, t: int | None,
-        scn_idx: int) -> None:
+                                           scn_idx: int) -> None:
     """
     Fill the DGS transformer control fields from the VeraGrid branch control state.
 
@@ -327,7 +327,7 @@ def _build_sequence_line_type_from_branch(
 
 
 def _get_transformer_export_nominal_power(transformer: dev.Transformer2W, sbase_mva: float, t: int | None,
-        scn_idx: int) -> float:
+                                          scn_idx: int) -> float:
     """
     Return the nominal transformer rating to use when exporting short-circuit data.
 
@@ -432,7 +432,7 @@ def _convert_switch_to_dgs_type(
 
 
 def convert_bus(bus: dev.Bus, new_id: str, t: int | None,
-        scn_idx: int) -> ElmTerm:
+                scn_idx: int) -> ElmTerm:
     """
 
     :param bus:
@@ -475,7 +475,7 @@ def convert_bus_graphic(elm_term, bus: dev.Bus, new_id: str) -> IntGrf:
 
 
 def convert_shunt(shunt: dev.Shunt, new_id: str, ushnm_kv: float, t: int | None,
-        scn_idx: int) -> ElmShnt:
+                  scn_idx: int) -> ElmShnt:
     """
     Export VeraGrid fixed Shunt to PowerFactory ElmShnt.
 
@@ -545,7 +545,7 @@ def convert_shunt(shunt: dev.Shunt, new_id: str, ushnm_kv: float, t: int | None,
 
 
 def convert_load(load: dev.Load, new_id: str, t: int | None,
-        scn_idx: int) -> ElmLod:
+                 scn_idx: int) -> ElmLod:
     """
 
     :param load:
@@ -565,7 +565,7 @@ def convert_load(load: dev.Load, new_id: str, t: int | None,
 
 
 def convert_static_gen(stagen: dev.StaticGenerator, new_id: str, t: int | None,
-        scn_idx: int) -> ElmGenstat:
+                       scn_idx: int) -> ElmGenstat:
     """
 
     :param stagen:
@@ -588,7 +588,7 @@ def convert_static_gen(stagen: dev.StaticGenerator, new_id: str, t: int | None,
 
 
 def convert_gen_to_static_gen(gen: dev.Generator, new_id: str, t: int | None,
-        scn_idx: int) -> ElmGenstat:
+                              scn_idx: int) -> ElmGenstat:
     """
 
     :param gen:
@@ -611,7 +611,7 @@ def convert_gen_to_static_gen(gen: dev.Generator, new_id: str, t: int | None,
 
 
 def convert_battery(batt: dev.Battery, new_id: str, t: int | None,
-        scn_idx: int) -> ElmGenstat:
+                    scn_idx: int) -> ElmGenstat:
     """
 
     :param batt:
@@ -636,14 +636,16 @@ def convert_battery(batt: dev.Battery, new_id: str, t: int | None,
 
 def convert_generator(gen: dev.Generator, tpe_new_id: str, new_id: str,
                       Sbase: float, t: int | None,
-        scn_idx: int) -> Tuple[TypSym, ElmSym]:
+                      scn_idx: int = 0) -> Tuple[TypSym, ElmSym]:
     """
+
 
     :param gen:
     :param tpe_new_id:
     :param new_id:
     :param Sbase:
     :param t:
+    :param scn_idx:
     :return:
     """
     # Generate a fake TypSym
@@ -692,7 +694,7 @@ def convert_generator(gen: dev.Generator, tpe_new_id: str, new_id: str,
 
     e.av_mode = "constv" if gen.control_mode == GeneratorControlMode.V else "constq"
     if gen.control_mode == GeneratorControlMode.QVDroop:
-        slope: float = gen.k_droop * gen.get_Qmax_at(t)
+        slope: float = gen.k_droop * gen.get_Qmax_at(t, scn_idx=scn_idx)
         if not math.isfinite(slope) or slope <= 0.0 or gen.Snom <= 0.0 or gen.dead_band != 0.0:
             raise ValueError(f'{gen.name}: DGS voltage droop requires a positive gain/rating and zero dead band.')
         e.av_mode = "vdroop"
@@ -775,15 +777,15 @@ def convert_dc_cable_type(cable_type: dev.UndergroundLineType,
     typlne.frnom = float(frequency_hz)
 
     has_valid_frequency: bool = (
-        math.isfinite(frequency_hz)
-        and frequency_hz > 0.0
+            math.isfinite(frequency_hz)
+            and frequency_hz > 0.0
     )
     if has_valid_frequency:
         angular_frequency: float = 2.0 * math.pi * frequency_hz
         typlne.xline = angular_frequency * inductance
         typlne.cline = capacitance * 1.0e6
         typlne.bline = (
-            angular_frequency * capacitance * 1.0e6
+                angular_frequency * capacitance * 1.0e6
         )
     else:
         typlne.xline = None
@@ -811,12 +813,12 @@ def build_resistive_dc_line_type(line: dev.DcLine,
     line_voltage: float = line.get_max_bus_nominal_voltage()
     line_length: float = float(line.length)
     has_valid_base: bool = (
-        math.isfinite(system_base_mva)
-        and system_base_mva > 0.0
-        and math.isfinite(line_voltage)
-        and line_voltage > 0.0
-        and math.isfinite(line_length)
-        and line_length > 0.0
+            math.isfinite(system_base_mva)
+            and system_base_mva > 0.0
+            and math.isfinite(line_voltage)
+            and line_voltage > 0.0
+            and math.isfinite(line_length)
+            and line_length > 0.0
     )
     if has_valid_base:
         impedance_base: float = line_voltage * line_voltage / system_base_mva
@@ -864,7 +866,7 @@ def convert_transformer_type(tr: dev.TransformerType, new_id: str) -> TypTr2:
 
 
 def _set_tr2_tap_fields_from_vgrid(tr: dev.Transformer2W, tpe: TypTr2, e: ElmTr2, t: int | None,
-        scn_idx: int,
+                                   scn_idx: int,
                                    logger: Logger) -> None:
     """Set tap fields in TypTr2 and ElmTr2.
 
@@ -924,7 +926,8 @@ def _set_tr2_tap_fields_from_vgrid(tr: dev.Transformer2W, tpe: TypTr2, e: ElmTr2
             if not regulates:
                 pass
             elif 0 <= current_position < total_positions and np.isclose(
-                    float(tr.get_tap_module_at(t, scn_idx=scn_idx)), float(tap_changer.tap_modules_array[current_position]),
+                    float(tr.get_tap_module_at(t, scn_idx=scn_idx)),
+                    float(tap_changer.tap_modules_array[current_position]),
                     rtol=0.0, atol=1e-9):
                 pass
             else:
@@ -980,8 +983,8 @@ def _build_typtr3_and_elmtr3(
         element_id: str,
         fold_id: str,
         t: int | None,
-        scn_idx: int,
         sbase_mva: float = 100.0,
+        scn_idx: int = 0,
 ) -> Tuple[TypTr3, ElmTr3, List[dev.Bus]]:
     """
     Convert a VeraGrid 3W transformer into DGS ``TypTr3`` and ``ElmTr3`` objects.
@@ -1123,7 +1126,7 @@ def _build_typtr3_and_elmtr3(
 
 
 def _convert_external_grid(external_grid: dev.ExternalGrid, new_id: str, fold_id: str, t: int | None,
-        scn_idx: int) -> ElmXnet:
+                           scn_idx: int) -> ElmXnet:
     """
     Convert a VeraGrid external grid into a DGS ``ElmXnet``.
 
@@ -1459,8 +1462,8 @@ def circuit_to_dgs(
                                            tpe_new_id=dgs_grid.new_id(),
                                            new_id=dgs_grid.new_id(),
                                            Sbase=grid.Sbase,
-                                               t=export_t_idx,
-                                               scn_idx=scn_idx)
+                                           t=export_t_idx,
+                                           scn_idx=scn_idx)
                 tpe.fold_id = net.ID
                 e.fold_id = net.ID
                 dgs_grid.typsyms.append(tpe)
@@ -1485,8 +1488,8 @@ def circuit_to_dgs(
                                        tpe_new_id=dgs_grid.new_id(),
                                        new_id=dgs_grid.new_id(),
                                        Sbase=grid.Sbase,
-                                           t=export_t_idx,
-                                           scn_idx=scn_idx)
+                                       t=export_t_idx,
+                                       scn_idx=scn_idx)
             tpe.fold_id = net.ID
             e.fold_id = net.ID
             dgs_grid.typsyms.append(tpe)
@@ -1525,7 +1528,7 @@ def circuit_to_dgs(
                 new_id=dgs_grid.new_id(),
                 sbase_mva=float(grid.Sbase),
                 t=export_t_idx,
-                    scn_idx=scn_idx,
+                scn_idx=scn_idx,
             )
             tpe.fold_id = net.ID
             dgs_grid.typlnes.append(tpe)
@@ -1646,9 +1649,9 @@ def circuit_to_dgs(
 
         # Export tap fields from VeraGrid -> TypTr2/ElmTr2
         _set_tr2_tap_fields_from_vgrid(tr=tr, tpe=tpe, e=e, t=export_t_idx, logger=dgs_grid.logger,
-                                        scn_idx=scn_idx)
+                                       scn_idx=scn_idx)
         _set_tr2_tap_control_fields_from_vgrid(tr=tr, element=e, t=export_t_idx,
-                                                scn_idx=scn_idx)
+                                               scn_idx=scn_idx)
 
         dgs_grid.elmtr2s.append(e)
 
@@ -1718,6 +1721,7 @@ def circuit_to_dgs(
             fold_id=net.ID,
             t=export_t_idx,
             sbase_mva=float(grid.Sbase),
+            scn_idx=scn_idx,
         )
         dgs_grid.typtr3s.append(typtr3)
         dgs_grid.elmtr3s.append(elmtr3)
