@@ -2295,7 +2295,6 @@ def asynchronous_current_derivative_blocks(
         phase_voltage: CxVec = voltage[phases]
         u1: complex = phase_voltage @ rotation.conj() / 3.0
         slip: float = solve_slip(
-            f=active_power_mismatch,
             a=-0.05,
             b=-1e-6,
             tol=1e-14,
@@ -3280,7 +3279,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                 # this function passes pv buses to pq when the limits are violated,
                 # but not pq to pv because that is unstable
                 changed, pv, pq, pqv, p = control_q_inside_method(self.Scalc,
-                                                                  self.S0,  # TODO:  attribute defined outside __init__
+                                                                  self.S0,
                                                                   self.pv, self.pq,
                                                                   self.pqv, self.p,
                                                                   self.Qmin,
@@ -3304,7 +3303,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                 if ok:
                     any_change = True
                     # Update the objective power to reflect the slack distribution
-                    self.S0 += delta  # TODO:  attribute defined outside __init__
+                    self.S0 += delta
 
             if any_change:
                 # recompute the error based on the new Scalc and S0

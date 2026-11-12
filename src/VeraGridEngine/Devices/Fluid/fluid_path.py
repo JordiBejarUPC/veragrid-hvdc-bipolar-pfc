@@ -133,14 +133,15 @@ class FluidPath(PhysicalDevice):
         self._locations: LineLocations = LineLocations()
 
 
-    def copy(self):
+    def copy(self, forced_new_idtag: bool = False) -> 'FluidPath':
         """
         Make a deep copy of this object
+        :param forced_new_idtag: Generate a new idtag instead of preserving the existing one.
         :return: Copy of this object
         """
 
         # make a new instance (separated object in memory)
-        fluid_path = FluidPath()
+        fluid_path = FluidPath(idtag=None if forced_new_idtag else self.idtag)
 
         fluid_path.source = self.source
         fluid_path.target = self.target

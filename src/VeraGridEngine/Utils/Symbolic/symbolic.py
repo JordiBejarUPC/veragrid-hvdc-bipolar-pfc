@@ -1312,8 +1312,8 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
         raise ValueError(f"Unknown binary function '{name}'")
 
 
-def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
-                                  arg2: str, derivative2: str) -> Tuple[str, str]:
+def binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
+                                 arg2: str, derivative2: str) -> Tuple[str, str]:
     """Emit binary values and JVPs using the symbolic derivative conventions.
 
     :param name: Supported binary symbolic function name.
@@ -1327,7 +1327,7 @@ def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
         raise NotImplementedError(f"Binary function '{name}' is not supported in AD")
     else:
         pass
-    value: str = _binary_function_to_python(name, arg1, arg2)
+    value: str = binary_function_to_python(name, arg1, arg2)
     zero_sources: Tuple[str, ...] = ("0.0", "0", "0.00", "(-0.0)")
     first_zero: bool = derivative1 in zero_sources
     second_zero: bool = derivative2 in zero_sources
@@ -1364,7 +1364,7 @@ def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
     return value, derivative
 
 
-def _binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
+def binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
     """
     Emit the NumPy source for one binary symbolic function.
 
@@ -1950,7 +1950,6 @@ class Func2(Expr):
 
     def __str__(self) -> str:
         return f"{self.name}({self.arg1}, {self.arg2})"
-        return f"{self.name}({self.arg1}, {self.arg2})"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -2258,7 +2257,7 @@ def _all_vars(expressions: Sequence[Expr]) -> List[Var]:
     return list(res)
 
 
-def _precedence(expr: Expr) -> int:
+def precedence(expr: Expr) -> int:
     """
     Return operator precedence for expression emission.
 
@@ -2317,7 +2316,7 @@ def expression2numba(expr: Expr,
     else:
         pass
 
-    my_prec = _precedence(expr)
+    my_prec = precedence(expr)
 
     if isinstance(expr, Const):
         s = repr(expr.value)
@@ -2374,7 +2373,7 @@ def expression2numba(expr: Expr,
     elif isinstance(expr, Func2):
         arg1 = expression2numba(expr.arg1, compiler_names_dict, 0, expression_names)
         arg2 = expression2numba(expr.arg2, compiler_names_dict, 0, expression_names)
-        s = _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        s = binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
 
     else:
         raise TypeError(type(expr))
@@ -2427,7 +2426,7 @@ def _emit_event_params_eq(expr: Expr, uid_map_t: Dict[int, str] | None = None) -
     if isinstance(expr, Func2):
         arg1 = _emit_event_params_eq(expr.arg1, uid_map_t)
         arg2 = _emit_event_params_eq(expr.arg2, uid_map_t)
-        return _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        return binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
     else:
         raise ValueError(f"Unsupported expression '{type(expr).__name__}' in _emit_params_eq")
 
@@ -2474,7 +2473,7 @@ def _emit_one(expr: Expr, uid_map_vars: Dict[int, str], uid_map_event_params: Di
     if isinstance(expr, Func2):
         arg1 = _emit_one(expr.arg1, uid_map_vars, uid_map_event_params, uid_map_params)
         arg2 = _emit_one(expr.arg2, uid_map_vars, uid_map_event_params, uid_map_params)
-        return _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        return binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
 
     raise TypeError(expr)
 
@@ -2921,5 +2920,10 @@ __all__ = [
     'abs',
     '_to_expr',
     'get_namespace',
-    'SharedVarReferenceType'
+    'SharedVarReferenceType',
+    'get_expr_factors',
+    'precedence',
+    'event_parameter_assignments',
+    'binary_function_to_python',
+    'binary_function_to_ad_python',
 ]

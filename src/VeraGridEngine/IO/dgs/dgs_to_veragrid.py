@@ -1898,6 +1898,50 @@ def _fill_tr4w_simple_values(trafo4w: dev.TransformerNW,
     trafo4w.recalculate_windings_from_definition(Sbase=Sbase)
 
 
+def _tr4w_pairwise_impedance(
+        uk: float,
+        pcu: float,
+        Sr_a: float,
+        Sr_b: float,
+        Sr_hv: float,
+) -> complex:
+    """
+    Compute the pairwise short-circuit impedance in p.u. on ``Sr_hv`` base.
+
+    :param uk: Short-circuit voltage in percent.
+    :param pcu: Copper losses in kW.
+    :param Sr_a: First winding rated power in MVA.
+    :param Sr_b: Second winding rated power in MVA.
+    :param Sr_hv: High-voltage reference base power in MVA.
+    :return: Pairwise short-circuit impedance in p.u.
+    """
+    Sr_pair: float = min(Sr_a, Sr_b)
+    z_abs: float = (uk / 100.0) * (Sr_hv / Sr_pair)
+    zr: float = (pcu / 1000.0) * (Sr_hv / (Sr_pair ** 2))
+    zi_squared: float = z_abs ** 2 - zr ** 2
+
+    if zi_squared < 0.0:
+        zi: float = 0.0
+    else:
+        zi = math.sqrt(zi_squared)
+
+    return complex(zr, zi)
+
+
+def _parallel_impedance(z_a: complex, z_b: complex) -> complex:
+    """
+    Compute the parallel combination of two complex impedances.
+
+    :param z_a: First complex impedance.
+    :param z_b: Second complex impedance.
+    :return: Parallel equivalent impedance.
+    """
+    if abs(z_a + z_b) < 1e-12:
+        return complex(0.0, 0.0)
+    else:
+        return (z_a * z_b) / (z_a + z_b)
+
+
 def _fill_tr4w_complete_values(
         trafo4w: dev.TransformerNW, V_h0: float, V_l1: float, V_l2: float, V_l3: float,
         Sn_h0: float, Sn_l1: float, Sn_l2: float, Sn_l3: float, Vsc_h0l1: float,
@@ -1922,84 +1966,53 @@ def _fill_tr4w_complete_values(
     """
     Sr_hv = Sn_h0
 
-    def get_pairwise_impedance(
-            uk: float,
-            pcu: float,
-            Sr_a: float,
-            Sr_b: float,
-    ) -> complex:
-        """
-        Returns the pairwise short-circuit impedance in p.u.
-
-        uk: short-circuit voltage in %
-        pcu: copper losses in kW
-        Sr_a, Sr_b: rated powers in MVA
-        """
-
-        Sr_pair = min(Sr_a, Sr_b)
-
-        # Total impedance magnitude
-        z_abs = (uk / 100.0) * (Sr_hv / Sr_pair)
-
-        # Resistive part
-        zr = (pcu / 1000.0) * (Sr_hv / (Sr_pair ** 2))
-
-        # Reactive part
-        zi_squared = z_abs ** 2 - zr ** 2
-
-        if zi_squared < 0.0:
-            zi = 0.0
-        else:
-            zi = math.sqrt(zi_squared)
-
-        return complex(zr, zi)
-
-    def parallel(z_a: complex, z_b: complex) -> complex:
-        if abs(z_a + z_b) < 1e-12:
-            return complex(0.0, 0.0)
-        return (z_a * z_b) / (z_a + z_b)
-
     # Pairwise impedances
-    z_h0l1 = get_pairwise_impedance(
+    z_h0l1 = _tr4w_pairwise_impedance(
         uk=Vsc_h0l1,
         pcu=Pcu_h0l1,
         Sr_a=Sn_h0,
         Sr_b=Sn_l1,
+        Sr_hv=Sr_hv,
     )
 
-    z_h0l2 = get_pairwise_impedance(
+    z_h0l2 = _tr4w_pairwise_impedance(
         uk=Vsc_h0l2,
         pcu=Pcu_h0l2,
         Sr_a=Sn_h0,
         Sr_b=Sn_l2,
+        Sr_hv=Sr_hv,
     )
 
-    z_h0l3 = get_pairwise_impedance(
+    z_h0l3 = _tr4w_pairwise_impedance(
         uk=Vsc_h0l3,
         pcu=Pcu_h0l3,
         Sr_a=Sn_h0,
         Sr_b=Sn_l3,
+        Sr_hv=Sr_hv,
     )
 
-    z_l1l2 = get_pairwise_impedance(
+    z_l1l2 = _tr4w_pairwise_impedance(
         uk=Vsc_l1l2,
         pcu=Pcu_l1l2,
         Sr_a=Sn_l1,
         Sr_b=Sn_l2,
+        Sr_hv=Sr_hv,
     )
 
-    z_l1l3 = get_pairwise_impedance(
+    z_l1l3 = _tr4w_pairwise_impedance(
         uk=Vsc_l1l3,
         pcu=Pcu_l1l3,
         Sr_a=Sn_l1,
         Sr_b=Sn_l3,
+        Sr_hv=Sr_hv,
     )
 
-    z_l2l3 = get_pairwise_impedance(
+    z_l2l3 = _tr4w_pairwise_impedance(
         uk=Vsc_l2l3,
         pcu=Pcu_l2l3,
         Sr_a=Sn_l2,
         Sr_b=Sn_l3,
+        Sr_hv=Sr_hv,
     )
 
     # Equivalent circuit impedances
@@ -2017,17 +2030,17 @@ def _fill_tr4w_complete_values(
     z_l3 = (z_l2l3 + z_h0l3 - z_h0l2 - k) / 2.0
 
     # Equivalent internal path impedances
-    z_path_l1 = parallel(
+    z_path_l1 = _parallel_impedance(
         z_internal_i,
         2.0 * z_internal_j + z_internal_i,
     )
 
-    z_path_l2 = parallel(
+    z_path_l2 = _parallel_impedance(
         z_internal_i + z_internal_j,
         z_internal_j + z_internal_i,
     )
 
-    z_path_l3 = parallel(
+    z_path_l3 = _parallel_impedance(
         z_internal_j,
         2.0 * z_internal_i + z_internal_j,
     )
@@ -2882,8 +2895,6 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
             Sbase=baseMVA,
         )
 
-    return trafo4w
-
     _apply_tr4_winding_tap_data(
         windings=trafo4w.windings,
         current_positions=(
@@ -2925,83 +2936,6 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
     )
 
     return trafo4w
-
-    trafoNw.fill_from_design_values(
-        V1=float(template.utrn3_h),
-        V2=float(template.utrn3_m),
-        V3=float(template.utrn3_l),
-        Sn1=float(template.strn3_h),
-        Sn2=float(template.strn3_m),
-        Sn3=float(template.strn3_l),
-        Pcu12=float(template.pcut3_h),
-        Pcu23=float(template.pcut3_m),
-        Pcu31=float(template.pcut3_l),
-        Vsc12=float(template.uktr3_h),
-        Vsc23=float(template.uktr3_m),
-        Vsc31=float(template.uktr3_l),
-        Pfe=float(template.pfe),
-        I0=float(template.curm3),
-        Sbase=float(baseMVA),
-    )
-
-    _apply_tr3_winding_tap_data(
-        winding=trafo3w.winding1,
-        current_position=int(tr3.n3tap_h),
-        neutral_position=int(template.n3tp0_h),
-        minimum_position=int(template.n3tmn_h),
-        maximum_position=int(template.n3tmx_h),
-        step_percent=float(template.du3tp_h),
-        phase_angle_deg=float(template.ph3tr_h)
-    )
-    _apply_tr3_winding_tap_data(
-        winding=trafo3w.winding2,
-        current_position=int(tr3.n3tap_m),
-        neutral_position=int(template.n3tp0_m),
-        minimum_position=int(template.n3tmn_m),
-        maximum_position=int(template.n3tmx_m),
-        step_percent=float(template.du3tp_m),
-        phase_angle_deg=float(template.ph3tr_m)
-    )
-    _apply_tr3_winding_tap_data(
-        winding=trafo3w.winding3,
-        current_position=int(tr3.n3tap_l),
-        neutral_position=int(template.n3tp0_l),
-        minimum_position=int(template.n3tmn_l),
-        maximum_position=int(template.n3tmx_l),
-        step_percent=float(template.du3tp_l),
-        phase_angle_deg=float(template.ph3tr_l)
-    )
-
-    _apply_tr3_winding_connection_data(
-        winding=trafo3w.winding1,
-        pf_connection_code=str(template.tr3cn_h),
-        pf_vector_group_angle=float(template.nt3ag_h)
-    )
-    _apply_tr3_winding_connection_data(
-        winding=trafo3w.winding2,
-        pf_connection_code=str(template.tr3cn_m),
-        pf_vector_group_angle=float(template.nt3ag_m)
-    )
-    _apply_tr3_winding_connection_data(
-        winding=trafo3w.winding3,
-        pf_connection_code=str(template.tr3cn_l),
-        pf_vector_group_angle=float(template.nt3ag_l)
-    )
-
-    hv_closed, mv_closed, lv_closed = _get_tr3_winding_closed_states(
-        tr3_id=tr3.ID,
-        cubics_by_objid=cubics_by_objid,
-        switch_by_cubic_id=switch_by_cubic_id,
-        bus_by_term_id=bus_by_term_id,
-        bus_hv=bus_hv,
-        bus_mv=bus_mv,
-        bus_lv=bus_lv,
-    )
-    trafo3w.winding1.active = hv_closed
-    trafo3w.winding2.active = mv_closed
-    trafo3w.winding3.active = lv_closed
-
-    return trafo3w
 
 
 def build_switch_by_cubic_id(staswitchs: List[StaSwitch]) -> Dict[str, StaSwitch]:

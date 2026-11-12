@@ -854,14 +854,8 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
-            )
-
-            # TODO: SANPEN: This must be inside apply_from_island, looks like fucking AI garbage
-            # Preserve the numerical bus modes actually used by this island,
-            # including any automatically promoted angular reference.
-            results.bus_types[island.bus_data.original_idx] = (
-                island.bus_data.bus_types
+                vsc_idx=island.vsc_data.original_idx,
+                bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
 
@@ -951,12 +945,8 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
-            )
-            # Preserve the numerical bus modes actually used by this island,
-            # including any automatically promoted angular reference.
-            results.bus_types[island.bus_data.original_idx] = (
-                island.bus_data.bus_types
+                vsc_idx=island.vsc_data.original_idx,
+                bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
 

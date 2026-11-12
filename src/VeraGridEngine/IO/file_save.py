@@ -787,7 +787,8 @@ def compose_dgs_batch_file_name(base_name: str,
 def save_dgs_batch_zip(circuit: MultiCircuit,
                        file_name: str,
                        text_func=None,
-                       progress_func=None) -> Logger:
+                       progress_func=None,
+                       scn_idx: int = 0) -> Logger:
     """
     Export every time-series point into one ZIP archive with one DGS file per step.
 
@@ -795,6 +796,7 @@ def save_dgs_batch_zip(circuit: MultiCircuit,
     :param file_name: Target ZIP path.
     :param text_func: Optional progress-text callback.
     :param progress_func: Optional progress-value callback.
+    :param scn_idx: Scenario index to export.
     :return: Logger with export messages.
     """
     logger = Logger()
@@ -839,7 +841,7 @@ def save_dgs_batch_zip(circuit: MultiCircuit,
                 else:
                     pass
 
-                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=options.scn_idx)
+                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=scn_idx)
                 dgs.write_dgs(path=temp_file_name)
 
                 time_label: str = str(circuit.time_profile[t_idx])
@@ -875,7 +877,8 @@ def save_dgs(circuit: MultiCircuit,
         return save_dgs_batch_zip(circuit=circuit,
                                   file_name=file_name,
                                   text_func=text_func,
-                                  progress_func=progress_func)
+                                  progress_func=progress_func,
+                                  scn_idx=options.scn_idx)
     else:
         logger = Logger()
 

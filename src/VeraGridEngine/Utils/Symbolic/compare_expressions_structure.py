@@ -203,7 +203,6 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
         arg_canon = canonical(expr.arg)
         if isinstance(arg_canon, Const) and arg_canon.value is not None:
             try:
-                import math
                 result = _eval_func(expr.op, arg_canon.value)
                 return Const(result)
             except (ValueError, TypeError):
@@ -572,128 +571,6 @@ def _remove_const_from_product(expr: Expr) -> Expr:
             return expr.right
         if isinstance(expr.right, Const):
             return expr.left
-    return expr
-    
-    left = expr.left
-    right = expr.right
-    
-    if isinstance(left, BinOp) and left.op == "+":
-        left_combined = _collect_and_combine_terms(left)
-        right_combined = _collect_and_combine_terms(right)
-        combined = BinOp(left_combined, "+", right_combined)
-        return _collect_and_combine_terms(combined)
-    
-    right_combined = _collect_and_combine_terms(right) if isinstance(right, BinOp) else right
-    
-    left_hash = _hash_expr(left)
-    right_hash = _hash_expr(right)
-    
-    left_vars = _get_product_vars(left)
-    right_vars = _get_product_vars(right)
-    
-    if left_vars and str(sorted(left_vars)) == str(sorted(right_vars)):
-        left_const = _get_const_factor_in_product(left)
-        right_const = _get_const_factor_in_product(right)
-        
-        if left_const is not None and right_const is not None:
-            new_const = Const(left_const * right_const)
-            left_non_const = _remove_const_from_product(left)
-            right_non_const = _remove_const_from_product(right)
-            
-            if _hash_expr(left_non_const) == _hash_expr(right_non_const):
-                combined_product = canonical(BinOp(new_const, "*", left_non_const))
-                return combined_product
-    
-    return canonical(BinOp(left, "+", right_combined))
-
-
-def _get_product_vars(expr: Expr) -> List[str]:
-    """Get sorted list of variable names in a product."""
-    if isinstance(expr, Var):
-        return [expr.name]
-    if isinstance(expr, BinOp) and expr.op == "*":
-        return _get_product_vars(expr.left) + _get_product_vars(expr.right)
-    return []
-
-
-def _get_const_factor_in_product(expr: Expr) -> Optional[float]:
-    """Get constant factor from a product expression."""
-    if isinstance(expr, Const):
-        return expr.value
-    if isinstance(expr, BinOp) and expr.op == "*":
-        if isinstance(expr.left, Const) and expr.left.value is not None:
-            return expr.left.value
-        if isinstance(expr.right, Const) and expr.right.value is not None:
-            return expr.right.value
-    return None
-
-
-def _remove_const_from_product(expr: Expr) -> Expr:
-    """Remove constant factor from a product, returning the non-constant part."""
-    if isinstance(expr, BinOp) and expr.op == "*":
-        if isinstance(expr.left, Const):
-            return expr.right
-        if isinstance(expr.right, Const):
-            return expr.left
-    return expr
-    
-    left = expr.left
-    right = expr.right
-    op = expr.op
-    
-    if op == "**":
-        expanded_base = _expand_product_sum(left)
-        if expanded_base is not left:
-            new_expr = BinOp(expanded_base, op, right)
-        else:
-            new_expr = expr
-        
-        if isinstance(right, Const) and isinstance(right.value, (int, float)):
-            n = int(right.value)
-            if n == 2 and isinstance(left, BinOp) and left.op == "+":
-                a = left.left
-                b = left.right
-                a_sq = _expand_power(BinOp(a, "**", Const(2)))
-                b_sq = _expand_power(BinOp(b, "**", Const(2)))
-                a_b = canonical(BinOp(a, "*", b))
-                b_a = canonical(BinOp(b, "*", a))
-                two_ab = canonical(BinOp(Const(2), "*", a_b))
-                return canonical(BinOp(BinOp(a_sq, "+", two_ab), "+", b_sq))
-            
-            if n >= 2 and n <= 10 and isinstance(left, BinOp) and left.op == "+":
-                result = left
-                for _ in range(n - 1):
-                    result = canonical(BinOp(result, "*", left))
-                return result
-    
-    if op == "*":
-        left_exp = _expand_product_sum(left)
-        right_exp = _expand_product_sum(right)
-        
-        if isinstance(left_exp, BinOp) and left_exp.op == "+":
-            term1 = BinOp(left_exp.left, "*", right_exp)
-            term2 = BinOp(left_exp.right, "*", right_exp)
-            return canonical(BinOp(term1, "+", term2))
-        
-        if isinstance(right_exp, BinOp) and right_exp.op == "+":
-            term1 = BinOp(left_exp, "*", right_exp.left)
-            term2 = BinOp(left_exp, "*", right_exp.right)
-            return canonical(BinOp(term1, "+", term2))
-        
-        if isinstance(left_exp, BinOp) and left_exp.op == "-":
-            term1 = BinOp(left_exp.left, "*", right_exp)
-            term2 = BinOp(left_exp.right, "*", right_exp)
-            return canonical(BinOp(term1, "-", term2))
-        
-        if isinstance(right_exp, BinOp) and right_exp.op == "-":
-            term1 = BinOp(left_exp, "*", right_exp.left)
-            term2 = BinOp(left_exp, "*", right_exp.right)
-            return canonical(BinOp(term1, "-", term2))
-        
-        expanded_left = _expand_power(BinOp(left_exp, "**", Const(2)))
-        if expanded_left is not BinOp(left_exp, "**", Const(2)):
-            return canonical(BinOp(expanded_left, "*", right_exp))
-    
     return expr
 
 

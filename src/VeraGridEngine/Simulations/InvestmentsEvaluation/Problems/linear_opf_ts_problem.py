@@ -433,7 +433,8 @@ class TimeSeriesLinearOptimalPowerFlowInvestmentProblem(BlackBoxProblemTemplate)
                                                       options=self.opf_options,
                                                       time_indices=self.time_indices,
                                                       clustering_results=self.clustering_results,
-                                                      engine=self.engine)
+                                                      engine=self.engine,
+                                                      scn_idx=0)
             driver.run()
 
             if np.all(driver.results.converged):

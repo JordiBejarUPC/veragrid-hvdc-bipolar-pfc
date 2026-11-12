@@ -13,6 +13,7 @@ from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPo
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
 from VeraGridEngine.Utils.Symbolic.block import VarPowerFlowReferenceType
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Parents.editable_device import get_at, GCProp
 
 
@@ -866,15 +867,20 @@ class Load(LoadParent):
         self.Va = self.bus.rms_model.E(VarPowerFlowReferenceType.Va)
 
 
-    def initialize_rms(self, rms_event=False):
+    def initialize_rms(self, vfactory: VarFactory | None = None, rms_event: bool = False) -> None:
         """
+        Initialize the default RMS load model when none is assigned yet.
 
-        :param rms_event:
-        :return:
+        :param vfactory: Optional variable factory used to construct symbolic variables.
+        :param rms_event: Unused legacy event flag kept for signature compatibility.
+        :return: None.
         """
         if self._rms_model.empty():
-            load_template = get_load_rms_template()
+            factory: VarFactory = VarFactory() if vfactory is None else vfactory
+            load_template = get_load_rms_template(vfactory=factory)
             self.rms_model = load_template.block
+        else:
+            pass
 
     # Scalar property accessors coerce assignments to the declared schema types.
 

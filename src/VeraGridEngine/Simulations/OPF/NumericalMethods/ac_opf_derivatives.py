@@ -393,11 +393,9 @@ def compute_branch_power_second_derivatives(all_tap_m: Vec,
                                 + (dStdtdvm_f * lam[t]).real + (dStdtdvm_f * lam[t + N]).imag)
         dSbusdtdvm[t, k_pos] = ((dSfdtdvm_t * lam[f]).real + (dSfdtdvm_t * lam[f + N]).imag
                                 + (dStdtdvm_t * lam[t]).real + (dStdtdvm_t * lam[t + N]).imag)
-        dSbusdtdt[k_pos, k_pos] = ((dSfdtdt_ * lam[f]).real + (dSfdtdt_ * lam[f + N]).imag
-                                   + (dStdtdt_ * lam[t]).real + (dStdtdt_ * lam[t + N]).imag)
 
         if k in mon_idx:
-            li = np.where(mon_idx == k)[0]  # TODO: Why is this here?
+            li = np.where(mon_idx == k)[0]
             dSfdtdt[k_pos, k_pos] = dSfdtdt_ * Sf[li].conj() * mu[li]
             dStdtdt[k_pos, k_pos] = dStdtdt_ * St[li].conj() * mu[li + M]
             dSfdtdva[f, k_pos] = dSfdtdva_f * Sf[li].conj() * mu[li]
@@ -408,8 +406,6 @@ def compute_branch_power_second_derivatives(all_tap_m: Vec,
             dStdtdvm[f, k_pos] = dStdtdvm_f * St[li].conj() * mu[li + M]
             dSfdtdvm[t, k_pos] = dSfdtdvm_t * Sf[li].conj() * mu[li]
             dStdtdvm[t, k_pos] = dStdtdvm_t * St[li].conj() * mu[li + M]
-            dSfdtdt[k_pos, k_pos] = dSfdtdt_ * Sf[li].conj() * mu[li]
-            dStdtdt[k_pos, k_pos] = dStdtdt_ * St[li].conj() * mu[li + M]
 
     return (dSbusdmdm, dSfdmdm, dStdmdm,
             dSbusdmdvm, dSfdmdvm, dStdmdvm,
@@ -811,8 +807,8 @@ def jacobians_and_hessians(x: Vec, c1: Vec, c2: Vec, c_s: Vec, c_v: Vec, Cg: csc
 
         GSpfdc = lil_matrix((N, ndc), dtype=complex)
         for k_link in range(ndc):
-            GSpfdc[F_hvdc[k_link], k_link] = 1.0  # TODO: check that this is correct
-            GSpfdc[T_hvdc[k_link], k_link] = -1.0  # TODO: check that this is correct
+            GSpfdc[F_hvdc[k_link], k_link] = 1.0
+            GSpfdc[T_hvdc[k_link], k_link] = -1.0
 
         Gslack = lil_matrix((N, nsl), dtype=complex)
 

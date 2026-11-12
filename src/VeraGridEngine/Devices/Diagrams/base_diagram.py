@@ -1003,9 +1003,7 @@ def copy_diagrams(diagrams: Any,
     :param obj_dict: Optional target circuit object dictionary used to rebind pointers.
     :return: Copied diagrams or DiagramTree.
     """
-    if hasattr(diagrams, "copy") and callable(diagrams.copy) and hasattr(diagrams, "folders"):
+    if not isinstance(diagrams, list):
         return diagrams.copy(obj_dict=obj_dict)
-    elif isinstance(diagrams, list):
-        return [diagram.copy(obj_dict=obj_dict) for diagram in diagrams]
     else:
         return [diagram.copy(obj_dict=obj_dict) for diagram in diagrams]
