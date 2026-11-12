@@ -19,7 +19,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs impo
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
     NativeDgsEquipmentKind, NativeDgsEquipmentPlan,
     assemble_native_dgs_model, construct_native_dgs_equipment,
-    construct_protected_native_dgs_blocks, detect_native_dgs_equipment,
+    construct_protected_native_dgs_blocks, detect_native_dgs_equipment, _equipment_signal_aliases,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -188,3 +188,18 @@ def test_assembly_preserves_measurement_outputs_and_their_base_conversion() -> N
     assert measured_power is not physical_power
     assert meter.algebraic_eqs[0].eval_uid(dict(((physical_power.uid, 0.2), (measured_power.uid, 0.1)))) \
         == pytest.approx(0.0)
+
+
+def test_an_alias_never_replaces_a_label_the_equipment_declares() -> None:
+    """The SVS slot label ysvs is the equipment ysvs output, not its bsvs command; undeclared labels still alias.
+
+    :return: None.
+    """
+    equipment: Block = build_dgs_elmsvs_block(system_base_mva=100.0, reactor_mvar=50.0, capacitor_mvar=-50.0,
+                                              fixed_capacitor_mvar=10.0, capacitor_count=1.0,
+                                              fixed_capacitor_count=1.0)
+    ysvs: Var = next(variable for variable in equipment.out_vars if variable.name == "ysvs")
+    voltage: Var = next(variable for variable in equipment.in_vars if variable.name == "Vm")
+    signals: dict[str, Var] = _equipment_signal_aliases(equipment)
+    assert signals["ysvs"] is ysvs
+    assert signals["u"] is voltage
