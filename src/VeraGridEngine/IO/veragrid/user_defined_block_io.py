@@ -17,7 +17,6 @@ from VeraGridEngine.Devices.types import VERAGRID_FILE_TYPE
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
 from VeraGridEngine.IO.veragrid.zip_interface import get_frames_from_zip
-from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     BlockParser,
@@ -198,7 +197,6 @@ def import_user_defined_blocks(
     block_parser: BlockParser = BlockParser(
         var_factory=temporary_var_factory,
         logger=logger,
-        procedural_logic_codec=ProceduralLogicCodec(),
     )
     parsed_root_blocks: list[Block] = block_parser.parse(
         data=archive_data["symbolic_data"],
