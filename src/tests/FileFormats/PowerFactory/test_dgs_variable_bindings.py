@@ -341,3 +341,49 @@ def test_frame_signal_with_real_producer_uses_its_executable_variable() -> None:
         and result.variable_bindings.connection_map.variables[index].name == 'different_public_alias')
     assert len(source_bindings) == 1
     assert source_bindings[0].variable.uid == producer.out_vars[0].uid
+
+
+def test_cached_source_plan_is_authoritative_during_direct_construction() -> None:
+    """Construction must consume the plan without resolving raw cables again.
+
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    indexes: DgsGraphicalIndexes = build_dgs_graphical_indexes(source)
+    indexes.connection_map = source.build_dynamic_connection_map()
+    root: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        source, parse_dgs_block_definitions_from_circuit(source), 'Example', root_dgs_id='root')
+    # Retain the validated snapshot while removing raw evidence. Both wiring
+    # and the decision to retain the target's public input must use the plan.
+    source.blksigs.clear()
+    result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(source, root, indexes)
+    producer: Block = result.child_block_by_slot_id['source_slot']
+    consumer: Block = result.child_block_by_slot_id['target_slot']
+    assert consumer.in_vars[0] is producer.out_vars[0]
+    assert result.variable_bindings is not None
+    assert result.variable_bindings.connection_map is indexes.connection_map
+    assert any(variable.name == 'held' for variable in consumer.event_dict)
+    assert not result.variable_bindings.validate(('root',))
+
+
+def test_slot_aliases_follow_the_registered_physical_implementation() -> None:
+    """Replacing a native port shell must refresh all virtual slot bindings.
+
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    source.blkslots[0].outputs = list(('out',))
+    result: DgsDirectRootBuildResult = _build(source)
+    assert result.variable_bindings is not None
+    bindings: DgsVariableBindings = result.variable_bindings
+    physical_output: Var = Var('out')
+    physical: Block = Block(out_vars=list((physical_output,)), algebraic_vars=list((physical_output,)),
+                            algebraic_eqs=list((physical_output - Const(3.0),)))
+    bindings.register_named_interface(('root', 'source_instance'), physical, dict((('out', physical_output),)))
+    bindings.register_slot_aliases(('root',))
+    assert any(binding.owner is physical and binding.variable is physical_output
+               for index, binding in bindings.bindings.items()
+               if bindings.connection_map.variables[index].instance_path == ('root', 'source_slot'))
+    bindings.apply_connections(('root',))
+    consumer: Block = result.child_block_by_slot_id['target_slot']
+    assert consumer.in_vars[0] is physical_output

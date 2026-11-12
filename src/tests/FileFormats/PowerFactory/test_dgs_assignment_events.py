@@ -9,6 +9,7 @@ import pytest
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef
+from VeraGridEngine.IO.dgs.dgs_events import DgsEventAdapter
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     ParsedDgsBlockDefinition, UnsupportedDgsExpression, build_standalone_blkdef_block_from_parsed_block,
     parse_dgs_block_definitions_from_circuit,
@@ -49,7 +50,7 @@ def test_local_event_parses_into_reset_and_retained_mode() -> None:
     parsed: ParsedDgsBlockDefinition = _parse_assignment(
         "event(1,time()>=0.75, 'name=this value=x variable=RV_Hold')")
     assert parsed.unsupported_lines == list()
-    assert len(parsed.discrete_event_actions) == 0
+    assert all(event.adapter != DgsEventAdapter.Switch for event in parsed.event_declarations)
     assert len(parsed.procedural_logic) == 1
     logic: ResetOnRisingEdgeLogic = parsed.procedural_logic[0]
     assert isinstance(logic, ResetOnRisingEdgeLogic)

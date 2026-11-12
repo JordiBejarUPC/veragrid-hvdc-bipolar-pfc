@@ -4215,6 +4215,8 @@ def convert_dgs_to_load(elmlod: ElmLod,
     else:
         load.conn = ShuntConnectionType.GroundedStar
 
+    # Events reference the native FID, not the display name or a generated UUID.
+    load.idtag = _ref_id(elmlod.ID)
     return bus, load
 
 
@@ -8974,6 +8976,10 @@ def dgs_to_circuit(path: str,
             else:
                 pass
             dgs_dyn_parser.bind_dgs_switch_event_runtime()
+            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
+                dgs_dyn_parser.import_events()
+            else:
+                pass
 
 
     else:

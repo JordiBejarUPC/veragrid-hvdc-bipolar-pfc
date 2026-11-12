@@ -8,6 +8,7 @@ import csv
 import math
 from enum import Enum, IntEnum
 from typing import Dict, List
+from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration
 
 
 class PowerFactoryVscType(IntEnum):
@@ -3443,6 +3444,8 @@ class BlkDef(DGSElement):
         "lower_limit_inputs",
         "internals",
         "equations_raw",
+        "event_source_signature",
+        "normalized_events",
         "input_groups",
         "output_groups",
     )
@@ -3472,6 +3475,8 @@ class BlkDef(DGSElement):
         self.lower_limit_inputs: List[str] = list()
         self.internals: List[str] = list()
         self.equations_raw: List[str] = list()
+        self.event_source_signature: tuple[str, ...] | None = None
+        self.normalized_events: List[DgsEventDeclaration] = list()
         # Retain connector boundaries in addition to the legacy scalar lists.
         self.input_groups: List[str] = list()
         self.output_groups: List[str] = list()

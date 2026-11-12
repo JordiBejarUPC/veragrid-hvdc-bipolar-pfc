@@ -13,7 +13,7 @@ from enum import Enum, auto
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory,
+    DgsConnectionIssue, DgsDynamicDiagnostic, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -226,20 +226,17 @@ class DgsVariableBindings:
         relation: DgsDynamicRelation
         for relation in self._relations:
             if relation.kind == DgsRelationKind.SLOT and relation.instance_path[:len(path)] == path:
-                first: DgsVariableBinding | None = self.bindings.get(relation.left, None)
-                second: DgsVariableBinding | None = self.bindings.get(relation.right, None)
-                index: int | None = None
-                binding: DgsVariableBinding | None = None
-                if first is not None and second is None:
-                    index, binding = relation.right, first
-                elif second is not None and first is None:
-                    index, binding = relation.left, second
+                actual_index: int
+                slot_index: int
+                if self.connection_map.variables[relation.left].category == DgsVariableCategory.OUTPUT:
+                    actual_index, slot_index = relation.left, relation.right
                 else:
-                    pass
-                if index is not None and binding is not None:
-                    declaration: DgsDynamicVariable = self.connection_map.variables[index]
+                    actual_index, slot_index = relation.right, relation.left
+                actual: DgsVariableBinding | None = self.bindings.get(actual_index, None)
+                if actual is not None:
+                    declaration: DgsDynamicVariable = self.connection_map.variables[slot_index]
                     self.register(declaration.instance_path, declaration.category, declaration.position,
-                                  binding.variable, binding.owner)
+                                  actual.variable, actual.owner)
                 else:
                     pass
             else:
@@ -309,6 +306,24 @@ class DgsVariableBindings:
             declaration = self.connection_map.variables[index]
             if declaration.category in (DgsVariableCategory.INPUT, DgsVariableCategory.OUTPUT):
                 variable: Var | None = signals.get(declaration.name, None)
+                if variable is None:
+                    group: int = self.connection_map.group_by_variable[index]
+                    matches: dict[int, Var] = dict()
+                    member: int
+                    for member in self.connection_map.groups[group]:
+                        label: str
+                        for label in self.connection_map.signal_aliases.get(member, tuple()):
+                            candidate: Var | None = signals.get(label, None)
+                            if candidate is not None:
+                                matches[candidate.non_mutable_uid] = candidate
+                            else:
+                                pass
+                    if len(matches) == 1:
+                        variable = next(iter(matches.values()))
+                    else:
+                        pass
+                else:
+                    pass
                 if variable is not None:
                     self.register(path, declaration.category, declaration.position, variable, owner)
                 else:
@@ -316,20 +331,76 @@ class DgsVariableBindings:
             else:
                 pass
 
-    def apply_connections(self, path: tuple[str, ...]) -> None:
-        """Apply mapped identity evidence through the ordinary factory graph.
+    def connected_input_names(self, path: tuple[str, ...]) -> set[str]:
+        """Return declared inputs reached by a mapped executable signal.
 
-        Unregistered or ambiguous groups remain available for diagnostics. Existing
-        equal identities are left untouched, preserving public macro labels and
-        connections already established inside constructed templates.
-
-        :param path: Limit application to this source assembly and descendants.
-        :return: None.
+        :param path: Exact equipment instance behind a concrete slot.
+        :return: Source input names which must remain public runtime ports.
         """
-        self.register_slot_aliases(path)
+        names: set[str] = set()
+        index: int
+        for index in self._by_path.get(path, list()):
+            declaration: DgsDynamicVariable = self.connection_map.variables[index]
+            group: int = self.connection_map.group_by_variable[index]
+            if declaration.category == DgsVariableCategory.INPUT and any(
+                    self.connection_map.relations[edge].kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS)
+                    for edge in self.connection_map.group_details[group].connection_indices):
+                names.add(declaration.name)
+            else:
+                pass
+        return names
+
+    def reference_alias_pairs(self, child_path: tuple[str, ...],
+                              kind: DgsRelationKind) -> tuple[tuple[str, str], ...]:
+        """Project mapped aliases for construction-time initialization checks.
+
+        :param child_path: Exact occurrence of the referenced child.
+        :param kind: State or internal association to inspect.
+        :return: Source names, without reinterpreting the exported alias list.
+        """
+        pairs: list[tuple[str, str]] = list()
         relation: DgsDynamicRelation
         for relation in self._relations:
-            if relation.kind in (DgsRelationKind.DEPENDENCY, DgsRelationKind.FRAME_SIGNAL_ALIAS) or relation.instance_path[:len(path)] != path:
+            child: DgsDynamicVariable = self.connection_map.variables[relation.left]
+            if relation.kind == kind and child.instance_path == child_path:
+                parent: DgsDynamicVariable = self.connection_map.variables[relation.right]
+                pairs.append((child.name, parent.name))
+            else:
+                pass
+        return tuple(pairs)
+
+    def validate_source_connections(self, path: tuple[str, ...]) -> None:
+        """Reject invalid executable source topology before constructing aliases.
+
+        :param path: Current source assembly and its descendants.
+        :return: None.
+        """
+        diagnostic: DgsDynamicDiagnostic
+        for diagnostic in self.connection_map.diagnostics:
+            if diagnostic.instance_path == path and diagnostic.issue in (
+                    DgsConnectionIssue.INVALID_PORT, DgsConnectionIssue.INVALID_PORT_WIDTH,
+                    DgsConnectionIssue.MISSING_PRODUCER, DgsConnectionIssue.DUPLICATE_CABLE,
+                    DgsConnectionIssue.AMBIGUOUS_FALLBACK, DgsConnectionIssue.RECURSIVE_INSTANCE,
+                    DgsConnectionIssue.INVALID_REFERENCE_ALIAS):
+                raise ValueError(diagnostic.message)
+            else:
+                pass
+
+    def mapped_connections(self, path: tuple[str, ...], include_aliases: bool = True
+                           ) -> list[tuple[DgsVariableBinding, DgsVariableBinding, DgsRelationKind]]:
+        """Project authoritative mapped edges onto registered runtime variables.
+
+        :param path: Current assembly and descendants.
+        :param include_aliases: Include state and internal alias associations.
+        :return: Oriented source and target bindings with their source relation kind.
+        """
+        self.register_slot_aliases(path)
+        connections: list[tuple[DgsVariableBinding, DgsVariableBinding, DgsRelationKind]] = list()
+        relation: DgsDynamicRelation
+        for relation in self._relations:
+            if (relation.kind in (DgsRelationKind.DEPENDENCY, DgsRelationKind.FRAME_SIGNAL_ALIAS)
+                    or relation.instance_path[:len(path)] != path
+                    or (not include_aliases and relation.kind in (DgsRelationKind.STATE_ALIAS, DgsRelationKind.INTERNAL_ALIAS))):
                 pass
             else:
                 first: DgsVariableBinding | None = self.bindings.get(relation.left, None)
@@ -351,10 +422,36 @@ class DgsVariableBindings:
                         source, target = first, second
                     else:
                         source, target = second, first
-                    if source.variable.uid != target.variable.uid:
-                        self.factory.add_connection(var_to_subs=target.variable, incoming_var=source.variable)
-                    else:
-                        pass
+                    connections.append((source, target, relation.kind))
+        return connections
+
+    def apply_connections(self, path: tuple[str, ...], include_aliases: bool = True) -> None:
+        """Apply mapped identity evidence through the ordinary factory graph.
+
+        Unregistered or ambiguous groups remain available for diagnostics. Existing
+        equal identities are left untouched, preserving public macro labels and
+        connections already established inside constructed templates.
+
+        :param path: Limit application to this source assembly and descendants.
+        :param include_aliases: Apply state and internal aliases after initialization validation.
+        :return: None.
+        """
+        self.validate_source_connections(path)
+        source: DgsVariableBinding
+        target: DgsVariableBinding
+        kind: DgsRelationKind
+        for source, target, kind in self.mapped_connections(path, include_aliases):
+            if source.variable.uid != target.variable.uid:
+                self.factory.add_connection(var_to_subs=target.variable, incoming_var=source.variable)
+                if kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS,
+                            DgsRelationKind.INTERNAL_SIGNAL, DgsRelationKind.DISCONNECTED_INPUT):
+                    target.owner.event_dict.pop(target.variable, None)
+                    target.owner.connect([target.variable], [source.variable])
+                    self.replace_variables(list(((target.variable, source.variable),)))
+                else:
+                    pass
+            else:
+                pass
         self.connect_frame_signals(path)
         # Formula leaves may already own parameter dictionaries. Pending inc()
         # conditions are still lists and are materialized by their existing owner.

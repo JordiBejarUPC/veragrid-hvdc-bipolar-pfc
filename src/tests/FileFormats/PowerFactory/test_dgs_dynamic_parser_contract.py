@@ -30,6 +30,8 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
 )
@@ -66,7 +68,6 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     _bind_graphical_reference_lookup_tables,
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
-    _resolve_direct_slot_runtime_output_indices,
     _slot_filter_names_a_registered_class,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
@@ -83,6 +84,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     parse_dgs_block_definitions_from_circuit,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
+    ElmSvs,
     BlkDef,
     BlkDiv,
     BlkFrom,
@@ -1079,14 +1081,16 @@ def test_v3_direct_root_connects_outputs_by_declared_slot_signal() -> None:
         )
 
     # The vector connector keeps its declared components in slot order.
-    vector_indices: list[int] = _resolve_direct_slot_runtime_output_indices(
-        entry=entry_by_slot_name["Protection"],
-        child_block=protection_block,
-        graphical_output_index=1,
-    )
-    assert [protection_block.out_vars[index].name for index in vector_indices] == [
-        "DC_switch_open", "trip_dc", "STATCOM_on",
-    ]
+    assert entry_by_slot_name["Protection"].get_slot_signal_groups(
+        DgsSlotSignalDirection.Output)[1] == ["DC_switch_open", "trip_dc", "STATCOM_on"]
+    assert direct_result.variable_bindings is not None
+    source_map: DgsDynamicConnectionMap = direct_result.variable_bindings.connection_map
+    slot_path: tuple[str, ...] = (root_result.root_element.ID, str(entry_by_slot_name["Protection"].slot_id))
+    for index, declaration in enumerate(source_map.variables):
+        if declaration.instance_path == slot_path and declaration.name in ("DC_switch_open", "trip_dc", "STATCOM_on"):
+            assert direct_result.variable_bindings.bindings[index].variable in protection_block.out_vars
+        else:
+            pass
 
 
 def _resolve_controller_output_names(
@@ -1099,29 +1103,32 @@ def _resolve_controller_output_names(
     :param block_outputs: Runtime output names of the block, in block order.
     :return: Resolved runtime output names per ordinal.
     """
-    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
-        slot_id="slot",
-        slot_name="Controller",
-        element_id="controller_fid",
-        element_name="Controller",
-        element_kind="ElmDsl",
-        element_outserv=0,
-        type_id=None,
-        type_name=None,
-        slot_outputs=list([slot_outputs]),
-        slot_reference_is_resolved=True,
-        element_reference_is_resolved=True,
-    )
-    block: Block = Block(name="Controller", out_vars=list(Var(name=name) for name in block_outputs))
-    resolved: list[list[str]] = list()
-    ordinal: int
-    for ordinal in range(len(slot_outputs.split(","))):
-        resolved.append(list(
-            block.out_vars[index].name
-            for index in _resolve_direct_slot_runtime_output_indices(
-                entry=entry, child_block=block, graphical_output_index=ordinal,
-            )
-        ))
+    source: DgsCircuit = DgsCircuit()
+    frame: BlkDef = BlkDef()
+    frame.ID = 'frame'
+    definition: BlkDef = BlkDef()
+    definition.ID = 'controller_definition'
+    definition.outputs = block_outputs
+    source.blkdefs.extend((frame, definition))
+    root: ElmComp = ElmComp()
+    root.ID, root.typ_id = 'root', frame.ID
+    root.pblk, root.pelm = list(('slot',)), list(('controller',))
+    source.elmcomps.append(root)
+    instance: ElmDsl = ElmDsl()
+    instance.ID, instance.typ_id = 'controller', definition.ID
+    source.elmdsls.append(instance)
+    slot: BlkSlot = BlkSlot()
+    slot.ID = 'slot'
+    slot.outputs = slot_outputs.split(',')
+    source.blkslots.append(slot)
+    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    resolved: list[list[str]] = list(list() for name in slot_outputs.split(','))
+    for relation in connection_map.relations:
+        target: DgsDynamicVariable = connection_map.variables[relation.right]
+        if relation.kind == DgsRelationKind.SLOT and target.instance_path == ('root', 'slot'):
+            resolved[target.position].append(connection_map.variables[relation.left].name)
+        else:
+            pass
     return resolved
 
 
@@ -5614,6 +5621,33 @@ def test_native_assembly_keeps_the_terminal_voltage_an_equipment_input() -> None
     )
     dgs_circuit: DgsCircuit = DgsCircuit()
     dgs_circuit.blksigs = list((_native_cable("1", "VT", "svs", "ctrl"), _native_cable("2", "bsvs", "ctrl", "svs")))
+
+    frame_definition: BlkDef = BlkDef()
+    frame_definition.ID = 'frame_definition'
+    controller_definition: BlkDef = BlkDef()
+    controller_definition.ID = 'controller_definition'
+    controller_definition.inputs, controller_definition.outputs = list(('VT',)), list(('bsvs',))
+    controller_definition.equations_raw = list(('bsvs=1-VT',))
+    dgs_circuit.blkdefs.extend((frame_definition, controller_definition))
+    root: ElmComp = ElmComp()
+    root.ID, root.typ_id = 'root', frame_definition.ID
+    root.pblk, root.pelm = list(('svs', 'ctrl')), list(('svs_equipment', 'ctrl_equipment'))
+    dgs_circuit.elmcomps.append(root)
+    native: ElmSvs = ElmSvs()
+    native.ID = 'svs_equipment'
+    dgs_circuit.elmsvss.append(native)
+    instance: ElmDsl = ElmDsl()
+    instance.ID, instance.typ_id = 'ctrl_equipment', controller_definition.ID
+    dgs_circuit.elmdsls.append(instance)
+    equipment_entry.element_id, controller_entry.element_id = native.ID, instance.ID
+    for entry in (equipment_entry, controller_entry):
+        slot: BlkSlot = BlkSlot()
+        slot.ID, slot.inputs, slot.outputs = str(entry.slot_id), entry.slot_inputs, entry.slot_outputs
+        dgs_circuit.blkslots.append(slot)
+    bindings: DgsVariableBindings = DgsVariableBindings(
+        dgs_circuit.build_dynamic_connection_map(), VarFactory(), ('root',))
+    bindings.register_symbols(('root', instance.ID), controller, dict((('VT', measured), ('bsvs', command))))
+    direct_result.variable_bindings = bindings
 
     assembled: Block = assemble_native_dgs_model(
         NativeDgsEquipmentPlan(NativeDgsEquipmentKind.StaticVarSystem, equipment_entry),

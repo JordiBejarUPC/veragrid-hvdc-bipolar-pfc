@@ -22,6 +22,7 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_events import DgsEventSource
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_rms, connect_bus_variables_emt
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
@@ -225,6 +226,7 @@ class DgsDynamicTemplateConversionResult:
     """
 
     __slots__ = (
+        "event_sources_by_root",
         "templates_by_root_dgs_id",
         "child_blocks_by_root_and_slot_id",
         "models_by_root_dgs_id",
@@ -236,6 +238,7 @@ class DgsDynamicTemplateConversionResult:
 
         :return: None.
         """
+        self.event_sources_by_root: Dict[str, List[DgsEventSource]] = dict()
         self.partitions_by_root_dgs_id: Dict[str, List[DgsModelPartition]] = dict()
         self.models_by_root_dgs_id: Dict[str, Block] = dict()
         self.templates_by_root_dgs_id: Dict[
@@ -2716,6 +2719,7 @@ class DynamicModelImport:
             if source_block is None or direct_result is None:
                 pass
             else:
+                self._conversion_result.event_sources_by_root[root_id] = list(direct_result.event_sources)
                 try:
                     multi_plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(direct_result, self._dgs_circuit)
                     if self._target_domain == DynamicSimulationMode.RMS and len(multi_plans) > 1:
@@ -2924,7 +2928,8 @@ class DynamicModelImport:
             context: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
                 part.control, direct.child_block_by_slot_id, direct.graphical_tree_by_slot_id,
                 list(entry for entry in direct.direct_entries
-                     if entry.slot_id not in native_hosts or entry.slot_id == part.plan.entry.slot_id))
+                     if entry.slot_id not in native_hosts or entry.slot_id == part.plan.entry.slot_id),
+                variable_bindings=direct.variable_bindings)
             machine_parameters: DgsElmSymMachineParameters | None = None
             if part.plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(part.device, Generator):
                 machine_parameters = self._build_exact_dgs_elmsym_machine_parameters(part.device.idtag, part.device)
