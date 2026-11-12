@@ -515,6 +515,11 @@ def _remove_equipment_owned_control_aliases(control: Block, equipment: Block) ->
                                if variable.uid not in owned)
         child.init_eqs = dict((variable, expression) for variable, expression in child.init_eqs.items()
                               if variable.uid not in seeded)
+        # These aliases now refer to equipment variables. Their startup value
+        # is defined by the physical model, including when an input default
+        # was stored in the controller's differential initialization map.
+        child.diff_init_eqs = dict((variable, expression) for variable, expression in child.diff_init_eqs.items()
+                                   if variable.uid not in seeded)
         child.post_init_seed_eqs = dict((variable, expression) for variable, expression in child.post_init_seed_eqs.items()
                                         if variable.uid not in seeded)
 

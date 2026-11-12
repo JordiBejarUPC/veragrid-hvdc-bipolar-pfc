@@ -22,9 +22,12 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicMod
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
     _dgs_controller_slot_is_empty_or_disabled,
     _dgs_machine_can_hold_mechanical_power,
+    _remove_equipment_owned_control_aliases,
 )
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsSlotSignalDirection, _populate_direct_slot_connected_signals, extract_elmcomp_direct_instances,
@@ -37,6 +40,31 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimula
 from VeraGridEngine.basic_structures import Logger
 
 DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_options_pf2024'
+
+
+def test_native_equipment_initialization_replaces_connected_controller_defaults():
+    voltage = Var('VTD')
+    bus_voltage = Var('Vm')
+    local_state = Var('controller_state')
+    child = Block(
+        init_eqs={voltage: Const(0.0), local_state: Const(2.0)},
+        diff_init_eqs={voltage: Const(0.0)},
+        post_init_seed_eqs={voltage: Const(0.0), local_state: Const(2.0)},
+    )
+    control = Block(children=[child])
+    equipment = Block(init_eqs={voltage: bus_voltage, bus_voltage: Const(1.0)})
+
+    _remove_equipment_owned_control_aliases(control, equipment)
+    equipment.children = [control]
+
+    assert voltage not in child.init_eqs
+    assert voltage not in child.diff_init_eqs
+    assert voltage not in child.post_init_seed_eqs
+    assert local_state in child.init_eqs
+    assert local_state in child.post_init_seed_eqs
+    initial, _, _, _ = build_explicit_init_graph(mdl=equipment)
+    assert initial[voltage] is bus_voltage
+    assert initial[local_state].value == 2.0
 
 
 def test_sliced_vsc_uses_local_converter_and_negative_pole_indices():
