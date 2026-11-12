@@ -25,6 +25,7 @@ class ShuntDroop:
         self.idx: IntVec = np.flatnonzero(
             nc.shunt_data.active.astype(bool)
             & (nc.shunt_data.control_mode_int == ShuntControlMode.QVDroop.idx())
+            & (nc.shunt_data.q_droop_snom == 0.0)
         )
         self.bus_idx: IntVec = nc.shunt_data.bus_idx[self.idx]
         control: IntVec = nc.shunt_data.controllable_bus_idx[self.idx]
@@ -48,6 +49,18 @@ class ShuntDroop:
         self.bmax: Vec = nc.shunt_data.qmax[self.idx] / nc.Sbase
         self.nbus: int = nc.nbus
 
+    def q_and_limits(self, squared_voltage: Vec, control_magnitude: Vec) -> tuple[Vec, np.ndarray]:
+        """Evaluate the common shunt law and identify active susceptance limits.
+
+        :param squared_voltage: Squared effective voltage across each shunt.
+        :param control_magnitude: Voltage magnitude measured by each controller.
+        :return: Injected reactive power and whether a susceptance limit is active.
+        """
+        requested: Vec = self.slope * (self.vset - control_magnitude)
+        lower: Vec = self.bmin * squared_voltage
+        upper: Vec = self.bmax * squared_voltage
+        return np.clip(requested, lower, upper), (requested < lower) | (requested > upper)
+
     def q(self, voltage: CxVec) -> Vec:
         """Injected reactive power of each shunt.
 
@@ -56,7 +69,8 @@ class ShuntDroop:
         """
         vm: Vec = np.abs(voltage[self.bus_idx])
         vc: Vec = np.abs(voltage[self.control_bus_idx])
-        return np.clip(self.slope * (self.vset - vc), self.bmin * vm * vm, self.bmax * vm * vm)
+        values, _ = self.q_and_limits(vm * vm, vc)
+        return values
 
     def delta_q_bus(self, voltage: CxVec) -> Vec:
         """Injected reactive power per bus; these shunts add nothing to the compiled admittances.

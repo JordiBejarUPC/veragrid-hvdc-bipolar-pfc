@@ -445,6 +445,7 @@ class AvailableTransferCapacityDriver(DriverTemplate):
         "options",
         "opf_results",
         "t_idx",
+        "scn_idx",
     )
 
     tpe = SimulationTypes.NetTransferCapacity_run
@@ -454,12 +455,15 @@ class AvailableTransferCapacityDriver(DriverTemplate):
                  grid: MultiCircuit,
                  options: AvailableTransferCapacityOptions | None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
-                 t_idx: int | None = None):
+                 t_idx: int | None = None,
+                 *,
+                 scn_idx: int):
         """
         Power Transfer Distribution Factors class constructor
         @param grid: MultiCircuit Object
         @param options: OPF options
         @:param pf_results: PowerFlowResults, this is to get the Sf
+        :param scn_idx: Stochastic scenario column to compile.
         """
         DriverTemplate.__init__(self, grid=grid)
 
@@ -469,6 +473,7 @@ class AvailableTransferCapacityDriver(DriverTemplate):
         self.opf_results: OptimalPowerFlowResults | None = opf_results
 
         self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
 
         # OPF results
         rates = self.grid.get_branch_rates()
@@ -495,7 +500,7 @@ class AvailableTransferCapacityDriver(DriverTemplate):
         idx2b = self.options.bus_idx_to
 
         # declare the numerical circuit
-        nc = compile_numerical_circuit_at(circuit=self.grid,
+        nc = compile_numerical_circuit_at(circuit=self.grid, scn_idx=self.scn_idx,
                                           t_idx=self.t_idx,
                                           logger=self.logger,
                                           opf_results=self.opf_results)

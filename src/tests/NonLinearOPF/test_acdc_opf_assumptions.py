@@ -67,7 +67,7 @@ def _solve_generalized_pf(grid):
                                    control_taps_phase=True, max_iter=80,
                                    controls_start_tolerance=1e-6)
     nc = gce.compile_numerical_circuit_at(
-        grid, t_idx=None, apply_temperature=False,
+        grid, scn_idx=0, t_idx=None, apply_temperature=False,
         branch_tolerance_mode=gce.BranchImpedanceMode.Specified,
         use_stored_guess=False,
         control_taps_modules=options.control_taps_modules,
@@ -90,12 +90,12 @@ def _solve_generalized_pf(grid):
 
 def _nc(path=OPF_GRID):
     grid = gce.open_file(path)
-    return grid, compile_numerical_circuit_at(grid, t_idx=None)
+    return grid, compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
 
 
 def _build_problem(path=OPF_GRID, acopf_mode=gce.AcOpfMode.ACOPFstd):
     """Construct a NonLinearOptimalPfProblem on the AC/DC island"""
-    nc = compile_numerical_circuit_at(gce.open_file(path), t_idx=None)
+    nc = compile_numerical_circuit_at(gce.open_file(path), scn_idx=0, t_idx=None)
     isl = nc.split_into_islands(ignore_single_node_islands=True,
                                 consider_hvdc_as_island_links=True)[0]
     opt = gce.OptimalPowerFlowOptions(ips_method=gce.SolverType.NR,
@@ -263,7 +263,7 @@ def test_dc_bus_generator_qg_excluded():
     grid = gce.open_file(OPF_GRID)
     dc_bus = next(b for b in grid.buses if b.is_dc)
     grid.add_generator(dc_bus, gce.Generator(name='dc_gen', P=5.0, vset=1.0))
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
     isl = nc.split_into_islands(ignore_single_node_islands=True,
                                 consider_hvdc_as_island_links=True)[0]
     opt = gce.OptimalPowerFlowOptions(ips_method=gce.SolverType.NR)
@@ -401,7 +401,7 @@ def test_acdc_opf_converges_end_to_end():
         ips_method=gce.SolverType.NR, ips_tolerance=1e-6, ips_iterations=300,
         acopf_mode=gce.AcOpfMode.ACOPFstd, ips_init_with_pf=True,
         acopf_v0=sol.V, acopf_S0=sol.Scalc)
-    res = run_nonlinear_opf(grid=grid, opf_options=opt)
+    res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
 
     assert bool(res.converged)
     assert res.error < 1e-6
@@ -442,7 +442,7 @@ def test_vsc_soft_slack_rescues_infeasible_hard_limit():
         acopf_v0=sol.V,
         acopf_S0=sol.Scalc
     )
-    res = run_nonlinear_opf(grid=grid, opf_options=opt)
+    res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
     if not bool(res.converged):
         pytest.xfail(
             "AC/DC slacked ACOPF on this deliberately near-infeasible "

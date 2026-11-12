@@ -33,23 +33,27 @@ class NtcOperatingPoints:
         "grid",
         "results",
         "transfer_method",
+        "scn_idx",
         "rows",
     )
 
     def __init__(self,
                  grid: MultiCircuit,
                  results: OptimalNetTransferCapacityTimeSeriesResults,
-                 transfer_method: AvailableTransferMode) -> None:
+                 transfer_method: AvailableTransferMode,
+                 scn_idx: int) -> None:
         """
         Locate the results row of every time step the NTC solved.
 
         :param grid: circuit the NTC was solved on
         :param results: NTC time series results, with or without the clusters expanded
         :param transfer_method: transfer method of that NTC run
+        :param scn_idx: Stochastic scenario column used to solve the NTC.
         """
         self.grid: MultiCircuit = grid
         self.results: OptimalNetTransferCapacityTimeSeriesResults = results
         self.transfer_method: AvailableTransferMode = transfer_method
+        self.scn_idx: int = scn_idx
 
         # Only the solved steps hold an NTC solution
         solved: IntVec
@@ -81,6 +85,7 @@ class NtcOperatingPoints:
         else:
             return get_ntc_operating_point_as_opf_results(grid=self.grid,
                                                           t_idx=t,
+                                                          scn_idx=self.scn_idx,
                                                           bus_change=self.results.dSbus[row, :],
                                                           phase_shift=self.results.phase_shift[row, :],
                                                           hvdc_flow=self.results.hvdc_Pf[row, :],
@@ -91,6 +96,7 @@ class NtcOperatingPoints:
 class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
     __slots__ = (
         "options",
+        "scn_idx",
         "unresolved_counter",
         "installed_alpha",
         "installed_alpha_n1",
@@ -101,13 +107,16 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
     def __init__(self, grid: MultiCircuit,
                  options: OptimalNetTransferCapacityOptions,
                  time_indices: IntVec | None,
-                 clustering_results: Union[ClusteringResults, None] = None):
+                 clustering_results: Union[ClusteringResults, None] = None,
+                 *,
+                 scn_idx: int):
         """
 
         :param grid: MultiCircuit Object
         :param options: Optimal net transfer capacity options
         :param time_indices: time index to start (optional)
         :param clustering_results: ClusteringResults (optional)
+        :param scn_idx: Stochastic scenario column to optimize.
         """
         TimeSeriesDriverTemplate.__init__(
             self,
@@ -117,6 +126,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         # Options to use
         self.options: OptimalNetTransferCapacityOptions = options
+        self.scn_idx: int = scn_idx
         self.unresolved_counter = 0
 
         self.logger = Logger()
@@ -145,7 +155,10 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
             clustering_results=self.clustering_results,
             transmission_reliability_margin=self.options.transmission_reliability_margin,
         )
-        self.results.phase_shifter_indices = collect_phase_shifter_indices(self.grid, self.time_indices)
+        self.results.phase_shifter_indices = collect_phase_shifter_indices(
+            self.grid,
+            scn_idx=self.scn_idx,
+            time_indices=self.time_indices)
         self.results.consider_slacks = self.options.consider_slacks
         self.results.loading_threshold_to_report = self.options.loading_threshold_to_report
 
@@ -158,6 +171,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                 grid=self.grid,
                 consider_slacks=self.options.consider_slacks,
                 t=t,  # only one time index at a time
+                scn_idx=self.scn_idx,
                 solver_type=self.options.opf_options.mip_solver,
                 zonal_grouping=self.options.opf_options.zonal_grouping,
                 skip_generation_limits=self.options.skip_generation_limits,

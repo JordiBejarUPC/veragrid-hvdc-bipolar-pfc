@@ -34,6 +34,7 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
 
     __slots__ = (
         "options",
+        "scn_idx",
         "opf_time_series_results",
     )
 
@@ -48,11 +49,14 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
         opf_time_series_results: Union[OptimalPowerFlowTimeSeriesResults, None] = None,
         clustering_results: Union[ClusteringResults, None] = None,
         engine: EngineType = EngineType.VeraGrid,
+        *,
+        scn_idx: int,
     ) -> None:
         """
         Build one three-phase power-flow time-series driver.
 
         :param grid: Circuit under study.
+        :param scn_idx: Stochastic scenario column to compile.
         :param options: Power-flow options.
         :param time_indices: Selected time steps.
         :param opf_time_series_results: Optional OPF guidance results.
@@ -69,6 +73,7 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
         )
 
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options
+        self.scn_idx: int = scn_idx
         self.opf_time_series_results: OptimalPowerFlowTimeSeriesResults | None = opf_time_series_results
 
         bus_names: np.ndarray = self.grid.get_bus_names()
@@ -144,6 +149,7 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
             snapshot_results = multi_island_pf_3ph(
                 multi_circuit=self.grid,
                 t=t_idx,
+                scn_idx=self.scn_idx,
                 options=self.options,
                 opf_results=self.opf_time_series_results,
                 logger=self.logger,
@@ -204,6 +210,7 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
                 pf_opt=self.options,
                 t_idx=int(t_idx),
                 logger=self.logger,
+                scn_idx=self.scn_idx,
             )
             snapshot_results = translate_gslv_pf_3ph_results(self.grid, gslv_snapshot)
             results.set_at(it, snapshot_results)

@@ -144,6 +144,7 @@ def Jacobian_SE(Ybus: csc_matrix, Yf: csc_matrix, Yt: csc_matrix, V: CxVec,
 
 
 def get_measurements_and_deviations(t: int|None,
+                                    scn_idx: int,
                                     se_input: StateEstimationInput,
                                     Sbase: float,
                                     use_current_squared_meas: bool = True) -> Tuple[Vec, Vec, ObjVec]:
@@ -151,6 +152,7 @@ def get_measurements_and_deviations(t: int|None,
     get_measurements_and_deviations the measurements into "measurements" and "sigma"
     ordering: Pinj, Pflow, Qinj, Qflow, Iflow, Vm
     :param t: time step
+    :param scn_idx: Stochastic scenario column to read.
     :param se_input: StateEstimationInput object
     :param Sbase: base power in MVA (i.e. 100 MVA)
     :param use_current_squared_meas: use squared current measurements?
@@ -173,16 +175,16 @@ def get_measurements_and_deviations(t: int|None,
                 se_input.qf_value,
                 se_input.qt_value]:
         for m in lst:
-            magnitudes[k] = m.get_value_pu_at(t, Sbase)
-            sigma[k] = m.get_standard_deviation_pu_at(t, Sbase)
+            magnitudes[k] = m.get_value_pu_at(t, scn_idx, Sbase)
+            sigma[k] = m.get_standard_deviation_pu_at(t, scn_idx, Sbase)
             measurements[k] = m
             k += 1
 
     if not use_current_squared_meas:
         for lst in [se_input.if_value, se_input.it_value]:
             for m in lst:
-                I_pu = m.get_value_pu_at(t, Sbase)
-                sig_I = m.get_standard_deviation_pu_at(t, Sbase)
+                I_pu = m.get_value_pu_at(t, scn_idx, Sbase)
+                sig_I = m.get_standard_deviation_pu_at(t, scn_idx, Sbase)
 
                 # Use current magnitude directly (more stable)
                 y = max(abs(I_pu), 1e-4)  # Avoid zero
@@ -197,16 +199,16 @@ def get_measurements_and_deviations(t: int|None,
         for lst in [se_input.if_value,
                     se_input.it_value]:
             for m in lst:
-                magnitudes[k] = np.power(m.get_value_pu_at(t, Sbase), 2)
-                sigma[k] = m.get_standard_deviation_pu_at(t, Sbase)
+                magnitudes[k] = np.power(m.get_value_pu_at(t, scn_idx, Sbase), 2)
+                sigma[k] = m.get_standard_deviation_pu_at(t, scn_idx, Sbase)
                 measurements[k] = m
                 k += 1
 
     for lst in [se_input.vm_value,
                 se_input.va_value]:
         for m in lst:
-            magnitudes[k] = m.value
-            sigma[k] = m.sigma
+            magnitudes[k] = m.get_value_at(t, scn_idx)
+            sigma[k] = m.get_sigma_at(t, scn_idx)
             measurements[k] = m
             k += 1
 
@@ -310,7 +312,9 @@ def solve_se_lm(nc: NumericalCircuit,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None) -> NumericStateEstimationResults:
+                logger: Logger | None = None,
+                *,
+                scn_idx: int) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -348,7 +352,7 @@ def solve_se_lm(nc: NumericalCircuit,
     load_per_bus = nc.load_data.get_injections_per_bus() / nc.Sbase
 
     # pick the measurements and uncertainties (initially in physical units: MW, MVAr, A, pu V)
-    z, sigma, measurements = get_measurements_and_deviations(t=None,
+    z, sigma, measurements = get_measurements_and_deviations(t=None, scn_idx=scn_idx,
                                                              se_input=se_input,
                                                              Sbase=nc.Sbase)
 
@@ -604,7 +608,9 @@ def solve_se_nr(nc: NumericalCircuit,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None) -> NumericStateEstimationResults:
+                logger: Logger | None = None,
+                *,
+                scn_idx: int) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -645,7 +651,8 @@ def solve_se_nr(nc: NumericalCircuit,
     load_per_bus = nc.load_data.get_injections_per_bus() / nc.Sbase
 
     # pick the measurements and uncertainties (initially in physical units: MW, MVAr, A, pu V)
-    z, sigma, measurements = get_measurements_and_deviations(t=None, se_input=se_input, Sbase=nc.Sbase)
+    z, sigma, measurements = get_measurements_and_deviations(
+        t=None, scn_idx=scn_idx, se_input=se_input, Sbase=nc.Sbase)
 
     # compute the weights matrix using per-unit sigma
     sigma2 = np.power(sigma, 2.0)
@@ -834,7 +841,9 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
                           c_threshold: float = 4.0,
                           prefer_correct: bool = False,
                           fixed_slack: bool = False,
-                          logger: Logger | None = None) -> NumericStateEstimationResults:
+                          logger: Logger | None = None,
+                          *,
+                          scn_idx: int) -> NumericStateEstimationResults:
     """
     Linearize the non-linear measurement model around the current state estimate (Jacobian H)
 
@@ -855,7 +864,7 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
     load_per_bus = nc.load_data.get_injections_per_bus() / nc.Sbase
 
     # Get measurements
-    z, sigma, measurements = get_measurements_and_deviations(t=None,
+    z, sigma, measurements = get_measurements_and_deviations(t=None, scn_idx=scn_idx,
                                                              se_input=se_input,
                                                              Sbase=nc.Sbase,
                                                              use_current_squared_meas=True)
@@ -1019,7 +1028,9 @@ def decoupled_state_estimation(nc: NumericalCircuit,
                                c_threshold: float = 4.0,
                                prefer_correct: bool = False,
                                fixed_slack: bool = False,
-                               logger: Logger | None = None) -> NumericStateEstimationResults:
+                                   logger: Logger | None = None,
+                                   *,
+                                   scn_idx: int) -> NumericStateEstimationResults:
     """
     Fast decoupled WLS state estimator using LU decomposition.
     Active power -> angles
@@ -1039,7 +1050,7 @@ def decoupled_state_estimation(nc: NumericalCircuit,
     n_non_slack = len(non_slack_buses)
 
     # --- Measurement vector and weights ---
-    z, sigma, measurements = get_measurements_and_deviations(t=None,
+    z, sigma, measurements = get_measurements_and_deviations(t=None, scn_idx=scn_idx,
                                                              se_input=se_input,
                                                              Sbase=nc.Sbase,
                                                              use_current_squared_meas=False)

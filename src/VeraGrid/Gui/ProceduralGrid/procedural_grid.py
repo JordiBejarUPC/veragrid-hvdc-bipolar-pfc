@@ -487,7 +487,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         diagram_widget = SchematicWidget(
             gui=self.app,
             diagram=expanded_grid_schematic,
-            default_bus_voltage=self.app.ui.defaultBusVoltageSpinBox.value(),
+            default_bus_voltage=self.app.get_default_voltage(),
             time_index=self.app.get_diagram_slider_index()
         )
 

@@ -107,12 +107,12 @@ def _assert_server_power_flow_matches_local(gui: IoMain) -> None:
     """
     Submit the GUI-loaded circuit to the server endpoint and compare with a local solve.
     """
-    local_results = vge.power_flow(gui.circuit)
+    local_results = vge.power_flow(gui.circuit, scn_idx=0)
     local_payload = local_results.get_dict()
 
     assert local_results.converged
 
-    instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow_run)
+    instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow_run, scn_idx=0)
     request_payload = gather_model_as_jsons_for_communication(
         circuit=gui.circuit,
         instruction=instruction,

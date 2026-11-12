@@ -9,9 +9,10 @@ import numpy as np
 import cv2
 
 from PySide6 import QtCore
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QImage
 from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
-                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView)
+                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -37,6 +38,8 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 from VeraGrid.Gui.messages import yes_no_question, info_msg
 from VeraGrid.Gui.object_model import ObjectsModel
+from VeraGrid.Gui.Diagrams.PictureSettings.picture_settings_window import PictureSettingsWindow
+from VeraGrid.Gui.Diagrams.VideoSettings.video_settings_window import VideoSettingsWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.result_table_data import get_result_table_series
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
@@ -203,7 +206,9 @@ class BaseDiagramWidget(QSplitter):
         # Actual libraryView object
         self.library_view = QListView(self)
         self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
-        self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        # Palette entries create new devices, so a drag must copy them to a diagram rather than move palette rows.
+        self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
+        self.library_view.setDefaultDropAction(Qt.DropAction.CopyAction)
         # change_font_size(self.library_view, 9)
 
         # library model
@@ -271,6 +276,8 @@ class BaseDiagramWidget(QSplitter):
         self._video_time_label: QLabel | None = None
         self._video_time_label_view: QGraphicsView | None = None
         self._video_time_label_position: QtCore.Qt.AlignmentFlag = QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight
+        self._picture_settings_window: PictureSettingsWindow | None = None
+        self._video_settings_window: VideoSettingsWindow | None = None
 
     def register_video_time_label_canvas(self, view: QGraphicsView) -> None:
         """
@@ -758,6 +765,76 @@ class BaseDiagramWidget(QSplitter):
         else:
             pass
 
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
+        """
+        Add commands shared by every diagram canvas to a context menu.
+
+        :param menu: Context menu owned by the requesting diagram widget.
+        :return: None.
+        """
+        # The canvas owns these commands, so they remain available without MainWindow actions.
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png", function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png", function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png", function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"), icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.gui.consolidate_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
+
+    def show_picture_settings(self) -> None:
+        """Open picture-export settings for this diagram.
+
+        :return: None.
+        """
+        if self._picture_settings_window is None:
+            self._picture_settings_window = PictureSettingsWindow(editor=self)
+        else:
+            pass
+        self._picture_settings_window.show()
+        self._picture_settings_window.raise_()
+        self._picture_settings_window.activateWindow()
+
+    def show_video_settings(self) -> None:
+        """Open video-export settings for this diagram.
+
+        :return: None.
+        """
+        if self._video_settings_window is None:
+            self._video_settings_window = VideoSettingsWindow(editor=self)
+        else:
+            pass
+        self._video_settings_window.show()
+        self._video_settings_window.raise_()
+        self._video_settings_window.activateWindow()
+
+    def get_video_settings_window(self) -> VideoSettingsWindow:
+        """Return the persistent video-export settings window for this diagram.
+
+        :return: Diagram-owned video-export settings window.
+        """
+        if self._video_settings_window is None:
+            self._video_settings_window = VideoSettingsWindow(editor=self)
+        else:
+            pass
+        return self._video_settings_window
+
+    def show_diagram_context_menu(self, global_position: QtCore.QPoint) -> None:
+        """
+        Display the context menu for an empty area of this diagram canvas.
+
+        :param global_position: Screen position at which to display the menu.
+        :return: None.
+        """
+        # The menu is built per invocation because the actions' enabled states may change with the active diagram.
+        menu: QMenu = QMenu(self)
+        self.populate_diagram_context_menu(menu=menu)
+        menu.exec(global_position)
+
+    def delete_selected_from_context(self) -> None:
+        """Delete the selected graphics from this diagram without deleting database devices."""
+        self.delete_selected_from_widget(delete_from_db=False)
+
     def set_editor_model(self, api_object: ALL_DEV_TYPES):
         """
         Set an api object to appear in the editable table view of the editor
@@ -772,6 +849,7 @@ class BaseDiagramWidget(QSplitter):
             objects=[api_object],
             property_list=list(api_object.property_list),
             time_index=self.get_time_index(),
+            scn_idx=self.gui.get_time_series_scn_idx(),
             parent=self.object_editor_table,
             editable=True,
             transposed=True,

@@ -171,7 +171,7 @@ def test_branch_derivatives() -> None:
     """
     fname = os.path.join("data", "grids", "RAW", "IEEE 14 bus.raw")
     grid = gce.open_file(filename=fname)
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
     adm = nc.get_admittance_matrices()
 
     dSf_dVa1, dSf_dVm1, dSt_dVa1, dSt_dVm1 = mdiff.dSbr_dV_matpower(Yf=adm.Yf,
@@ -214,7 +214,7 @@ def test_tau_derivatives() -> None:
     # fname = os.path.join("data", "grids", "fubm_case_57_14_2MTDC_ctrls.gridcal")
     fname = os.path.join("data", "grids", "RAW", "IEEE 14 bus.raw")
     grid = gce.open_file(filename=fname)
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
     adm = nc.get_admittance_matrices()
 
     Ys = 1.0 / (nc.passive_branch_data.R + 1j * nc.passive_branch_data.X)
@@ -344,7 +344,7 @@ def test_m_derivatives() -> None:
     # fname = os.path.join("data", "grids", "fubm_case_57_14_2MTDC_ctrls.gridcal")
     fname = os.path.join("data", "grids", "RAW", "IEEE 14 bus.raw")
     grid = gce.open_file(filename=fname)
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     Ys = 1.0 / (nc.passive_branch_data.R + 1j * nc.passive_branch_data.X)
 
@@ -465,7 +465,7 @@ def test_beq_derivatives() -> None:
     # fname = os.path.join("data", "grids", "fubm_case_57_14_2MTDC_ctrls.gridcal")
     fname = os.path.join("data", "grids", "RAW", "IEEE 14 bus.raw")
     grid = gce.open_file(filename=fname)
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     Ys = 1.0 / (nc.passive_branch_data.R + 1j * nc.passive_branch_data.X)
 
@@ -535,7 +535,7 @@ def test_beq_derivatives() -> None:
 def test_jacobian():
     fname = os.path.join("data", "grids", "RAW", "IEEE 14 bus.raw")
     grid = gce.open_file(filename=fname)
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     adm = nc.get_admittance_matrices()
     idx = nc.get_simulation_indices()

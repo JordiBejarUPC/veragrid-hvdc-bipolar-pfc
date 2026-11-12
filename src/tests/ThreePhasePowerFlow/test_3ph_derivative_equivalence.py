@@ -21,7 +21,7 @@ def test_3ph_jacobian_common_mode_reference():
     """Compare the replaced mean-voltage rows on an ungrounded DGS case."""
     path: Path = Path(__file__).parent.parent / 'data/grids/DGS/DDconnection_non_auto_phasesAB.dgs'
     grid: gce.MultiCircuit = gce.open_file(str(path))
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=None, fill_three_phase=True)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None, fill_three_phase=True)
     qmax, qmin = nc.get_reactive_power_limits()
     voltage: np.ndarray = expandVoltage3ph(nc.bus_data.Vbus)
     problem = PfBasicFormulation3Ph(
@@ -179,7 +179,7 @@ def test_3ph_jacobian():
     :return:
     """
     grid = ieee_13_bus_feeder_driver()
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=None, fill_three_phase=True)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None, fill_three_phase=True)
 
     V0: np.ndarray = expandVoltage3ph(nc.bus_data.Vbus)
     rng: np.random.Generator = np.random.default_rng(17)
@@ -234,7 +234,7 @@ def test_3ph_jacobian_positive_sequence_control():
         P=0.7, Q=0.2, Snom=2.0, control_mode=StaticGeneratorControlMode.QVDroop,
         vset=1.02, droop=3.0, vset_min=0.8, vset_max=1.2))
     grid.add_line(obj=gce.Line(bus_from=slack, bus_to=pv, r=0.1, x=1.0))
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=None, fill_three_phase=True)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None, fill_three_phase=True)
     voltage = expandVoltage3ph(nc.bus_data.Vbus)
     voltage *= 1.01 * np.exp(0.01j)
     qmax, qmin = nc.get_reactive_power_limits()
@@ -274,7 +274,7 @@ def test_3ph_jacobian_floating_star_loads():
     current_load.conn = gce.ShuntConnectionType.FloatingStar
     grid.add_load(bus=load_bus, api_obj=power_load)
     grid.add_load(bus=load_bus, api_obj=current_load)
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=None, fill_three_phase=True)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None, fill_three_phase=True)
     voltage = expandVoltage3ph(nc.bus_data.Vbus)
     rng = np.random.default_rng(23)
     voltage *= (1.0 + rng.uniform(-0.03, 0.03, voltage.size)) * np.exp(
@@ -302,7 +302,7 @@ def test_3ph_jacobian_asynchronous_generator():
         tpe=gce.GeneratorType.Asynchronous, r0=0.03, x0=0.12,
         Rs=0.02, Xs=0.1, Xm=3.0, Rr=0.02, Xr=0.08))
     grid.add_line(obj=gce.Line(bus_from=slack, bus_to=machine_bus, r=0.1, x=0.4))
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=None, fill_three_phase=True)
+    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None, fill_three_phase=True)
     voltage = expandVoltage3ph(nc.bus_data.Vbus)
     rng = np.random.default_rng(29)
     voltage *= (1.0 + rng.uniform(-0.02, 0.02, voltage.size)) * np.exp(

@@ -284,8 +284,8 @@ def _run_rms_driver(grid: MultiCircuit) -> Tuple[RmsResults, RmsProblemDae]:
     :return: RMS results and built problem.
     :rtype: Tuple[RmsResults, RmsProblemDae]
     """
-    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options()) if False else None
-    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options())
+    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options(), scn_idx=0) if False else None
+    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options(), scn_idx=0)
     driver: RmsSimulationDriver = RmsSimulationDriver(grid=grid, options=_build_rms_options(), pf_results=pf_results)
     driver.run()
     if driver.results is None:

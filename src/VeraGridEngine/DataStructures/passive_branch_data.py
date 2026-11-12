@@ -240,3 +240,4 @@ class PassiveBranchData(BranchParentData):
         compare_arr(self.G0, other.G0, tol, 'BranchData', 'g0', logger)
         compare_arr(self.virtual_tap_f, other.virtual_tap_f, tol, 'BranchData', 'vtap_f', logger)
         compare_arr(self.virtual_tap_t, other.virtual_tap_t, tol, 'BranchData', 'vtap_t', logger)
+        compare_arr(self.vector_group_number, other.vector_group_number, tol, 'BranchData', 'vector_group_number', logger)

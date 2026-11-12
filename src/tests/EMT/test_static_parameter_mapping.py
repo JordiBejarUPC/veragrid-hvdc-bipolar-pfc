@@ -1526,7 +1526,7 @@ def test_line_shunt_conductance_matrix_projection() -> None:
             line.ysh.values[:] = 0.0
             zbase: float = voltage_base * voltage_base / power_base
             line.ysh.values[selector] = physical_g[selector] * zbase * 1.0e6
-            numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+            numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
             expected: np.ndarray = np.real(
                 numerical.passive_branch_data.Yff3 + numerical.passive_branch_data.Yft3,
             )

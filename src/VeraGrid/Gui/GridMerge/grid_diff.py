@@ -497,7 +497,8 @@ class GridDiffDialogue(QtWidgets.QDialog):
                     circuit=self._diff,
                     file_name=filename,
                     options=FileSavingOptions(
-                        file_type=FileType.VeraGrid_delta
+                        file_type=FileType.VeraGrid_delta,
+                        scn_idx=0,
                     )
                 )
 

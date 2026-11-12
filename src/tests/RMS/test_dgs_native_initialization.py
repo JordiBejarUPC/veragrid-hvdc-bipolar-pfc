@@ -33,7 +33,7 @@ def _check_native_avr_initialization(path: Path) -> dict:
     """
     grid = dgs_to_circuit(str(path), use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS)
-    pf = gce.power_flow(grid)
+    pf = gce.power_flow(grid, gce.PowerFlowOptions(initialize_angles=True), scn_idx=0)
     report = {'file': str(path), 'frequency_hz': grid.fBase, 'load_flow_converged': bool(pf.converged)}
     if not pf.converged:
         return report

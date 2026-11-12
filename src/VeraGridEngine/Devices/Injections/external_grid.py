@@ -133,12 +133,13 @@ class ExternalGrid(LoadParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Vm_prof')
 
-    def get_Vm_at(self, t: int | None) -> float:
+    def get_Vm_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.Vm, self.Vm_prof, t)
+        return get_at(self.Vm, self.Vm_prof, t, scn_idx)
 
     @property
     def Va_prof(self) -> ProfileFloat:
@@ -157,12 +158,13 @@ class ExternalGrid(LoadParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Va_prof')
 
-    def get_Va_at(self, t: int | None) -> float:
+    def get_Va_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.Va, self.Va_prof, t)
+        return get_at(self.Va, self.Va_prof, t, scn_idx)
 
 
     # Scalar property accessors coerce assignments to the declared schema types.

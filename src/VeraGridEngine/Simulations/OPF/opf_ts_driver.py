@@ -25,6 +25,7 @@ from VeraGridEngine.Compilers.Gslv.Simulations.opf import gslv_opf
 class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
     __slots__ = (
         "options",
+        "scn_idx",
         "all_solved",
     )
 
@@ -36,7 +37,9 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  options: Union[OptimalPowerFlowOptions, None] = None,
                  time_indices: Union[IntVec, None] = None,
                  clustering_results: Union[ClusteringResults, None] = None,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType = EngineType.VeraGrid,
+                 *,
+                 scn_idx: int):
         """
         Initialize the OPF time-series driver.
 
@@ -45,6 +48,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         :param time_indices: Time indices to simulate.
         :param clustering_results: Optional clustering results.
         :param engine: Calculation engine to use.
+        :param scn_idx: Stochastic scenario column to compile.
         """
         TimeSeriesDriverTemplate.__init__(self,
                                           grid=grid,
@@ -55,6 +59,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         # Options to use
         self.options = options if options else OptimalPowerFlowOptions()
+        self.scn_idx: int = scn_idx
 
         # find the number of time steps
         nt = len(self.time_indices) if self.time_indices is not None else 1
@@ -110,6 +115,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         # DC optimal power flow
         opf_vars, model = run_linear_opf_ts(
             grid=self.grid,
+            scn_idx=self.scn_idx,
             time_indices=self.time_indices,
             dispatch_mode=self.options.dispatch_mode,
             solver_type=self.options.mip_solver,
@@ -207,6 +213,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         # DC optimal power flow
         opf_vars, model = run_linear_opf_ts(
             grid=self.grid,
+            scn_idx=self.scn_idx,
             time_indices=time_indices,
             dispatch_mode=self.options.dispatch_mode,
             solver_type=self.options.mip_solver,
@@ -299,7 +306,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             time_indices=self.time_indices,
             text_prog=self.report_text,
             prog_func=self.report_progress,
-            logger=self.logger
+            logger=self.logger,
+            scn_idx=self.scn_idx
         )
 
         self.results.generator_power[self.time_indices, :] = gen_dispatch  # already in MW
@@ -353,7 +361,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             time_indices=time_indices,
             text_prog=self.report_text,
             prog_func=self.report_progress,
-            logger=self.logger
+            logger=self.logger,
+            scn_idx=self.scn_idx
         )
 
         self.results.generator_power[result_indices, :] = gen_dispatch  # already in MW
@@ -408,6 +417,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 grid=self.grid,
                 opf_options=self.options,
                 t_idx=t,
+                scn_idx=self.scn_idx,
                 # for the first power flow, use the given strategy
                 # for the successive ones, use the previous solution
                 # Sbus_pf0=self.results.Sbus[it - 1, :] if it > 0 else None,
@@ -470,6 +480,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 grid=self.grid,
                 opf_options=self.options,
                 t_idx=t,
+                scn_idx=self.scn_idx,
                 # for the first power flow, use the given strategy
                 # for the successive ones, use the previous solution
                 # Sbus_pf0=self.results.Sbus[it - 1, :] if it > 0 else None,
@@ -732,7 +743,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                                     opf_options=self.options,
                                     time_series=use_time_series,
                                     time_indices=self.time_indices,
-                                    logger=self.logger)
+                                    logger=self.logger,
+                                    scn_idx=self.scn_idx)
 
                 self.results.voltage[result_time_indices, :] = gslv_res.voltage[source_time_indices, :]
                 self.results.Sbus[result_time_indices, :] = gslv_res.Sbus[source_time_indices, :].real

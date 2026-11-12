@@ -54,7 +54,7 @@ def test_dgs_v1_first_rms_step_is_finite_and_converged() -> None:
     assert grid is not None
     assert file_open.logger.error_count() == 0
 
-    power_flow_results: PowerFlowResults = gce.power_flow(grid)
+    power_flow_results: PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert power_flow_results.converged
     assert np.all(np.isfinite(power_flow_results.gen_p))
 

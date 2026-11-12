@@ -18,7 +18,7 @@ from typing import (
 
 
 def convert_dc_line(elm: DcLine, bus_dict: Dict[str, "pg.Bus"], n_time: int,
-                    use_time_series: bool, time_indices: IntVec | None) -> "pg.DcLine":
+                    use_time_series: bool, time_indices: IntVec | None, scn_idx: int) -> "pg.DcLine":
     """
 
     :param elm:
@@ -47,28 +47,28 @@ def convert_dc_line(elm: DcLine, bus_dict: Dict[str, "pg.Bus"], n_time: int,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.active)
+                 default_val=elm.active, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.rate,
                  gc_profile=elm.rate_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.rate)
+                 default_val=elm.rate, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.contingency_factor,
                  gc_profile=elm.contingency_factor_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.contingency_factor)
+                 default_val=elm.contingency_factor, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.cost,
                  gc_profile=elm.Cost_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.Cost)
+                 default_val=elm.Cost, scn_idx=scn_idx)
 
     return lne
 
@@ -78,7 +78,7 @@ def add_dc_lines(circuit: MultiCircuit,
                  bus_dict: Dict[str, "pg.Bus"],
                  time_series: bool,
                  n_time: int = 1,
-                 time_indices: Union[IntVec, None] = None):
+                 time_indices: Union[IntVec, None] = None, *, scn_idx: int):
     """
 
     :param circuit: VeraGrid circuit
@@ -91,5 +91,5 @@ def add_dc_lines(circuit: MultiCircuit,
     # Compile the lines
     for i, elm in enumerate(circuit.dc_lines):
         lne = convert_dc_line(elm=elm, bus_dict=bus_dict, n_time=n_time,
-                              use_time_series=time_series, time_indices=time_indices)
+                              use_time_series=time_series, time_indices=time_indices, scn_idx=scn_idx)
         gslv_grid.add_dc_line(lne)

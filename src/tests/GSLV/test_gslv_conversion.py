@@ -89,10 +89,10 @@ def compare_inputs(grid_gslv: "pg.MultiCircuit", grid_gc: vg.MultiCircuit, tol=1
 
     if t_idx is None:
         nc_gslv = pg.compile(grid=grid_gslv, logger=pg.Logger(), t_idx=0)
-        nc_gc = vg.compile_numerical_circuit_at(circuit=grid_gc, t_idx=None)
+        nc_gc = vg.compile_numerical_circuit_at(circuit=grid_gc, scn_idx=0, t_idx=None)
     else:
         nc_gslv = pg.compile(grid=grid_gslv, logger=pg.Logger(), t_idx=t_idx)
-        nc_gc = vg.compile_numerical_circuit_at(circuit=grid_gc, t_idx=t_idx)
+        nc_gc = vg.compile_numerical_circuit_at(circuit=grid_gc, scn_idx=0, t_idx=t_idx)
 
     # ------------------------------------------------------------------------------------------------------------------
     #  Compare base data
@@ -178,7 +178,7 @@ def test_gslv_compatibility():
                 br.rate = 9999.0
 
         grid_gslv, gslv_dict = to_gslv(circuit=grid_gc,
-                                       use_time_series=False,
+                                       use_time_series=False, scn_idx=0,
                                        time_indices=None,
                                        override_branch_controls=False,
                                        opf_results=None)
@@ -212,7 +212,7 @@ def test_gslv_compatibility_ts():
             br.rate = 9999.0
 
     grid_gslv, gslv_dict = to_gslv(circuit=grid_gc,
-                                   use_time_series=True,
+                                   use_time_series=True, scn_idx=0,
                                    time_indices=None,
                                    override_branch_controls=False,
                                    opf_results=None)
@@ -237,7 +237,7 @@ def test_power_flow_ts():
 
     drv = vg.PowerFlowTimeSeriesDriver(grid=grid,
                                         options=options,
-                                        engine=vg.EngineType.GSLV)
+                                        engine=vg.EngineType.GSLV, scn_idx=0)
 
     drv.run()
 
@@ -266,7 +266,7 @@ def test_controllable_shunt_conversion_preserves_step_arrays():
     grid.add_controllable_shunt(bus=bus, api_obj=shunt)
 
     grid_gslv, _ = to_gslv(circuit=grid,
-                           use_time_series=False,
+                           use_time_series=False, scn_idx=0,
                            time_indices=None,
                            override_branch_controls=False,
                            opf_results=None)
@@ -292,7 +292,7 @@ def test_bus_voltage_guess_profiles_are_exported_to_gslv():
     grid.time_profile = np.array([0, 1, 2])
 
     grid_gslv, _ = to_gslv(circuit=grid,
-                           use_time_series=True,
+                           use_time_series=True, scn_idx=0,
                            time_indices=None,
                            override_branch_controls=False,
                            opf_results=None)
@@ -327,7 +327,7 @@ def test_gslv_conversion_exports_bus_voltage_level() -> None:
 
     grid_gslv, gslv_dict = to_gslv(
         circuit=grid,
-        use_time_series=False,
+        use_time_series=False, scn_idx=0,
         time_indices=None,
         override_branch_controls=False,
         opf_results=None,
@@ -376,7 +376,7 @@ def test_gslv_conversion_exports_injection_association_assets_and_facility() -> 
 
     grid_gslv, gslv_dict = to_gslv(
         circuit=grid,
-        use_time_series=False,
+        use_time_series=False, scn_idx=0,
         time_indices=None,
         override_branch_controls=False,
         opf_results=None,
@@ -420,7 +420,7 @@ def test_gslv_conversion_exports_generator_market_unit_and_control_bus() -> None
 
     grid_gslv, gslv_dict = to_gslv(
         circuit=grid,
-        use_time_series=False,
+        use_time_series=False, scn_idx=0,
         time_indices=None,
         override_branch_controls=False,
         opf_results=None,
@@ -463,7 +463,7 @@ def test_gslv_conversion_exports_battery_storage_and_market_unit_fields() -> Non
 
     grid_gslv, _ = to_gslv(
         circuit=grid,
-        use_time_series=False,
+        use_time_series=False, scn_idx=0,
         time_indices=None,
         override_branch_controls=False,
         opf_results=None,
@@ -552,6 +552,7 @@ def test_power_flow_ts_ny_activs():
         grid=grid,
         options=options,
         engine=vg.EngineType.GSLV,
+        scn_idx=0,
     )
     drv.run()
 
@@ -606,7 +607,8 @@ def test_contingencies_ts():
 
     drv = vg.ContingencyAnalysisTimeSeriesDriver(grid=grid,
                                                   options=options,
-                                                  engine=vg.EngineType.GSLV)
+                                                  engine=vg.EngineType.GSLV,
+                                                  scn_idx=0)
 
     drv.run()
 
@@ -644,7 +646,7 @@ def test_results_compatibility():
         # if grid.get_bus_number() < 2000000000:
         print("^" * 100)
         print("Testing: ", fname)
-        gslv_grid, _ = to_gslv(grid, use_time_series=False)
+        gslv_grid, _ = to_gslv(grid, use_time_series=False, scn_idx=0)
 
         inpt_err_number = 0
         # inpt_err_number = compare_inputs(grid_gslv=gslv_grid, grid_gc=grid)
@@ -705,7 +707,7 @@ def test_gslv_veragrid_agreement():
             br.rate = 9999.0
 
     grid_gslv, gslv_dict = to_gslv(circuit=grid_gc,
-                                   use_time_series=False,
+                                   use_time_series=False, scn_idx=0,
                                    time_indices=None,
                                    override_branch_controls=False,
                                    opf_results=None)

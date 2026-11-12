@@ -545,6 +545,7 @@ class SimulationSession:
             grid=grid,
             driver_tpe=driver_tpe,
             time_indices=time_indices,
+            scn_idx=0,
             pf_results=pf_results,
         )
 

@@ -33,10 +33,10 @@ def test_cancel_requests_only_mark_driver_cancelled() -> None:
     grid: MultiCircuit = MultiCircuit()
     power_flow_options: PowerFlowOptions = PowerFlowOptions()
     drivers: list[DriverTemplate] = list()
-    drivers.append(StochasticPowerFlowDriver(grid=grid, options=power_flow_options))
+    drivers.append(StochasticPowerFlowDriver(grid=grid, options=power_flow_options, scn_idx=0))
     drivers.append(TopologyReduction(grid=grid, branch_indices=list()))
     drivers.append(DeleteAndReduce(grid=grid, objects=list(), sel_idx=list()))
-    drivers.append(CascadingDriver(grid=grid, options=power_flow_options))
+    drivers.append(CascadingDriver(grid=grid, options=power_flow_options, scn_idx=0))
 
     driver: DriverTemplate
     for driver in drivers:

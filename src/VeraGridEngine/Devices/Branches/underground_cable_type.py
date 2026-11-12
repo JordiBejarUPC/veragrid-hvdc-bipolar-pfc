@@ -297,7 +297,7 @@ class UndergroundCableType(EditableDevice):
             return self.resistance_input == CableResistanceInput.Resistivity
         return super().is_property_editable(prop)
 
-    def set_value(self, prop: GCProp, t_idx: int | None, value: Any) -> None:
+    def set_value(self, prop: GCProp, t_idx: int | None, scn_idx: int, value: Any) -> None:
         """Apply GUI edits, preserving resistance when switching input method.
 
         Snapshot setters used by file loading deliberately bypass this UI
@@ -331,7 +331,7 @@ class UndergroundCableType(EditableDevice):
                 raise ValueError(f'{prop.name} must be finite and positive')
             if prop.name in ('core_filling_factor', 'sheath_filling_factor') and number > 100.0:
                 raise ValueError('Filling factor cannot exceed 100 percent')
-        super().set_value(prop=prop, t_idx=t_idx, value=value)
+        super().set_value(prop=prop, t_idx=t_idx, scn_idx=scn_idx, value=value)
 
     @property
     def core_dc_resistance(self) -> float:

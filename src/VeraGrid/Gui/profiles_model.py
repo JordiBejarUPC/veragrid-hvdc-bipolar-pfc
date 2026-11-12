@@ -95,6 +95,7 @@ class ProfilesModel(WrappableTableModel):
                  device_type: DeviceType,
                  magnitude: str,
                  data_format,
+                 scn_idx: int,
                  dictionary_of_lists: Dict[Any, List[ALL_DEV_TYPES]] | None,
                  parent,
                  max_undo_states=100):
@@ -104,6 +105,7 @@ class ProfilesModel(WrappableTableModel):
         :param device_type: string with Load, StaticGenerator, etc...
         :param magnitude: magnitude to display 'S', 'P', etc...
         :param data_format:
+        :param scn_idx: Stochastic scenario column displayed by this model.
         :param parent: Parent object: the QTableView object
         :param max_undo_states:
         """
@@ -118,6 +120,9 @@ class ProfilesModel(WrappableTableModel):
         self.device_type = device_type
 
         self.magnitude = magnitude
+
+        # A profile table represents exactly one scenario column at a time.
+        self.scn_idx: int = scn_idx
 
         self.dictionary_of_lists: Dict[Any, List[ALL_DEV_TYPES]] = dictionary_of_lists if dictionary_of_lists is not None else dict()
 
@@ -264,14 +269,14 @@ class ProfilesModel(WrappableTableModel):
                 if self.data_format is bool:
                     return ""
                 else:
-                    return str(profile[r])
+                    return str(profile[r, self.scn_idx])
 
             elif role == QtCore.Qt.ItemDataRole.EditRole:
-                return profile[r]
+                return profile[r, self.scn_idx]
 
             elif role == QtCore.Qt.ItemDataRole.CheckStateRole:
                 if self.data_format is bool:
-                    if bool(profile[r]):
+                    if bool(profile[r, self.scn_idx]):
                         return QtCore.Qt.CheckState.Checked
                     else:
                         return QtCore.Qt.CheckState.Unchecked
@@ -304,7 +309,7 @@ class ProfilesModel(WrappableTableModel):
             else:
                 pass
 
-            profile[r] = value
+            profile[r, self.scn_idx] = value
             self.dataChanged.emit(
                 index,
                 index,
@@ -404,14 +409,12 @@ class ProfilesModel(WrappableTableModel):
                     for selected_col in selected_cols:
                         if selected_col < n:
                             prof = self.elements[selected_col].get_profile(magnitude=self.magnitude)
-                            arr = prof.toarray()
                             for selected_row in selected_rows:
                                 if selected_row < nt:
                                     mod_cols.append(selected_col)
-                                    arr[selected_row] = val2
+                                    prof[selected_row, self.scn_idx] = val2
                                 else:
                                     print('Out of profile bounds')
-                            prof.set(arr)
                         else:
                             print('Out of profile bounds')
                 else:
@@ -443,9 +446,7 @@ class ProfilesModel(WrappableTableModel):
                         if c2 < n and r2 < nt:
                             mod_cols.append(c2)
                             prof = self.elements[c2].get_profile(magnitude=self.magnitude)
-                            arr = prof.toarray()
-                            arr[r2] = val2
-                            prof.set(arr)
+                            prof[r2, self.scn_idx] = val2
                         else:
                             print('Out of profile bounds')
 
@@ -498,9 +499,8 @@ class ProfilesModel(WrappableTableModel):
             for c, column_index in enumerate(col_indices):
                 names[c] = self.elements[column_index].name
                 prof = self.elements[column_index].get_profile(self.magnitude)
-                arr = prof.toarray().astype(str)
                 for row_position, row_index in enumerate(row_indices):
-                    values[row_position, c] = arr[row_index]
+                    values[row_position, c] = str(prof[row_index, self.scn_idx])
 
             # header first
             if include_headers:

@@ -32,6 +32,7 @@ from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safe
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_export import PsseExportDialogue
 from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_import import PsseImportDialogue
+from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_window_gui import CompiledArraysWindow
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode
 from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE, PGM_UNAVAILABLE_REASON
@@ -114,6 +115,7 @@ class IoMain(ScenariosMain):
         ScenariosMain.__init__(self, parent)
 
         self.rosetta_gui: Union[RosetaExplorerGUI, None] = None
+        self.compiled_arrays_window: CompiledArraysWindow | None = None
 
         self.accepted_extensions = ['.veragrid', '.dveragrid',
                                     '.gridcal', '.dgridcal',
@@ -169,11 +171,32 @@ class IoMain(ScenariosMain):
         self.ui.actionMicrosoft_Excel.triggered.connect(self.export_excel)
         self.ui.actionSQLite.triggered.connect(self.export_sqlite)
         self.ui.actionExportVeragridScenario.triggered.connect(self.export_veragrid_scenario)
+        self.ui.actionCompiled_arrays.triggered.connect(self.open_compiled_arrays_window)
 
         # Buttons
-        self.ui.exportSimulationDataButton.clicked.connect(self.export_simulation_data)
         self.ui.diskSessionsTreeView.customContextMenuRequested.connect(self.show_disk_sessions_context_menu)
         self.ui.diskSessionsTreeView.setContextMenuPolicy(QtGui.Qt.ContextMenuPolicy.CustomContextMenu)
+
+    def open_compiled_arrays_window(self) -> None:
+        """Show the dedicated compiled-arrays inspection window.
+
+        :return: None.
+        """
+        if self.compiled_arrays_window is None or not is_dialog_available(self.compiled_arrays_window):
+            self.compiled_arrays_window = CompiledArraysWindow(main_gui=self)
+            self.compiled_arrays_window.destroyed.connect(self.compiled_arrays_window_destroyed)
+        else:
+            self.compiled_arrays_window.setup_time_slider()
+        self.compiled_arrays_window.show()
+        self.compiled_arrays_window.raise_()
+        self.compiled_arrays_window.activateWindow()
+
+    def compiled_arrays_window_destroyed(self) -> None:
+        """Clear the cached compiled-arrays window after native Qt destruction.
+
+        :return: None.
+        """
+        self.compiled_arrays_window = None
 
     def import_oem_fmu_model(self) -> None:
         """
@@ -1331,6 +1354,7 @@ class IoMain(ScenariosMain):
         options = filedrv.FileSavingOptions(
             sessions_data=sessions_data,
             dictionary_of_json_files=json_files,
+            scn_idx=self.get_time_series_scn_idx(),
         )
 
         return options
@@ -1581,29 +1605,11 @@ class IoMain(ScenariosMain):
 
         :return: None.
         """
-
-        # declare the allowed file types
-        files_types = self.tr("Excel file (*.xlsx)")
-
-        # call dialog to select the file
-        if self.project_directory is None:
-            self.project_directory = ''
-
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
-
-        filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self, self.tr('Save file'), fname,
-                                                                        files_types)
-
-        if filename != "":
-            if not filename.endswith('.xlsx'):
-                filename += '.xlsx'
-
-            if self.compiled_arrays is None:
-                self.recompile_circuits_for_display()
-
-            self.compiled_arrays.export_to_excel(file_name=filename)
-
-            self.show_info_toast(self.tr("Done!"))
+        self.open_compiled_arrays_window()
+        if self.compiled_arrays_window is not None:
+            self.compiled_arrays_window.export_simulation_data()
+        else:
+            pass
 
     def load_results_driver(self) -> None:
         """
@@ -1783,6 +1789,7 @@ class IoMain(ScenariosMain):
         self.remove_all_diagrams()
 
         self.circuit = grid
+        self.update_time_series_scenario_combo_box()
 
         if create_diagram:
             self.add_complete_bus_branch_diagram()
@@ -1903,7 +1910,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.CIM
+                    file_type=FileType.CIM,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -1958,7 +1966,8 @@ class IoMain(ScenariosMain):
                     filename=self.file_name,
                     type_selected=type_selected,
                     options=FileSavingOptions(
-                        file_type=FileType.PGM
+                        file_type=FileType.PGM,
+                    scn_idx=self.get_time_series_scn_idx(),
                     )
                 )
         else:
@@ -1995,7 +2004,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_json
+                    file_type=FileType.VeraGrid_json,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2028,7 +2038,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_h5
+                    file_type=FileType.VeraGrid_h5,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2061,7 +2072,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_xlsx4
+                    file_type=FileType.VeraGrid_xlsx4,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2094,7 +2106,8 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGrid_sqlite
+                    file_type=FileType.VeraGrid_sqlite,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )
 
@@ -2125,6 +2138,7 @@ class IoMain(ScenariosMain):
                 filename=self.file_name,
                 type_selected=type_selected,
                 options=FileSavingOptions(
-                    file_type=FileType.VeraGridScenario
+                    file_type=FileType.VeraGridScenario,
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
             )

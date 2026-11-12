@@ -57,12 +57,14 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
         "branches_cost",
         "Sbase",
         "fBase",
+        "scn_idx",
     )
 
     def __init__(self,
                  grid: MultiCircuit,
                  pf_options: PowerFlowOptions,
                  selected_branches: List[Branch],
+                 scn_idx: int,
                  voltage_tolerance: float = 0.1) -> None:
         """
         Constructor.
@@ -71,6 +73,7 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
         :param pf_options: power flow options used to evaluate each candidate combination.
         :param selected_branches: branches the user has pre-selected on the schematic. Only AC `Line`
             and `Transformer2W` instances are considered; other branch types are ignored with a warning.
+        :param scn_idx: Scenario column used by every candidate power-flow evaluation.
         :param voltage_tolerance: relative voltage tolerance used to match templates with branches
             (e.g. 0.1 for 10%).
         :raises ValueError: if no branch survives the categorization filter (every selection ends up
@@ -123,6 +126,7 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
 
         # Power flow options (reused across every evaluation).
         self.pf_options: PowerFlowOptions = pf_options
+        self.scn_idx: int = scn_idx
 
         # Pre-compute the cost / threshold arrays used by the score functions.
         # These do not change between evaluations, so we compute them once.
@@ -250,7 +254,10 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
         :return: techno-economic scores with the technical fields populated.
         """
         # Run a fresh PF driver each time; reusing one across evaluations would risk stale state.
-        driver = PowerFlowDriver(grid=self.grid, options=self.pf_options)
+        driver = PowerFlowDriver(
+            grid=self.grid,
+            options=self.pf_options,
+)
         driver.run()
 
         scores = TechnoEconomicScores()

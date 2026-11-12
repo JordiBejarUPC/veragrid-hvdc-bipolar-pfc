@@ -129,7 +129,7 @@ def run_power_flow(grid: gce.MultiCircuit) -> tuple:
             message="invalid value encountered in divide",
             category=RuntimeWarning,
         )
-        pf_results = gce.power_flow(grid=grid, options=pf_options)
+        pf_results = gce.power_flow(grid=grid, options=pf_options, scn_idx=0)
 
     pf_options_3ph = PowerFlowOptions(
         solver_type=SolverType.NR,
@@ -1111,7 +1111,7 @@ def _build_switched_vsc_validation_problem(options=None, configure_template=None
         control_taps_phase=False,
         orthogonalize_controls=False,
     )
-    pf_results = gce.power_flow(grid=grid, options=pf_options)
+    pf_results = gce.power_flow(grid=grid, options=pf_options, scn_idx=0)
     pf_res_3ph = None
 
     gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory).block

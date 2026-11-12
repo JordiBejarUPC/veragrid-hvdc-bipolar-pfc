@@ -473,25 +473,10 @@ class ConfigurationMain(ResultsMain):
         return {
             "graphics": {
                 "dark_mode": self.ui.dark_mode_checkBox,
-                "palette": self.ui.palette_comboBox,
-                "min_node_size": self.ui.min_node_size_spinBox,
-                "max_node_size": self.ui.max_node_size_spinBox,
-                "min_branch_size": self.ui.min_branch_size_spinBox,
-                "max_branch_size": self.ui.max_branch_size_spinBox,
-                "width_based_flow": self.ui.branch_width_based_on_flow_checkBox,
-                "arrow_size": self.ui.arrow_size_size_spinBox,
-                "explosion_factor": self.ui.explosion_factor_doubleSpinBox,
-                "ask_before_applying_layout": self.ui.ask_before_appliying_layout_checkBox,
-                "automatic_layout": self.ui.automatic_layout_comboBox,
-                "use_schematic_objects_color": self.ui.use_schematic_objects_color_checkBox,
-                "resolution_factor": self.ui.resolution_factor_spinBox,
-                "map_tile_provider": self.ui.tile_provider_comboBox,
-                "video_fps": self.ui.fps_spinBox
             },
             "general": {
                 "base_power": self.ui.sbase_doubleSpinBox,
                 "frequency": self.ui.fbase_doubleSpinBox,
-                "default_bus_voltage": self.ui.defaultBusVoltageSpinBox,
                 "engine": self.ui.engineComboBox
             },
             "machine_learning": {
@@ -679,9 +664,6 @@ class ConfigurationMain(ResultsMain):
             },
             "profiles": {
                 "scale_factor": self.ui.profile_factor_doubleSpinBox,
-            },
-            "compiled_arrays": {
-                "display_mode": self.ui.arrayModeComboBox,
             },
         }
 

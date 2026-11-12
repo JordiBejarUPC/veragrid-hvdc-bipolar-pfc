@@ -69,7 +69,7 @@ class Transformer3WDeviceEditor(TemplateDeviceEditor):
     Specialized 3-winding transformer editor that extends ``TemplateDeviceEditor``.
     """
 
-    def __init__(self, api_object: Transformer3W, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: Transformer3W, circuit: MultiCircuit) -> None:
         """
         Build the transformer 3-winding editor.
 

@@ -54,22 +54,26 @@ class CandidateGenerationDriver(DriverTemplate):
     hour with the most combined branch overloads and bus voltage violations, and the whole
     pipeline above then runs at that single hour instead of the grid's current snapshot values.
     """
-    __slots__ = ("options", "pf_options")
+    __slots__ = ("options", "pf_options", "scn_idx")
 
     name = 'Candidate investment generator'
 
     def __init__(self,
                  grid: MultiCircuit,
                  options: Optional[CandidateGenerationOptions] = None,
-                 pf_options: Optional[PowerFlowOptions] = None):
+                 pf_options: Optional[PowerFlowOptions] = None,
+                 *,
+                 scn_idx: int):
         """
         :param grid: MultiCircuit to analyse.
         :param options: Candidate-generation options.
         :param pf_options: Power-flow options for the base case and verification.
+        :param scn_idx: Stochastic scenario column to compile.
         """
         DriverTemplate.__init__(self, grid=grid)
         self.options: CandidateGenerationOptions = options if options is not None else CandidateGenerationOptions()
         self.pf_options: PowerFlowOptions = pf_options if pf_options is not None else PowerFlowOptions()
+        self.scn_idx: int = scn_idx
         self.results: CandidateGenerationResults = CandidateGenerationResults()
 
     # ----------------------------------------------------------------------------------------------
@@ -99,13 +103,13 @@ class CandidateGenerationDriver(DriverTemplate):
         :return: (critical time index (global axis), overloaded-branch count at that hour,
                  voltage-violated-bus count at that hour, per-bus voltage violation report).
         """
-        ts_driver = PowerFlowTimeSeriesDriver(grid=self.grid, options=self.pf_options,
+        ts_driver = PowerFlowTimeSeriesDriver(grid=self.grid, scn_idx=self.scn_idx, options=self.pf_options,
                                               time_indices=time_indices)
         ts_driver.run()
 
         # Topology/limits are assumed static across the scanned window, so one structural
         # compilation is enough to get rates, monitorable branches and bus voltage limits.
-        nc = compile_numerical_circuit_at(self.grid, t_idx=int(time_indices[0]))
+        nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx, t_idx=int(time_indices[0]))
         pbd = nc.passive_branch_data
         monitorable = np.array([pbd.active[i] and pbd.rates[i] > 0.0 for i in range(nc.nbr)], dtype=bool)
 
@@ -706,7 +710,7 @@ class CandidateGenerationDriver(DriverTemplate):
         else:
             candidate.verification_converged = True
 
-        nc = compile_numerical_circuit_at(cpy, t_idx=t_idx)
+        nc = compile_numerical_circuit_at(cpy, scn_idx=self.scn_idx, t_idx=t_idx)
         if len(base_flow) != nc.nbr:
             # Cannot map flows onto branches reliably; treat as not verifiable.
             candidate.verification_converged = False
@@ -794,7 +798,7 @@ class CandidateGenerationDriver(DriverTemplate):
         # Compile once for screening + linear factors (own bus ordering == circuit.get_buses()).
         buses = self.grid.get_buses()
         bus_dict = {bus: i for i, bus in enumerate(buses)}
-        nc = compile_numerical_circuit_at(self.grid, bus_dict=bus_dict, t_idx=t_idx)
+        nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx, bus_dict=bus_dict, t_idx=t_idx)
 
         if len(base_flow) != nc.nbr:
             self.logger.add_error("Branch count mismatch between power flow and compilation; aborting.",

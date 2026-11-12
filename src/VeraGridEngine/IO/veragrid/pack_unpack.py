@@ -46,6 +46,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
     # loading algorithm is able to find the object substitutions
 
     return {
+        'scenario': dev.StochasticScenario(),
         'modelling_authority': dev.ModellingAuthority(),
 
         'area': dev.Area(),
@@ -482,34 +483,67 @@ def profile_todict(profile: AnyProfile) -> ProfileDictionary:
     Get a dictionary representation of the profile
     :return:
     """
-    s = profile.size()
+    if profile.n_cols == 1:
+        s: int = profile.size()
 
-    if s > 0:
-        if profile.is_sparse:
+        if s > 0:
+            if profile.is_sparse:
+                return {
+                    'is_sparse': True,
+                    'size': s,
+                    'default': profile.sparse_array.default_value,
+                    'sparse_data': {
+                        'map': profile.sparse_array.get_map()
+                    }
+                }
+            else:
+                return {
+                    'is_sparse': False,
+                    'size': s,
+                    'default': profile.default_value,
+                    'dense_data': profile.dense_array.tolist(),
+                }
+        else:
             return {
                 'is_sparse': True,
                 'size': s,
-                'default': profile.sparse_array.default_value,
+                'default': profile.default_value if profile.sparse_array is None else profile.sparse_array.default_value,
                 'sparse_data': {
-                    'map': profile.sparse_array.get_map()
+                    'map': dict()
                 }
             }
+    else:
+        s: int = profile.size()
+
+        if s > 0:
+            if profile.is_sparse:
+                return {
+                    'is_sparse': True,
+                    'size': s,
+                    'cols': profile.n_cols,
+                    'default': profile.default_value,
+                    'sparse_data': {
+                        'maps': [array.get_map() for array in profile.sparse_arrays]
+                    }
+                }
+            else:
+                return {
+                    'is_sparse': False,
+                    'size': s,
+                    'cols': profile.n_cols,
+                    'default': profile.default_value,
+                    'dense_data': profile.dense_array.tolist(),
+                }
         else:
             return {
-                'is_sparse': False,
+                'is_sparse': True,
                 'size': s,
+                'cols': profile.n_cols,
                 'default': profile.default_value,
-                'dense_data': profile.dense_array.tolist(),
+                'sparse_data': {
+                    'maps': [dict() for _ in range(profile.n_cols)]
+                }
             }
-    else:
-        return {
-            'is_sparse': True,
-            'size': s,
-            'default': profile.default_value if profile.sparse_array is None else profile.sparse_array.default_value,
-            'sparse_data': {
-                'map': dict()
-            }
-        }
 
 
 def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
@@ -519,25 +553,55 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
     """
     default = profile.default_value.idtag if hasattr(profile.default_value, 'idtag') else "None"
 
-    if profile.is_sparse:
-        return {
-            'is_sparse': profile.is_sparse,
-            'size': profile.size(),
-            'default': default,
-            'sparse_data': {
-                'map': {key: val.idtag if hasattr(val, 'idtag') else None
-                        for key, val in profile.sparse_array.get_map().items()}
-                if profile.sparse_array is not None else dict()
+    # The scenario count selects the legacy idtag vector or current matrix.
+    if profile.n_cols == 1:
+        if profile.is_sparse:
+            return {
+                'is_sparse': True,
+                'size': profile.size(),
+                'default': default,
+                'sparse_data': {
+                    'map': {key: val.idtag if hasattr(val, 'idtag') else None
+                            for key, val in profile.sparse_array.get_map().items()}
+                    if profile.sparse_array is not None else dict()
+                }
             }
-        }
+        else:
+            return {
+                'is_sparse': False,
+                'size': profile.size(),
+                'default': default,
+                'dense_data': [e.idtag if hasattr(e, 'idtag') else None for e in profile.toarray()],
+            }
     else:
-        return {
-            'is_sparse': profile.is_sparse,
-            'size': profile.size(),
-            'default': default,
-            'dense_data': [e.idtag if hasattr(e, 'idtag') else None for e in profile.dense_array]
-            if profile.dense_array is not None else list(),
-        }
+        s: int = profile.size()
+        if s > 0 and profile.is_sparse:
+            return {
+                'is_sparse': True,
+                'size': profile.size(),
+                'cols': profile.n_cols,
+                'default': default,
+                'sparse_data': {'maps': [{key: val.idtag if hasattr(val, 'idtag') else None
+                                          for key, val in array.get_map().items()}
+                                         for array in profile.sparse_arrays]},
+            }
+        elif s > 0:
+            return {
+                'is_sparse': False,
+                'size': profile.size(),
+                'cols': profile.n_cols,
+                'default': default,
+                'dense_data': [[e.idtag if hasattr(e, 'idtag') else None for e in row]
+                               for row in profile.toarray()],
+            }
+        else:
+            return {
+                'is_sparse': True,
+                'size': s,
+                'cols': profile.n_cols,
+                'default': default,
+                'sparse_data': {'maps': [dict() for _ in range(profile.n_cols)]},
+            }
 
 
 def profile_todict_str(profile: AnyProfile) -> ProfileDictionary:
@@ -547,33 +611,62 @@ def profile_todict_str(profile: AnyProfile) -> ProfileDictionary:
     """
     s = profile.size()
 
-    if s > 0:
-        if profile.is_sparse:
+    # Keep the original deterministic serializer intact. The two-dimensional
+    # representation begins only in the separate branch below.
+    if profile.n_cols == 1:
+        if s > 0:
+            if profile.is_sparse:
+                return {
+                    'is_sparse': True,
+                    'size': s,
+                    'default': str(profile.default_value),
+                    'sparse_data': {
+                        'map': {key: str(val) for key, val in profile.sparse_array.get_map().items()}
+                    }
+                }
+            else:
+                return {
+                    'is_sparse': False,
+                    'size': s,
+                    'default': str(profile.default_value),
+                    'dense_data': [str(element) for element in profile.dense_array],
+                }
+        else:
             return {
                 'is_sparse': True,
                 'size': s,
                 'default': str(profile.default_value),
                 'sparse_data': {
-                    'map': {key: str(val) for key, val in profile.sparse_array.get_map().items()}
+                    'map': dict()
                 }
             }
-        else:
+    else:
+        s: int = profile.size()
+        if s > 0 and profile.is_sparse:
+            return {
+                'is_sparse': True,
+                'size': s,
+                'cols': profile.n_cols,
+                'default': str(profile.default_value),
+                'sparse_data': {'maps': [{key: str(value) for key, value in array.get_map().items()}
+                                         for array in profile.sparse_arrays]},
+            }
+        elif s > 0:
             return {
                 'is_sparse': False,
                 'size': s,
+                'cols': profile.n_cols,
                 'default': str(profile.default_value),
-                'dense_data': [str(e) for e in profile.dense_array],
+                'dense_data': profile.toarray().tolist(),
             }
-    else:
-        # empty profile
-        return {
-            'is_sparse': True,
-            'size': s,
-            'default': str(profile.default_value),
-            'sparse_data': {
-                'map': dict()
+        else:
+            return {
+                'is_sparse': True,
+                'size': s,
+                'cols': profile.n_cols,
+                'default': str(profile.default_value),
+                'sparse_data': {'maps': [dict() for _ in range(profile.n_cols)]},
             }
-        }
 
 
 def cast_profile_value(
@@ -632,43 +725,78 @@ def get_profile_from_dict(profile: AnyProfile,
     :param collection: if the collection is provided, it will be used to convert idtags into objects
     :return: None
     """
-    raw_default_value = data['default']
-    is_sparse = bool(data['is_sparse'])
-
-    try:
-        default_value: Any = cast_profile_value(profile=profile, value=raw_default_value, collection=collection)
-    except (TypeError, ValueError):
-        default_value = profile.default_value
-
-    if isinstance(profile.dtype, DeviceType) and default_value == "None":
-        default_value = profile.default_value
-
-    if is_sparse:
-        sp_data = data['sparse_data']
-
-        if collection is None:
-            map_data = {
-                int(key): cast_profile_value(profile=profile, value=val, collection=collection)
-                for key, val in sp_data['map'].items()
-            }
+    cols_value: Any | None = data.get('cols', None)
+    if cols_value is not None:
+        raw_default_value: Any = data['default']
+        is_sparse: bool = bool(data['is_sparse'])
+        try:
+            default_value: Any = cast_profile_value(profile=profile, value=raw_default_value, collection=collection)
+        except (TypeError, ValueError):
+            default_value = profile.default_value
+        if isinstance(profile.dtype, DeviceType) and default_value == "None":
+            default_value = profile.default_value
+        n_cols: int = int(cols_value)
+        n_rows: int = int(data['size'])
+        profile.clear()
+        profile.set_n_cols(n_cols=n_cols)
+        if is_sparse:
+            maps_data: list[dict[Any, Any]] = data['sparse_data']['maps']
+            if len(maps_data) != n_cols:
+                raise ValueError("Scenario sparse map count does not match cols")
+            else:
+                profile.create_sparse(default_value=default_value, size=n_rows)
+                for column_index, column_map in enumerate(maps_data):
+                    for key, value in column_map.items():
+                        profile.set_at(time_index=int(key), scn_idx=column_index,
+                                       value=cast_profile_value(profile=profile, value=value, collection=collection))
         else:
-            map_data = {
-                int(key): cast_profile_value(profile=profile, value=val, collection=collection)
-                for key, val in sp_data['map'].items()
-            }
-
-        profile.create_sparse(default_value=default_value,
-                              size=data['size'], map_data=map_data)
+            raw_array: np.ndarray = np.array(data['dense_data'])
+            if raw_array.shape != (n_rows, n_cols):
+                raise ValueError("Scenario profile matrix shape does not match size and cols")
+            else:
+                converted_values: list[Any] = list()
+                for raw_value in raw_array.flat:
+                    converted_values.append(cast_profile_value(profile=profile, value=raw_value, collection=collection))
+                scenario_array: np.ndarray = np.array(converted_values).reshape(n_rows, n_cols)
+                profile.set(scenario_array)
+        profile.set_initialized()
     else:
+        raw_default_value = data['default']
+        is_sparse = bool(data['is_sparse'])
 
-        if collection is None:
-            arr = [cast_profile_value(profile=profile, value=i, collection=collection) for i in data['dense_data']]
+        try:
+            default_value: Any = cast_profile_value(profile=profile, value=raw_default_value, collection=collection)
+        except (TypeError, ValueError):
+            default_value = profile.default_value
+
+        if isinstance(profile.dtype, DeviceType) and default_value == "None":
+            default_value = profile.default_value
+
+        if is_sparse:
+            sp_data = data['sparse_data']
+
+            if collection is None:
+                map_data = {
+                    int(key): cast_profile_value(profile=profile, value=val, collection=collection)
+                    for key, val in sp_data['map'].items()
+                }
+            else:
+                map_data = {
+                    int(key): cast_profile_value(profile=profile, value=val, collection=collection)
+                    for key, val in sp_data['map'].items()
+                }
+            profile.create_sparse(default_value=default_value,
+                                  size=data['size'], map_data=map_data)
         else:
-            arr = [cast_profile_value(profile=profile, value=i, collection=collection) for i in data['dense_data']]
-        profile.set(np.array(arr))
 
-    # mark as initialized
-    profile.set_initialized()
+            if collection is None:
+                arr = [cast_profile_value(profile=profile, value=i, collection=collection) for i in data['dense_data']]
+            else:
+                arr = [cast_profile_value(profile=profile, value=i, collection=collection) for i in data['dense_data']]
+            profile.set(np.array(arr))
+
+        # mark as initialized
+        profile.set_initialized()
 
 
 def veragrid_object_to_json(elm: ALL_DEV_TYPES,

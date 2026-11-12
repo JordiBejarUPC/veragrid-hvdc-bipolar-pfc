@@ -21,7 +21,7 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsBindingDiagnostic, DgsVariableBindings
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventSource
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_rms, connect_bus_variables_emt
@@ -2196,9 +2196,33 @@ class DynamicModelImport:
             # replays only internal edges, without publishing source variables
             # or stale parser aliases in the circuit's persistent registry.
             self._template_factories[result.block.uid] = direct_result.variable_bindings.factory
+            self._log_binding_diagnostics(template_name, direct_result.variable_bindings)
         else:
             pass
         return result
+
+    def _log_binding_diagnostics(self, template_name: str, variable_bindings: DgsVariableBindings) -> None:
+        """Aggregate the correspondence diagnostics of one root at debug level.
+
+        Most of them are resolved by a later path or describe held setpoints and unwired ports;
+        report_inputs_without_source warns about the inputs that stay without source.
+
+        :param template_name: Root template being finalized.
+        :param variable_bindings: Correspondence of the root after its last validation.
+        :return: None.
+        """
+        if len(variable_bindings.diagnostics) == 0:
+            pass
+        else:
+            counts: Dict[str, int] = dict()
+            diagnostic: DgsBindingDiagnostic
+            for diagnostic in variable_bindings.diagnostics:
+                counts[diagnostic.issue.name] = counts.get(diagnostic.issue.name, 0) + 1
+            first: List[str] = list(
+                f"{diagnostic.issue.name} {'/'.join(diagnostic.instance_path)} "
+                f"[{','.join(diagnostic.source_ids)}] {diagnostic.message}"
+                for diagnostic in variable_bindings.diagnostics[:5])
+            self._logger.add_debug("DGS bindings", template_name, counts, "; ".join(first))
 
     def _assign_dgs_direct_template(self, device: DynamicDevice,
                                     template: RmsModelTemplate | EmtModelTemplate) -> None:
@@ -3281,6 +3305,106 @@ class DynamicModelImport:
             msg="DGS dynamic device assignment completed",
             value=f"activated={activated_count}, failed={failed_count}",
         )
+
+    def report_inputs_without_source(self) -> int:
+        """Warn once per imported device whose final model reads inputs nothing provides.
+
+        Run after every reference and actuator is bound. Only reports: no variable or default is created.
+
+        :return: Number of devices reported.
+        """
+        root_by_template: Dict[int, str] = dict(
+            (id(template), root_id) for root_id, template in self._conversion_result.templates_by_root_dgs_id.items())
+        root_id: str
+        parts: List[DgsModelPartition]
+        for root_id, parts in self._conversion_result.partitions_by_root_dgs_id.items():
+            root_by_template.update((id(part.template), root_id) for part in parts if part.template is not None)
+        reported: int = 0
+        device_type: DeviceType
+        for device_type in (DeviceType.GeneratorDevice, DeviceType.BatteryDevice, DeviceType.StaticGeneratorDevice,
+                            DeviceType.LoadDevice, DeviceType.ShuntDevice, DeviceType.ControllableShuntDevice,
+                            DeviceType.VscDevice):
+            device: object
+            for device in self._circuit.get_elements_by_type(device_type=device_type):
+                if isinstance(device, DynamicDevice):
+                    template: RmsModelTemplate | EmtModelTemplate | None = (
+                        device.emt_template if self._target_domain == DynamicSimulationMode.EMT
+                        else device.rms_template)
+                    model: Block = (device.emt_model if self._target_domain == DynamicSimulationMode.EMT
+                                    else device.rms_model)
+                    if id(template) in root_by_template:
+                        names: List[str] = get_dgs_inputs_without_source(model)
+                        if len(names) > 0:
+                            self._logger.add_warning(
+                                msg="DGS dynamic model inputs without source", device=device.name,
+                                device_class=device_type.value, value=", ".join(names),
+                                comment=f"DGS root {root_by_template[id(template)]}")
+                            reported += 1
+                        else:
+                            pass
+                        driven: List[str] = get_dgs_driven_interface_inputs(model)
+                        if len(driven) > 0:
+                            self._logger.add_warning(
+                                msg="DGS dynamic model interface inputs also driven inside the model",
+                                device=device.name, device_class=device_type.value, value=", ".join(driven),
+                                comment=f"DGS root {root_by_template[id(template)]}")
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    pass
+        return reported
+
+
+def _get_dgs_produced_uids(blocks: List[Block]) -> Set[int]:
+    """Identities computed by the blocks of a model (state, algebraic, output or derivative).
+
+    :param blocks: Every block of the model.
+    :return: Produced variable identities.
+    """
+    produced: Set[int] = set()
+    block: Block
+    for block in blocks:
+        collection: List[Var]
+        for collection in (block.state_vars, block.algebraic_vars, block.out_vars, block.diff_vars):
+            produced.update(variable.uid for variable in collection)
+    return produced
+
+
+def get_dgs_inputs_without_source(model: Block) -> List[str]:
+    """Names of the child inputs of a built model that nothing provides.
+
+    An input has a source when a block of the model produces it (state, algebraic, output or derivative), when it is
+    held (runtime parameter, constant parameter or mode) or when it is an input of the root interface, which the
+    network binds.
+
+    :param model: Final device model.
+    :return: Sorted unique names of the inputs without source.
+    """
+    blocks: List[Block] = model.get_all_blocks()
+    provided: Set[int] = _get_dgs_produced_uids(blocks)
+    provided.update(variable.uid for variable in model.in_vars)
+    block: Block
+    for block in blocks:
+        collection: List[Var]
+        for collection in (list(block.event_dict), list(block.mode_dict), list(block.parameters)):
+            provided.update(variable.uid for variable in collection)
+    return sorted(set(variable.name for block in blocks for variable in block.in_vars
+                      if variable.uid not in provided))
+
+
+def get_dgs_driven_interface_inputs(model: Block) -> List[str]:
+    """Names of the root interface inputs that a child block of the model also computes.
+
+    The network binds the root inputs, and the root may declare its own interface variables; one also computed by
+    a child block has two sources, which is what a terminal variable replaced by a controller signal looks like.
+
+    :param model: Final device model.
+    :return: Sorted unique names of the doubly driven interface inputs.
+    """
+    produced: Set[int] = _get_dgs_produced_uids(list(block for block in model.get_all_blocks() if block is not model))
+    return sorted(set(variable.name for variable in model.in_vars if variable.uid in produced))
 
 
 def _apply_composite_child_interface_if_missing(block: Block) -> None:

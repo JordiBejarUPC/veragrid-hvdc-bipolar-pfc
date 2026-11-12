@@ -31,6 +31,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmBranch,
     ElmComp,
     ElmCoup,
+    ElmDcibi,
     ElmDsl,
     ElmFeeder,
     ElmGenstat,
@@ -59,6 +60,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmTr3,
     ElmTr4,
     ElmVac,
+    ElmValve,
     ElmXnet,
     ElmZone,
     ElmZpu,
@@ -197,6 +199,8 @@ class DgsCircuit:
         "chavecs",
         "elmasms",
         "elmcoups",
+        "elmdcibis",
+        "elmvalves",
         "elmfeeders",
         "elmgenstats",
         "elmvscs",
@@ -285,6 +289,8 @@ class DgsCircuit:
         ElmBranch,
         ElmAsm,
         ElmCoup,
+        ElmDcibi,
+        ElmValve,
         ElmFeeder,
         ElmGenstat,
         # Alex review required: recognize both VSC formats as declarative DGS elements.
@@ -388,6 +394,8 @@ class DgsCircuit:
         self.chavecs: List[ChaVec] = list()
         self.elmasms: List[ElmAsm] = list()
         self.elmcoups: List[ElmCoup] = list()
+        self.elmdcibis: List[ElmDcibi] = list()
+        self.elmvalves: List[ElmValve] = list()
         self.elmfeeders: List[ElmFeeder] = list()
         self.elmgenstats: List[ElmGenstat] = list()
         # Alex review required: discard transient collections after creating the final VSC devices.
@@ -474,6 +482,8 @@ class DgsCircuit:
             ElmBranch: self.elmbranches,
             ElmAsm: self.elmasms,
             ElmCoup: self.elmcoups,
+            ElmDcibi: self.elmdcibis,
+            ElmValve: self.elmvalves,
             ElmFeeder: self.elmfeeders,
             ElmGenstat: self.elmgenstats,
             # Alex review required: route each VSC table into its typed import collection.
