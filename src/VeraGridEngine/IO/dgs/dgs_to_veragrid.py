@@ -39,6 +39,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
 
 from VeraGridEngine.IO.dgs.dgs_objects import *
 
@@ -9332,6 +9333,15 @@ def dgs_to_circuit(path: str,
                                 dgs_dyn_parser.conversion_result.models_by_root_dgs_id[root_dgs_id] = host.rms_model
                             else:
                                 pass
+                        # A partitioned root keeps its installed template too, for the final source report.
+                        parts: List[DgsModelPartition]
+                        for parts in dgs_dyn_parser.conversion_result.partitions_by_root_dgs_id.values():
+                            part: DgsModelPartition
+                            for part in parts:
+                                if part.template is base_template:
+                                    part.template = complete_template
+                                else:
+                                    pass
                     else:
                         logger.add_warning(
                             "Complete injection has no RMS controller to enclose",
@@ -9353,6 +9363,8 @@ def dgs_to_circuit(path: str,
             else:
                 pass
             dgs_dyn_parser.bind_dgs_switch_event_runtime()
+            # Every link is final here: report the device inputs that nothing provides.
+            dgs_dyn_parser.dynamic_model_import.report_inputs_without_source()
 
 
     else:
