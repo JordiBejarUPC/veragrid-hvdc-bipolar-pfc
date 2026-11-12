@@ -184,3 +184,54 @@ ownership, and the remaining state-equilibrium failure. The outstanding
 static/RMS no-load-loss contract must be resolved before accepting an MMC event
 comparison. The native probe `pf_mmc_pc_reference.py` uses the existing `PC`
 account with `/engine`; it requires company-network access.
+
+
+## Actual DGS field-presence study, 12 November 2026
+
+The raw-table scan in `study_dgs_field_presence.py` covers 171 saved DGS files
+without invoking the importer or supplying its defaults. Results are in
+`data/native_field_presence_20261112.json`; examples retain file hashes and line
+numbers. Table counts below refer only to files containing actual rows for that
+class, not empty tables or absent devices.
+
+| Field | Populated class tables | Tables omitting the column |
+|---|---:|---:|
+| ElmVsc.i_ctrl | 26 | 1 |
+| ElmVsc.phisetp | 26 | 24 |
+| ElmVscmono.i_mod | 8 | 2 |
+| ElmGenstat.iDelay | 61 | 15 |
+| TypLod.lodst and the other added RMS fields | 64 | 49 |
+| TypSym.isat and the added saturation fields | 41 | 34 |
+
+For all selected fields, this corpus contained no blank, `*`, or truncated
+cells. Those representations remain defensive parser cases, not behavior
+observed in these saved native parameter exports.
+
+The controlled native option matrices show that disabling a feature does not
+remove its attributes from the chosen export definition:
+
+- All five VSC topology/controller/source variants have identical ElmVsc column
+  lists. Td/Tq/Kd/Kq remain numeric with i_ctrl=0; the two-level case still
+  exports mmcCmod=10000 and NmmcSM=200.
+- All three modulation variants retain the same columns for i_mod=0/1/2.
+- All 13 enriched Genstat option cases retain the same ElmGenstat columns;
+  Tdelay=0.02 is exported with both iDelay=0 and iDelay=1.
+- All 15 typed-load cases retain the same TypLod RMS columns, including the
+  fully static lodst=100 case. The typeless case has no TypLod object.
+
+There is a direct export-definition comparison for the same offshore project
+and study case. The earlier measurement export omits phisetp while retaining
+control modes i_acdc=0 and 3. The phase-control export adds only e:phisetp to the
+variable definitions and contains phisetp=0 for both converters. Its manifest
+explicitly records that the native network and selectors were unchanged.
+
+Therefore fields can be absent from real DGS files. The evidence points to
+selected export columns as the cause in the matched export, rather than a
+parameter automatically disappearing when its PowerFactory dialog control is
+inactive. The other cross-file omissions are observed facts; assigning each
+one a cause would require its original export settings and PowerFactory version.
+A file may omit data needed for faithful RMS reproduction without being an
+invalid DGS file. Absence alone does not establish that a model option was off.
+
+The study uses saved source exports. A fresh API experiment was unavailable
+because DESKTOP-5D08EBM.local did not resolve from this machine.

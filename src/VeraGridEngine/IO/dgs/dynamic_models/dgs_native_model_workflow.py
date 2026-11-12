@@ -365,7 +365,7 @@ def construct_native_dgs_equipment(
         if source.iDelay not in (None, 0, 1):
             raise ValueError(f"Unsupported native ElmGenstat iDelay={source.iDelay}")
         delay = 0.0
-        if source.iDelay == 1:
+        if source.iDelay == 1 and not external_reference:
             if source.Tdelay is None or not 0.0 < source.Tdelay < float('inf'):
                 raise ValueError("Native ElmGenstat enabled angle delay requires a positive finite Tdelay")
             delay = source.Tdelay

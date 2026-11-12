@@ -77,7 +77,7 @@ def test_missing_dynamic_fields_are_not_assumed_zero():
     with pytest.raises(ValueError,match='Missing TypLod RMS settings'):response(typ,1.)
 
 
-@pytest.mark.parametrize('options',[{'lodst':-1.},{'i_nln':9},{'t1':-1.},{'udmin':0.},{'udmin':1.3},{'tqu':float('nan')}])
+@pytest.mark.parametrize('options',[{'lodst':-1.},{'i_nln':9},{'t1':-1.,'kpu':1.},{'udmin':0.},{'udmin':1.3},{'tqu':float('nan'),'t1':.1,'kqu':1.}])
 def test_invalid_native_parameters_are_rejected(options):
     with pytest.raises(ValueError):response(settings(**options),1.)
 

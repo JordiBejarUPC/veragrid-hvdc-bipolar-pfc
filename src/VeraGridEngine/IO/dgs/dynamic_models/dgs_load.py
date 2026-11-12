@@ -30,7 +30,7 @@ def _delayed_load_signal(block: Block, vf, signal: Expr, label: str,
 
 
 def _load_lead(signal: Expr, filtered: Expr, gain: float,
-               numerator: float, tau: float) -> Expr:
+               numerator: float | None, tau: float) -> Expr:
     """Evaluate one native lead-lag channel using the shared lag state."""
     if gain == 0.:
         return Const(0.)
@@ -39,13 +39,24 @@ def _load_lead(signal: Expr, filtered: Expr, gain: float,
 
 def _load_voltage_polynomial(du: Expr, xu: Expr, v0: Expr, a: float,
                              beta: float, e0: float, e1: float, e2: float,
-                             gain: float, numerator: float, tau: float) -> Expr:
+                             gain: float, numerator: float | None, tau: float) -> Expr:
     """Evaluate the independent native active or reactive voltage polynomial."""
     if gain == 0.:
         return Const(1.)
-    u = Const(1.)+_load_lead(du,xu,1.,numerator/gain,tau)/v0
+    u = Const(1.)+_load_lead(du,xu,1.,0. if tau == 0. else numerator/gain,tau)/v0
     u = sym.max(u,Const(1e-9))
     return Const(a)*u**Const(e0)+Const(beta)*u**Const(e1)+Const(1.-a-beta)*u**Const(e2)
+
+
+def _require_load_rms_parameters(values: dict[str, float | int | None],
+                                  fields: tuple[str, ...]) -> None:
+    """Require only parameters actually read by the selected native load law."""
+    missing = [field for field in fields if values[field] is None]
+    if missing:
+        raise ValueError('Missing TypLod RMS settings: '+', '.join(missing))
+    for field in fields:
+        if not math.isfinite(float(values[field])):
+            raise ValueError(f'Nonfinite TypLod.{field}')
 
 def build_dgs_load_template(vf, source: ElmLod, typ: TypLod | None,
                             frequency_hz: float) -> RmsModelTemplate:
@@ -74,19 +85,30 @@ def build_dgs_load_template(vf, source: ElmLod, typ: TypLod | None,
         return template
     values = dict(zip(RMS_FIELDS, (typ.lodst,typ.i_nln,typ.t1,typ.tpu,typ.tqu,
                                   typ.tpf,typ.tqf,typ.kpf,typ.kqf,typ.udmin,typ.udmax)))
-    missing = [field for field,value in values.items() if value is None]
-    if missing: raise ValueError('Missing TypLod RMS settings: '+', '.join(missing))
-    if typ.i_nln not in (0,1,2,3): raise ValueError(f'Unsupported TypLod.i_nln={typ.i_nln}')
-    for field,value in values.items():
-        if not math.isfinite(float(value)): raise ValueError(f'Nonfinite TypLod.{field}')
-    # Lead numerators can be signed (e.g. negative reactive frequency response).
-    if typ.t1 < 0.:
-        raise ValueError('Negative TypLod.t1')
-    if not 0.<typ.udmin<typ.udmax: raise ValueError('TypLod requires 0 < udmin < udmax')
-    if not math.isfinite(frequency_hz) or frequency_hz<=0.:raise ValueError('Invalid nominal frequency')
-    mode = typ.i_nln; tau = typ.t1
+    _require_load_rms_parameters(values, ('i_nln','kpf','kqf','udmin','udmax'))
+    if typ.i_nln not in (0,1,2,3):
+        raise ValueError(f'Unsupported TypLod.i_nln={typ.i_nln}')
+    if not 0.<typ.udmin<typ.udmax:
+        raise ValueError('TypLod requires 0 < udmin < udmax')
+    if not math.isfinite(frequency_hz) or frequency_hz<=0.:
+        raise ValueError('Invalid nominal frequency')
+    mode = typ.i_nln
     kpu = typ.aP*typ.kpu0 + typ.bP*typ.kpu1 + (1.-typ.aP-typ.bP)*typ.kpu
     kqu = typ.aQ*typ.kqu0 + typ.bQ*typ.kqu1 + (1.-typ.aQ-typ.bQ)*typ.kqu
+    voltage_response = mode == 3 or kpu != 0. or kqu != 0.
+    frequency_response = typ.kpf != 0. or typ.kqf != 0.
+    if voltage_response or frequency_response:
+        _require_load_rms_parameters(values, ('t1',))
+        tau = typ.t1
+        if tau < 0.:
+            raise ValueError('Negative TypLod.t1')
+    else:
+        # No selected channel reads a time constant in this static-P/Q case.
+        tau = 0.
+    if mode != 3 and tau != 0.:
+        required_leads = tuple(name for name,gain in (
+            ('tpu',kpu),('tqu',kqu),('tpf',typ.kpf),('tqf',typ.kqf)) if gain != 0.)
+        _require_load_rms_parameters(values, required_leads)
     du = v-v0
     df: Expr = Const(0.)
     if typ.kpf != 0. or typ.kqf != 0.:
@@ -112,8 +134,8 @@ def build_dgs_load_template(vf, source: ElmLod, typ: TypLod | None,
             pv = _load_voltage_polynomial(du,xu,v0,typ.aP,typ.bP,typ.kpu0,typ.kpu1,typ.kpu,kpu,typ.tpu,tau)
             qv = _load_voltage_polynomial(du,xu,v0,typ.aQ,typ.bQ,typ.kqu0,typ.kqu1,typ.kqu,kqu,typ.tqu,tau)
         if mode == 2:
-            pf = sym.max(Const(1.)+_load_lead(df,xf,1.,typ.tpf/typ.kpf,tau),Const(1e-9))**Const(typ.kpf) if typ.kpf else Const(1.)
-            qf = sym.max(Const(1.)+_load_lead(df,xf,1.,typ.tqf/typ.kqf,tau),Const(1e-9))**Const(typ.kqf) if typ.kqf else Const(1.)
+            pf = sym.max(Const(1.)+_load_lead(df,xf,1.,0. if tau == 0. else typ.tpf/typ.kpf,tau),Const(1e-9))**Const(typ.kpf) if typ.kpf else Const(1.)
+            qf = sym.max(Const(1.)+_load_lead(df,xf,1.,0. if tau == 0. else typ.tqf/typ.kqf,tau),Const(1e-9))**Const(typ.kqf) if typ.kqf else Const(1.)
         else:
             pf = Const(1.)+_load_lead(df,xf,typ.kpf,typ.tpf,tau)
             qf = Const(1.)+_load_lead(df,xf,typ.kqf,typ.tqf,tau)
