@@ -1028,6 +1028,15 @@ def _comparison_to_expr(obj: Expr | Comparison) -> Expr:
     return obj
 
 
+def _dgs_logical_negation(operand: Expr | Comparison) -> Expr:
+    """Negate one DSL operand as PowerFactory does: ``.not.z`` is ``z <= 0.5`` (User Manual 30.4.8.1).
+
+    :param operand: Parsed operand, numeric or comparison.
+    :return: Zero-or-one symbolic expression.
+    """
+    return Comparison(lhs=_comparison_to_expr(operand), op=CmpOp.LE, rhs=Const(0.5)).to_expression()
+
+
 def _require_dgs_numeric_expression(
         obj: Expr | Comparison,
         context: str,
@@ -2445,7 +2454,7 @@ class DgsExpressionParser(ast.NodeVisitor):
     def visit_UnaryOp(self, node: ast.UnaryOp) -> Expr:
         parsed_operand: Expr | Comparison = self.visit(node.operand)
         if isinstance(node.op, ast.Not):
-            return Const(1.0) - _comparison_to_expr(parsed_operand)
+            return _dgs_logical_negation(parsed_operand)
         else:
             operand: Expr = _require_dgs_numeric_expression(
                 obj=parsed_operand,
@@ -2648,10 +2657,7 @@ class DgsExpressionParser(ast.NodeVisitor):
                 else:
                     raise UnsupportedDgsExpression(ast.dump(node))
         elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-            result = (
-                Const(1.0)
-                - self._visit_boolean_expression(node.operand)
-            )
+            result = _dgs_logical_negation(self._visit_boolean_expression(node.operand))
         elif (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)

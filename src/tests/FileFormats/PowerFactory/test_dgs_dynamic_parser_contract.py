@@ -4355,7 +4355,7 @@ def _parse_round_quantizer(statement: str) -> ParsedDgsBlockDefinition:
 
 
 @pytest.mark.parametrize(("statement", "z", "x", "expected"), (
-        # At the start of the expression. Logical (0/1) operands only: the parser maps .not.z to 1 - z.
+        # At the start of the expression.
         ("y=.not.z", 0.0, 0.0, 1.0),
         ("y= .not. z", 1.0, 0.0, 0.0),
         # In the middle and after a brace or a parenthesis.
@@ -4391,6 +4391,31 @@ def test_dgs_not_operator_parses_at_any_position(statement: str, z: float, x: fl
     values: dict[int, float] = dict((var.uid, z if var.name.endswith("z") else x)
                                     for var in get_expression_vars(expression))
     assert expression.eval_uid(values) == expected
+
+
+@pytest.mark.parametrize("z", (0.0, 0.3, 0.5, 0.7, 1.0))
+@pytest.mark.parametrize(("expression_text", "negations"), (
+        (".not.z", 1),
+        (".not.{.not.z}", 2),
+))
+def test_dgs_not_tests_the_logical_one_of_a_continuous_operand(z: float, expression_text: str,
+                                                               negations: int) -> None:
+    """``.not.z`` is ``z <= 0.5`` for any real z (User Manual 30.4.8.1), in expressions and in boolean slots.
+
+    :param z: Value of the operand.
+    :param expression_text: DSL expression with one or two negations of z.
+    :param negations: Number of negations.
+    :return: None.
+    """
+    z_var: Var = Var("z")
+    values: dict[int, float] = dict(((z_var.uid, z),))
+    negated: float = 1.0 if z <= 0.5 else 0.0
+    expected: float = negated if negations == 1 else 1.0 - negated
+    expression: Expr = DgsExpressionParser(dict((("z", z_var),))).parse(expression_text)
+    assert expression.eval_uid(values) == expected
+    diagnostic = DgsExpressionParser(dict((("z", z_var),))).parse_diagnostic_statement(
+        f"output({expression_text},'negated')")
+    assert diagnostic.condition_expr.eval_uid(values) == expected
 
 
 def test_dgs_not_of_a_flipflop_parses_as_in_the_dfig_voltage_block() -> None:
