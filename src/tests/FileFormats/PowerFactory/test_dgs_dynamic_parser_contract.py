@@ -69,6 +69,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     extract_root_slot_graphical_tree_from_circuit,
     get_unambiguous_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit,
+    _bind_graphical_reference_initialization_aliases,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
@@ -2153,6 +2154,49 @@ def test_delayed_switch_event_opens_on_the_guarded_trigger_boundary() -> None:
     event_logic.update(t=1.25, x=state, params=params)
     assert params[switch_index] == 0.0
     assert event_logic.fired
+
+
+def test_graphical_state_alias_keeps_initialization_on_the_producing_state() -> None:
+    """An exported state alias must seed the state read by connected blocks."""
+    parent_definition = BlkDef()
+    parent_definition.ID = "PARENT"
+    parent_definition.loc_name = "Parent"
+    parent_definition.inputs = ["field_voltage", "gain"]
+    parent_definition.states = ["state_alias"]
+    parent_definition.equations_raw = ["inc(state_alias)=field_voltage/gain"]
+    child_definition = BlkDef()
+    child_definition.ID = "CHILD"
+    child_definition.loc_name = "Integrator"
+    child_definition.inputs = ["input_signal"]
+    child_definition.outputs = ["output_signal"]
+    child_definition.states = ["x"]
+    child_definition.equations_raw = ["x.=input_signal;output_signal=x"]
+    circuit = DgsCircuit()
+    circuit.blkdefs = [parent_definition, child_definition]
+    parsed = parse_dgs_block_definitions_from_circuit(circuit)
+    parent = build_standalone_blkdef_block_from_parsed_block(parsed["PARENT"])
+    child = build_standalone_blkdef_block_from_parsed_block(parsed["CHILD"])
+    reference = BlkRef()
+    reference.ID = "REFERENCE"
+    reference.typ_id = "CHILD"
+    reference.states = ["state_alias"]
+
+    _bind_graphical_reference_initialization_aliases(
+        parsed["PARENT"], parent, {reference.ID: child},
+        {reference.ID: reference}, parsed,
+    )
+    parent.children = [child]
+    init_vars, _, _, _ = build_explicit_init_graph(parent)
+    state = child.state_vars[0]
+    inputs = {variable.name: variable for variable in parent.in_vars}
+
+    assert state in parent.init_eqs
+    assert init_vars[state].eval_uid({
+        inputs["field_voltage"].uid: 2.4,
+        inputs["gain"].uid: 2.0,
+    }) == pytest.approx(1.2)
+    assert all(state.uid != variable.uid for variable in parent.event_dict)
+    assert child.algebraic_eqs[0].right.uid == state.uid
 
 
 def test_inc0_is_only_a_fallback_for_explicit_initialization() -> None:

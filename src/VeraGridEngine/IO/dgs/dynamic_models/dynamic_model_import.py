@@ -3204,13 +3204,15 @@ class DynamicModelImport:
     def _apply_uncontrolled_native_machines(self) -> None:
         """Build exported machines with no composite controller connection.
 
-        A machine referenced by any composite retains that controller's failure
-        diagnostics. Only genuinely standalone sources hold their initialized
-        mechanical power and excitation voltage.
+        A machine referenced by an active composite retains that controller's
+        failure diagnostics. A disabled composite supplies no controller, so
+        its active machine holds its initialized mechanical power and field
+        voltage just like a standalone source.
         """
         from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmsym_block
 
         controlled_ids = {str(fid).lstrip('#') for root in self._dgs_circuit.elmcomps
+                          if root.outserv == 0
                           for fid in root.pelm if fid is not None}
         for source in self._dgs_circuit.elmsyms:
             if source.ID in controlled_ids or source.outserv:

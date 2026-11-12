@@ -17,6 +17,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVecto
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
+    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
     RmsInitializationMethod,
 )
@@ -27,6 +28,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     ExplicitInitializationResult,
     build_explicit_external_uid_values,
     build_rms_single_equation_compiler,
+    collect_direct_algebraic_initializers,
     init_explicit_common,
 )
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
@@ -1219,6 +1221,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
                 )
+                self._seed_unresolved_generator_shell_from_power_flow(elm.rms_model, Sdev)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -1538,6 +1541,8 @@ class RmsProblemDae(RmsProblemTemplate):
 
         # print("created balance equations")
 
+        self._seed_ideal_connector_flows(P, Q)
+
         self._runtime_all_parameters_source.append(self._external_time_parameter)
         self._runtime_all_eqs_source.append(Const(0.0))
 
@@ -1632,6 +1637,116 @@ class RmsProblemDae(RmsProblemTemplate):
                 self._alias_names_dict[external_time_uid] = (
                     f"{self.VARIABLE_PARAMS_NAME}_{external_time_index}"
                 )
+
+    def _refresh_startup_direct_algebraics(self) -> None:
+        """Replay time-zero modes through DGS SVC controller algebraics."""
+        direct: Dict[Var, Expr] = dict()
+        collect_direct_algebraic_initializers(self.sys_block, direct)
+        startup_uids: Set[int] = set()
+        for device in self.grid.get_static_generators():
+            model = device.rms_model
+            if model is None:
+                continue
+            blocks = model.get_all_blocks()
+            if not any(block.name == "svc_RSVC" for block in blocks):
+                continue
+            for block in blocks:
+                startup_uids.update(var.uid for var in block.algebraic_vars)
+        if not startup_uids:
+            return
+
+        preserved_uids: Set[int] = set()
+        for block in self.sys_block.get_all_blocks():
+            preserved_uids.update(var.uid for var in block.state_vars)
+            preserved_uids.update(var.uid for var in block.init_eqs)
+            preserved_uids.update(
+                var.uid for var in block.external_mapping.values()
+                if isinstance(var, Var)
+            )
+
+        assignments: Dict[int, Tuple[Var, Expr]] = {
+            var.uid: (var, expression)
+            for var, expression in direct.items()
+            if var.uid in startup_uids and var.uid in self.uid2idx_vars
+            and var.uid not in preserved_uids
+        }
+        successors: Dict[int, List[int]] = {uid: list() for uid in assignments}
+        indegree: Dict[int, int] = {uid: 0 for uid in assignments}
+        dependencies_by_uid: Dict[int, Set[int]] = dict()
+        for target_uid, (_, expression) in assignments.items():
+            dependencies: Set[int] = {
+                var.uid for var in expression.get_vars()
+                if var.uid in assignments
+            }
+            dependencies_by_uid[target_uid] = dependencies
+            indegree[target_uid] = len(dependencies)
+            for dependency_uid in dependencies:
+                successors[dependency_uid].append(target_uid)
+
+        ready: List[int] = [uid for uid, count in indegree.items() if count == 0]
+        order: List[int] = list()
+        position = 0
+        while position < len(ready):
+            current_uid = ready[position]
+            position += 1
+            order.append(current_uid)
+            for successor_uid in successors[current_uid]:
+                indegree[successor_uid] -= 1
+                if indegree[successor_uid] == 0:
+                    ready.append(successor_uid)
+
+        values = self.get_x0()
+        updated_uids: Set[int] = set()
+        for _ in range(4):
+            previous_values = values.copy()
+            previous_parameters = self._variable_parameters_values.copy()
+            self.update_variable_params(t=0.0, x_snapshot=values, scheduled_t=0.0)
+            bindings: Dict[int, float] = {
+                uid: float(values[index]) for uid, index in self.uid2idx_vars.items()
+            }
+            bindings.update({
+                uid: float(self._variable_parameters_values[index])
+                for uid, index in self.uid2idx_event_params.items()
+            })
+            bindings.update({
+                uid: float(self._parameters_values[index].value)
+                for uid, index in self.uid2idx_params.items()
+            })
+            failed_uids: Set[int] = set()
+            for target_uid in order:
+                if dependencies_by_uid[target_uid] & failed_uids:
+                    failed_uids.add(target_uid)
+                    continue
+                _, expression = assignments[target_uid]
+                try:
+                    value = float(expression.eval_uid(bindings))
+                except (ArithmeticError, ValueError, TypeError):
+                    failed_uids.add(target_uid)
+                    continue
+                if np.isfinite(value):
+                    values[self.uid2idx_vars[target_uid]] = value
+                    bindings[target_uid] = value
+                    updated_uids.add(target_uid)
+                else:
+                    failed_uids.add(target_uid)
+            if (np.array_equal(values, previous_values)
+                    and np.array_equal(self._variable_parameters_values, previous_parameters)):
+                break
+
+        for uid in updated_uids:
+            self.init_guess[uid] = float(values[self.uid2idx_vars[uid]])
+
+    def _seed_unresolved_generator_shell_from_power_flow(self, model: Block, injection: complex) -> None:
+        """Use the solved P/Q allocation for a fixed ElmSym fallback shell."""
+        for block in model.get_all_blocks():
+            if block.name != "DGS unresolved ElmSym fixed injection RMS shell":
+                continue
+            for key, value in (
+                    (ParamPowerFlowReferenceType.generator_p_pu, injection.real),
+                    (ParamPowerFlowReferenceType.generator_q_pu, injection.imag)):
+                target = block.api_obj_mapping.get(key)
+                if target is not None and target in block.event_dict:
+                    self._static_parameters_values_mapping[target] = Const(float(value))
 
     def set_events_group(self, rms_events_group: RmsEventsGroup):
         """
@@ -1879,6 +1994,7 @@ class RmsProblemDae(RmsProblemTemplate):
 
         # Both RMS update paths must share the same isolated runtime state.
         self._block_boundary_updater = self._procedural_logic_updater
+        self._refresh_startup_direct_algebraics()
 
         if self.options.verbose > 0:
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
@@ -2830,6 +2946,83 @@ class RmsProblemDae(RmsProblemTemplate):
 
         if self.progress_signal is not None:
             self.progress_signal.emit(20)
+
+    def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
+        """Distribute contracted power-flow injections over explicit ideal connector trees."""
+        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
+        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
+        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+
+        for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
+            if not device.active:
+                continue
+            topology_status: float | None = None
+            for child in device.rms_model.children:
+                for parameter, value in child.event_dict.items():
+                    if parameter.name == "c_topology" and isinstance(value, Const):
+                        topology_status = float(value.value)
+            if topology_status != 1.0:
+                continue
+            mapping = device.rms_model.external_mapping
+            pf = mapping.get(VarPowerFlowReferenceType.Pf)
+            pt = mapping.get(VarPowerFlowReferenceType.Pt)
+            qf = mapping.get(VarPowerFlowReferenceType.Qf)
+            qt = mapping.get(VarPowerFlowReferenceType.Qt)
+            if pf is None or pt is None or qf is None or qt is None:
+                continue
+            from_index = bus_indices[device.bus_from.idtag]
+            to_index = bus_indices[device.bus_to.idtag]
+            edge_index = len(edges)
+            edges.append((from_index, to_index, pf, pt, qf, qt))
+            adjacency[from_index].append((to_index, edge_index))
+            adjacency[to_index].append((from_index, edge_index))
+
+        if not edges:
+            return
+
+        values: Dict[int, float] = {
+            uid: float(value)
+            for uid, value in self.init_guess.items()
+            if value is not None and not isinstance(value, complex)
+        }
+        residual_p = np.zeros(len(self.grid.buses))
+        residual_q = np.zeros(len(self.grid.buses))
+        for bus_index, neighbors in enumerate(adjacency):
+            if not neighbors:
+                continue
+            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
+                equation = balance[bus_index]
+                if isinstance(equation, (Expr, Var)):
+                    bindings = {variable.uid: values.get(variable.uid, 0.0)
+                                for variable in equation.get_vars()}
+                    residual[bus_index] = float(equation.eval_uid(bindings))
+
+        visited: Set[int] = set()
+        for root in range(len(self.grid.buses)):
+            if root in visited or not adjacency[root]:
+                continue
+            visited.add(root)
+            parent: Dict[int, Tuple[int, int]] = dict()
+            order: List[int] = [root]
+            for bus_index in order:
+                for neighbor, edge_index in adjacency[bus_index]:
+                    if neighbor in visited:
+                        continue
+                    visited.add(neighbor)
+                    parent[neighbor] = (bus_index, edge_index)
+                    order.append(neighbor)
+            for bus_index in reversed(order[1:]):
+                parent_index, edge_index = parent[bus_index]
+                from_index, _, pf, pt, qf, qt = edges[edge_index]
+                orientation = 1.0 if bus_index == from_index else -1.0
+                active_flow = orientation * residual_p[bus_index]
+                reactive_flow = orientation * residual_q[bus_index]
+                self.init_guess[pf.uid] = active_flow
+                self.init_guess[pt.uid] = -active_flow
+                self.init_guess[qf.uid] = reactive_flow
+                self.init_guess[qt.uid] = -reactive_flow
+                residual_p[parent_index] += residual_p[bus_index]
+                residual_q[parent_index] += residual_q[bus_index]
 
     def set_init_guess(self,
                        mdl: Block,

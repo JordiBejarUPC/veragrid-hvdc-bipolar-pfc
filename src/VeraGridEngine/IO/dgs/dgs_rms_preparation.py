@@ -1306,6 +1306,14 @@ def _prepare_dgs_rms_device(
                 # The regular template setter duplicates and connects the model
                 # through the same path used by VeraGrid's Dynamic Editor.
                 assign_import_template(device, template)
+                if isinstance(device, (DcLine, Line, SeriesReactance, Switch, Transformer2W)):
+                    conduction_owner, conduction_parameter = _find_unique_rms_conduction_parameter(
+                        block=device.rms_model,
+                    )
+                    if conduction_owner is not None and conduction_parameter is not None:
+                        conduction_owner.event_dict[conduction_parameter] = Const(
+                            1.0 if device.active else 0.0
+                        )
                 # The device keeps a typed reference to its reusable template.
                 # Register that public object in the circuit so VeraGrid
                 # persistence writes the referenced declaration before devices

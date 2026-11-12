@@ -343,8 +343,9 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
             return y_full[:0, :], t_full[:0], None, static_params, n_event_params
         else:
             pass
-        y_limit = y_full[-steps_per_period:]
-        t_limit = t_full[-steps_per_period:]
+        # A period of N integration steps has N + 1 endpoint samples.
+        y_limit = y_full[-(steps_per_period + 1):]
+        t_limit = t_full[-(steps_per_period + 1):]
 
         jacobian_evaluator = self.problem.get_floquet_jacobian_evaluator(solver.vec_jacobian)
 

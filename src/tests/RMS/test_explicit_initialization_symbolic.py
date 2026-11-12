@@ -178,6 +178,27 @@ def test_direct_algebraic_dependency_precedes_explicit_initialization() -> None:
     assert len(init_events) == 0
 
 
+def test_device_initialization_keeps_priority_over_child_port_placeholder() -> None:
+    """A child port's zero seed must not erase the device operating point."""
+    terminal_voltage = Var("terminal_voltage")
+    bus_voltage = Var("bus_voltage")
+    child = Block(
+        algebraic_vars=[terminal_voltage],
+        init_eqs={terminal_voltage: Const(0.0)},
+        name="controller port",
+    )
+    parent = Block(
+        algebraic_vars=[bus_voltage],
+        init_eqs={terminal_voltage: bus_voltage, bus_voltage: Const(1.0)},
+        children=[child],
+        name="device",
+    )
+
+    init_vars, _, _, _ = build_explicit_init_graph(mdl=parent)
+
+    assert init_vars[terminal_voltage] is bus_voltage
+
+
 def test_sampled_mode_source_selects_explicit_initialization_branch() -> None:
     """Evaluate a sampled mode source before a dependent state initializer.
 

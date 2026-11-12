@@ -14,11 +14,15 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_block
-from VeraGridEngine.IO.dgs.dgs_objects import StaVmea, StaImea, BlkSig
+from VeraGridEngine.IO.dgs.dgs_objects import StaVmea, StaImea, BlkSig, ElmSym, TypSym
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     _build_voltage_alias_expressions, _build_current_alias_expressions, _native_meter_output_aliases,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
+    _dgs_controller_slot_is_empty_or_disabled,
+    _dgs_machine_can_hold_mechanical_power,
+)
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
@@ -53,6 +57,112 @@ def test_sliced_vsc_uses_local_converter_and_negative_pole_indices():
     assert sliced.F_dcn.tolist() == [0, -1]
     assert source.control2_branch_idx.tolist() == [0, -1, 2]
     assert source.F_dcn.tolist() == [-1, 3, 1]
+
+
+@pytest.mark.parametrize('controller_outserv', [0, 1])
+def test_active_machine_without_an_enabled_composite_keeps_native_equilibrium(controller_outserv):
+    path = DATA / 'nine_bus_avr_pss.dgs'
+    source = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid = dgs_to_circuit(str(path), use_dynamic_information=False)
+    host = next(device for device in grid.generators if device.name == 'G2')
+    controller = next(root for root in source.elmcomps if host.idtag in root.pelm)
+    controller.outserv = controller_outserv
+    importer = DynamicModelImport(source, grid, DynamicSimulationMode.RMS, Logger())
+
+    importer._apply_uncontrolled_native_machines()
+
+    if controller_outserv:
+        assert host.rms_template is not None
+        assert host.rms_template.name.startswith('DGS native uncontrolled ElmSym')
+        held = {variable.name: expression for variable, expression in host.rms_model.event_dict.items()}
+        assert {'pt', 've'} <= set(held)
+        assert any(block.state_vars for block in host.rms_model.get_all_blocks())
+        assert all(variable.name not in ('pt', 've') for variable in host.rms_model.in_vars)
+    else:
+        assert host.rms_template is None
+
+
+@pytest.mark.parametrize('state,expected', [
+    ('enabled', False), ('disabled', True), ('empty', True),
+    ('unresolved', False), ('missing', False),
+])
+def test_native_command_fallback_requires_explicit_absence_of_controller(state, expected):
+    source = DgsCircuit()
+    source.parse_dgs(str(DATA / 'nine_bus_avr_pss.dgs'))
+    machine = next(machine for machine in source.elmsyms if machine.loc_name == 'G2')
+    root = next(root for root in source.elmcomps if machine.ID in root.pelm)
+    entry = next(entry for entry in extract_elmcomp_direct_instances(source, root)
+                 if entry.slot_name == 'Avr Slot')
+    controller = next(controller for controller in source.elmdsls if controller.ID == entry.element_id)
+    if state == 'disabled':
+        controller.outserv = 1
+    elif state == 'empty':
+        entry.element_id = None
+    elif state == 'unresolved':
+        entry.slot_reference_is_resolved = False
+    elif state == 'missing':
+        entry.element_id = 'MISSING'
+
+    assert _dgs_controller_slot_is_empty_or_disabled(entry, source) is expected
+
+
+@pytest.mark.parametrize('broken_wire', [False, True])
+def test_native_machine_without_mechanical_input_holds_equilibrium_but_rejects_broken_wire(broken_wire):
+    path = DATA / 'nine_bus_avr_pss.dgs'
+    source = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid = dgs_to_circuit(str(path), use_dynamic_information=False)
+    host = next(device for device in grid.generators if device.name == 'G2')
+    root = next(root for root in source.elmcomps if host.idtag in root.pelm)
+    machine = next(entry for entry in extract_elmcomp_direct_instances(source, root)
+                   if entry.element_id == host.idtag)
+    mechanical_port = next(index for index, names in enumerate(
+        machine.get_slot_signal_groups(DgsSlotSignalDirection.Input)) if 'pt' in names)
+    source.blksigs = [wire for wire in source.blksigs
+                      if not (str(wire.pnodto).lstrip('#') == machine.slot_id
+                              and wire.inodto == mechanical_port)]
+    if broken_wire:
+        wire = BlkSig()
+        wire.ID = 'BROKEN_MECHANICAL_INPUT'
+        wire.loc_name = 'pt'
+        wire.pnodfrom = 'MISSING_PRODUCER'
+        wire.pnodto = machine.slot_id
+        wire.inodto = mechanical_port
+        wire.iconfrom = 0
+        wire.iconto = 0
+        source.blksigs.append(wire)
+    source.elmcomps = [root]
+    importer = DynamicModelImport(source, grid, DynamicSimulationMode.RMS, Logger())
+
+    importer.convert_and_add_templates()
+    importer.apply_templates_to_devices()
+
+    if broken_wire:
+        assert host.rms_template is None
+    else:
+        assert host.rms_template is not None
+        held = {variable.name for block in host.rms_model.get_all_blocks() for variable in block.event_dict}
+        assert 'pt' in held
+
+
+@pytest.mark.parametrize('motor,active_power,power_factor,expected', [
+    (0, 10.0, .9, True),
+    (1, 0.0, 1e-8, True),
+    (1, 10.0, 1e-8, False),
+    (1, 0.0, .9, False),
+    (1, 0.0, 0.0, False),
+])
+def test_uncontrolled_mechanical_power_preserves_the_synchronous_condenser_case(
+        motor, active_power, power_factor, expected):
+    source = ElmSym()
+    source.i_mot, source.pgini, source.typ_id = motor, active_power, 'TYPE'
+    machine_type = TypSym()
+    machine_type.ID, machine_type.cosn = 'TYPE', power_factor
+    circuit = DgsCircuit()
+    circuit.typsyms = [machine_type]
+
+    assert _dgs_machine_can_hold_mechanical_power(source, circuit) is expected
 
 
 def test_native_scalar_ordinals_normalize_semicolon_cell_without_losing_pins():

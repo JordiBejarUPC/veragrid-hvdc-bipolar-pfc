@@ -2388,14 +2388,11 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     else:
         pass
 
-    if int(tr2.ntrcn) != 0:
-        trafo.tap_module_control_mode = TapModuleControl.Vm
-        if float(tr2.usetp) > 0.0:
-            trafo.vset = float(tr2.usetp)
-        else:
-            pass
-    else:
-        pass
+    # The DGS tap position determines the static ratio above. Import it as
+    # a fixed operating point; control can be configured on the circuit later.
+    trafo.tap_module_control_mode = TapModuleControl.fixed
+    if int(tr2.ntrcn) != 0 and float(tr2.usetp) > 0.0:
+        trafo.vset = float(tr2.usetp)
 
     if float(typtr2_raw.uk0tr) > 0.0:
         nominal_power = float(typtr2_raw.strn)

@@ -11,7 +11,7 @@ from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, PowerFactoryVscType
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, ElmSvs, ElmVsc, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsSlotSignalDirection, ElmCompInstanceEntry,
     extract_elmcomp_direct_instances,
@@ -568,6 +568,49 @@ def _native_vsc_holds_initial_modulation(plan: NativeDgsEquipmentPlan,
             and not inputs.intersection({'Pmd', 'Pmq', 'Pmr', 'Pmi', 'Pm_in'}))
 
 
+def _dgs_controller_slot_is_empty_or_disabled(
+        entry: ElmCompInstanceEntry,
+        circuit: DgsCircuit,
+) -> bool:
+    """Recognize an explicit absent controller without accepting broken references."""
+    if not entry.slot_reference_is_resolved:
+        return False
+    if entry.element_id is None:
+        return True
+    return any(source.ID == entry.element_id and source.outserv != 0
+               for source in circuit.elmdsls)
+
+
+def _dgs_command_input_is_unwired(
+        entry: ElmCompInstanceEntry,
+        command_names: set[str],
+        circuit: DgsCircuit,
+) -> bool:
+    """Check raw destination pins even when a cable's producer is unresolved."""
+    if entry.slot_id is None:
+        return False
+    ports = {index for index, names in enumerate(entry.get_slot_signal_groups(DgsSlotSignalDirection.Input))
+             if command_names.intersection(names)}
+    return not any(
+        str(cable.pnodto).lstrip('#') == entry.slot_id
+        and (int(cable.inodto) in ports
+             or command_names.intersection(component.strip() for component in cable.loc_name.split(';')))
+        for cable in circuit.blksigs
+    )
+
+
+def _dgs_machine_can_hold_mechanical_power(source: ElmSym, circuit: DgsCircuit) -> bool:
+    """Allow generators and explicitly zero-active-power synchronous condensers."""
+    if source.i_mot == 0:
+        return True
+    if source.i_mot != 1 or source.pgini != 0.0:
+        return False
+    # The native machine builder uses the same near-zero rated power factor
+    # marker to keep condenser rotor equations on the machine MVA base.
+    return any(row.ID == source.typ_id and 0.0 < abs(row.cosn) <= 1e-6
+               for row in circuit.typsyms)
+
+
 def assemble_native_dgs_model(
         plan: NativeDgsEquipmentPlan,
         equipment: Block,
@@ -682,18 +725,18 @@ def assemble_native_dgs_model(
             if producer is None:
                 # PF2024 ElmSym reference, section 6.1.2.7: a generator
                 # without mechanical inputs initializes pt from equilibrium.
-                # Require an exact cable from a resolved, explicitly empty
-                # governor slot; broken/missing references are not defaults.
-                empty_governor = any(
-                    entry.slot_reference_is_resolved and entry.element_id is None
+                # Require an exact cable from a resolved empty or disabled
+                # controller slot; broken references are not defaults.
+                inactive_governor = any(
+                    _dgs_controller_slot_is_empty_or_disabled(entry, dgs_circuit)
                     and entry.slot_index is not None
                     and bool(set(entry.get_slot_signal_components(DgsSlotSignalDirection.Output)) & {'pt', 'PT'})
                     and any(str(cable.pnodfrom).lstrip('#') == entry.slot_id
                             and str(cable.pnodto).lstrip('#') == plan.entry.slot_id
                             for cable in dgs_circuit.blksigs)
                     for entry in direct_result.direct_entries)
-                empty_excitation = any(
-                    entry.slot_reference_is_resolved and entry.element_id is None
+                inactive_excitation = any(
+                    _dgs_controller_slot_is_empty_or_disabled(entry, dgs_circuit)
                     and entry.slot_index is not None
                     and any(str(cable.pnodfrom).lstrip('#') == entry.slot_id
                             and str(cable.pnodto).lstrip('#') == plan.entry.slot_id
@@ -722,16 +765,18 @@ def assemble_native_dgs_model(
                     logger.add_info(msg="Native full-bridge DC bias held at initialized value",
                                     device=plan.entry.element_name, value=command_name)
                 elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
-                        and command_name == 've' and empty_excitation
+                        and command_name == 've' and inactive_excitation
                         and len(sources) == 1 and command in equipment.init_eqs):
-                    # An explicitly unconnected exciter holds the field voltage
+                    # An explicitly absent or disabled exciter holds the field voltage
                     # initialized from the machine operating point (PF ElmSym
                     # technical reference section 6.1.2, excitation interface).
                     equipment.event_dict[command] = equipment.init_eqs[command]
                     commands.add(command.uid)
                 elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
-                        and command_name == 'pt' and empty_governor
-                        and len(sources) == 1 and sources[0].i_mot == 0
+                        and command_name == 'pt'
+                        and (inactive_governor
+                             or _dgs_command_input_is_unwired(plan.entry, {'pt', 'PT', 'xmdm'}, dgs_circuit))
+                        and len(sources) == 1 and _dgs_machine_can_hold_mechanical_power(sources[0], dgs_circuit)
                         and 'xmdm' not in plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input)
                         and command in equipment.init_eqs):
                     equipment.event_dict[command] = equipment.init_eqs[command]
