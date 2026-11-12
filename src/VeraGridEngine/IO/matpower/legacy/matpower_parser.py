@@ -182,7 +182,7 @@ def parse_buses_data(circuit: MultiCircuit,
         bus_idx_dict[table[i, matpower_buses.BUS_I]] = i
 
         # determine if the bus is set as slack manually
-        bus.set_is_slack_at(t=None, val=table[i, matpower_buses.BUS_TYPE] == matpower_buses.REF)
+        bus.set_is_slack_at(t=None, val=table[i, matpower_buses.BUS_TYPE] == matpower_buses.REF, scn_idx=0)
 
         # Add the bus to the circuit buses
         circuit.add_bus(bus)
@@ -987,7 +987,8 @@ def get_branches(circuit: MultiCircuit, bus_dict: Dict[dev.Bus, int]) -> List[Di
 
 def to_matpower(circuit: MultiCircuit,
                 logger: Logger = Logger(),
-                t_idx: int | None = None) -> Dict[str, Union[float, List]]:
+                t_idx: int | None = None,
+                *, scn_idx: int) -> Dict[str, Union[float, List]]:
     """
 
     :param circuit:
@@ -995,5 +996,6 @@ def to_matpower(circuit: MultiCircuit,
     :param t_idx:
     :return:
     """
-    case = build_matpower_case_dict(circuit=circuit, t_idx=t_idx, logger=logger)
+    case = build_matpower_case_dict(circuit=circuit, t_idx=t_idx, logger=logger,
+                                    scn_idx=scn_idx)
     return case

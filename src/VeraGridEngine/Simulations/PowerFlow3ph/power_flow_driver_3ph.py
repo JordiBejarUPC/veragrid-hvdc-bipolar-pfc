@@ -138,6 +138,7 @@ class PowerFlowDriver3Ph(DriverTemplate):
             # There is a different worker for 3-phase calculations
             self.results = multi_island_pf_3ph(multi_circuit=self.grid,
                                                t=None,
+                                               scn_idx=0,
                                                options=self.options,
                                                opf_results=self.opf_results,
                                                logger=self.logger)
@@ -152,6 +153,7 @@ class PowerFlowDriver3Ph(DriverTemplate):
                 pf_opt=self.options,
                 t_idx=None,
                 logger=self.logger,
+                scn_idx=0,
             )
             self.results = translate_gslv_pf_3ph_results(self.grid, gslv_results)
             self.convergence_reports = self.results.convergence_reports

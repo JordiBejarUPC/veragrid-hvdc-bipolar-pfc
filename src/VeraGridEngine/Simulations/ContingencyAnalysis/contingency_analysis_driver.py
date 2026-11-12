@@ -34,6 +34,7 @@ class ContingencyAnalysisDriver(DriverTemplate):
     """
     __slots__ = (
         "options",
+        "scn_idx",
         "opf_results",
         "linear_multiple_contingencies",
         "contingency_groups_used",
@@ -48,15 +49,19 @@ class ContingencyAnalysisDriver(DriverTemplate):
                  options: ContingencyAnalysisOptions | None,
                  linear_multiple_contingencies: Union[LinearMultiContingencies, None] = None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType = EngineType.VeraGrid,
+                 *,
+                 scn_idx: int):
         """
         ContingencyAnalysisDriver constructor
         :param grid: MultiCircuit Object
         :param options: N-k options
         :param linear_multiple_contingencies: LinearMultiContingencies instance (required for linear contingencies)
         :param engine Calculation engine to use
+        :param scn_idx: Stochastic scenario column to analyze.
         """
         DriverTemplate.__init__(self, grid=grid, engine=engine)
+        self.scn_idx: int = scn_idx
 
         # Options to use
         self.options: ContingencyAnalysisOptions = options if options is not None else ContingencyAnalysisOptions(
@@ -131,7 +136,7 @@ class ContingencyAnalysisDriver(DriverTemplate):
                 area_names, bus_area_indices, F, T, hvdc_F, hvdc_T = self.grid.get_branch_areas_info()
 
                 # set the numerical circuit
-                nc = compile_numerical_circuit_at(self.grid,
+                nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx,
                                                   opf_results=self.opf_results,
                                                   t_idx=t_idx)
 
@@ -158,7 +163,7 @@ class ContingencyAnalysisDriver(DriverTemplate):
                 area_names, bus_area_indices, F, T, hvdc_F, hvdc_T = self.grid.get_branch_areas_info()
 
                 # set the numerical circuit
-                nc = compile_numerical_circuit_at(self.grid,
+                nc = compile_numerical_circuit_at(self.grid, scn_idx=self.scn_idx,
                                                   opf_results=self.opf_results,
                                                   t_idx=t_idx)
 
@@ -209,6 +214,7 @@ class ContingencyAnalysisDriver(DriverTemplate):
                     calling_class=self,
                     opf_results=self.opf_results,
                     t=t_idx,
+                    scn_idx=self.scn_idx,
                     t_prob=t_prob
                 )
 
@@ -231,7 +237,8 @@ class ContingencyAnalysisDriver(DriverTemplate):
             self.report_text("Running contingencies in gslv...")
             con_res = gslv_contingencies_snapshot(circuit=self.grid,
                                                   con_opt=self.options,
-                                                  opf_results=self.opf_results)
+                                                  opf_results=self.opf_results,
+                                                  scn_idx=self.scn_idx)
 
             self.results = ContingencyAnalysisResults(
                 ncon=len(self.contingency_groups_used),

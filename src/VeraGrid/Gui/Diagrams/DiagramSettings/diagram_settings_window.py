@@ -1,0 +1,73 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+from typing import TYPE_CHECKING
+
+from PySide6.QtWidgets import QDialog
+
+import VeraGrid.Gui.gui_functions as gf
+import VeraGridEngine.Devices.Diagrams.palettes as palettes
+from VeraGrid.Gui.Diagrams.DiagramSettings.diagram_settings import Ui_DiagramSettingsWindow
+
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+
+
+class DiagramSettingsWindow(QDialog):
+    """Settings window owned by one schematic diagram."""
+
+    def __init__(self, editor: "SchematicWidget") -> None:
+        """Create controls bound to one schematic editor.
+
+        :param editor: Schematic editor that receives every setting change.
+        :return: None.
+        """
+        QDialog.__init__(self, parent=editor)
+        self.editor: SchematicWidget = editor
+        self.ui: Ui_DiagramSettingsWindow = Ui_DiagramSettingsWindow()
+        self.ui.setupUi(self)
+        self.ui.palette_comboBox.setModel(gf.ComboModel(enum_values=list(palettes.Colormaps)))
+        self.ui.palette_comboBox.setCurrentIndex(self.ui.palette_comboBox.findData(editor.diagram.palette))
+        self.ui.use_schematic_objects_color_checkBox.setChecked(editor.diagram.use_api_colors)
+        self.ui.defaultBusVoltageSpinBox.setValue(editor.diagram.default_bus_voltage)
+        self.ui.explosion_factor_doubleSpinBox.setValue(editor.expand_factor)
+        self.ui.palette_comboBox.currentIndexChanged.connect(self.set_palette)
+        self.ui.use_schematic_objects_color_checkBox.clicked.connect(self.set_object_colours)
+        self.ui.defaultBusVoltageSpinBox.valueChanged.connect(self.set_default_bus_voltage)
+        self.ui.explosion_factor_doubleSpinBox.valueChanged.connect(self.set_expansion_factor)
+
+    def set_palette(self) -> None:
+        """Apply the selected palette to the owned schematic diagram.
+
+        :return: None.
+        """
+        palette: palettes.Colormaps | None = self.ui.palette_comboBox.currentData()
+        if palette is not None:
+            self.editor.diagram.palette = palette
+            self.editor.gui.colour_diagrams()
+        else:
+            pass
+
+    def set_object_colours(self) -> None:
+        """Update whether schematic graphics use their API-object colours.
+
+        :return: None.
+        """
+        self.editor.diagram.use_api_colors = self.ui.use_schematic_objects_color_checkBox.isChecked()
+        self.editor.recolour_mode()
+
+    def set_expansion_factor(self) -> None:
+        """Set the distance-expansion factor for the owned schematic.
+
+        :return: None.
+        """
+        self.editor.expand_factor = self.ui.explosion_factor_doubleSpinBox.value()
+
+    def set_default_bus_voltage(self) -> None:
+        """Set the voltage used when creating buses in the owned schematic.
+
+        :return: None.
+        """
+        self.editor.default_bus_voltage = self.ui.defaultBusVoltageSpinBox.value()
+        self.editor.diagram.default_bus_voltage = self.editor.default_bus_voltage

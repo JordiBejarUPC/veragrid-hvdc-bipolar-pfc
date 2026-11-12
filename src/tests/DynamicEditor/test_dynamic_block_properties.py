@@ -124,7 +124,6 @@ from VeraGridEngine.Utils.procedural_logic import (
     HardSaturationLogic,
     IeeeCigreDllSignalBinding,
     ManufacturerNativeControllerLogic,
-    ProceduralLogicCodec,
 )
 from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
@@ -4454,7 +4453,7 @@ def test_fault_builder_recovers_all_settings_after_block_roundtrip() -> None:
     source_builder.params_dict["command_threshold"].value = 0.61
     source_builder.params_dict["name"].value = "persisted_fault"
     generated_template: EmtModelTemplate = source_builder.eval()
-    restored_block: Block = roundtrip_block(generated_template.block, procedural_logic_codec=ProceduralLogicCodec())
+    restored_block: Block = roundtrip_block(generated_template.block)
 
     restored_builder: TemplateDefinition | None = create_default_template_builder(
         var_factory=VarFactory(),

@@ -25,7 +25,7 @@ def export_matpower_roundtrip_file(circuit: MultiCircuit, file_name: str) -> Non
     :param file_name: Target MATPOWER file path.
     :return: None.
     """
-    write_matpower_case_file(file_name=file_name, circuit=circuit, t_idx=None)
+    write_matpower_case_file(file_name=file_name, circuit=circuit, t_idx=None, scn_idx=0)
 
 
 def test_matpower_scalar_normalization_converts_text_and_numeric_infinity() -> None:
@@ -69,4 +69,5 @@ def test_matpower_ieee14_power_flow_roundtrip(tmp_path: Path) -> None:
     # Use the native MATPOWER IEEE14 fixture so the roundtrip check isolates MATPOWER export-import behavior.
     run_export_roundtrip_power_flow_test(import_file_name=str(import_path),
                                          export_file_name=str(export_path),
-                                         export_func=export_matpower_roundtrip_file)
+                                         export_func=export_matpower_roundtrip_file,
+                                         scn_idx=0)

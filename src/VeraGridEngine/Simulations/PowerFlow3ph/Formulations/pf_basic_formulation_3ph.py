@@ -4,9 +4,10 @@
 # SPDX-License-Identifier: MPL-2.0
 from typing import Tuple, List, Callable
 import numba as nb
+from math import fsum
 import numpy as np
-from scipy.sparse import lil_matrix, csc_matrix, vstack
-from scipy.sparse.linalg import splu
+from scipy.sparse import lil_matrix, csc_matrix, vstack, diags
+from scipy.sparse.linalg import splu, SuperLU
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -599,8 +600,10 @@ def compute_ybus(nc: NumericalCircuit) -> Tuple[csc_matrix, csc_matrix, csc_matr
 
     grounded_shunt_buses = nc.shunt_data.bus_idx[nc.shunt_data.active & nc.shunt_data.grounds_neutral]
     bus_has_neutral[4 * grounded_shunt_buses] = False
+    grounded_load_buses: IntVec = nc.load_data.bus_idx[nc.load_data.active & nc.load_data.grounds_neutral]
+    bus_has_neutral[4 * grounded_load_buses] = False
 
-    # aplica la prioridad: si algún trafo, shunt o el slack aterra el neutro, el neutro se elimina del solver
+    # Grounded transformers, shunts, loads and slack buses fix their neutral to zero.
     binary_bus_mask[0::4] = binary_bus_mask[0::4] & bus_has_neutral[0::4]
 
     Ysh_bus = np.zeros((n * 4, n * 4), dtype=complex)
@@ -2115,10 +2118,10 @@ def expand_matrix(magnitude: np.ndarray, lookup: IntVec) -> CxMat:
 
 def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
                               mask: BoolVec) -> Tuple[IntVec, csc_matrix | None]:
-    """Eliminate only linear, zero-injection neutral equations by exact Schur reduction.
+    """Eliminate linear, zero-injection conductors by exact Schur reduction.
 
-    The voltage map reconstructs neutral voltages; no neutral is grounded and no
-    phase common mode is constrained. Singular neutral blocks remain explicit.
+    The voltage map reconstructs eliminated voltages without adding a ground or
+    constraining a phase common mode. Singular blocks remain explicit.
 
     :param nc: Compiled network and nonlinear injection connections.
     :param ybus: Admittance matrix after removing absent or grounded conductors.
@@ -2134,21 +2137,68 @@ def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
         else:
             pass
     candidates &= ~np.repeat(protected, 4)[mask]
-    keep: IntVec = np.flatnonzero(~candidates)
-    neutral: IntVec = np.flatnonzero(candidates)
-    if len(neutral) == 0:
-        return keep, None
-    else:
-        try:
-            response: CxMat = -splu(ybus[neutral, :][:, neutral].tocsc()).solve(
-                ybus[neutral, :][:, keep].toarray())
-        except RuntimeError:
-            return np.arange(ybus.shape[0]), None
+    neutral_candidates: BoolVec = candidates.copy()
+    # Device presence matters: cancelling scheduled powers do not make a bus passive.
+    protected = ((nc.bus_data.bus_types != BusMode.PQ_tpe.value)
+                 | nc.bus_data.is_vm_controlled | nc.bus_data.is_va_controlled)
+    for data in (nc.load_data, nc.generator_data, nc.battery_data, nc.shunt_data):
+        protected[data.bus_idx[data.active.astype(bool)]] = True
+    for data in (nc.generator_data, nc.battery_data, nc.shunt_data):
+        remote: IntVec = data.controllable_bus_idx[data.active.astype(bool)]
+        protected[remote[remote >= 0]] = True
+    for data in (nc.hvdc_data, nc.vsc_data):
+        active: BoolVec = data.active.astype(bool)
+        protected[data.F[active]] = True
+        protected[data.T[active]] = True
+    lookup: IntVec = lookup_from_mask(mask)
+    for bus in np.flatnonzero(~protected):
+        phases: IntVec = lookup[4 * bus + np.arange(1, 4)]
+        if np.all(phases >= 0):
+            # Keep a local free common mode explicit for reference handling.
+            local_block: CxMat = ybus[phases, :][:, phases].toarray()
+            if np.linalg.matrix_rank(local_block,
+                    tol=32 * np.finfo(float).eps * np.max(abs(local_block))) == 3:
+                candidates[phases] = True
+            else:
+                pass
         else:
-            lift: lil_matrix = lil_matrix((ybus.shape[0], len(keep)), dtype=complex)
-            lift[keep, np.arange(len(keep))] = 1.0
-            lift[neutral, :] = response
-            return keep, lift.tocsc()
+            pass
+    # If a phase group is singular, preserve the previous neutral-only reduction.
+    for selection in (candidates, neutral_candidates):
+        keep: IntVec = np.flatnonzero(~selection)
+        eliminated: IntVec = np.flatnonzero(selection)
+        if len(eliminated) == 0:
+            return keep, None
+        else:
+            pass
+        internal_block: csc_matrix = ybus[eliminated, :][:, eliminated].tocsc()
+        scale: Vec = np.asarray(abs(internal_block).max(axis=1).toarray()).ravel()
+        if np.all(scale > 0) and np.all(np.isfinite(scale)):
+            scaling: csc_matrix = diags(1.0 / scale, format='csc')
+            try:
+                factor: SuperLU = splu(scaling @ internal_block)
+                # Individually invertible buses may form a singular floating
+                # group. Roundoff pivots retain the explicit physical problem.
+                valid: bool = np.all(abs(factor.U.diagonal()) > 32 * np.finfo(float).eps * len(eliminated)
+                    * max(1.0, np.max(abs(factor.U.data))))
+                if valid:
+                    coupling: csc_matrix = (scaling @ ybus[eliminated, :][:, keep]).tocsc()
+                    boundary: IntVec = np.flatnonzero(np.diff(coupling.indptr))
+                    # Only connected retained columns need a dense solve workspace.
+                    response: CxMat = -factor.solve(coupling[:, boundary].toarray())
+                    lift: lil_matrix = lil_matrix((ybus.shape[0], len(keep)), dtype=complex)
+                    lift[keep, np.arange(len(keep))] = 1.0
+                    lift[np.ix_(eliminated, boundary)] = response
+                    return keep, lift.tocsc()
+                else:
+                    pass
+            except RuntimeError:
+                pass
+            else:
+                pass
+        else:
+            pass
+    return np.arange(ybus.shape[0]), None
 
 
 def include_local_couplings_in_ybus_pattern(ybus: csc_matrix,
@@ -2464,126 +2514,84 @@ def append_positive_sequence_control_jacobian(
 
 @nb.njit
 def apply_common_mode_jacobian(
-        Jx: Vec,
-        Jp: IntVec,
-        Ji: IntVec,
-        nrows: int,
-        ncols: int,
-        voltage: CxVec,
-        idx_dVa: IntVec,
-        idx_dVm: IntVec,
-        phases: np.ndarray,
-        real_rows: IntVec,
-        imag_rows: IntVec) -> CSC:
-    """Replace KCL rows with mean-voltage derivatives in CSC column order.
+        Jx: Vec, Jp: IntVec, Ji: IntVec, nrows: int, ncols: int,
+        voltage: CxVec, idx_dVa: IntVec, idx_dVm: IntVec,
+        constraints_x: CxVec, constraints_p: IntVec, constraints_i: IntVec,
+        real_rows: IntVec, imag_rows: IntVec) -> CSC:
+    """Replace constrained KCL rows with exact linear complex-voltage derivatives.
 
-    :param Jx: Base Jacobian data.
-    :param Jp: Base Jacobian column pointers.
-    :param Ji: Base Jacobian row indices.
+    The cached constraint matrix contains mean U0, complex U1 and scaled
+    physical common-mode balances. Sharing it with the residual preserves
+    every row replacement, including partial phases and Schur-reduced networks.
+
+    :param Jx: Analytic current/control CSC values after current projection.
+    :param Jp: Analytic Jacobian CSC column pointers.
+    :param Ji: Analytic Jacobian CSC row indices.
     :param nrows: Number of residual equations.
     :param ncols: Number of solver variables.
     :param voltage: Retained conductor voltages.
-    :param idx_dVa: Angle variable conductors.
-    :param idx_dVm: Magnitude variable conductors.
-    :param phases: Connected phases of each floating common-mode group.
-    :param real_rows: Rows replaced by mean-voltage real parts.
-    :param imag_rows: Rows replaced by mean-voltage imaginary parts.
-    :return: CSC Jacobian with the same row replacements as the residual.
+    :param idx_dVa: Conductors with angle variables.
+    :param idx_dVm: Conductors with magnitude variables.
+    :param constraints_x: Linear complex constraint CSC values.
+    :param constraints_p: Constraint CSC column pointers.
+    :param constraints_i: Constraint CSC row indices.
+    :param real_rows: Real KCL row replaced by each complex constraint.
+    :param imag_rows: Imaginary KCL row replaced by each complex constraint.
+    :return: CSC Jacobian with the residual's exact voltage constraints.
     """
     replaced: BoolVec = np.zeros(nrows, dtype=np.bool_)
-    for group in range(len(phases)):
-        replaced[real_rows[group]] = True
-        replaced[imag_rows[group]] = True
-
-    # One voltage column belongs to at most one floating group. Allow two
-    # replacement entries per column without converting through SciPy.
-    # Numba jitclass constructors do not accept keyword arguments.
-    result: CSC = CSC(
-        nrows,
-        ncols,
-        len(Jx) + 2 * ncols,
-        False)
-    nnz: int = 0
+    replaced[real_rows] = True
+    replaced[imag_rows] = True
+    # Each stored complex voltage coefficient contributes at most four real
+    # entries: real/imaginary parts in its angle and magnitude columns.
+    result: CSC = CSC(nrows, ncols, len(Jx) + 4 * len(constraints_x), False)
+    position: int = 0
     n_angle: int = len(idx_dVa)
     n_voltage: int = n_angle + len(idx_dVm)
     for column in range(ncols):
-        result.indptr[column] = nnz
-        real_row: int = -1
-        imag_row: int = -1
-        real_change: float = 0.0
-        imag_change: float = 0.0
+        result.indptr[column] = position
+        column_start: int = position
+        for k in range(Jp[column], Jp[column + 1]):
+            row: int = Ji[k]
+            if not replaced[row]:
+                result.indices[position] = row
+                result.data[position] = Jx[k]
+                position += 1
+            else:
+                pass
         if column < n_voltage:
             conductor: int = idx_dVa[column] if column < n_angle else idx_dVm[column - n_angle]
             direction: complex = (1j * voltage[conductor] if column < n_angle
                                   else voltage[conductor] / abs(voltage[conductor]))
-            for group in range(len(phases)):
-                count: int = 0
-                member: bool = False
-                for phase in range(3):
-                    terminal: int = phases[group, phase]
-                    if terminal >= 0:
-                        count += 1
-                        if terminal == conductor:
-                            member = True
-                        else:
-                            pass
-                    else:
-                        pass
-                if member:
-                    real_row = real_rows[group]
-                    imag_row = imag_rows[group]
-                    real_change = direction.real / count
-                    imag_change = direction.imag / count
+            for k in range(constraints_p[conductor], constraints_p[conductor + 1]):
+                constraint: int = constraints_i[k]
+                change: complex = constraints_x[k] * direction
+                if change.real != 0.0:
+                    result.indices[position] = real_rows[constraint]
+                    result.data[position] = change.real
+                    position += 1
+                else:
+                    pass
+                if change.imag != 0.0:
+                    result.indices[position] = imag_rows[constraint]
+                    result.data[position] = change.imag
+                    position += 1
                 else:
                     pass
         else:
             pass
-
-        real_added: bool = False
-        imag_added: bool = False
-        for k in range(Jp[column], Jp[column + 1]):
-            row: int = Ji[k]
-            if real_row >= 0 and not real_added and real_row <= row:
-                if real_change != 0.0:
-                    result.indices[nnz] = real_row
-                    result.data[nnz] = real_change
-                    nnz += 1
-                else:
-                    pass
-                real_added = True
-            else:
-                pass
-            if imag_row >= 0 and not imag_added and imag_row <= row:
-                if imag_change != 0.0:
-                    result.indices[nnz] = imag_row
-                    result.data[nnz] = imag_change
-                    nnz += 1
-                else:
-                    pass
-                imag_added = True
-            else:
-                pass
-            if not replaced[row]:
-                result.indices[nnz] = row
-                result.data[nnz] = Jx[k]
-                nnz += 1
-            else:
-                pass
-        if real_row >= 0 and not real_added and real_change != 0.0:
-            result.indices[nnz] = real_row
-            result.data[nnz] = real_change
-            nnz += 1
+        # Replacement rows may precede copied KCL rows. Keep canonical CSC
+        # ordering so solver conversion need not sort a second matrix.
+        if position - column_start > 1:
+            order: IntVec = np.argsort(result.indices[column_start:position])
+            column_indices: IntVec = result.indices[column_start:position].copy()
+            column_values: Vec = result.data[column_start:position].copy()
+            result.indices[column_start:position] = column_indices[order]
+            result.data[column_start:position] = column_values[order]
         else:
             pass
-        if imag_row >= 0 and not imag_added and imag_change != 0.0:
-            result.indices[nnz] = imag_row
-            result.data[nnz] = imag_change
-            nnz += 1
-        else:
-            pass
-        result.indptr[column + 1] = nnz
-
-    result.resize(nnz)
+        result.indptr[column + 1] = position
+    result.resize(position)
     return result
 
 
@@ -2632,10 +2640,7 @@ def create_J_Ibus_csc(
         generator_rr: Vec,
         generator_xr: Vec,
         generator_snom: Vec,
-        system_base: float,
-        common_phases: np.ndarray,
-        common_real_rows: IntVec,
-        common_imag_rows: IntVec) -> CSC:
+        system_base: float) -> CSC:
     """Assemble the complete analytic Jacobian from evaluated currents.
 
     The current arrays must be the same ones used by ``fx``. This function
@@ -2689,9 +2694,6 @@ def create_J_Ibus_csc(
     :param generator_xr: Machine rotor reactances.
     :param generator_snom: Machine nominal MVA ratings.
     :param system_base: System MVA base.
-    :param common_phases: Connected phases of each floating common-mode group.
-    :param common_real_rows: Real residual rows replaced by common-mode equations.
-    :param common_imag_rows: Imaginary residual rows replaced by common-mode equations.
     :return: Complete real Jacobian in CSC format.
     """
     scale: float = 3.0 / system_base
@@ -2773,21 +2775,7 @@ def create_J_Ibus_csc(
     else:
         Jcomplete = Jvoltage
 
-    if len(common_phases) > 0:
-        return apply_common_mode_jacobian(
-            Jx=Jcomplete.data,
-            Jp=Jcomplete.indptr,
-            Ji=Jcomplete.indices,
-            nrows=Jcomplete.n_rows,
-            ncols=Jcomplete.n_cols,
-            voltage=V,
-            idx_dVa=idx_dtheta,
-            idx_dVm=idx_dVm,
-            phases=common_phases,
-            real_rows=common_real_rows,
-            imag_rows=common_imag_rows)
-    else:
-        return Jcomplete
+    return Jcomplete
 
 
 class PfBasicFormulation3Ph(PfFormulationTemplate):
@@ -2806,6 +2794,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "bus_lookup_full",
         "retained",
         "voltage_lift",
+        "passive_admittance",
         "Un_floating_current",
         "Un_floating_power",
         "logger",
@@ -2859,6 +2848,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.bus_lookup_full: IntVec = self.bus_lookup
 
         self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask)
+        eliminated: IntVec = np.setdiff1d(np.arange(self.Ybus.shape[0]), self.retained)
+        self.passive_admittance: csc_matrix = self.Ybus[eliminated, :]
 
         if self.voltage_lift is not None:
             # Schur complement of passive N equations, using the existing solver unchanged.
@@ -2870,6 +2861,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.mask = np.zeros_like(self.mask)
             self.mask[retained_full] = True
             self.bus_lookup = lookup_from_mask(self.mask)
+            self.voltage_lift = self.voltage_lift.tocsr()
             V0new = V0[self.mask]
         else:
             V0new = V0[self.mask]
@@ -2904,6 +2896,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         self.vd = expand_slice_indices_3ph(vd, self.bus_lookup)
         self.pq = expand_slice_indices_3ph(pq, self.bus_lookup)
+        # A physical synchronous slack prescribes complex U1, retaining ABC unknowns.
+        self.pq = np.r_[self.pq, self.positive_sequence.slack_phases.ravel()]
         self.pv = expand_slice_indices_3ph(pv, self.bus_lookup)
         self.pqv = expand_slice_indices_3ph(pqv, self.bus_lookup)
         self.p = expand_slice_indices_3ph(p, self.bus_lookup)
@@ -2929,16 +2923,24 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         self.common_mode: CommonModeControl = CommonModeControl(
             nc=nc,
-            ybus=self.Ybus,
-            yf=self.Yf,
-            yt=self.Yt,
-            mask=self.mask,
-            full_lookup=self.bus_lookup,
+            ybus=self.Ybus_full,
+            yf=self.Yf_full,
+            yt=self.Yt_full,
+            mask=self.bus_lookup_full >= 0,
+            full_lookup=self.bus_lookup_full,
             lookup=self.bus_lookup,
             idx_p=self.idx_dP,
             idx_q=self.idx_dQ,
-            positive=self.positive_sequence
+            positive=self.positive_sequence,
+            reduced_ybus=self.Ybus
         )
+        # Passive islands can be fully reconstructed without a Newton step.
+        if self.size() == 0:
+            self.Scalc = compute_power(self.Ybus, self.V)
+            self._error = self.passive_current_error(self.V)
+            self._converged = self._error < self.options.tolerance
+        else:
+            pass
 
     def x2var(self, x: Vec) -> None:
         """
@@ -2990,15 +2992,16 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         self.common_mode: CommonModeControl = CommonModeControl(
             nc=self.nc,
-            ybus=self.Ybus,
-            yf=self.Yf,
-            yt=self.Yt,
-            mask=self.mask,
-            full_lookup=self.bus_lookup,
+            ybus=self.Ybus_full,
+            yf=self.Yf_full,
+            yt=self.Yt_full,
+            mask=self.bus_lookup_full >= 0,
+            full_lookup=self.bus_lookup_full,
             lookup=self.bus_lookup,
             idx_p=self.idx_dP,
             idx_q=self.idx_dQ,
-            positive=self.positive_sequence
+            positive=self.positive_sequence,
+            reduced_ybus=self.Ybus
         )
 
     def size(self) -> int:
@@ -3086,7 +3089,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Ipower,
          Y_power_linear,
-         self.Un_floating_power) = compute_power_loads(
+         floating_power) = compute_power_loads(
             bus_idx=self.nc.load_data.bus_idx,
             bus_lookup=self.bus_lookup,
             V=V,
@@ -3097,7 +3100,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Icurrent,
          Y_current_linear,
-         self.Un_floating_current) = compute_current_loads(
+         floating_current) = compute_current_loads(
             bus_idx=self.nc.load_data.bus_idx,
             bus_lookup=self.bus_lookup,
             V=V,
@@ -3110,6 +3113,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         Icalc = compute_current(self.Ybus, V) / (V / np.abs(V))
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(V, dI)
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -3117,11 +3121,6 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         ]
 
         self.common_mode.apply(V, _f)
-
-        any_nan = np.isnan(_f)
-        if any_nan.any():
-            print(any_nan.any())
-
         return _f
 
     def check_error(self, x: Vec) -> Tuple[float, Vec]:
@@ -3149,7 +3148,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Ipower,
          Y_power_linear,
-         self.Un_floating_power) = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
+         floating_power) = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
                                                        bus_lookup=self.bus_lookup,
                                                        V=V,
                                                        Sstar=self.nc.load_data.S3_star,
@@ -3158,7 +3157,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Icurrent,
          Y_current_linear,
-         self.Un_floating_current) = compute_current_loads(bus_idx=self.nc.load_data.bus_idx,
+         floating_current) = compute_current_loads(bus_idx=self.nc.load_data.bus_idx,
                                                            bus_lookup=self.bus_lookup,
                                                            V=V,
                                                            Istar=self.nc.load_data.I3_star,
@@ -3172,6 +3171,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # print('Icalc =', abs(Icalc))
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(V, dI)
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -3181,7 +3181,33 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # compute the error
         original_error: float = compute_fx_error(_f)
         self.common_mode.apply(V, _f)
-        return max(original_error, compute_fx_error(_f)), x
+        return max(original_error, compute_fx_error(_f), self.passive_current_error(V)), x
+
+    def reconstruct_voltage(self, voltage: CxVec) -> CxVec:
+        """Recover passive voltages with compensated sums of the existing lift coefficients.
+
+        :param voltage: Retained solver voltages in pu.
+        :return: Full voltages, including the original passive conductors.
+        """
+        if self.voltage_lift is None:
+            return voltage
+        full: CxVec = np.empty(self.voltage_lift.shape[0], dtype=complex)
+        for row in range(len(full)):
+            start, end = self.voltage_lift.indptr[row:row + 2]
+            terms: CxVec = self.voltage_lift.data[start:end] * voltage[self.voltage_lift.indices[start:end]]
+            full[row] = (complex(fsum(terms.real), fsum(terms.imag)) if np.all(np.isfinite(terms))
+                         else np.sum(terms))
+        return full
+
+    def passive_current_error(self, voltage: CxVec) -> float:
+        """Check original eliminated KCL after voltage reconstruction, including roundoff.
+
+        :param voltage: Retained solver voltages in pu.
+        :return: Largest eliminated current residual in pu.
+        """
+        if self.voltage_lift is None:
+            return 0.0
+        return float(np.max(np.abs(self.passive_admittance @ self.reconstruct_voltage(voltage))))
 
     def update(self, x: Vec, update_controls: bool = False) -> Tuple[float, bool, Vec, Vec]:
         """
@@ -3224,6 +3250,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.Scalc = compute_power(self.Ybus, self.V)
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(self.V, dI)
         self._f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -3234,7 +3261,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # must never hide an incompatible injection in the replaced equation.
         original_error: float = compute_fx_error(self._f)
         self.common_mode.apply(self.V, self._f)
-        self._error = max(original_error, compute_fx_error(self._f))
+        self._error = max(original_error, compute_fx_error(self._f), self.passive_current_error(self.V))
 
         # review reactive power limits
         # it is only worth checking Q limits with a low error
@@ -3315,14 +3342,14 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                                                                                      Istar=self.nc.load_data.I3_star,
                                                                                      Idelta=self.nc.load_data.I3_delta,
                                                                                      Ifloating=self.nc.load_data.I3_floatingstar)
-        E = self.V / np.abs(self.V)
-        Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / E
-        Icalc = compute_current(self.Ybus, self.V) / E
 
-        self._f = np.r_[
-            compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
-            self.positive_sequence.residual(self.V, self.positive_sequence.q)
-        ]
+        Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
+        Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
+
+        dI = Icalc - Ibus
+        self.common_mode.remove_ideal_current(self.V, dI)
+        self._f = np.r_[dI[self.idx_dP].real, dI[self.idx_dQ].imag,
+                        self.positive_sequence.residual(self.V, self.positive_sequence.q)]
 
         self.common_mode.apply(self.V, self._f)
         return self._f
@@ -3376,7 +3403,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             q=self.positive_sequence.q,
             bus_lookup=self.bus_lookup)
 
-        return create_J_Ibus_csc(
+        jacobian: CSC = create_J_Ibus_csc(
             Yx=self.Ybus.data,
             Yp=self.Ybus.indptr,
             Yi=self.Ybus.indices,
@@ -3421,10 +3448,39 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             generator_rr=self.nc.generator_data.Rr,
             generator_xr=self.nc.generator_data.Xr,
             generator_snom=self.nc.generator_data.snom,
-            system_base=self.nc.Sbase,
-            common_phases=self.common_mode.phases,
-            common_real_rows=self.common_mode.real_rows,
-            common_imag_rows=self.common_mode.imag_rows)
+            system_base=self.nc.Sbase)
+
+        mismatch: CxVec = (self.Ybus @ self.V - (Igen + Ipower + Icurrent) * (3.0 / self.nc.Sbase)) / (
+            self.V / np.abs(self.V))
+        jacobian = self.common_mode.project_jacobian(
+            jacobian=jacobian, voltage=self.V, mismatch=mismatch,
+            lookup_p=self.lookup_p, lookup_q=self.lookup_q, lookup_angle=self.lookup_angle)
+        if len(self.common_mode.constraint_real_rows) > 0:
+            jacobian = apply_common_mode_jacobian(
+                Jx=jacobian.data, Jp=jacobian.indptr, Ji=jacobian.indices,
+                nrows=jacobian.n_rows, ncols=jacobian.n_cols,
+                voltage=self.V, idx_dVa=self.idx_dVa, idx_dVm=self.idx_dVm,
+                constraints_x=self.common_mode.constraints.data,
+                constraints_p=self.common_mode.constraints.indptr,
+                constraints_i=self.common_mode.constraints.indices,
+                real_rows=self.common_mode.constraint_real_rows,
+                imag_rows=self.common_mode.constraint_imag_rows)
+        else:
+            pass
+
+        # Kernels differentiate the physical radius abs(V). Newton retains
+        # signed Vm coordinates, especially for a neutral starting near zero.
+        # dV/dVm reverses when Vm is negative; apply that exact coordinate
+        # change to the complete column, including controls and references.
+        n_angle: int = len(self.idx_dVa)
+        magnitude: int
+        for magnitude in range(len(self.idx_dVm)):
+            if self.Vm[self.idx_dVm[magnitude]] < 0.0:
+                column: int = n_angle + magnitude
+                jacobian.data[jacobian.indptr[column]:jacobian.indptr[column + 1]] *= -1.0
+            else:
+                pass
+        return jacobian
 
     def get_x_names(self) -> List[str]:
         """
@@ -3458,7 +3514,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         voltage: CxVec = self.V
         floating: CxVec = self.Un_floating_current + self.Un_floating_power
         if self.voltage_lift is not None:
-            voltage = self.voltage_lift @ self.V
+            voltage = self.reconstruct_voltage(self.V)
             floating = np.zeros(len(voltage), dtype=complex)
             floating[self.retained] = self.Un_floating_current + self.Un_floating_power
         else:

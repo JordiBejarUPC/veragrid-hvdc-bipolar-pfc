@@ -387,12 +387,14 @@ def get_action_symbol(action: ActionType):
 
 def get_at(snapshot_val: GCPROP_TYPES | float | int,
            profile: AnyProfile,
-           t: int | None) -> GCPROP_TYPES | float | int:
+           t: int | None,
+           scn_idx: int) -> GCPROP_TYPES | float | int:
     """
     Get a GCPROP_TYPES value from a snapshot or a profile
     :param snapshot_val: snapshot value
     :param profile: Associated profile
     :param t: time index (None for snapshot)
+    :param scn_idx: Stochastic scenario-column index.
     :return: Value
     """
     if t is None:
@@ -411,7 +413,7 @@ def get_at(snapshot_val: GCPROP_TYPES | float | int,
                 if t < 0 or t >= profile_size:
                     return snapshot_val
                 else:
-                    return profile[t]
+                    return profile[t, scn_idx]
 
 
 
@@ -1014,11 +1016,15 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         """
         return getattr(self, name)
 
-    def get_property_value(self, prop: GCProp, t_idx: Union[None, int]) -> Any:
+    def get_property_value(self,
+                           prop: GCProp,
+                           t_idx: Union[None, int],
+                           scn_idx: int) -> Any:
         """
         Return the stored object value from the property index
         :param prop: GCProp
         :param t_idx: Time index, None for Snapshot values
+        :param scn_idx: Stochastic scenario-column index.
         :return: Whatever value is there
         """
 
@@ -1031,12 +1037,16 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                 # when the profile was never filled)
                 return get_at(self.get_snapshot_value(prop=prop),
                               self.get_profile_by_prop(prop=prop),
-                              t_idx)
+                              t_idx,
+                              scn_idx)
             else:
                 # the property has no profile, just return it
                 return self.get_snapshot_value(prop=prop)
 
-    def get_value_by_name(self, prop_name: str, t_idx: Union[None, int]) -> Any:
+    def get_value_by_name(self,
+                          prop_name: str,
+                          t_idx: Union[None, int],
+                          scn_idx: int) -> Any:
         """
         GEt the value of a property by the name
         :param prop_name:
@@ -1044,7 +1054,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         :return:
         """
         prop = self.get_property_by_name(prop_name)
-        return self.get_property_value(prop=prop, t_idx=t_idx)
+        return self.get_property_value(prop=prop, t_idx=t_idx, scn_idx=scn_idx)
 
     def get_property_by_idx(self, property_idx: int) -> GCProp:
         """
@@ -1062,7 +1072,8 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         """
         return self.registered_properties[prop_name]
 
-    def get_property_value_by_idx(self, property_idx: int, t_idx: Union[None, int]) -> Any:
+    def get_property_value_by_idx(self, property_idx: int, t_idx: Union[None, int],
+                                  scn_idx: int) -> Any:
         """
         Return the stored object value from the property index
         :param property_idx: Property index
@@ -1070,7 +1081,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         :return: Whatever value is there
         """
         prop = self.property_list[property_idx]
-        return self.get_property_value(prop=prop, t_idx=t_idx)
+        return self.get_property_value(prop=prop, t_idx=t_idx, scn_idx=scn_idx)
 
     def set_profile(self, prop: GCProp, arr: Union[AnyProfile, np.ndarray]) -> None:
         """
@@ -1099,12 +1110,17 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         else:
             raise Exception("profile type not supported")
 
-    def set_property_value(self, prop: GCProp, value: Any, t_idx: Union[None, int]):
+    def set_property_value(self,
+                           prop: GCProp,
+                           value: Any,
+                           t_idx: Union[None, int],
+                           scn_idx: int) -> None:
         """
         Return the stored object value from the property index
         :param prop: GCProp
         :param value: any value is there
         :param t_idx: Time index, None for Snapshot values
+        :param scn_idx: Stochastic scenario-column index.
         :return: Whatever value is there
         """
 
@@ -1114,16 +1130,20 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         else:
             if prop.has_profile():
                 # the property has a profile, get it and set the t_idx value
-                getattr(self, prop.profile_name)[t_idx] = value
+                getattr(self, prop.profile_name)[t_idx, scn_idx] = value
             else:
                 # the property has no profile, just return it
                 setattr(self, prop.name, value)
 
-    def get_value(self, prop: GCProp, t_idx: Union[None, int]) -> Any:
+    def get_value(self,
+                  prop: GCProp,
+                  t_idx: Union[None, int],
+                  scn_idx: int) -> Any:
         """
         Return value regardless of the property index
         :param prop: GCProp
         :param t_idx: time index
+        :param scn_idx: Stochastic scenario-column index.
         :return: Some value
         """
         if t_idx is None:
@@ -1134,7 +1154,8 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                 # get the profile value, falling back to the snapshot if the profile is empty
                 return get_at(getattr(self, prop.name),
                               getattr(self, prop.profile_name),
-                              t_idx)
+                              t_idx,
+                              scn_idx)
             else:
                 # return the normal property
                 return getattr(self, prop.name)
@@ -1143,7 +1164,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         """Return instance-specific GUI editability without mutating shared metadata."""
         return prop.editable
 
-    def set_value(self, prop: GCProp, t_idx: Union[None, int], value: Any) -> None:
+    def set_value(self, prop: GCProp, t_idx: Union[None, int], scn_idx: int, value: Any) -> None:
         """
         Return value regardless of the property index
         :param prop: GCProp
@@ -1157,7 +1178,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
             if prop.has_profile():
                 # get the profile value
                 prof: AnyProfile = getattr(self, prop.profile_name)
-                prof[t_idx] = value  # assign the value
+                prof[t_idx, scn_idx] = value  # assign the selected scenario value
             else:
                 # return the normal property
                 setattr(self, prop.name, value)
@@ -1177,23 +1198,15 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         :param index: pandas time index
         :param time_frame: Time frame to use (Short term, Long term)
         """
-        n1 = index.shape[0]
-        for magnitude, values in self.properties_with_profile.items():
-            if values[1] == time_frame:
-                # get the current profile
-                val = getattr(self, self.properties_with_profile[magnitude]).values[:, 0]
-                n2 = val.shape[0]
-
-                if n1 > n2:
-                    # extend the values
-                    extension = np.ones(n1 - n2, dtype=val.dtype) * getattr(self, magnitude)  # copy the current value
-                    val2 = np.r_[val, extension]
-                else:
-                    # curtail the values
-                    val2 = val[:n1]
-
-                # set the profile variable associated with the magnitude
-                setattr(self, self.properties_with_profile[magnitude], val2)
+        if time_frame == TimeFrame.Continuous:
+            n_rows: int = index.shape[0]
+            for profile_name in self.properties_with_profile.values():
+                # The typed profile owns its time and scenario axes, so resize
+                # retains every scenario column without a dense intermediate.
+                profile: AnyProfile = getattr(self, profile_name)
+                profile.resize(n=n_rows)
+        else:
+            pass
 
     def create_profile(self, magnitude, index: pd.DatetimeIndex):
         """
@@ -1267,14 +1280,37 @@ class EditableDevice(metaclass=EditableDeviceMeta):
             prof = self.get_profile(magnitude=magnitude)
             prof.resample(indices=indices)
 
-    def set_profile_values(self, t):
+    def set_n_cols(self, n_cols: int) -> None:
+        """
+        Synchronize every owned profile with a circuit scenario count.
+
+        :param n_cols: Required positive scenario-column count.
+        :return: ``None``.
+        """
+        for magnitude in self.properties_with_profile.keys():
+            profile: AnyProfile = self.get_profile(magnitude=magnitude)
+            profile.set_n_cols(n_cols=n_cols)
+
+    def remove_profile_scenario(self, scn_idx: int) -> None:
+        """
+        Remove one scenario column from every owned profile.
+
+        :param scn_idx: Existing scenario-column index.
+        :return: ``None``.
+        """
+        for magnitude in self.properties_with_profile.keys():
+            profile: AnyProfile = self.get_profile(magnitude=magnitude)
+            profile.remove_scenario(scn_idx=scn_idx)
+
+    def set_profile_values(self, t: int, scn_idx: int) -> None:
         """
         Set the profile values at t
         :param t: time index (integer)
+        :param scn_idx: Stochastic scenario-column index.
         """
         for property_name, profile_name in self.properties_with_profile.items():
             profile: AnyProfile = getattr(self, profile_name)
-            setattr(self, property_name, profile[t])
+            setattr(self, property_name, profile[t, scn_idx])
 
     def get_profile(self, magnitude: str) -> Union[AnyProfile, None]:
         """
@@ -1410,7 +1446,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
 
         for prop in selected_props:
             if isinstance(prop.tpe, DeviceType):
-                val = self.get_property_value(prop=prop, t_idx=None)
+                val = self.get_property_value(prop=prop, t_idx=None, scn_idx=0)
                 if val is not None:
                     if hasattr(val, "idtag"):
                         pointed = objects_by_idtag.get(val.idtag, None)
@@ -1420,9 +1456,9 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                         pointed = None
 
                     if pointed is not None:
-                        self.set_property_value(prop=prop, value=pointed, t_idx=None)
+                        self.set_property_value(prop=prop, value=pointed, t_idx=None, scn_idx=0)
             else:
-                val = self.get_property_value(prop=prop, t_idx=None)
+                val = self.get_property_value(prop=prop, t_idx=None, scn_idx=0)
                 rebind = getattr(val, "rebind_device_references", None)
                 if callable(rebind):
                     rebind(objects_by_idtag=objects_by_idtag)
@@ -1452,8 +1488,8 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         for prop_name, prop in self.registered_properties.items():
 
             # compare the snapshot values
-            v1 = self.get_property_value(prop=prop, t_idx=None)
-            v2 = other.get_property_value(prop=prop, t_idx=None)
+            v1 = self.get_property_value(prop=prop, t_idx=None, scn_idx=0)
+            v2 = other.get_property_value(prop=prop, t_idx=None, scn_idx=0)
 
             if not smart_compare(v1, v2):
                 logger.add_info(msg="Different snapshot values",
@@ -1468,7 +1504,25 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                 p1 = self.get_profile_by_prop(prop=prop)
                 p2 = other.get_profile_by_prop(prop=prop)
 
-                if p1 != p2:
+                if p1.n_cols != p2.n_cols:
+                    logger.add_info(msg="Different number of profile scenarios",
+                                    device_class=self.device_type.value,
+                                    device_property=prop.name,
+                                    value=p2.n_cols,
+                                    expected_value=p1.n_cols)
+                    action = ActionType.Modify
+                    if prop not in properties_changed:
+                        properties_changed.append(prop)
+                elif p1.n_rows != p2.n_rows:
+                    logger.add_info(msg="Different number of profile time rows",
+                                    device_class=self.device_type.value,
+                                    device_property=prop.name,
+                                    value=p2.n_rows,
+                                    expected_value=p1.n_rows)
+                    action = ActionType.Modify
+                    if prop not in properties_changed:
+                        properties_changed.append(prop)
+                elif p1 != p2:
                     logger.add_info(msg="Different profile values",
                                     device_class=self.device_type.value,
                                     device_property=prop.name,
@@ -1478,44 +1532,47 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                     if prop not in properties_changed:
                         properties_changed.append(prop)
 
-                if detailed_profile_comparison:
-                    for t_idx in range(nt):
+                if detailed_profile_comparison and p1.n_cols == p2.n_cols and p1.n_rows == p2.n_rows:
+                    for scn_idx in range(p1.n_cols):
+                        for t_idx in range(nt):
 
-                        v1 = p1[t_idx]
-                        v2 = p2[t_idx]
+                            v1 = p1[t_idx, scn_idx]
+                            v2 = p2[t_idx, scn_idx]
 
-                        if not smart_compare(v1, v2):
-                            logger.add_info(msg="Different time series values",
-                                            device_class=self.device_type.value,
-                                            device_property=prop.name,
-                                            device=str(self),
-                                            value=v2,
-                                            expected_value=v1)
-                            action = ActionType.Modify
-                            if prop not in properties_changed:
-                                properties_changed.append(prop)
+                            if not smart_compare(v1, v2):
+                                logger.add_info(msg="Different time series values",
+                                                device_class=self.device_type.value,
+                                                device_property=prop.name,
+                                                device=str(self),
+                                                value=v2,
+                                                expected_value=v1)
+                                action = ActionType.Modify
+                                if prop not in properties_changed:
+                                    properties_changed.append(prop)
 
-                        v1b = self.get_property_value(prop=prop, t_idx=t_idx)
-                        v2b = other.get_property_value(prop=prop, t_idx=t_idx)
+                            v1b = self.get_property_value(prop=prop, t_idx=t_idx,
+                                                           scn_idx=scn_idx)
+                            v2b = other.get_property_value(prop=prop, t_idx=t_idx,
+                                                            scn_idx=scn_idx)
 
-                        if not smart_compare(v1, v1b):
-                            logger.add_info(
-                                msg="Profile values differ with different getter methods!",
-                                device_class=self.device_type.value,
-                                device_property=prop.name,
-                                device=str(self),
-                                value=v1b,
-                                expected_value=v1)
-                            action = ActionType.Modify
+                            if not smart_compare(v1, v1b):
+                                logger.add_info(
+                                    msg="Profile values differ with different getter methods!",
+                                    device_class=self.device_type.value,
+                                    device_property=prop.name,
+                                    device=str(self),
+                                    value=v1b,
+                                    expected_value=v1)
+                                action = ActionType.Modify
 
-                        if not smart_compare(v2, v2b):
-                            logger.add_info(
-                                msg="Profile getting values differ with different getter methods!",
-                                device_class=self.device_type.value,
-                                device_property=prop.name,
-                                device=str(self),
-                                value=v1b,
-                                expected_value=v1)
-                            action = ActionType.Modify
+                            if not smart_compare(v2, v2b):
+                                logger.add_info(
+                                    msg="Profile getting values differ with different getter methods!",
+                                    device_class=self.device_type.value,
+                                    device_property=prop.name,
+                                    device=str(self),
+                                    value=v1b,
+                                    expected_value=v1)
+                                action = ActionType.Modify
 
         return action, properties_changed

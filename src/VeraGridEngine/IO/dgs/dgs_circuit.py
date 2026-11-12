@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from VeraGridEngine.IO.dgs.dgs_events import (
+    DgsEventDeclaration, DgsEventKind, get_dgs_event_kind,
+)
 from typing import Dict, Iterator, List, Type, Optional, Tuple
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
@@ -28,6 +31,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmBranch,
     ElmComp,
     ElmCoup,
+    ElmDcibi,
     ElmDsl,
     ElmFeeder,
     ElmGenstat,
@@ -56,6 +60,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmTr3,
     ElmTr4,
     ElmVac,
+    ElmValve,
     ElmXnet,
     ElmZone,
     ElmZpu,
@@ -171,6 +176,9 @@ def _elm_sind_initial_resistance_envelope_is_declared(
 class DgsCircuit:
     """Strongly-typed container for a PowerFactory DGS file."""
     __slots__ = (
+        "events",
+        "simulation_event_folders",
+        "event_folder_parents",
         "_id_counter",
         "generals",
         "blkdefs",
@@ -191,6 +199,8 @@ class DgsCircuit:
         "chavecs",
         "elmasms",
         "elmcoups",
+        "elmdcibis",
+        "elmvalves",
         "elmfeeders",
         "elmgenstats",
         "elmvscs",
@@ -279,6 +289,8 @@ class DgsCircuit:
         ElmBranch,
         ElmAsm,
         ElmCoup,
+        ElmDcibi,
+        ElmValve,
         ElmFeeder,
         ElmGenstat,
         # Alex review required: recognize both VSC formats as declarative DGS elements.
@@ -352,9 +364,15 @@ class DgsCircuit:
     }
 
     def __init__(self) -> None:
-        """
+        """Allocate independent source collections.
 
+        :return: None.
         """
+        # Keep event ownership separate: a DSL-local event is a definition,
+        # whereas an IntEvt child belongs to the scheduled simulation queue.
+        self.events: List[DgsEventDeclaration] = list()
+        self.simulation_event_folders: set[str] = set()
+        self.event_folder_parents: Dict[str, str | None] = dict()
         self._id_counter = 0
 
         self.generals: List[General] = list()
@@ -376,6 +394,8 @@ class DgsCircuit:
         self.chavecs: List[ChaVec] = list()
         self.elmasms: List[ElmAsm] = list()
         self.elmcoups: List[ElmCoup] = list()
+        self.elmdcibis: List[ElmDcibi] = list()
+        self.elmvalves: List[ElmValve] = list()
         self.elmfeeders: List[ElmFeeder] = list()
         self.elmgenstats: List[ElmGenstat] = list()
         # Alex review required: discard transient collections after creating the final VSC devices.
@@ -462,6 +482,8 @@ class DgsCircuit:
             ElmBranch: self.elmbranches,
             ElmAsm: self.elmasms,
             ElmCoup: self.elmcoups,
+            ElmDcibi: self.elmdcibis,
+            ElmValve: self.elmvalves,
             ElmFeeder: self.elmfeeders,
             ElmGenstat: self.elmgenstats,
             # Alex review required: route each VSC table into its typed import collection.
@@ -589,6 +611,8 @@ class DgsCircuit:
         path2 = Path(path)
         current_cls: Optional[Type[DGSElement]] = None
         header_map: Dict[str, int] | None = None
+        value_event_kind: DgsEventKind | None = None
+        is_event_folder: bool = False
 
         with path2.open("r", encoding="utf-8", errors="ignore") as f:
             for raw_line in f:
@@ -601,6 +625,8 @@ class DgsCircuit:
                 elif line.startswith("$$"):
                     # Header line
                     element_type, header_map = parse_header(line)
+                    value_event_kind = get_dgs_event_kind(element_type)
+                    is_event_folder = element_type == "IntEvt"
                     normalized_element_type: str
                     if element_type in ("ElmPhi__pll", "ElmPhi__Pll"):
                         # PowerFactory exposes the implementation suffix on
@@ -616,7 +642,26 @@ class DgsCircuit:
 
                 else:
                     # Data line
-                    if current_cls is not None:
+                    if (value_event_kind is not None or is_event_folder) and header_map is not None:
+                        event_parts: List[str] = _split_dgs_line(line)
+                        event_fields: Dict[str, str] = dict()
+                        event_key: str
+                        event_column: int
+                        for event_key, event_column in header_map.items():
+                            if event_column < len(event_parts):
+                                event_fields[event_key] = event_parts[event_column].strip()
+                            else:
+                                pass
+                        if value_event_kind is not None:
+                            self.events.append(DgsEventDeclaration(value_event_kind, event_fields))
+                        else:
+                            folder_id: str | None = event_fields.get("ID", None)
+                            if folder_id is not None:
+                                self.simulation_event_folders.add(folder_id)
+                                self.event_folder_parents[folder_id] = event_fields.get("fold_id", None)
+                            else:
+                                pass
+                    elif current_cls is not None:
                         obj = current_cls.parse_line(line=line, header_map=header_map)
 
                         if obj is not None:

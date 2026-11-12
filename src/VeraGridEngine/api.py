@@ -68,6 +68,7 @@ def save_file(grid: MultiCircuit, filename: str, drivers_to_save: List[DriverToS
         file_name=filename,
         options=FileSavingOptions(
             sessions_data=list() if drivers_to_save is None else drivers_to_save,
+            scn_idx=0,
         ),
     ).save()
 
@@ -83,6 +84,7 @@ def save_multiverse(mv: MultiVerse, filename: str, drivers_to_save: List[DriverT
         file_name=filename,
         options=FileSavingOptions(
             sessions_data=list() if drivers_to_save is None else drivers_to_save,
+            scn_idx=0,
         ),
         multiverse=mv
     )
@@ -122,7 +124,7 @@ def save_cgmes_file(grid: MultiCircuit,
     logger = Logger()
 
     # define the export options
-    options = FileSavingOptions(file_type=FileType.CGMES)
+    options = FileSavingOptions(file_type=FileType.CGMES, scn_idx=0)
     options.cgmes_one_file_per_profile = False
     options.cgmes_profiles = [CgmesProfileType.EQ,
                               CgmesProfileType.OP,
@@ -153,10 +155,12 @@ def save_cgmes_file(grid: MultiCircuit,
 
 def power_flow(grid: MultiCircuit,
                options: PowerFlowOptions | None = None,
-               engine=EngineType.VeraGrid) -> PowerFlowResults:
+               engine=EngineType.VeraGrid,
+               scn_idx: int = 0) -> PowerFlowResults:
     """
     Run power flow on the snapshot
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance
     :param engine: Engine to run with
     :return: PowerFlowResults instance
@@ -173,10 +177,12 @@ def power_flow(grid: MultiCircuit,
 
 def power_flow3ph(grid: MultiCircuit,
                   options: PowerFlowOptions | None = None,
-                  engine=EngineType.VeraGrid) -> PowerFlowResults3Ph:
+                  engine=EngineType.VeraGrid,
+                  scn_idx: int = 0) -> PowerFlowResults3Ph:
     """
     Run power flow on the snapshot
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance
     :param engine: Engine to run with
     :return: PowerFlowResults instance
@@ -196,11 +202,14 @@ def power_flow3ph_ts(grid: MultiCircuit,
                      time_indices: Union[IntVec, None] = None,
                      clustering_results: Union[ClusteringResults, None] = None,
                      auto_expand: bool = True,
-                     engine=EngineType.VeraGrid) -> PowerFlowTimeSeriesResults3Ph:
+                     engine=EngineType.VeraGrid,
+                     *,
+                     scn_idx: int) -> PowerFlowTimeSeriesResults3Ph:
     """
     Run three-phase power flow on the time series.
 
     :param grid: MultiCircuit instance.
+    :param scn_idx: Stochastic scenario column to compile.
     :param options: PowerFlowOptions instance (optional).
     :param time_indices: Array of time indices to simulate, if ``None`` all are used.
     :param clustering_results: ClusteringResults (optional).
@@ -216,6 +225,7 @@ def power_flow3ph_ts(grid: MultiCircuit,
     ti = grid.get_all_time_indices() if time_indices is None else time_indices
 
     driver = PowerFlowTimeSeriesDriver3Ph(grid=grid,
+                                          scn_idx=scn_idx,
                                           options=options,
                                           time_indices=ti,
                                           clustering_results=clustering_results,
@@ -235,10 +245,13 @@ def power_flow_ts(grid: MultiCircuit,
                   time_indices: Union[IntVec, None] = None,
                   clustering_results: Union[ClusteringResults, None] = None,
                   auto_expand: bool = True,
-                  engine=EngineType.VeraGrid) -> PowerFlowTimeSeriesResults:
+                  engine=EngineType.VeraGrid,
+                  *,
+                  scn_idx: int) -> PowerFlowTimeSeriesResults:
     """
     Run power flow on the time series
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance (optional)
     :param time_indices: Array of time indices to simulate, if None all are used (optional)
     :param clustering_results: ClusteringResults (optional)
@@ -254,6 +267,7 @@ def power_flow_ts(grid: MultiCircuit,
 
     # create the driver
     driver = PowerFlowTimeSeriesDriver(grid=grid,
+                                       scn_idx=scn_idx,
                                        options=options,
                                        time_indices=ti,
                                        clustering_results=clustering_results,
@@ -268,6 +282,7 @@ def power_flow_ts(grid: MultiCircuit,
 
 
 def linear_power_flow(grid: MultiCircuit,
+                      scn_idx: int,
                       options: LinearAnalysisOptions | None = None) -> LinearAnalysisResults:
     """
     Run linear power flow on the snapshot
@@ -279,13 +294,14 @@ def linear_power_flow(grid: MultiCircuit,
         options = LinearAnalysisOptions()
 
     # snapshot
-    sn_driver = LinearAnalysisDriver(grid=grid, options=options)
+    sn_driver = LinearAnalysisDriver(grid=grid,  options=options)
     sn_driver.run()
 
     return sn_driver.results
 
 
 def linear_power_flow_ts(grid: MultiCircuit,
+                         scn_idx: int,
                          options: LinearAnalysisOptions | None = None) -> LinearAnalysisTimeSeriesResults:
     """
     Run linear power flow time series
@@ -297,13 +313,14 @@ def linear_power_flow_ts(grid: MultiCircuit,
         options = LinearAnalysisOptions()
 
     # snapshot
-    sn_driver = LinearAnalysisTimeSeriesDriver(grid=grid, options=options)
+    sn_driver = LinearAnalysisTimeSeriesDriver(grid=grid, scn_idx=scn_idx, options=options)
     sn_driver.run()
 
     return sn_driver.results
 
 
 def short_circuit(grid: MultiCircuit,
+                  scn_idx: int,
                   fault_index: int,
                   fault_type=FaultType.LG,
                   pf_options: PowerFlowOptions = PowerFlowOptions(),
@@ -312,6 +329,7 @@ def short_circuit(grid: MultiCircuit,
     """
     Run short circuit
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param fault_index: Bus fault index
     :param fault_type: Short circuit FaultType
     :param pf_options: Power Flow Options instance (optional)
@@ -321,6 +339,7 @@ def short_circuit(grid: MultiCircuit,
     """
     if pf_results is None:
         pf_results = power_flow(grid=grid,
+                                scn_idx=scn_idx,
                                 options=pf_options)
 
     sc_options = ShortCircuitOptions()
@@ -345,6 +364,7 @@ def short_circuit(grid: MultiCircuit,
 
 
 def continuation_power_flow(grid: MultiCircuit,
+                            scn_idx: int,
                             options: ContinuationPowerFlowOptions | None = None,
                             pf_options: PowerFlowOptions = PowerFlowOptions(),
                             pf_results: PowerFlowResults | None = None,
@@ -353,6 +373,7 @@ def continuation_power_flow(grid: MultiCircuit,
     """
     Run continuation power flow circuit
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param options: ContinuationPowerFlowOptions instance (optional)
     :param pf_options: Power Flow Options instance (optional)
     :param pf_results: PowerFlowResults (optional, if none, a power flow is run)
@@ -363,6 +384,7 @@ def continuation_power_flow(grid: MultiCircuit,
     """
     if pf_results is None:
         pf_results2 = power_flow(grid=grid,
+                                 scn_idx=scn_idx,
                                  options=pf_options)
     else:
         pf_results2 = pf_results
@@ -392,7 +414,8 @@ def continuation_power_flow(grid: MultiCircuit,
     vc = ContinuationPowerFlowDriver(grid=grid,
                                      options=options2,
                                      inputs=vc_inputs,
-                                     pf_options=pf_options)
+                                     pf_options=pf_options,
+                                     scn_idx=scn_idx)
     vc.run()
 
     return vc.results
@@ -400,28 +423,35 @@ def continuation_power_flow(grid: MultiCircuit,
 
 def nonlinear_opf(grid: MultiCircuit,
                   opf_options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(),
-                  plot_error: bool = False) -> NonlinearOPFResults:
+                  plot_error: bool = False,
+                  *,
+                  scn_idx: int) -> NonlinearOPFResults:
     """
     Run AC Optimal Power Flow
     :param grid: MultiCircuit instance
     :param opf_options: Optimal Power Flow Options instance (optional)
     :param plot_error: Boolean that selects to plot error
+    :param scn_idx: Stochastic scenario column to compile
     :return: AC Optimal Power Flow results
     """
 
     acopf_res = run_nonlinear_opf(grid=grid,
                                   opf_options=opf_options,
-                                  plot_error=plot_error)
+                                  plot_error=plot_error,
+                                  scn_idx=scn_idx)
 
     return acopf_res
 
 
 def linear_opf(grid: MultiCircuit,
-               options: OptimalPowerFlowOptions = OptimalPowerFlowOptions()) -> OptimalPowerFlowResults:
+               options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(),
+               *,
+               scn_idx: int) -> OptimalPowerFlowResults:
     """
     Run Linear Optimal Power Flow
     :param grid: MultiCircuit instance
     :param options: Optimal Power Flow Options instance (optional)
+    :param scn_idx: Stochastic scenario column to compile
     :return: Linear Optimal Power Flow results
     """
 
@@ -435,11 +465,14 @@ def linear_opf(grid: MultiCircuit,
 def simple_opf(grid: MultiCircuit,
                options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(
                    solver=SolverType.GREEDY_DISPATCH_OPF,
-               )) -> OptimalPowerFlowResults:
+               ),
+               *,
+               scn_idx: int) -> OptimalPowerFlowResults:
     """
     Run Linear Optimal Power Flow
     :param grid: MultiCircuit instance
     :param options: Optimal Power Flow Options instance (optional)
+    :param scn_idx: Stochastic scenario column to compile
     :return: Linear Optimal Power Flow results
     """
 
@@ -453,13 +486,16 @@ def simple_opf(grid: MultiCircuit,
 def balanced_pf(grid: MultiCircuit,
                 options: PowerFlowOptions = None,
                 opf_options: OptimalPowerFlowOptions = None,
-                engine=EngineType.VeraGrid) -> PowerFlowResults:
+                engine=EngineType.VeraGrid,
+                *,
+                scn_idx: int) -> PowerFlowResults:
     """
     Run Linear Optimal Power Flow and feed that to a power flow
     :param grid: MultiCircuit instance
     :param options: PowerFlowOptions (optional)
     :param opf_options: Optimal Power Flow Options instance (optional)
     :param engine: EngineType (optional)
+    :param scn_idx: Stochastic scenario column to compile
     :return: PowerFlowResults instance
     """
     if opf_options is None:
@@ -475,7 +511,8 @@ def balanced_pf(grid: MultiCircuit,
     driver_ = PowerFlowDriver(grid=grid,
                              options=options,
                              opf_results=opf_driver_.results,
-                             engine=engine)
+                             engine=engine,
+)
 
     driver_.run()
 
@@ -483,6 +520,7 @@ def balanced_pf(grid: MultiCircuit,
 
 
 def contingencies_ts(circuit: MultiCircuit,
+                     scn_idx: int,
                      use_clustering: bool = False,
                      n_points: int = 100,
                      use_srap=False,
@@ -511,7 +549,10 @@ def contingencies_ts(circuit: MultiCircuit,
 
     if use_clustering:
         options_clustering = ClusteringAnalysisOptions(n_points=n_points)
-        driver_clustering = ClusteringDriver(grid=circuit, options=options_clustering)
+        driver_clustering = ClusteringDriver(
+            grid=circuit,
+            options=options_clustering,
+            scn_idx=scn_idx)
         driver_clustering.run()
         clustering_results_ = driver_clustering.results
     else:
@@ -535,6 +576,7 @@ def contingencies_ts(circuit: MultiCircuit,
     # declare the contingency drivers
     driver_contingencies = ContingencyAnalysisTimeSeriesDriver(
         grid=circuit,
+        scn_idx=scn_idx,
         options=options_contingencies,
         time_indices=circuit.get_all_time_indices(),
         clustering_results=clustering_results_
@@ -551,11 +593,14 @@ def contingencies_ts(circuit: MultiCircuit,
 
 
 def contingency_analysis(grid: MultiCircuit,
-                         options: ContingencyAnalysisOptions | None = None) -> ContingencyAnalysisResults:
+                         options: ContingencyAnalysisOptions | None = None,
+                         *,
+                         scn_idx: int) -> ContingencyAnalysisResults:
     """
 
     :param grid:
     :param options:
+    :param scn_idx: Stochastic scenario column to analyze.
     :return:
     """
     pf_options = PowerFlowOptions(solver_type=SolverType.NR)
@@ -584,23 +629,25 @@ def contingency_analysis(grid: MultiCircuit,
 
     simulation = ContingencyAnalysisDriver(grid=grid,
                                            options=options,
-                                           linear_multiple_contingencies=linear_multiple_contingencies)
+                                           linear_multiple_contingencies=linear_multiple_contingencies,
+                                           scn_idx=scn_idx)
 
     simulation.run()
 
     return simulation.results
 
 
-def clustering(circuit: MultiCircuit, n_points=100) -> ClusteringResults:
+def clustering(circuit: MultiCircuit, n_points: int = 100, *, scn_idx: int) -> ClusteringResults:
     """
     Perform a clustering analysis for time series
     This will analyze the loads and non dispatchable generation to get the time
     indices that best represent the whole time series. It included each sample probability
     :param circuit: MultiCircuit
     :param n_points: number of clustering points
+    :param scn_idx: Stochastic scenario column to cluster.
     :return: ClusteringResults
     """
     opts = ClusteringAnalysisOptions(n_points)
-    drv = ClusteringDriver(grid=circuit, options=opts)
+    drv = ClusteringDriver(grid=circuit, options=opts, scn_idx=scn_idx)
     drv.run()
     return drv.results

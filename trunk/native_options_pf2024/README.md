@@ -83,5 +83,5 @@ python3 trunk/power_factory_validation/dgs_contract_variants/compare_exports.py 
 ```
 
 The validated Windows exporter and exact monitor definitions are in
-`trunk/power_factory_validation/dgs_contract_variants/`. See its README for
+`../power_factory_validation/dgs_contract_variants`. See its README for
 PowerFactory prerequisites and export procedure.

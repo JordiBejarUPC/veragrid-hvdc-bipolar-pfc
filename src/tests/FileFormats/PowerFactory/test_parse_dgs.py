@@ -446,7 +446,7 @@ def test_dgs_generator_sequence_connection_and_bases(
             assert complex(gen.R0, gen.X0) == pytest.approx(0.10j * Sbase / 50.0)
         else:
             assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
     if connection is None or connection == ShuntConnectionType.NeutralStar:
         # Invalid source data or an explicit neutral must never become an implicit ground.
         with pytest.raises(ValueError, match='finite and nonzero|explicit neutral'):
@@ -500,7 +500,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
     assert bool(abs(complex(gen.R0, gen.X0)) >= 1e-12) == valid_zero
     assert bool(abs(complex(gen.R2, gen.X2)) >= 1e-12) == valid_negative
     assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
     with pytest.raises(ValueError, match='finite and nonzero'):
         PositiveSequenceControl(numerical, np.arange(4))
 
@@ -668,7 +668,7 @@ def test_roundtrip_raw_to_dgs_to_dgs_ieee_grids(tmp_path: Path) -> None:
                 '.raw',
                 f'__{solver_type.name}.dgs',
             )
-            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit)
+            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit, scn_idx=0)
             dgs.write_dgs(path=str(dgs_path))
 
             # import the same dgs and run again
@@ -731,8 +731,8 @@ def test_circuit_to_dgs_uses_profile_values_when_t_idx_is_provided() -> None:
     switch.active_prof = np.array([True, False])
     grid.add_switch(switch)
 
-    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None)
-    profile_export = circuit_to_dgs(grid=grid, t_idx=1)
+    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None, scn_idx=0)
+    profile_export = circuit_to_dgs(grid=grid, t_idx=1, scn_idx=0)
 
     snapshot_line_current: float = 100.0 / (np.sqrt(3.0) * 110.0)
     profile_line_current: float = 220.0 / (np.sqrt(3.0) * 110.0)
@@ -758,6 +758,24 @@ def test_circuit_to_dgs_uses_profile_values_when_t_idx_is_provided() -> None:
     assert np.isclose(profile_export.typswitches[0].InomA, profile_switch_current)
     assert snapshot_export.elmcoups[0].on_off == 1
     assert profile_export.elmcoups[0].on_off == 0
+
+
+def test_circuit_to_dgs_uses_selected_stochastic_scenario() -> None:
+    """DGS conversion must select the requested stochastic-scenario column."""
+
+    grid: dev.MultiCircuit = dev.MultiCircuit(name="dgs-scenario-export")
+    grid.add_scenario(dev.StochasticScenario(name="Alternative", probability=0.5))
+    bus: dev.Bus = dev.Bus(name="B1", Vnom=110.0)
+    grid.add_bus(bus)
+    load: dev.Load = dev.Load(name="LD1", P=10.0, Q=2.0)
+    load.P_prof = np.array([[11.0, 101.0]])
+    load.Q_prof = np.array([[3.0, 13.0]])
+    grid.add_load(bus=bus, api_obj=load)
+
+    dgs = circuit_to_dgs(grid=grid, t_idx=0, scn_idx=1)
+
+    assert dgs.elmlods[0].plini == 101.0
+    assert dgs.elmlods[0].qlini == 13.0
 
 
 @pytest.mark.skip(reason="Faulty implementation")
@@ -987,7 +1005,7 @@ def _assert_the_table_survives_a_dgs_file(tmp_path: Path, grid: dev.MultiCircuit
     :return: None.
     """
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
     dgs.write_dgs(path=str(path))
     imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
 
@@ -1041,7 +1059,7 @@ def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law(tmp_path: Pa
     """
     table: np.ndarray = _table(shape=shape, neutral=8) + amplitude * np.sin(np.arange(17))
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=table))
+    dgs: DgsCircuit = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=table), scn_idx=0)
     dgs.write_dgs(path=str(path))
 
     assert dgs.logger.has_logs()
@@ -1068,7 +1086,7 @@ def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law_at_its_neutr
     grid.transformers2w[0].tap_changer.tap_position = neutral
     grid.transformers2w[0].tap_module = table[neutral]
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
     dgs.write_dgs(path=str(path))
     tap_type: TypTr2 = dgs.typtr2s[0]
     imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
@@ -1089,7 +1107,7 @@ def test_exported_dgs_warns_about_a_module_off_its_table_position() -> None:
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=_table(shape="rising", neutral=8))
     grid.transformers2w[0].tap_module = 1.043
 
-    assert circuit_to_dgs(grid=grid).logger.has_logs()
+    assert circuit_to_dgs(grid=grid, scn_idx=0).logger.has_logs()
 
 
 def test_exported_dgs_writes_a_flat_table_at_zero_degrees() -> None:
@@ -1097,7 +1115,7 @@ def test_exported_dgs_writes_a_flat_table_at_zero_degrees() -> None:
 
     :return: None.
     """
-    tap_type: TypTr2 = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=np.ones(17))).typtr2s[0]
+    tap_type: TypTr2 = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=np.ones(17)), scn_idx=0).typtr2s[0]
 
     assert tap_type.phitr == 0.0
     assert tap_type.dutap == 0.0
@@ -1118,7 +1136,7 @@ def test_exported_dgs_writes_a_generic_tap_as_a_positive_step(dv: float, phase: 
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
     grid.transformers2w[0].tap_changer.dV = dv
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid).typtr2s[0]
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
     assert tap_type.phitr == phase
@@ -1136,7 +1154,7 @@ def test_exported_dgs_takes_an_exact_table_of_one_position() -> None:
     tap_changer.neutral_position = 0
     assert tap_changer.set_tap_module_phase_values(tap_modules=np.array([1.0]), tap_phases=np.zeros(1))
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid).typtr2s[0]
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
 
@@ -1149,7 +1167,7 @@ def test_exported_dgs_reads_the_table_of_voltage_regulating_taps_only() -> None:
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=1.0 + 0.02 * (np.arange(17) - 8),
                                                            tc_type=TapChangerTypes.NoRegulation)
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid).typtr2s[0]
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
 
@@ -1165,7 +1183,7 @@ def test_exported_dgs_keeps_the_angle_of_a_phase_shifting_tap(tc_type: TapChange
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
     grid.transformers2w[0].tap_changer.asymmetry_angle = 30.0
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid).typtr2s[0]
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
     assert tap_type.phitr == phase
@@ -1184,7 +1202,7 @@ def test_circuit_to_dgs_exports_static_generators_and_batteries(tmp_path: Path) 
     grid.add_battery(bus, dev.Battery(name="BESS1", P=5.0))
 
     path: Path = tmp_path / "genstat.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
     dgs.write_dgs(path=str(path))
 
     assert sorted(genstat.loc_name for genstat in dgs.elmgenstats) == ["BESS1", "G1"]

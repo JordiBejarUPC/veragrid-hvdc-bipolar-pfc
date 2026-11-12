@@ -155,7 +155,7 @@ def create_node_breaker_buses(
             # Only one node bus should carry the slack designation of the reduced
             # electrical bus. The others are plain PQ nodes until topology reduction.
             if raw_bus.I in representative_bus_by_number:
-                bus.set_is_slack_at(t=None, val=False)
+                bus.set_is_slack_at(t=None, val=False, scn_idx=0)
                 bus.bus_type = dev.BusMode.PQ_tpe
 
             circuit.add_bus(bus)
@@ -405,7 +405,7 @@ def get_veragrid_bus(psse_bus: RawBusLike,
         bus.active = False
 
     if bus.bus_type == dev.BusMode.Slack_tpe:
-        bus.set_is_slack_at(t=None, val=True)
+        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
     # Ensures unique name
     bus.name = bus.name.replace("'", "").strip()

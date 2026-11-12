@@ -177,8 +177,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.ui.dataStructuresSplitter.setStretchFactor(0, 3)
         self.ui.dataStructuresSplitter.setStretchFactor(1, 4)
 
-        self.ui.simulationDataSplitter.setStretchFactor(1, 15)
-
         self.ui.results_splitter.setStretchFactor(0, 2)
         self.ui.results_splitter.setStretchFactor(1, 4)
 
@@ -211,7 +209,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.ui.actionRun_Small_Signal_RMS_Simulation.setVisible(True)
 
         # global delete function
-        self.ui.actionDelete_selected.triggered.connect(self.global_delete)
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
 

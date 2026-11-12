@@ -17,7 +17,7 @@ def test_linear_pf_vsc_matches_the_ac_power_flow() -> None:
     """
     fname = os.path.join('data', 'grids', 'test_ieee_14_VSC.veragrid')
     grid = gce.open_file(fname)
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
     assert nc.vsc_data.nelm > 0, "the fixture must contain converters"
 
     ac_res = multi_island_pf_nc(nc=nc, options=gce.PowerFlowOptions(solver_type=gce.SolverType.NR,
@@ -48,7 +48,7 @@ def test_linear_pf_droop_converter_saturates_at_its_rate() -> None:
     """
     fname = os.path.join('data', 'grids', 'NTC_8_bus_2pmode3_dc_bottleneck.veragrid')
     grid = gce.open_file(fname)
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
 
     lin_res = multi_island_pf_nc(nc=nc, options=gce.PowerFlowOptions(solver_type=gce.SolverType.Linear))
 

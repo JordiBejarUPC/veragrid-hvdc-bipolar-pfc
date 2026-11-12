@@ -66,7 +66,7 @@ def add_transformers3w(circuit: MultiCircuit,
                        time_series: bool,
                        n_time=1,
                        time_indices: Union[IntVec, None] = None,
-                       override_controls=False):
+                       override_controls=False, *, scn_idx: int):
     """
 
     :param circuit: VeraGrid circuit

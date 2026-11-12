@@ -81,7 +81,7 @@ class LoadDeviceEditor(TemplateDeviceEditor):
     Load editor that extends ``TemplateDeviceEditor`` with an embedded profile designer.
     """
 
-    def __init__(self, api_object: Load, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: Load, circuit: MultiCircuit) -> None:
         """
         Build the load editor.
 

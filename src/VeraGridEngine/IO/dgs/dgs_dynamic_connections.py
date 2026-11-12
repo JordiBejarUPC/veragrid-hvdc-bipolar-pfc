@@ -6,9 +6,14 @@
 from __future__ import annotations
 
 import re
+from collections import deque
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import (
+    DgsGraphicalConnectorKind, _normalize_graph_signal_name, _normalize_dgs_pointer_id, _blk_sum_signal_specs, _build_sum_runtime_input_index_by_connector,
+    _collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs,
+)
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import (
     DgsGraphicalRoutingResolver, build_graphical_node_scopes,
     build_graphical_reference_owner_candidates,
@@ -40,6 +45,9 @@ class DgsRelationKind(Enum):
     CABLE = auto()
     ROUTE = auto()
     SLOT = auto()
+    SIGNAL_ALIAS = auto()
+    INTERNAL_SIGNAL = auto()
+    DISCONNECTED_INPUT = auto()
     STATE_ALIAS = auto()
     INTERNAL_ALIAS = auto()
     DECLARATION_ALIAS = auto()
@@ -58,6 +66,12 @@ class DgsConnectionIssue(Enum):
     AMBIGUOUS_ROUTE = auto()
     MULTIPLE_PRODUCERS = auto()
     UNKNOWN_NATIVE_INTERFACE = auto()
+    MISSING_PRODUCER = auto()
+    DUPLICATE_CABLE = auto()
+    AMBIGUOUS_FALLBACK = auto()
+    INVALID_PORT_WIDTH = auto()
+    INVALID_REFERENCE_ALIAS = auto()
+    MISSING_ENDPOINT_REFERENCE = auto()
 
 
 class DgsDynamicVariable:
@@ -107,7 +121,7 @@ class DgsDynamicRelation:
         # its parent output. State aliases are identity evidence only.
         self.source: int | None
         self.target: int | None
-        if kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SLOT):
+        if kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SLOT, DgsRelationKind.SIGNAL_ALIAS, DgsRelationKind.INTERNAL_SIGNAL, DgsRelationKind.DISCONNECTED_INPUT):
             self.source = left
             self.target = right
         else:
@@ -184,15 +198,19 @@ class DgsDynamicConnectionGroup:
 
 
 class DgsDynamicConnectionMap:
-    """Inspection result; groups are candidates for future VarFactory connections."""
+    """Authoritative source connection plan applied by DgsVariableBindings."""
     __slots__ = ('variables', 'relations', 'groups', 'group_details', 'group_by_variable',
-                 'diagnostics', 'native_bindings')
+                 'diagnostics', 'native_bindings', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases')
 
     def __init__(self, variables: tuple[DgsDynamicVariable, ...],
                  relations: tuple[DgsDynamicRelation, ...], groups: tuple[tuple[int, ...], ...],
                  group_by_variable: tuple[int, ...], diagnostics: tuple[DgsDynamicDiagnostic, ...],
                  native_bindings: tuple[DgsNativeSignalBinding, ...],
-                 group_details: tuple[DgsDynamicConnectionGroup, ...]) -> None:
+                 group_details: tuple[DgsDynamicConnectionGroup, ...],
+                 graphical_nodes: dict[tuple[str, ...], tuple[str, ...]] | None = None,
+                 unresolved_inputs: dict[tuple[str, ...], tuple[str, ...]] | None = None,
+                 slot_signals: dict[tuple[tuple[str, ...], DgsVariableCategory], tuple[str, ...]] | None = None,
+                 signal_aliases: dict[int, tuple[str, ...]] | None = None) -> None:
         """Expose a deterministic snapshot, including singleton groups.
 
         :param variables: All instance declarations.
@@ -202,6 +220,10 @@ class DgsDynamicConnectionMap:
         :param diagnostics: Incomplete or contradictory evidence.
         :param native_bindings: Native interface provenance.
         :param group_details: Declaration roles and directed evidence for each group.
+        :param graphical_nodes: Validated diagram membership per occurrence.
+        :param unresolved_inputs: Live signals whose exported producer is absent.
+        :param slot_signals: Public cable labels at each concrete slot endpoint.
+        :param signal_aliases: Scalar cable labels associated with source declarations.
         :return: None.
         """
         self.variables: tuple[DgsDynamicVariable, ...] = variables
@@ -211,6 +233,24 @@ class DgsDynamicConnectionMap:
         self.group_by_variable: tuple[int, ...] = group_by_variable
         self.diagnostics: tuple[DgsDynamicDiagnostic, ...] = diagnostics
         self.native_bindings: tuple[DgsNativeSignalBinding, ...] = native_bindings
+        self.graphical_nodes: dict[tuple[str, ...], tuple[str, ...]] = dict() if graphical_nodes is None else graphical_nodes
+        self.unresolved_inputs: dict[tuple[str, ...], tuple[str, ...]] = dict() if unresolved_inputs is None else unresolved_inputs
+        self.slot_signals: dict[tuple[tuple[str, ...], DgsVariableCategory], tuple[str, ...]] = dict() if slot_signals is None else slot_signals
+        self.signal_aliases: dict[int, tuple[str, ...]] = dict() if signal_aliases is None else signal_aliases
+
+    def get_graphical_nodes(self, path: tuple[str, ...]) -> tuple[str, ...]:
+        """Return validated diagram membership before constructing its children.
+
+        :param path: Exact macro occurrence.
+        :return: Source FIDs belonging to that occurrence.
+        """
+        diagnostic: DgsDynamicDiagnostic
+        for diagnostic in self.diagnostics:
+            if diagnostic.instance_path == path and diagnostic.issue == DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE:
+                raise ValueError(diagnostic.message)
+            else:
+                pass
+        return self.graphical_nodes.get(path, tuple())
 
 
 class _Instance:
@@ -231,15 +271,6 @@ class _Instance:
         self.categories: dict[DgsVariableCategory, list[int]] = dict()
 
 
-def _pointer(value: str | None) -> str:
-    """Normalize the exported pointer marker.
-
-    :param value: Raw pointer.
-    :return: FID, or empty for a missing reference.
-    """
-    return (value or '').strip().lstrip('#').replace('*', '')
-
-
 def _interface_groups(declarations: list[str], groups: list[str]) -> list[str]:
     """Retain vector groups only while they describe the current declarations.
 
@@ -254,11 +285,54 @@ def _interface_groups(declarations: list[str], groups: list[str]) -> list[str]:
         return declarations
 
 
+def get_reference_alias_pairs(reference: BlkRef, definition: BlkDef,
+                              category: DgsVariableCategory) -> tuple[tuple[str, str], ...]:
+    """Decode one exported positional reference alias in the source layer.
+
+    :param reference: Source reference carrying the alias list.
+    :param definition: Referenced source definition.
+    :param category: State or internal namespace.
+    :return: Child declaration and enclosing symbol pairs.
+    """
+    declarations: list[str]
+    aliases: list[str]
+    label: str
+    if category == DgsVariableCategory.STATE:
+        declarations, aliases, label = definition.states, reference.states, 'state'
+    else:
+        declarations, aliases, label = definition.internals, reference.internals, 'internal'
+    if aliases and len(aliases) != len(declarations):
+        raise ValueError(f'Graphical BlkRef {label} bindings do not match the referenced definition: {reference.ID}')
+    else:
+        return tuple((name.strip(), alias.strip()) for name, alias in zip(declarations, aliases))
+
+
+def _source_distances(adjacency: dict[str, set[str]], start: str) -> dict[str, int]:
+    """Compute shortest distances for deterministic source-only alias ranking.
+
+    :param adjacency: Scoped physical and routing edges.
+    :param start: Consumer or macro boundary FID.
+    :return: Distance by reachable source FID.
+    """
+    distances: dict[str, int] = dict(((start, 0),))
+    pending: deque[str] = deque((start,))
+    while pending:
+        current: str = pending.popleft()
+        neighbor: str
+        for neighbor in adjacency.get(current, set()):
+            if neighbor not in distances:
+                distances[neighbor] = distances[current] + 1
+                pending.append(neighbor)
+            else:
+                pass
+    return distances
+
+
 class _ConnectionBuilder:
     """Reconstruct source relationships before any symbolic model exists."""
     __slots__ = ('circuit', 'elements', 'definitions', 'scopes', 'owners', 'variables',
                  'relations', 'diagnostics', 'native_bindings', 'visited_definitions', 'visited_references',
-                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions')
+                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases')
 
     def __init__(self, circuit: DgsCircuit) -> None:
         """Index source evidence without mutating its records.
@@ -266,6 +340,10 @@ class _ConnectionBuilder:
         :param circuit: Parsed DGS tables.
         :return: None.
         """
+        self.graphical_nodes: dict[tuple[str, ...], tuple[str, ...]] = dict()
+        self.unresolved_inputs: dict[tuple[str, ...], tuple[str, ...]] = dict()
+        self.slot_signals: dict[tuple[tuple[str, ...], DgsVariableCategory], tuple[str, ...]] = dict()
+        self.signal_aliases: dict[int, tuple[str, ...]] = dict()
         self.circuit: DgsCircuit = circuit
         self.elements: dict[str, DGSElement] = circuit.build_dgs_element_index()
         self.definitions: dict[str, BlkDef] = {item.ID: item for item in circuit.blkdefs}
@@ -284,7 +362,7 @@ class _ConnectionBuilder:
         self.resolvers: dict[tuple[str, tuple[str, ...]], DgsGraphicalRoutingResolver] = dict()
         self.boundary_definitions: set[str] = set(
             identifier for cable in circuit.blksigs
-            for identifier in (_pointer(cable.pnodfrom), _pointer(cable.pnodto))
+            for identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))
             if identifier in self.definitions)
 
     def declare(self, instance: _Instance, category: DgsVariableCategory,
@@ -381,7 +459,7 @@ class _ConnectionBuilder:
         """
         if not left or len(left) != len(right):
             self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INTERFACE_MISMATCH,
-                path, evidence, f'Interface widths differ or are empty: {len(left)} / {len(right)}'))
+                path, evidence, f'DGS cable {evidence[0]} has incompatible executable port widths: {len(left)} -> {len(right)}'))
         else:
             first: int
             second: int
@@ -405,32 +483,38 @@ class _ConnectionBuilder:
         else:
             self.relate(declared, concrete, DgsRelationKind.SLOT, evidence, path)
 
-    def alias(self, parent: _Instance, child: _Instance, names: list[str],
+    def alias(self, parent: _Instance, child: _Instance,
               category: DgsVariableCategory, kind: DgsRelationKind, reference_id: str) -> None:
         """Bind positional child declarations to unambiguous parent symbols.
 
         :param parent: Containing namespace.
         :param child: Instantiated macro namespace.
-        :param names: Ordered exported parent aliases.
         :param category: Child declaration category.
         :param kind: Association kind.
         :param reference_id: BlkRef providing the association.
         :return: None.
         """
-        members: list[int] = child.categories.get(category, list())
-        if names and len(names) != len(members):
-            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INTERFACE_MISMATCH,
-                child.path, (reference_id,), 'Alias count does not match child declarations'))
+        reference: DGSElement | None = self.elements.get(reference_id, None)
+        definition: BlkDef | None = self.definitions.get(child.definition_id, None)
+        if isinstance(reference, BlkRef) and definition is not None:
+            try:
+                pairs: tuple[tuple[str, str], ...] = get_reference_alias_pairs(reference, definition, category)
+            except ValueError as error:
+                self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INVALID_REFERENCE_ALIAS,
+                    child.path[:-1], (reference_id,), str(error)))
+            else:
+                child_name: str
+                parent_name: str
+                for child_name, parent_name in pairs:
+                    members: list[int] = child.symbols.get(child_name, list())
+                    matches: list[int] = parent.symbols.get(parent_name, list())
+                    if len(members) == 1 and len(matches) == 1:
+                        self.relate((members[0],), (matches[0],), kind, (reference_id,), parent.path)
+                    else:
+                        self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.UNRESOLVED_ALIAS,
+                            child.path, (reference_id,), f'Parent alias {parent_name!r} has {len(matches)} declarations'))
         else:
-            position: int
-            name: str
-            for position, name in enumerate(names):
-                matches: list[int] = parent.symbols.get(name, list())
-                if len(matches) == 1:
-                    self.relate((members[position],), (matches[0],), kind, (reference_id,), parent.path)
-                else:
-                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.UNRESOLVED_ALIAS,
-                        child.path, (reference_id,), f'Parent alias {name!r} has {len(matches)} declarations'))
+            pass
 
     def native_instance(self, element: DGSElement, slot: BlkSlot,
                         path: tuple[str, ...]) -> _Instance:
@@ -447,11 +531,11 @@ class _ConnectionBuilder:
                      set(name.strip() for group in slot.outputs for name in group.split(';')))
         references: tuple[str, ...]
         if isinstance(element, StaVmea):
-            references = tuple(_pointer(item) for item in (element.pbusbar, element.pbusbar2) if _pointer(item))
+            references = tuple(_normalize_dgs_pointer_id(item) for item in (element.pbusbar, element.pbusbar2) if _normalize_dgs_pointer_id(item))
         elif isinstance(element, (StaImea, StaPqmea)):
-            references = (_pointer(element.pcubic),)
+            references = (_normalize_dgs_pointer_id(element.pcubic),)
         elif isinstance(element, ElmPhi):
-            references = (_pointer(element.pbusbar),)
+            references = (_normalize_dgs_pointer_id(element.pbusbar),)
         else:
             references = tuple()
         self.native_bindings.append(DgsNativeSignalBinding(path, element, references))
@@ -480,7 +564,7 @@ class _ConnectionBuilder:
             # interfaces are distinct; its states and producers are instantiated once.
             pass
         elif isinstance(equipment, (ElmDsl, ElmComp)):
-            actual = self.expand(_pointer(equipment.typ_id), equipment_path, stack,
+            actual = self.expand(_normalize_dgs_pointer_id(equipment.typ_id), equipment_path, stack,
                                  equipment if isinstance(equipment, ElmComp) else None)
         elif equipment is not None:
             actual = self.native_instance(equipment, slot, equipment_path)
@@ -569,8 +653,8 @@ class _ConnectionBuilder:
             before: int = len(selected)
             cable: BlkSig
             for cable in self.circuit.blksigs:
-                first: str = _pointer(cable.pnodfrom)
-                second: str = _pointer(cable.pnodto)
+                first: str = _normalize_dgs_pointer_id(cable.pnodfrom)
+                second: str = _normalize_dgs_pointer_id(cable.pnodto)
                 if first in selected or second in selected or self.scopes.get(cable.ID, set()) == set((definition_id,)):
                     for identifier in (first, second):
                         constraints: set[str] | None = self.scopes.get(identifier, self.owners.get(identifier, None))
@@ -599,7 +683,7 @@ class _ConnectionBuilder:
         :param path: Diagnostic context.
         :return: Ordered scalar variables, empty when unresolved.
         """
-        identifier: str = _pointer(cable.pnodfrom if source else cable.pnodto)
+        identifier: str = _normalize_dgs_pointer_id(cable.pnodfrom if source else cable.pnodto)
         code: int = cable.iconfrom if source else cable.iconto
         position: int = cable.inodfrom if source else cable.inodto
         category: DgsVariableCategory
@@ -619,12 +703,28 @@ class _ConnectionBuilder:
                 pass
         else:
             category = DgsVariableCategory.INTERNAL
+        expected: DgsVariableCategory = (DgsVariableCategory.INPUT if source else DgsVariableCategory.OUTPUT) if identifier == definition_id else (DgsVariableCategory.OUTPUT if source else category)
+        if (source and category != expected) or (not source and identifier == definition_id and category != expected):
+            message: str
+            if not source:
+                message = 'Graphical DGS cable targets an invalid root output'
+            elif category == DgsVariableCategory.INTERNAL:
+                message = 'Graphical DGS cable references an invalid source output'
+            elif identifier == definition_id:
+                message = 'Graphical DGS cable references an invalid root source connector'
+            else:
+                message = 'Graphical DGS cable references an invalid child source connector'
+            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INVALID_PORT,
+                path, (cable.ID, identifier), message))
+            return tuple()
+        else:
+            pass
         node: _Instance | None = nodes.get(identifier, None)
         element: DGSElement | None = self.elements.get(identifier, None)
         if source and identifier == definition_id and category == DgsVariableCategory.INPUT and node is not None:
             # Graphical boundary pin numbers may be sparse. An explicit local
             # input label is authoritative, as in the executable DGS parser.
-            labels: list[str] = list(re.sub(r'\(\d+\)$', '', name.strip()) for name in cable.loc_name.split(';'))
+            labels: list[str] = list(_normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
             labelled_members: list[int] = list()
             label: str
             for label in labels:
@@ -641,16 +741,267 @@ class _ConnectionBuilder:
         else:
             pass
         if source and isinstance(element, (BlkSum, BlkMul, BlkDiv, BlkSwt)):
-            position = 0
+            output_count: int = 0 if node is None else len(node.categories.get(DgsVariableCategory.OUTPUT, list()))
+            if output_count == 1 and position >= 0:
+                position = 0
+            elif node is not None:
+                base: int = 4 if isinstance(element, BlkSum) else 3 if isinstance(element, BlkSwt) else len(node.categories.get(DgsVariableCategory.INPUT, list()))
+                if base <= position < base + output_count:
+                    position -= base
+                else:
+                    pass
+            else:
+                pass
         else:
             pass
         members: tuple[int, ...] = tuple() if node is None else node.ports.get((category, position), tuple())
         if not members:
-            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INVALID_PORT,
-                path, (cable.ID, identifier), f'Unknown endpoint {category.name}[{position}]'))
+            self.diagnostics.append(DgsDynamicDiagnostic(
+                DgsConnectionIssue.UNKNOWN_NATIVE_INTERFACE if isinstance(element, BlkSlot) and (element.outputs if source else element.inputs) else DgsConnectionIssue.INVALID_PORT,
+                path, (cable.ID, identifier), (f'DGS {"output" if source else "input"} ordinal {position} is outside BlkDef; ' if isinstance(element, BlkSlot) else '') + ('Graphical DGS cable references an invalid source output' if source else 'Graphical DGS cable targets an invalid root output' if identifier == definition_id else 'Graphical DGS cable targets an invalid input connector')))
         else:
             pass
         return members
+
+    def bind_declared_native_commands(self, boundary: _Instance,
+                                      nodes: dict[str, _Instance], slots: dict[str, str]) -> None:
+        """Resolve missing native command cables from exact local slot declarations.
+
+        :param boundary: Concrete equipment frame.
+        :param nodes: Declared source slot interfaces.
+        :param slots: Exact slot-to-equipment assignments.
+        :return: None.
+        """
+        aliases: dict[str, tuple[str, ...]] = dict((
+            ('cosref', ('cosref', 'cosphi')), ('sinref', ('sinref', 'sinphi')),
+            ('ve', ('ve', 'EFD', 'efd', 'Vf')), ('pt', ('pt', 'PT'))))
+        explicit: set[int] = set(relation.right for relation in self.relations
+            if relation.instance_path == boundary.path and relation.source is not None)
+        slot_id: str
+        equipment_id: str
+        for slot_id, equipment_id in slots.items():
+            equipment: DGSElement | None = self.elements.get(equipment_id, None)
+            target_node: _Instance | None = nodes.get(slot_id, None)
+            if equipment is None or isinstance(equipment, (ElmDsl, ElmComp)) or target_node is None:
+                pass
+            else:
+                target: int
+                for target in target_node.categories.get(DgsVariableCategory.INPUT, list()):
+                    name: str = self.variables[target].name
+                    accepted: tuple[str, ...] = aliases.get(name, (name,))
+                    candidates: list[int] = list()
+                    producer_id: str
+                    for producer_id in slots:
+                        producer_equipment: DGSElement | None = self.elements.get(slots[producer_id], None)
+                        if producer_id != slot_id and isinstance(producer_equipment, (ElmDsl, ElmComp)):
+                            candidates.extend(index for index in nodes[producer_id].categories.get(DgsVariableCategory.OUTPUT, list())
+                                              if self.variables[index].name in accepted)
+                        else:
+                            pass
+                    if target in explicit:
+                        pass
+                    elif len(candidates) == 1:
+                        self.relate((candidates[0],), (target,), DgsRelationKind.SIGNAL_ALIAS,
+                            (self.variables[candidates[0]].definition_id, slot_id), boundary.path)
+                    elif len(candidates) > 1:
+                        self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.AMBIGUOUS_FALLBACK,
+                            boundary.path, (slot_id,), f'Ambiguous native command producer {name}'))
+                    else:
+                        pass
+
+    def bind_parent_signals(self, boundary: _Instance, nodes: dict[str, _Instance],
+                            resolver: DgsGraphicalRoutingResolver) -> None:
+        """Plan parent internal aliases and explicit disconnected input defaults.
+
+        :param boundary: Enclosing source namespace.
+        :param nodes: Proven executable diagram nodes.
+        :param resolver: Scope-checked routing records.
+        :return: None.
+        """
+        routed_names: set[str] = set()
+        identifier: str
+        for identifier in resolver.selected:
+            element: DGSElement | None = self.elements.get(identifier, None)
+            if isinstance(element, BlkFrom):
+                routed_names.update(element.signals)
+                cable: BlkSig
+                for cable in self.circuit.blksigs:
+                    if identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto)):
+                        routed_names.add(_normalize_graph_signal_name(cable.loc_name))
+                    else:
+                        pass
+            else:
+                pass
+        connected: set[int] = set(relation.right for relation in self.relations
+            if relation.instance_path == boundary.path and relation.source is not None)
+        resolved_names: set[str] = set()
+        unresolved: set[str] = set()
+        cable: BlkSig
+        for cable in self.circuit.blksigs:
+            name: str = _normalize_graph_signal_name(cable.loc_name)
+            parents: list[int] = list(index for index in boundary.categories.get(DgsVariableCategory.INTERNAL, list())
+                                      if self.variables[index].name == name)
+            source_id: str = _normalize_dgs_pointer_id(cable.pnodfrom)
+            target_id: str = _normalize_dgs_pointer_id(cable.pnodto)
+            if len(parents) != 1 or name in resolved_names or (source_id not in nodes and target_id not in nodes):
+                pass
+            elif source_id in nodes and source_id != boundary.definition_id:
+                sources: tuple[int, ...] = self.endpoint(cable, True, nodes, boundary.definition_id, boundary.path)
+                if len(sources) == 1:
+                    self.relate(sources, (parents[0],), DgsRelationKind.INTERNAL_SIGNAL, (cable.ID,), boundary.path)
+                    resolved_names.add(name)
+                else:
+                    pass
+            else:
+                pass
+        for cable in self.circuit.blksigs:
+            name = _normalize_graph_signal_name(cable.loc_name)
+            parents = list(index for index in boundary.categories.get(DgsVariableCategory.INTERNAL, list())
+                           if self.variables[index].name == name)
+            target_id = _normalize_dgs_pointer_id(cable.pnodto)
+            if _normalize_dgs_pointer_id(cable.pnodfrom) or len(parents) != 1 or name in resolved_names or target_id not in nodes:
+                pass
+            else:
+                targets: tuple[int, ...] = self.endpoint(cable, False, nodes, boundary.definition_id, boundary.path)
+                if len(targets) != 1 or targets[0] in connected:
+                    pass
+                elif name in routed_names:
+                    unresolved.add(name)
+                else:
+                    # The disconnected child input owns the held zero. The
+                    # parent internal is an alias used by pending inc().
+                    self.relate(targets, (parents[0],), DgsRelationKind.DISCONNECTED_INPUT, (cable.ID,), boundary.path)
+                    resolved_names.add(name)
+        self.unresolved_inputs[boundary.path] = tuple(sorted(unresolved))
+
+    def resolve_fallbacks(self, boundary: _Instance, nodes: dict[str, _Instance],
+                          resolver: DgsGraphicalRoutingResolver) -> None:
+        """Resolve incomplete drawings once, within the proven source scope.
+
+        :param boundary: Current macro interface.
+        :param nodes: Exact source instances, without runtime variable objects.
+        :param resolver: Validated routing scope and physical adjacency.
+        :return: None.
+        """
+        # Alias sets come from the local routing records. Merge transitively
+        # before ranking candidates, so source iteration order is irrelevant.
+        aliases: dict[str, set[str]] = dict()
+        identifier: str
+        for identifier in sorted(resolver.selected):
+            element: DGSElement | None = self.elements.get(identifier, None)
+            if isinstance(element, (BlkFrom, BlkGoto)):
+                labels: set[str] = set(element.signals)
+                cable: BlkSig
+                for cable in self.circuit.blksigs:
+                    if identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto)):
+                        labels.update(_normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
+                    else:
+                        pass
+                merged: set[str] = set(labels)
+                label: str
+                for label in labels:
+                    merged.update(aliases.get(label, set()))
+                for label in merged:
+                    aliases[label] = merged
+            else:
+                pass
+        adjacency: dict[str, set[str]] = dict(
+            (identifier, set(neighbor for neighbor in resolver.adjacency.get(identifier, set())
+                             if neighbor in resolver.selected)) for identifier in resolver.selected)
+        routing_ids: list[str] = list(identifier for identifier in resolver.selected if identifier in resolver.nodes)
+        left_id: str
+        right_id: str
+        for left_id in routing_ids:
+            left_labels: set[str] = set()
+            for label in resolver.nodes[left_id].signals:
+                left_labels.update(aliases.get(label, set((label,))))
+            for right_id in routing_ids:
+                right_labels: set[str] = set()
+                for label in resolver.nodes[right_id].signals:
+                    right_labels.update(aliases.get(label, set((label,))))
+                if left_labels & right_labels:
+                    adjacency[left_id].add(right_id)
+                else:
+                    pass
+        explicit: set[int] = set()
+        relation: DgsDynamicRelation
+        for relation in self.relations:
+            if relation.instance_path == boundary.path and relation.source is not None:
+                explicit.add(relation.right)
+            else:
+                pass
+        # An invalid explicit edge must never be rescued by a matching name.
+        for cable in self.circuit.blksigs:
+            target_id: str = _normalize_dgs_pointer_id(cable.pnodto)
+            target_node: _Instance | None = nodes.get(target_id, None)
+            if target_node is not None:
+                category: DgsVariableCategory = DgsVariableCategory.OUTPUT if target_id == boundary.definition_id else DgsVariableCategory.INPUT
+                if cable.iconto == 3:
+                    category = DgsVariableCategory.LOWER_LIMIT
+                elif cable.iconto == 4:
+                    category = DgsVariableCategory.UPPER_LIMIT
+                else:
+                    pass
+                explicit.update(target_node.ports.get((category, cable.inodto), tuple()))
+            else:
+                pass
+        producers: list[tuple[str, int]] = list()
+        node: _Instance
+        for identifier, node in nodes.items():
+            if node is not boundary:
+                producers.extend((identifier, index) for index in node.categories.get(DgsVariableCategory.OUTPUT, list()))
+            else:
+                pass
+        for identifier, node in nodes.items():
+            categories: tuple[DgsVariableCategory, ...] = (DgsVariableCategory.OUTPUT,) if node is boundary else (
+                DgsVariableCategory.INPUT, DgsVariableCategory.LOWER_LIMIT, DgsVariableCategory.UPPER_LIMIT)
+            category: DgsVariableCategory
+            for category in categories:
+                target: int
+                for target in node.categories.get(category, list()):
+                    declaration: DgsDynamicVariable = self.variables[target]
+                    if target in explicit or (node is boundary and declaration.producer):
+                        pass
+                    else:
+                        distances: dict[str, int] = _source_distances(adjacency, identifier)
+                        candidates: list[tuple[int, int, str, int]] = list()
+                        producer_id: str
+                        producer_index: int
+                        for producer_id, producer_index in producers:
+                            producer: DgsDynamicVariable = self.variables[producer_index]
+                            if producer_id != identifier and aliases.get(declaration.name, set((declaration.name,))) & aliases.get(producer.name, set((producer.name,))):
+                                candidates.append((0 if producer.name == declaration.name else 1,
+                                    distances.get(producer_id, 10**9), producer_id, producer_index))
+                            else:
+                                pass
+                        candidates.sort()
+                        source: int | None = None
+                        if len(candidates) > 1 and candidates[0][:2] == candidates[1][:2]:
+                            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.AMBIGUOUS_FALLBACK,
+                                boundary.path, (identifier,), 'Graphical DGS macro output has ambiguous producers' if node is boundary else 'Graphical DGS input has ambiguous producers'))
+                        elif candidates:
+                            source = candidates[0][3]
+                        elif node is not boundary:
+                            root_matches: list[int] = list(index for index in boundary.categories.get(DgsVariableCategory.INPUT, list())
+                                if aliases.get(declaration.name, set((declaration.name,))) & aliases.get(self.variables[index].name, set((self.variables[index].name,))))
+                            exact: list[int] = list(index for index in root_matches if self.variables[index].name == declaration.name)
+                            if len(exact) == 1:
+                                source = exact[0]
+                            elif len(root_matches) == 1:
+                                source = root_matches[0]
+                            elif root_matches:
+                                self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.AMBIGUOUS_FALLBACK,
+                                    boundary.path, (identifier,), f'Graphical DGS input has ambiguous root aliases: {declaration.name}'))
+                            else:
+                                pass
+                        else:
+                            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_PRODUCER,
+                                boundary.path, (identifier,), f'Graphical DGS macro output has no producer or explicit equation: {declaration.name}'))
+                        if source is not None:
+                            self.relate((source,), (target,), DgsRelationKind.SIGNAL_ALIAS,
+                                (self.variables[source].definition_id, identifier), boundary.path)
+                        else:
+                            pass
 
     def bind_frame_signal(self, frame: _Instance, cable: BlkSig,
                           consumers: tuple[int, ...], composite_id: str) -> None:
@@ -662,7 +1013,7 @@ class _ConnectionBuilder:
         :param composite_id: Concrete ElmComp providing the frame instance.
         :return: None.
         """
-        labels: list[str] = list(re.sub(r'\(\d+\)$', '', name.strip()) for name in cable.loc_name.split(';'))
+        labels: list[str] = list(_normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
         if len(labels) == len(consumers):
             position: int
             label: str
@@ -694,13 +1045,51 @@ class _ConnectionBuilder:
         if definition is None or definition_id in stack:
             self.diagnostics.append(DgsDynamicDiagnostic(
                 DgsConnectionIssue.MISSING_REFERENCE if definition is None else DgsConnectionIssue.RECURSIVE_INSTANCE,
-                path, (definition_id,), 'Missing definition or recursive macro expansion'))
+                path, (definition_id,), ('Missing definition' if definition is None else f'Recursive graphical BlkRef containment: {" -> ".join(stack[1:] + (definition_id,))}; references an enclosing macro definition')))
             return _Instance(path, definition_id)
         else:
             pass
         self.visited_definitions.add(definition_id)
         boundary: _Instance = self.definition_instance(definition, path)
+        reference: BlkRef
+        for reference in self.circuit.blkrefs:
+            if _normalize_dgs_pointer_id(reference.typ_id) in stack + (definition_id,) and any(
+                    set((_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))) == set((definition_id, reference.ID))
+                    for cable in self.circuit.blksigs):
+                chain: tuple[str, ...] = stack[1:] + (definition_id, _normalize_dgs_pointer_id(reference.typ_id))
+                self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.RECURSIVE_INSTANCE,
+                    path, (reference.ID,), f'Recursive graphical BlkRef containment: {" -> ".join(chain)}; references an enclosing macro definition'))
+            else:
+                pass
         selected: set[str] = self.select_nodes(definition_id, path)
+        if composite is None and definition.isMacro == 1 and len(stack) <= 1:
+            universe: set[str] = set(boundary.symbols)
+            element: DGSElement
+            for element in self.elements.values():
+                if isinstance(element, (BlkFrom, BlkGoto)) and set(element.signals) & universe:
+                    constraints: set[str] | None = self.scopes.get(element.ID, None)
+                    if constraints is None or definition_id in constraints:
+                        selected.add(element.ID)
+                    else:
+                        pass
+                else:
+                    pass
+            cable: BlkSig
+            for cable in self.circuit.blksigs:
+                labels: set[str] = set(_normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
+                if labels & universe:
+                    identifier: str
+                    for identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto)):
+                        element: DGSElement | None = self.elements.get(identifier, None)
+                        constraints: set[str] | None = self.scopes.get(identifier, self.owners.get(identifier, None))
+                        if isinstance(element, (BlkRef, BlkFrom, BlkGoto, BlkSum, BlkDiv, BlkMul, BlkSwt)) and (constraints is None or definition_id in constraints):
+                            selected.add(identifier)
+                        else:
+                            pass
+                else:
+                    pass
+        else:
+            pass
         slots: dict[str, str] = dict()
         if composite is not None:
             if len(composite.pblk) != len(composite.pelm):
@@ -711,8 +1100,29 @@ class _ConnectionBuilder:
             slot_id: str | None
             equipment_id: str | None
             for slot_id, equipment_id in zip(composite.pblk, composite.pelm):
-                slots[_pointer(slot_id)] = _pointer(equipment_id)
+                slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
             selected.update(slots)
+            # Public labels classify native adapters; private slot names retain
+            # the executable interface. Both come from the same source plan.
+            slot_id: str
+            for slot_id in slots:
+                category: DgsVariableCategory
+                for category in (DgsVariableCategory.INPUT, DgsVariableCategory.OUTPUT):
+                    labels: list[str] = list()
+                    cable: BlkSig
+                    for cable in self.circuit.blksigs:
+                        matches: bool = (category == DgsVariableCategory.INPUT and _normalize_dgs_pointer_id(cable.pnodto) == slot_id and cable.iconto == 1) or (category == DgsVariableCategory.OUTPUT and _normalize_dgs_pointer_id(cable.pnodfrom) == slot_id and cable.iconfrom == 2)
+                        if matches:
+                            label: str
+                            for label in cable.loc_name.split(';'):
+                                label = _normalize_graph_signal_name(label)
+                                if label and label not in labels:
+                                    labels.append(label)
+                                else:
+                                    pass
+                        else:
+                            pass
+                    self.slot_signals[path + (slot_id,), category] = tuple(labels)
         else:
             pass
         if len(selected) == 1 and definition_id not in self.boundary_definitions:
@@ -751,25 +1161,92 @@ class _ConnectionBuilder:
                 path, (definition_id,), str(error)))
         else:
             pass
+        # Composite pblk slots also carry parameter sources. Uncabled slots
+        # belong to the composite assembly, not its internal graphical view.
+        cabled_nodes: set[str] = set(identifier for cable in self.circuit.blksigs
+            for identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto)))
+        self.graphical_nodes[path] = tuple(sorted(identifier for identifier in selected
+            if (identifier not in slots or identifier in cabled_nodes)
+            and not isinstance(self.elements.get(identifier, None), BlkSig)))
+        cable: BlkSig
+        for cable in self.circuit.blksigs:
+            source_id: str = _normalize_dgs_pointer_id(cable.pnodfrom)
+            target_id: str = _normalize_dgs_pointer_id(cable.pnodto)
+            if source_id in selected or target_id in selected:
+                if source_id and source_id not in self.elements:
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE,
+                        path, (cable.ID, source_id), f'Graphical DGS cable references a missing source FID: {cable.ID}'))
+                elif target_id and target_id not in self.elements:
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE,
+                        path, (cable.ID, target_id), f'Graphical DGS cable references a missing target FID: {cable.ID}'))
+                else:
+                    pass
+            else:
+                pass
         nodes: dict[str, _Instance] = dict({definition_id: boundary})
         identifier: str
         for identifier in sorted(selected - set((definition_id,))):
             element: DGSElement | None = self.elements.get(identifier, None)
             if isinstance(element, BlkRef):
                 self.visited_references.add(identifier)
-                child: _Instance = self.expand(_pointer(element.typ_id), path + (element.ID,), stack + (definition_id,))
+                child: _Instance = self.expand(_normalize_dgs_pointer_id(element.typ_id), path + (element.ID,), stack + (definition_id,))
                 nodes[identifier] = child
-                self.alias(boundary, child, element.states, DgsVariableCategory.STATE, DgsRelationKind.STATE_ALIAS, element.ID)
-                self.alias(boundary, child, element.internals, DgsVariableCategory.INTERNAL, DgsRelationKind.INTERNAL_ALIAS, element.ID)
+                self.alias(boundary, child, DgsVariableCategory.STATE, DgsRelationKind.STATE_ALIAS, element.ID)
+                self.alias(boundary, child, DgsVariableCategory.INTERNAL, DgsRelationKind.INTERNAL_ALIAS, element.ID)
             elif isinstance(element, BlkSlot):
-                nodes[identifier] = self.slot_instance(element, slots.get(identifier, _pointer(element.element)),
+                nodes[identifier] = self.slot_instance(element, slots.get(identifier, _normalize_dgs_pointer_id(element.element)),
                                                       path + (identifier,), stack + (definition_id,))
             elif isinstance(element, (BlkSum, BlkMul, BlkDiv, BlkSwt)):
                 operator: _Instance = _Instance(path + (identifier,), identifier)
-                pins: set[int] = set(cable.inodto for cable in self.circuit.blksigs if _pointer(cable.pnodto) == identifier)
-                self.declare(operator, DgsVariableCategory.INPUT,
-                             [f'input_{pin}' for pin in range(max(pins, default=-1) + 1)], set())
-                self.declare(operator, DgsVariableCategory.OUTPUT, ['output'], set(('output',)))
+                input_ports: list[tuple[DgsGraphicalConnectorKind, int, str]] = list()
+                output_names: list[str]
+                if isinstance(element, BlkSum):
+                    terms: list[tuple[str, float]]
+                    terms, output_names = _blk_sum_signal_specs(element, self.circuit)
+                    runtime_indices: dict[tuple[DgsGraphicalConnectorKind, int], int] = _build_sum_runtime_input_index_by_connector(element, self.circuit)
+                    connector: tuple[DgsGraphicalConnectorKind, int]
+                    runtime_index: int
+                    for connector, runtime_index in runtime_indices.items():
+                        input_ports.append((connector[0], connector[1], terms[runtime_index][0]))
+                    output_names = output_names[:1]
+                elif isinstance(element, BlkSwt):
+                    data: list[tuple[int, str]]
+                    control_connector: tuple[DgsGraphicalConnectorKind, int]
+                    control_name: str
+                    outputs: dict[int, str]
+                    data, control_connector, control_name, outputs = get_graphical_switch_signal_specs(element, self.circuit)
+                    input_ports.extend((DgsGraphicalConnectorKind.Input, pin, name) for pin, name in data[:2])
+                    if control_name:
+                        input_ports.append((control_connector[0], control_connector[1], control_name))
+                    else:
+                        pass
+                    output_names = list(outputs[pin] for pin in sorted(outputs))[:1]
+                else:
+                    incoming: list[tuple[int, str]]
+                    outgoing: list[tuple[int, str]]
+                    incoming, outgoing = _collect_graphical_operator_signal_specs(element, self.circuit)
+                    input_ports.extend((DgsGraphicalConnectorKind.Input, pin, name) for pin, name in incoming)
+                    output_names = list(name for pin, name in outgoing)
+                connector_kind: DgsGraphicalConnectorKind
+                raw_pin: int
+                name: str
+                for connector_kind, raw_pin, name in input_ports:
+                    category: DgsVariableCategory = DgsVariableCategory.INPUT
+                    if connector_kind == DgsGraphicalConnectorKind.LowerLimitInput:
+                        category = DgsVariableCategory.LOWER_LIMIT
+                    elif connector_kind == DgsGraphicalConnectorKind.UpperLimitInput:
+                        category = DgsVariableCategory.UPPER_LIMIT
+                    else:
+                        pass
+                    index: int = len(self.variables)
+                    self.variables.append(DgsDynamicVariable(operator.path, identifier, category, raw_pin, name))
+                    operator.categories.setdefault(category, list()).append(index)
+                    operator.ports[category, raw_pin] = (index,)
+                if not output_names:
+                    output_names = [element.loc_name or element.ID]
+                else:
+                    pass
+                self.declare(operator, DgsVariableCategory.OUTPUT, output_names, set(output_names))
                 nodes[identifier] = operator
             elif element is None:
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
@@ -777,15 +1254,30 @@ class _ConnectionBuilder:
             else:
                 pass
         cable: BlkSig
+        seen_targets: set[tuple[str, int, int]] = set()
         for cable in self.circuit.blksigs:
-            target: str = _pointer(cable.pnodto)
-            if target in nodes and _pointer(cable.pnodfrom) in selected:
+            target: str = _normalize_dgs_pointer_id(cable.pnodto)
+            if target in nodes:
+                target_key: tuple[str, int, int] = (target, cable.iconto, cable.inodto)
+                if target_key in seen_targets:
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.DUPLICATE_CABLE,
+                        path, (cable.ID, target), 'Graphical DGS root output has multiple explicit cables' if target == definition_id else 'Graphical DGS input has multiple explicit cables'))
+                else:
+                    seen_targets.add(target_key)
+                if target == definition_id and not _normalize_dgs_pointer_id(cable.pnodfrom):
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INVALID_PORT,
+                        path, (cable.ID,), 'Graphical DGS root output cable has no exact source'))
+                else:
+                    pass
+            else:
+                pass
+            if target in nodes and _normalize_dgs_pointer_id(cable.pnodfrom) in selected:
                 try:
                     route_evidence: list[str] = list()
                     resolved: BlkSig = resolver.resolve(cable, route_evidence)
                 except ValueError as error:
                     self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.AMBIGUOUS_ROUTE,
-                        path, (cable.ID, _pointer(cable.pnodfrom)), str(error)))
+                        path, (cable.ID, _normalize_dgs_pointer_id(cable.pnodfrom)), str(error)))
                 else:
                     if resolved.pnodfrom != cable.pnodfrom:
                         evidence: tuple[str, ...] = tuple(dict.fromkeys(
@@ -797,7 +1289,27 @@ class _ConnectionBuilder:
                     left: tuple[int, ...] = self.endpoint(resolved, True, nodes, definition_id, path)
                     right: tuple[int, ...] = self.endpoint(resolved, False, nodes, definition_id, path)
                     if left and right:
+                        source_element: DGSElement | None = self.elements.get(_normalize_dgs_pointer_id(resolved.pnodfrom), None)
+                        target_element: DGSElement | None = self.elements.get(_normalize_dgs_pointer_id(resolved.pnodto), None)
+                        uses_definition: bool = (isinstance(source_element, BlkSlot) and not source_element.outputs) or (isinstance(target_element, BlkSlot) and not target_element.inputs)
+                        if len(left) != len(right) and (composite is None or uses_definition):
+                            self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.INVALID_PORT_WIDTH,
+                                path, evidence, f'DGS cable {cable.ID} has incompatible executable port widths: {len(left)} -> {len(right)}'))
+                        else:
+                            pass
                         self.relate(left, right, kind, evidence, path)
+                        labels: list[str] = list(_normalize_graph_signal_name(name) for name in resolved.loc_name.split(';'))
+                        if len(labels) == len(left):
+                            scalar: int
+                            for scalar, label in enumerate(labels):
+                                for member in (left[scalar], right[scalar]):
+                                    previous: tuple[str, ...] = self.signal_aliases.get(member, tuple())
+                                    if label not in previous:
+                                        self.signal_aliases[member] = previous + (label,)
+                                    else:
+                                        pass
+                        else:
+                            pass
                         if composite is not None:
                             self.bind_frame_signal(boundary, resolved, right, composite.ID)
                         else:
@@ -806,9 +1318,18 @@ class _ConnectionBuilder:
                         pass
             elif target in nodes:
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
-                    path, (cable.ID, _pointer(cable.pnodfrom)), 'Cable producer is absent from the current instance'))
+                    path, (cable.ID, _normalize_dgs_pointer_id(cable.pnodfrom)), 'Cable producer is absent from the current instance'))
             else:
                 pass
+        if composite is not None:
+            self.bind_declared_native_commands(boundary, nodes, slots)
+        else:
+            pass
+        if composite is None and len(nodes) > 1:
+            self.resolve_fallbacks(boundary, nodes, resolver)
+            self.bind_parent_signals(boundary, nodes, resolver)
+        else:
+            pass
         return boundary
 
     def finish(self) -> DgsDynamicConnectionMap:
@@ -884,7 +1405,7 @@ class _ConnectionBuilder:
                 tuple(connections[group_index]), tuple(aliases[group_index])))
         return DgsDynamicConnectionMap(tuple(self.variables), tuple(self.relations), groups,
                                        tuple(membership), tuple(self.diagnostics), tuple(self.native_bindings),
-                                       tuple(details))
+                                       tuple(details), self.graphical_nodes, self.unresolved_inputs, self.slot_signals, self.signal_aliases)
 
 
 def build_dynamic_connection_map(circuit: DgsCircuit) -> DgsDynamicConnectionMap:
@@ -894,7 +1415,7 @@ def build_dynamic_connection_map(circuit: DgsCircuit) -> DgsDynamicConnectionMap
     :return: Instance variables, evidence, identity groups and diagnostics.
     """
     builder: _ConnectionBuilder = _ConnectionBuilder(circuit)
-    assigned: set[str] = set(_pointer(item) for composite in circuit.elmcomps for item in composite.pelm)
+    assigned: set[str] = set(_normalize_dgs_pointer_id(item) for composite in circuit.elmcomps for item in composite.pelm)
     composites: dict[str, ElmComp] = {item.ID: item for item in circuit.elmcomps}
     controllers: dict[str, ElmDsl] = {item.ID: item for item in circuit.elmdsls}
     root_composites: set[str] = set(identifier for identifier in composites if identifier not in assigned)
@@ -907,20 +1428,20 @@ def build_dynamic_connection_map(circuit: DgsCircuit) -> DgsDynamicConnectionMap
     for identifier in sorted(composites):
         composite = composites[identifier]
         if composite.ID in root_composites:
-            builder.expand(_pointer(composite.typ_id), (composite.ID,), tuple(), composite)
+            builder.expand(_normalize_dgs_pointer_id(composite.typ_id), (composite.ID,), tuple(), composite)
         else:
             pass
     controller: ElmDsl
     for identifier in sorted(controllers):
         controller = controllers[identifier]
         if controller.ID not in assigned:
-            builder.expand(_pointer(controller.typ_id), (controller.ID,), tuple())
+            builder.expand(_normalize_dgs_pointer_id(controller.typ_id), (controller.ID,), tuple())
         else:
             pass
     # Definition-only exports are inspectable too, without inventing extra
     # instances for library definitions when actual equipment roots exist.
     if not circuit.elmcomps and not circuit.elmdsls:
-        children: set[str] = set(_pointer(reference.typ_id) for reference in circuit.blkrefs)
+        children: set[str] = set(_normalize_dgs_pointer_id(reference.typ_id) for reference in circuit.blkrefs)
         roots: dict[str, BlkDef] = {item.ID: item for item in circuit.blkdefs if item.ID not in children}
         if not roots and circuit.blkdefs:
             # A closed recursive component has no unreferenced definition.

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Dict, Iterator, List, Type, Optional, Tuple, Any, Set, Iterable
+from typing import Dict, Iterator, List, Type, Optional, Tuple, Set, Iterable
 
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -26,14 +26,12 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     initialize_bus_rms,
     promote_dc_bus_voltage_to_capacitive_state,
 )
-from VeraGridEngine.Devices.Injections.generator import Generator
 
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (_find_common_passive_bus,
                                                                 _collect_unique_named_vars,
                                                                 _resolve_terminal_id,
                                                                 _DgsLogicalActuatorBranchBindingPlan,
                                                                 _build_logical_actuator_branch_plan,
-                                                                _can_seed_open_resistive_actuator,
                                                                 _seed_open_resistive_actuator)
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_objects import (
@@ -138,17 +136,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     Block,
 )
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsDirectRootBuildResult,
-    DgsGraphicalIndexes,
-    DgsRootBlockResult,
-    DgsStandaloneBlockOccurrence,
     ElmCompInstanceEntry,
-    ParsedDgsBlockDefinition,
-    UnsupportedDgsExpression,
-    build_dgs_graphical_indexes,
-    build_direct_root_elmcomp_block,
-    build_standalone_blkdef_block_from_parsed_block,
-    build_dgs_root_block_from_circuit,
     extract_elmcomp_direct_instances,
     get_unique_elmcomp_slot_entries,
 )
@@ -166,6 +154,12 @@ from VeraGridEngine.IO.dgs.dgs_import_metadata import (
     set_import_field,
     assign_import_template,
 )
+from VeraGridEngine.IO.dgs.dgs_event_import import (
+    DgsEventScope, bind_dgs_event_source, find_event_variable, import_dgs_events,
+)
+from VeraGridEngine.IO.dgs.dgs_events import DgsEventSource
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
+from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _translate_slot_blocks_to_runtime
 
 
 def _ref_id(x: str | None) -> str | None:
@@ -253,6 +247,130 @@ class DynDgsParser:
         :return: Canonical conversion result without a second mutable owner.
         """
         return self.dynamic_model_import.get_conversion_result()
+
+    def import_events(self) -> int:
+        """Construct events against final activated RMS instances.
+
+        :return: Number of constructed programmed or conditional value changes.
+        """
+        if len(self.dgs_grid.events) == 0 and all(
+                len(sources) == 0 for sources in self.conversion_result.event_sources_by_root.values()):
+            return 0
+        else:
+            pass
+        scopes: List[DgsEventScope] = list()
+        devices: List[DynamicDevice] = list(candidate for candidate in self.grid.get_all_elements_dict()[0].values()
+                                          if isinstance(candidate, DynamicDevice))
+        definitions: Dict[str, BlkDef] = dict((item.ID, item) for item in self.dgs_grid.blkdefs)
+        dsl_ids: Set[str] = set(item.ID for item in self.dgs_grid.elmdsls)
+        root: ElmComp
+        index: int
+        names: List[str]
+        name: str
+        parent_scope: DgsEventScope
+        partition: DgsModelPartition
+        for root in self.dgs_grid.elmcomps:
+            canonical: Dict[str, Block] | None = self.conversion_result.child_blocks_by_root_and_slot_id.get(root.ID, None)
+            runtime_slots: Dict[str, Block] = dict()
+            source_occurrences: List[DgsEventSource] = self.conversion_result.event_sources_by_root.get(root.ID, list())
+            canonical_sources: Dict[str, Block] = dict((str(index), occurrence.block)
+                for index, occurrence in enumerate(source_occurrences))
+            runtime_sources: Dict[str, Block] = dict()
+            template: RmsModelTemplate | EmtModelTemplate | None = self.conversion_result.templates_by_root_dgs_id.get(root.ID, None)
+            runtime: Block | None = self.conversion_result.models_by_root_dgs_id.get(root.ID, None)
+            if canonical is None:
+                pass
+            else:
+                if template is not None and runtime is not None:
+                    runtime_slots.update(_translate_slot_blocks_to_runtime(template.block, runtime, canonical))
+                    runtime_sources.update(_translate_slot_blocks_to_runtime(template.block, runtime, canonical_sources))
+                else:
+                    pass
+                partitions: List[DgsModelPartition] = self.conversion_result.partitions_by_root_dgs_id.get(root.ID, list())
+                for partition in partitions:
+                    if partition.template is not None:
+                        runtime_slots.update(_translate_slot_blocks_to_runtime(partition.template.block, partition.device.rms_model, canonical))
+                        runtime_sources.update(_translate_slot_blocks_to_runtime(partition.template.block, partition.device.rms_model, canonical_sources))
+                    else:
+                        pass
+                entries: List[ElmCompInstanceEntry] = get_unique_elmcomp_slot_entries(
+                    extract_elmcomp_direct_instances(self.dgs_grid, root))
+                slots: Dict[str, str] = dict()
+                entry: ElmCompInstanceEntry
+                for entry in entries:
+                    if entry.slot_name is not None and entry.element_id is not None:
+                        if entry.slot_name in slots:
+                            raise ValueError("Ambiguous event slot in DGS composite")
+                        else:
+                            slots[entry.slot_name] = entry.element_id
+                    else:
+                        pass
+                for entry in entries:
+                    source_block: Block | None = runtime_slots.get(entry.slot_id, None)
+                    definition: BlkDef | None = definitions.get(entry.type_id, None)
+                    if entry.element_kind != "ElmDsl" or source_block is None or definition is None:
+                        pass
+                    else:
+                        owners: List[DynamicDevice] = list(device for device in devices
+                            if any(child is source_block for child in device.rms_model.get_all_blocks()))
+                        if len(owners) != 1:
+                            self.logger.add_warning("DGS event source has no unique physical host", device=entry.element_id)
+                        else:
+                            symbols: Dict[str, Var] = dict()
+                            for names in (definition.inputs, definition.outputs, definition.internals, definition.states, definition.params):
+                                for name in names:
+                                    try:
+                                        symbols[name] = find_event_variable(source_block, name)
+                                    except ValueError:
+                                        # Unused declarations are absent from executable blocks.
+                                        pass
+                                    else:
+                                        pass
+                            scopes.append(DgsEventScope(entry.element_id, source_block, slots, symbols, owners[0]))
+                occurrence: DgsEventSource
+                for index, occurrence in enumerate(source_occurrences):
+                    source_block = runtime_sources.get(str(index), None)
+                    owning_source_ids: List[str] = list(fid for fid in occurrence.path if fid in dsl_ids)
+                    definition = definitions.get(occurrence.definition_id, None)
+                    if source_block is None or len(owning_source_ids) == 0 or definition is None:
+                        self.logger.add_warning("DGS value event occurrence has no exact runtime binding",
+                                                device="/".join(occurrence.path))
+                    else:
+                        owning_source_id: str = owning_source_ids[-1]
+                        # Direct formula occurrences were already registered above.
+                        already_registered: bool = any(scope.source_id == owning_source_id
+                            and scope.block is source_block for scope in scopes)
+                        if already_registered:
+                            for registered_scope in scopes:
+                                if registered_scope.source_id == owning_source_id and registered_scope.block is source_block:
+                                    bind_dgs_event_source(occurrence, registered_scope)
+                                else:
+                                    pass
+                        else:
+                            owners = list(device for device in devices
+                                if any(child is source_block for child in device.rms_model.get_all_blocks()))
+                            if len(owners) != 1:
+                                self.logger.add_warning("DGS nested event source has no unique physical host", device=owning_source_id)
+                            else:
+                                symbols = dict()
+                                for parent_scope in scopes:
+                                    if parent_scope.source_id == owning_source_id and parent_scope.definition_id is None:
+                                        symbols.update(parent_scope.variables)
+                                    else:
+                                        pass
+                                for names in (definition.inputs, definition.outputs, definition.internals, definition.states, definition.params):
+                                    for name in names:
+                                        try:
+                                            symbols[name] = find_event_variable(source_block, name)
+                                        except ValueError:
+                                            symbols.pop(name, None)
+                                        else:
+                                            pass
+                                nested_scope: DgsEventScope = DgsEventScope(owning_source_id, source_block, slots, symbols,
+                                    owners[0], definition_id=definition.ID)
+                                bind_dgs_event_source(occurrence, nested_scope)
+                                scopes.append(nested_scope)
+        return import_dgs_events(self.dgs_grid, self.grid, scopes, self.logger)
 
     def bind_dgs_switch_event_runtime(self) -> int:
         """Connect imported guarded switch modes to physical RMS conduction states.

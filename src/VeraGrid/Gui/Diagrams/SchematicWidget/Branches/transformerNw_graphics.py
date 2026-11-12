@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF
 from PySide6.QtGui import QPen, QCursor, QColor
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsEllipseItem, QGraphicsRectItem, QMenu, QGraphicsSceneMouseEvent
 
-from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
+from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, DEACTIVATED, GenericDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.winding_graphics import WindingGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import RoundTerminalItem
@@ -122,11 +122,11 @@ class TransformerNWGraphicItem(GenericDiagramWidget, QGraphicsRectItem):
 
     def open_device_editor(self) -> bool:
         """
-        Open the generic device editor for this transformer.
+        Open the specialized device editor for this transformer.
 
         :return: ``True`` when the editor was opened.
         """
-        dialog = TemplateDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
+        dialog = build_device_editor_dialog(api_object=self.api_object, circuit=self.editor.circuit)
         exec_dialog_safely(dialog=dialog)
         return True
 

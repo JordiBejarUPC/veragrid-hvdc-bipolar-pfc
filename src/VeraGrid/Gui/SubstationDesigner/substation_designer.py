@@ -55,6 +55,7 @@ class SubstationDesigner(QtWidgets.QDialog):
         self.mdl = ObjectsModel(objects=[obj1],
                                 property_list=self.property_list,
                                 time_index=None,
+                                scn_idx=0,
                                 parent=self.ui.tableView,
                                 editable=True)
 
@@ -122,6 +123,7 @@ class SubstationDesigner(QtWidgets.QDialog):
         self.mdl = ObjectsModel(objects=cpy_lst,
                                 property_list=self.property_list,
                                 time_index=None,
+                                scn_idx=0,
                                 parent=self.ui.tableView,
                                 editable=True)
 

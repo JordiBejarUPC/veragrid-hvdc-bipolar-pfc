@@ -73,7 +73,6 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
         resultsReportTextEdit="Generated study report",
         diagram_step_slider="Selected time point in the current circuit",
         db_step_slider="Selected time point in the current circuit",
-        compiled_arrays_step_slider="Selected time point in the compiled circuit",
         sourceCodeNameLineEdit="Current script name",
         diagramSearchLineEdit="Transient diagram search",
         device_tree_search_lineEdit="Transient device search",
@@ -86,7 +85,7 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
         device_type_magnitude_comboBox="Magnitude selection depends on the selected device type",
         device_type_magnitude_comboBox_2="Magnitude selection depends on the selected device type",
         goToTsPointComboBox="Time points depend on the current circuit",
-        simulation_data_island_comboBox="Islands depend on the compiled circuit",
+        time_series_scenario_comboBox="Scenarios depend on the current circuit",
         fromComboBox="Transfer source depends on current circuit aggregations",
         toComboBox="Transfer destination depends on current circuit aggregations",
     )

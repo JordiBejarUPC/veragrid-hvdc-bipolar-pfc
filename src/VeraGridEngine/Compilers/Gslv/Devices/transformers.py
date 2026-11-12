@@ -28,7 +28,7 @@ def convert_transformer(elm: Transformer2W,
                         n_time: int,
                         use_time_series: bool, time_indices: IntVec | None,
                         override_controls: bool,
-                        add_three_phase_data: bool = False) -> "pg.Transformer2W":
+                        add_three_phase_data: bool, scn_idx: int = False) -> "pg.Transformer2W":
     """
     Convert one VeraGrid two-winding transformer into one GSLV transformer.
 
@@ -121,84 +121,84 @@ def convert_transformer(elm: Transformer2W,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.active)
+                 default_val=elm.active, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.rate,
                  gc_profile=elm.rate_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.rate)
+                 default_val=elm.rate, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.contingency_factor,
                  gc_profile=elm.contingency_factor_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.contingency_factor)
+                 default_val=elm.contingency_factor, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.cost,
                  gc_profile=elm.Cost_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.Cost)
+                 default_val=elm.Cost, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.Pset,
                  gc_profile=elm.Pset_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.Pset)
+                 default_val=elm.Pset, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.Qset,
                  gc_profile=elm.Qset_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.Qset)
+                 default_val=elm.Qset, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.vset,
                  gc_profile=elm.vset_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.vset)
+                 default_val=elm.vset, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.temp_oper,
                  gc_profile=elm.temp_oper_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.temp_oper)
+                 default_val=elm.temp_oper, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.tap_phase,
                  gc_profile=elm.tap_phase_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.tap_phase)
+                 default_val=elm.tap_phase, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.tap_phase_control_mode,
                  gc_profile=elm.tap_phase_control_mode_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.tap_phase_control_mode)
+                 default_val=elm.tap_phase_control_mode, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.tap_module,
                  gc_profile=elm.tap_module_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.tap_module)
+                 default_val=elm.tap_module, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=tr2.tap_module_control_mode,
                  gc_profile=elm.tap_module_control_mode_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.tap_module_control_mode)
+                 default_val=elm.tap_module_control_mode, scn_idx=scn_idx)
 
     # control vars
     if override_controls:
@@ -218,7 +218,7 @@ def add_transformers(circuit: MultiCircuit,
                      n_time: int = 1,
                      time_indices: Union[IntVec, None] = None,
                      override_controls: bool = False,
-                     add_three_phase_data: bool = False) -> None:
+                     add_three_phase_data: bool = False, *, scn_idx: int) -> None:
     """
 
     :param circuit: VeraGrid circuit
@@ -241,5 +241,5 @@ def add_transformers(circuit: MultiCircuit,
                                   use_time_series=time_series,
                                   time_indices=time_indices,
                                   override_controls=override_controls,
-                                  add_three_phase_data=add_three_phase_data)
+                                  add_three_phase_data=add_three_phase_data, scn_idx=scn_idx)
         gslv_grid.add_transformer(tr2)

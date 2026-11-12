@@ -130,23 +130,23 @@ def get_balanced_device_power_pu(
             bus_index: int = int(bus_dict[injection.bus])
             voltage_magnitude: float = float(abs(power_flow_results.voltage[bus_index]))
             unit_scale: float = 1000.0 if injection.use_kw else 1.0
-            constant_power: complex = -injection.get_S_at(None) / unit_scale / float(grid.Sbase)
-            constant_current: complex = -injection.get_I_at(None) / unit_scale / float(grid.Sbase)
-            constant_admittance: complex = -injection.get_Y_at(None) / unit_scale / float(grid.Sbase)
+            constant_power: complex = -injection.get_S_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
+            constant_current: complex = -injection.get_I_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
+            constant_admittance: complex = -injection.get_Y_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
             device_power = constant_power + np.conj(
                 constant_current + constant_admittance * voltage_magnitude
             ) * voltage_magnitude
         elif injection.device_type == DeviceType.ExternalGridDevice:
             unit_scale = 1000.0 if injection.use_kw else 1.0
-            device_power = -injection.get_S_at(None) / unit_scale / float(grid.Sbase)
+            device_power = -injection.get_S_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
         elif injection.device_type == DeviceType.StaticGeneratorDevice:
             unit_scale = 1000.0 if injection.use_kw else 1.0
-            device_power = injection.get_S_at(None) / unit_scale / float(grid.Sbase)
+            device_power = injection.get_S_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
         elif injection.device_type == DeviceType.ShuntDevice:
             bus_index = int(bus_dict[injection.bus])
             bus_voltage: complex = complex(power_flow_results.voltage[bus_index])
             unit_scale = 1000.0 if injection.use_kw else 1.0
-            shunt_admittance: complex = injection.get_Y_at(None) / unit_scale / float(grid.Sbase)
+            shunt_admittance: complex = injection.get_Y_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
             # V*conj(YV) is the power absorbed by the shunt branch. EMT stores
             # power as injection into the bus, so the adapter must negate it.
             device_power = -bus_voltage * np.conj(shunt_admittance * bus_voltage)
@@ -154,7 +154,7 @@ def get_balanced_device_power_pu(
             bus_index = int(bus_dict[injection.bus])
             bus_voltage = complex(power_flow_results.voltage[bus_index])
             unit_scale = 1000.0 if injection.use_kw else 1.0
-            shunt_admittance = injection.get_Y_at(None) / unit_scale / float(grid.Sbase)
+            shunt_admittance = injection.get_Y_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
             # Controllable and fixed shunts share the same admittance and EMT
             # injection conventions, independently of how B is controlled.
             device_power = -bus_voltage * np.conj(shunt_admittance * bus_voltage)
@@ -162,7 +162,7 @@ def get_balanced_device_power_pu(
             bus_index = int(bus_dict[injection.bus])
             bus_voltage = complex(power_flow_results.voltage[bus_index])
             unit_scale = 1000.0 if injection.use_kw else 1.0
-            specified_current: complex = injection.get_I_at(None) / unit_scale / float(grid.Sbase)
+            specified_current: complex = injection.get_I_at(None, scn_idx=0) / unit_scale / float(grid.Sbase)
             device_power = -bus_voltage * np.conj(specified_current)
         else:
             device_power = 0.0 + 0.0j

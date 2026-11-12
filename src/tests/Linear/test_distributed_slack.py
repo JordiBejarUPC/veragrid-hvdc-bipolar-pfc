@@ -52,7 +52,7 @@ def test_distributed_slack_matches_fixed_on_balanced_grid():
     slack must produce identical branch flows
     """
     grid = _build_balanced_5bus_grid()
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     Sbus = nc.get_power_injections_pu().real * nc.Sbase
     assert abs(Sbus.sum()) < 1e-9, "test grid is not balanced"
@@ -74,7 +74,7 @@ def test_distributed_slack_kcl_balanced_grid():
     bus on a balanced grid: (Cf - Ct).T @ flow == Sbus.
     """
     grid = _build_balanced_5bus_grid()
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     Sbus = nc.get_power_injections_pu().real * nc.Sbase
 
@@ -99,7 +99,7 @@ def test_ptdf_columns_sum_to_zero_distributed_slack():
     induces no net imbalance.
     """
     grid = _build_balanced_5bus_grid()
-    nc = gce.compile_numerical_circuit_at(grid)
+    nc = gce.compile_numerical_circuit_at(grid, scn_idx=0)
 
     lin = LinearAnalysis(nc=nc, distributed_slack=True)
     n = nc.nbus

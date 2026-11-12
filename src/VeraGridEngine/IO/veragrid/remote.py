@@ -36,20 +36,24 @@ class RemoteInstruction:
 
     __slots__ = (
         "operation",
+        "scn_idx",
         "user",
         "mac",
     )
 
     def __init__(self,
-                 operation: Union[None, SimulationTypes] = None,
+                 operation: Union[None, SimulationTypes],
+                 scn_idx: int,
                  data: Union[None, Dict[str, Dict[str, str]]] = None):
         """
         RemoteInstruction
         :param operation: SimulationTypes
+        :param scn_idx: Stochastic scenario column selected by the requester.
         :param data: data previously generated with get_data()
         """
         if data is None:
             self.operation: Union[None, SimulationTypes] = operation
+            self.scn_idx: int = scn_idx
 
             # get the proper function to find the user depending on the platform
             if 'USERNAME' in os.environ:
@@ -63,6 +67,7 @@ class RemoteInstruction:
 
         else:
             self.operation: Union[None, SimulationTypes] = None
+            self.scn_idx: int = scn_idx
             self.user = ""
             self.mac = ""
             self.parse_data(data)
@@ -74,6 +79,7 @@ class RemoteInstruction:
         """
         return {
             'operation': self.operation.value if self.operation is not None else None,
+            'scn_idx': self.scn_idx,
             "user": self.user,
             "mac": self.mac
         }
@@ -85,6 +91,7 @@ class RemoteInstruction:
         :return:
         """
         self.operation = SimulationTypes(data['operation'])
+        self.scn_idx = int(data['scn_idx'])
         self.user = data['user']
 
 
@@ -155,7 +162,12 @@ class RemoteJob:
         self.grid_name = data['grid_name']
         self.progress = data['progress']
         self.status = JobStatus(data['status'])
-        self.instruction = RemoteInstruction(data=data['instruction'])
+        instruction_data: Dict[str, str] = data['instruction']
+        self.instruction = RemoteInstruction(
+            operation=None,
+            scn_idx=int(instruction_data['scn_idx']),
+            data=instruction_data,
+        )
 
 
 def get_certificate_path() -> str:
@@ -276,7 +288,8 @@ def run_job(grid: MultiCircuit, job: RemoteJob) -> DRIVER_OBJECTS | None:
     driver: DRIVER_OBJECTS | None = create_driver(
         grid=grid,
         driver_tpe=job.instruction.operation,
-        time_indices=None
+        time_indices=None,
+        scn_idx=job.instruction.scn_idx,
     )
 
     if driver is not None:

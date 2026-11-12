@@ -15,14 +15,23 @@ import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
-from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsVariableCategory
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import (
+    DgsGraphicalConnectorKind, _normalize_graph_signal_name, _normalize_dgs_pointer_id,
+    _blk_sum_slot_mode, _blk_sum_signal_specs, _build_sum_runtime_input_index_by_connector,
+    _collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs,
+)
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
+    DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
+)
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_events import (
+    DgsEventAdapter, DgsEventDeclaration, DgsEventSource, DgsEventTemporalTrigger,
+    read_dgs_event, split_dgs_call_arguments,
+)
 
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
-    DgsDiscreteEventAction,
     DgsDiscreteEventCommand,
-    parse_dgs_discrete_event_statement,
+    get_dgs_switch_command,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
@@ -56,7 +65,6 @@ from VeraGridEngine.Utils.procedural_logic import (
     FlipFlopLogic,
     GradientLimiterLogic,
     MovingAverageLogic,
-    ProceduralLogicCodec,
     ProceduralLogicBase,
     PickupDropoffLogic,
     ResetOnRisingEdgeLogic,
@@ -88,156 +96,11 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.enumerations import BlockScopeMode, DynamicSimulationMode
 
 
-class DgsGraphicalConnectorKind(IntEnum):
-    """Identify the connector categories encoded by graphical ``BlkSig`` rows."""
-
-    Input = 1
-    Output = 2
-    LowerLimitInput = 3
-    UpperLimitInput = 4
-
-
 class DgsSlotSignalDirection(IntEnum):
     """Select one declared DGS slot-signal direction."""
 
     Input = 1
     Output = 2
-
-
-def _parse_dgs_graphical_connector_kind(
-        connector_code: int,
-) -> DgsGraphicalConnectorKind | None:
-    """
-    Convert one raw connector code without rejecting vendor extensions.
-
-    :param connector_code: Integer stored in ``iconfrom`` or ``iconto``.
-    :return: Known connector category, or ``None`` for an implicit category.
-    """
-    connector_kind: DgsGraphicalConnectorKind | None
-    if connector_code == int(DgsGraphicalConnectorKind.Input):
-        connector_kind = DgsGraphicalConnectorKind.Input
-    elif connector_code == int(DgsGraphicalConnectorKind.Output):
-        connector_kind = DgsGraphicalConnectorKind.Output
-    elif connector_code == int(DgsGraphicalConnectorKind.LowerLimitInput):
-        connector_kind = DgsGraphicalConnectorKind.LowerLimitInput
-    elif connector_code == int(DgsGraphicalConnectorKind.UpperLimitInput):
-        connector_kind = DgsGraphicalConnectorKind.UpperLimitInput
-    else:
-        connector_kind = None
-    return connector_kind
-
-
-def _parse_effective_graphical_connector_kind(
-        connector_code: int,
-        endpoint_node: object,
-        is_source_endpoint: bool,
-) -> DgsGraphicalConnectorKind | None:
-    """
-    Resolve implicit connector direction for native graphical operators.
-
-    PowerFactory writes connector code zero for ordinary native-operator pins.
-    Direction is then carried by whether the operator is ``pnodfrom`` or
-    ``pnodto`` in the corresponding signal row.
-
-    :param connector_code: Raw connector category.
-    :param endpoint_node: Parsed object at the signal endpoint.
-    :param is_source_endpoint: Whether this is the ``pnodfrom`` endpoint.
-    :return: Effective connector category, or ``None`` when unsupported.
-    """
-    connector_kind: DgsGraphicalConnectorKind | None = (
-        _parse_dgs_graphical_connector_kind(connector_code=connector_code)
-    )
-    if connector_kind is not None:
-        result: DgsGraphicalConnectorKind | None = connector_kind
-    elif isinstance(endpoint_node, (BlkDiv, BlkMul, BlkSum, BlkSwt)):
-        if is_source_endpoint:
-            result = DgsGraphicalConnectorKind.Output
-        else:
-            result = DgsGraphicalConnectorKind.Input
-    else:
-        result = None
-    return result
-
-
-def _resolve_graphical_runtime_output_index(
-        endpoint_node: object | None,
-        graphical_output_index: int,
-        exported_output_base: int,
-        runtime_output_count: int,
-) -> int | None:
-    """
-    Map one exported graphical output pin to a compact runtime output.
-
-    Native operators number their output after their input pins, while the
-    runtime block stores outputs in an independent compact vector. Other node
-    types retain their exported zero-based output index.
-
-    :param endpoint_node: Parsed graphical source node.
-    :param graphical_output_index: Raw ``BlkSig.inodfrom`` value.
-    :param exported_output_base: First raw output-port index.
-    :param runtime_output_count: Number of runtime outputs on the source block.
-    :return: Compact runtime output index, or ``None`` when it is unresolved.
-    """
-    endpoint_is_native_operator: bool = isinstance(
-        endpoint_node,
-        (BlkDiv, BlkMul, BlkSum, BlkSwt),
-    )
-    if (
-            endpoint_is_native_operator
-            and runtime_output_count == 1
-            and graphical_output_index >= 0
-    ):
-        # Native graphical operators expose one result, while PowerFactory's
-        # raw pin number can share the combined input/output numbering space
-        # and need not follow the largest input pin.
-        runtime_output_index: int | None = 0
-    elif 0 <= graphical_output_index < runtime_output_count:
-        runtime_output_index: int | None = graphical_output_index
-    elif (
-            endpoint_is_native_operator
-            and runtime_output_count > 0
-            and exported_output_base <= graphical_output_index < (
-                    exported_output_base + runtime_output_count
-            )
-    ):
-        runtime_output_index = graphical_output_index - exported_output_base
-    else:
-        runtime_output_index = None
-    return runtime_output_index
-
-
-def _get_graphical_exported_output_base(
-        endpoint_node: object | None,
-        input_index_by_connector: Dict[
-            Tuple[DgsGraphicalConnectorKind, int],
-            int,
-        ],
-) -> int:
-    """Return the first raw output pin for one native graphical operator.
-
-    :param endpoint_node: Parsed graphical source node.
-    :param input_index_by_connector: Raw-to-runtime input connector map.
-    :return: First raw output-port index, or zero for ordinary blocks.
-    """
-    if isinstance(endpoint_node, BlkSum):
-        exported_output_base: int = 4
-    elif isinstance(endpoint_node, BlkSwt):
-        exported_output_base = 3
-    elif isinstance(endpoint_node, (BlkDiv, BlkMul)):
-        maximum_raw_input_index: int = -1
-        connector_key: Tuple[DgsGraphicalConnectorKind, int]
-        for connector_key in input_index_by_connector.keys():
-            if (
-                    connector_key[0] == DgsGraphicalConnectorKind.Input
-                    and connector_key[1] > maximum_raw_input_index
-            ):
-                maximum_raw_input_index = connector_key[1]
-            else:
-                pass
-        exported_output_base = maximum_raw_input_index + 1
-    else:
-        exported_output_base = 0
-    return exported_output_base
 
 
 def _build_ordinary_graphical_input_index(
@@ -620,64 +483,18 @@ def classify_dgs_statement(statement: str) -> tuple[str, str | None]:
 
 
 def _split_dgs_call_arguments(argument_text: str) -> List[str]:
-    """Split one DGS call body at top-level commas.
-
-    Parentheses and braces may nest inside a boolean condition, while commas
-    inside the quoted diagnostic text remain ordinary message characters.
+    """Adapt common call tokenization to the symbolic parser diagnostic contract.
 
     :param argument_text: Text between the outer call parentheses.
-    :return: Ordered stripped argument surfaces.
+    :return: Ordered arguments from the shared tokenizer.
+    :raises UnsupportedDgsExpression: The source has malformed delimiters.
     """
-    arguments: List[str] = list()
-    token: List[str] = list()
-    delimiter_stack: List[str] = list()
-    quote: str | None = None
-    character: str
-    for character in argument_text:
-        if quote is not None:
-            token.append(character)
-            if character == quote:
-                quote = None
-            else:
-                pass
-        elif character in {"'", '"'}:
-            quote = character
-            token.append(character)
-        elif character in {'(', '{', '['}:
-            delimiter_stack.append(character)
-            token.append(character)
-        elif character in {')', '}', ']'}:
-            if character == ')':
-                expected_opening: str = '('
-            elif character == '}':
-                expected_opening = '{'
-            else:
-                expected_opening = '['
-            if (
-                    len(delimiter_stack) == 0
-                    or delimiter_stack[-1] != expected_opening
-            ):
-                raise UnsupportedDgsExpression(
-                    "Malformed delimiters in DGS call arguments"
-                )
-            else:
-                delimiter_stack.pop()
-                token.append(character)
-        elif character == ',' and len(delimiter_stack) == 0:
-            arguments.append(''.join(token).strip())
-            token = list()
-        else:
-            token.append(character)
-
-    if quote is not None:
-        raise UnsupportedDgsExpression("Unterminated DGS string literal")
-    elif len(delimiter_stack) > 0:
-        raise UnsupportedDgsExpression(
-            "Unterminated delimiter in DGS call arguments"
-        )
+    try:
+        arguments: List[str] = split_dgs_call_arguments(argument_text)
+    except ValueError as error:
+        raise UnsupportedDgsExpression(str(error)) from error
     else:
-        arguments.append(''.join(token).strip())
-    return arguments
+        return arguments
 
 
 def _parse_dgs_quoted_literal(literal_text: str) -> str:
@@ -951,6 +768,8 @@ def build_blkdef_statement_support_report(blkdef: BlkDef) -> List[DgsStatementRe
 
     report: List[DgsStatementReportEntry] = list()
     init_seen: Set[str] = set()
+    events: List[DgsEventDeclaration] = get_dgs_event_declarations(blkdef)
+    event_cursor: int = 0
 
     for idx, stmt in enumerate(_split_equation_statements(blkdef.equations_raw), start=1):
         kind, lhs = classify_dgs_statement(stmt)
@@ -968,6 +787,14 @@ def build_blkdef_statement_support_report(blkdef: BlkDef) -> List[DgsStatementRe
                 lhs,
                 parser,
             )
+        elif kind == 'discrete_event':
+            try:
+                parser.interpret_event(events[event_cursor])
+            except UnsupportedDgsExpression as error:
+                entry = _build_statement_report_entry(idx, stmt, kind, lhs, 'unsupported', str(error))
+            else:
+                entry = _build_statement_report_entry(idx, stmt, kind, lhs, 'supported', 'normalized event declaration')
+            event_cursor += 1
         elif kind == 'unit_metadata':
             try:
                 _parse_dgs_unit_metadata(stmt, symbol_table)
@@ -1458,409 +1285,6 @@ class ElmCompInstanceEntry:
         return list()
 
 
-def _populate_direct_slot_connected_signals(
-        circuit: DgsCircuit,
-        direct_entries: List[ElmCompInstanceEntry],
-) -> None:
-    """Attach exact public BlkSig labels to their direct slot endpoints.
-
-    The numeric connector ordinal maps a public cable to a private BlkSlot
-    port.  Keep the private declaration unchanged for positional wiring and
-    store the cable label separately for semantic runtime-adapter validation.
-
-    :param circuit: Parsed DGS circuit containing the authoritative BlkSig rows.
-    :param direct_entries: Unique direct relations belonging to one ElmComp.
-    :return: None.
-    """
-    entry_by_slot_id: Dict[str, ElmCompInstanceEntry] = dict()
-    entry: ElmCompInstanceEntry
-    for entry in direct_entries:
-        entry.connected_outputs = list()
-        entry.connected_inputs = list()
-        if entry.slot_id is not None:
-            entry_by_slot_id[entry.slot_id] = entry
-        else:
-            pass
-
-    graphical_signal: BlkSig
-    for graphical_signal in circuit.blksigs:
-        source_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
-            _normalize_dgs_pointer_id(graphical_signal.pnodfrom),
-            None,
-        )
-        consumer_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
-            _normalize_dgs_pointer_id(graphical_signal.pnodto),
-            None,
-        )
-        source_kind: DgsGraphicalConnectorKind | None = (
-            _parse_dgs_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconfrom),
-            )
-        )
-        consumer_kind: DgsGraphicalConnectorKind | None = (
-            _parse_dgs_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconto),
-            )
-        )
-        raw_component: str
-        canonical_component: str
-        for raw_component in graphical_signal.loc_name.split(";"):
-            # PowerFactory adds occurrence suffixes when the same public cable
-            # fans out to several consumers (for example ``RPOWER(1)``).
-            canonical_component = re.sub(
-                r"\([0-9]+\)$",
-                "",
-                raw_component.strip(),
-            )
-            if canonical_component == "":
-                pass
-            else:
-                if (
-                        source_entry is not None
-                        and source_kind == DgsGraphicalConnectorKind.Output
-                        and canonical_component
-                        not in source_entry.connected_outputs
-                ):
-                    source_entry.connected_outputs.append(canonical_component)
-                else:
-                    pass
-                if (
-                        consumer_entry is not None
-                        and consumer_kind == DgsGraphicalConnectorKind.Input
-                        and canonical_component
-                        not in consumer_entry.connected_inputs
-                ):
-                    consumer_entry.connected_inputs.append(canonical_component)
-                else:
-                    pass
-        else:
-            pass
-
-
-def _resolve_direct_slot_runtime_input_indices(
-        entry: ElmCompInstanceEntry,
-        child_block: Block,
-        graphical_input_index: int,
-) -> List[int]:
-    """Resolve one direct ``BlkSig`` input ordinal through its slot contract.
-
-    A ``BlkSlot`` can expose only a subset of the instantiated ``BlkDef`` input
-    vector and can order that subset differently. The cable ordinal therefore
-    addresses the ordered slot contract first; the exact declared signal then
-    identifies the unique runtime input variable.
-
-    :param entry: Direct root relation owning the typed slot interface.
-    :param child_block: Materialized dynamic block behind that slot.
-    :param graphical_input_index: Raw ``BlkSig.inodto`` input ordinal.
-    :return: Ordered runtime input indices, or an empty collection when the
-        ordinal is outside an explicit graphical slot contract. Invalid
-        definition-fallback ordinals are reported as source errors.
-    """
-    slot_input_groups: List[List[str]] = entry.get_slot_signal_groups(
-        direction=DgsSlotSignalDirection.Input,
-    )
-    uses_definition: bool = entry.definition is not None and not any(group.strip(" ,;") for group in entry.slot_inputs)
-    resolved_indices: List[int] = list()
-    if 0 <= graphical_input_index < len(slot_input_groups):
-        selected_input_names: List[str] = slot_input_groups[graphical_input_index]
-        all_inputs_resolved: bool = True
-        selected_input_name: str
-        for selected_input_name in selected_input_names:
-            if all_inputs_resolved:
-                matching_runtime_indices: List[int] = list()
-                runtime_input_index: int
-                runtime_input_var: Var
-                for runtime_input_index, runtime_input_var in enumerate(child_block.in_vars):
-                    if runtime_input_var.name == selected_input_name:
-                        matching_runtime_indices.append(runtime_input_index)
-                    else:
-                        pass
-                else:
-                    pass
-                if len(matching_runtime_indices) == 1:
-                    resolved_indices.append(matching_runtime_indices[0])
-                elif len(matching_runtime_indices) == 0:
-                    # Some native frames expose graphical-only vector members
-                    # that the executable BlkDef intentionally omits. Existing
-                    # name-based wiring remains authoritative for that cable.
-                    if uses_definition:
-                        raise ValueError(f"DGS definition input {selected_input_name} has no runtime port in slot {entry.slot_id}")
-                    else:
-                        resolved_indices = list()
-                        all_inputs_resolved = False
-                else:
-                    raise ValueError(
-                        "Direct BlkSig slot input is ambiguous in its dynamic "
-                        f"BlkDef: {selected_input_name}"
-                    )
-            else:
-                pass
-        else:
-            pass
-    elif uses_definition:
-        raise ValueError(f"DGS input ordinal {graphical_input_index} is outside BlkDef {entry.type_id} for slot {entry.slot_id}")
-    else:
-        pass
-    return resolved_indices
-
-
-def _resolve_direct_slot_runtime_output_indices(
-        entry: ElmCompInstanceEntry,
-        child_block: Block,
-        graphical_output_index: int,
-) -> List[int]:
-    """Resolve one direct output connector ordinal to scalar runtime indices.
-
-    The cable ordinal addresses the ordered slot contract, and each declared
-    signal identifies its runtime output by name, as on the input side. A
-    block whose private variable names differ from the public slot names (V2
-    FFS) keeps the slot output order, so connector group widths then provide
-    the positional translation only when no declared signal names a runtime
-    output. Once the names apply to a block, a connector whose signals do not
-    each name exactly one output stays unwired instead of guessing by
-    position, so two cables never resolve to the same output.
-
-    :param entry: Direct root relation owning the typed slot interface.
-    :param child_block: Materialized dynamic block behind that slot.
-    :param graphical_output_index: Raw ``BlkSig.inodfrom`` output ordinal.
-    :return: Ordered scalar output indices for the selected connector group,
-        or an empty collection when the connector cannot be resolved.
-    """
-    slot_output_groups: List[List[str]] = entry.get_slot_signal_groups(
-        direction=DgsSlotSignalDirection.Output,
-    )
-    uses_definition: bool = entry.definition is not None and not any(group.strip(" ,;") for group in entry.slot_outputs)
-    resolved_indices: List[int] = list()
-    if 0 <= graphical_output_index < len(slot_output_groups):
-        # A block can order its outputs differently from its slot. A declared
-        # signal resolves by name when it appears once in the slot and names
-        # exactly one runtime output.
-        declared_counts: Dict[str, int] = dict()
-        output_group: List[str]
-        output_name: str
-        for output_group in slot_output_groups:
-            for output_name in output_group:
-                declared_counts[output_name] = declared_counts.get(output_name, 0) + 1
-            else:
-                pass
-        else:
-            pass
-        runtime_index_by_name: Dict[str, int] = dict()
-        declared_count: int
-        for output_name, declared_count in declared_counts.items():
-            matching_runtime_indices: List[int] = list(
-                runtime_output_index
-                for runtime_output_index, runtime_output_var in enumerate(child_block.out_vars)
-                if runtime_output_var.name == output_name
-            )
-            if declared_count == 1 and len(matching_runtime_indices) == 1:
-                runtime_index_by_name[output_name] = matching_runtime_indices[0]
-            else:
-                pass
-        else:
-            pass
-        if len(runtime_index_by_name) > 0:
-            for output_name in slot_output_groups[graphical_output_index]:
-                if output_name in runtime_index_by_name:
-                    resolved_indices.append(runtime_index_by_name[output_name])
-                else:
-                    return list()
-            else:
-                pass
-            return resolved_indices
-        else:
-            pass
-        scalar_offset: int = 0
-        preceding_group_index: int
-        for preceding_group_index in range(graphical_output_index):
-            scalar_offset += len(slot_output_groups[preceding_group_index])
-        else:
-            pass
-        selected_width: int = len(slot_output_groups[graphical_output_index])
-        if scalar_offset + selected_width <= len(child_block.out_vars):
-            scalar_index: int
-            for scalar_index in range(scalar_offset, scalar_offset + selected_width):
-                resolved_indices.append(scalar_index)
-            else:
-                pass
-        else:
-            if uses_definition:
-                raise ValueError(f"DGS definition output ordinal {graphical_output_index} has no runtime port in slot {entry.slot_id}")
-            else:
-                # Explicit slots may advertise non-executable graphical pins.
-                pass
-    elif uses_definition:
-        raise ValueError(f"DGS output ordinal {graphical_output_index} is outside BlkDef {entry.type_id} for slot {entry.slot_id}")
-    else:
-        pass
-    return resolved_indices
-
-
-def _connect_direct_root_graphical_signals(
-        circuit: DgsCircuit,
-        direct_entries: List[ElmCompInstanceEntry],
-        child_block_by_slot_id: Dict[str, Block],
-        variable_bindings: DgsVariableBindings | None = None,
-        instance_path: Tuple[str, ...] = tuple(),
-) -> None:
-    """Connect exact ``BlkSig`` cables between direct dynamic root children.
-
-    Direct ``pblk``/``pelm`` materialization establishes child ownership, while
-    ``BlkSig`` remains authoritative for cross-child wiring. Connecting by the
-    two slot FIDs and exported connector ordinals preserves cables whose label
-    differs from the producer's private output name.
-
-    :param circuit: Parsed DGS circuit containing the graphical cables.
-    :param direct_entries: Unique direct slot relations of the selected root.
-    :param child_block_by_slot_id: Materialized dynamic children by exact slot FID.
-    :param variable_bindings: Parser-only source correspondence.
-    :param instance_path: Current composite occurrence.
-    :return: None.
-    """
-    entry_by_slot_id: Dict[str, ElmCompInstanceEntry] = dict()
-    entry: ElmCompInstanceEntry
-    for entry in direct_entries:
-        if entry.slot_id is None:
-            pass
-        else:
-            entry_by_slot_id[entry.slot_id] = entry
-
-    # Resolve every cable against the original slot interfaces before applying
-    # any substitution. ``Block.connect()`` replaces variables in ``in_vars``
-    # and ``out_vars``; applying one cable while resolving the next one can
-    # therefore create duplicate port names and make connector ordinals
-    # ambiguous even though the DGS slot contract itself is unambiguous.
-    pending_connections: List[Tuple[Block, List[Var], List[Var]]] = list()
-    graphical_signal: BlkSig
-    for graphical_signal in circuit.blksigs:
-        source_slot_id: str = _normalize_dgs_pointer_id(
-            graphical_signal.pnodfrom
-        )
-        consumer_slot_id: str = _normalize_dgs_pointer_id(
-            graphical_signal.pnodto
-        )
-        source_block: Block | None = child_block_by_slot_id.get(
-            source_slot_id,
-            None,
-        )
-        consumer_block: Block | None = child_block_by_slot_id.get(
-            consumer_slot_id,
-            None,
-        )
-        consumer_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
-            consumer_slot_id,
-            None,
-        )
-        source_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
-            source_slot_id,
-            None,
-        )
-        if (
-                source_block is None
-                or consumer_block is None
-                or consumer_entry is None
-                or source_entry is None
-        ):
-            pass
-        else:
-            source_kind: DgsGraphicalConnectorKind | None = (
-                _parse_dgs_graphical_connector_kind(
-                    connector_code=int(graphical_signal.iconfrom),
-                )
-            )
-            consumer_kind: DgsGraphicalConnectorKind | None = (
-                _parse_dgs_graphical_connector_kind(
-                    connector_code=int(graphical_signal.iconto),
-                )
-            )
-            if (
-                    source_kind != DgsGraphicalConnectorKind.Output
-                    or consumer_kind != DgsGraphicalConnectorKind.Input
-            ):
-                # Non-signal graphical relations are retained by the DGS
-                # parser but do not describe executable scalar data flow.
-                pass
-            else:
-                source_output_indices: List[int] = (
-                    _resolve_direct_slot_runtime_output_indices(
-                        entry=source_entry,
-                        child_block=source_block,
-                        graphical_output_index=int(graphical_signal.inodfrom),
-                    )
-                )
-                consumer_input_indices: List[int] = (
-                    _resolve_direct_slot_runtime_input_indices(
-                        entry=consumer_entry,
-                        child_block=consumer_block,
-                        graphical_input_index=int(graphical_signal.inodto),
-                    )
-                )
-                if (
-                        len(source_output_indices) == 0
-                        or len(consumer_input_indices) == 0
-                        or len(source_output_indices) != len(consumer_input_indices)
-                ):
-                    source_uses_definition: bool = (source_entry.definition is not None
-                        and not any(group.strip(" ,;") for group in source_entry.slot_outputs))
-                    consumer_uses_definition: bool = (consumer_entry.definition is not None
-                        and not any(group.strip(" ,;") for group in consumer_entry.slot_inputs))
-                    if source_uses_definition or consumer_uses_definition:
-                        raise ValueError(f"DGS cable {graphical_signal.ID} has incompatible executable port widths: "
-                                         f"{len(source_output_indices)} -> {len(consumer_input_indices)}")
-                    else:
-                        pass
-                else:
-                    connection_count: int = len(consumer_input_indices)
-                    vars_to_subs: List[Var] = (
-                        [consumer_block.in_vars[0]] * connection_count
-                    )
-                    incoming_vars: List[Var] = (
-                        [source_block.out_vars[0]] * connection_count
-                    )
-                    connection_index: int
-                    for connection_index in range(connection_count):
-                        consumer_input_index: int = (
-                            consumer_input_indices[connection_index]
-                        )
-                        source_output_index: int = (
-                            source_output_indices[connection_index]
-                        )
-                        vars_to_subs[connection_index] = (
-                            consumer_block.in_vars[consumer_input_index]
-                        )
-                        incoming_vars[connection_index] = (
-                            source_block.out_vars[source_output_index]
-                        )
-                    else:
-                        pass
-                    pending_connections.append((
-                        consumer_block,
-                        vars_to_subs,
-                        incoming_vars,
-                    ))
-
-    # Apply the already-resolved substitutions only after the complete cable
-    # plan is stable. Stored Var identities remain valid even when an earlier
-    # substitution changes the visible interface lists of the same block.
-    if variable_bindings is not None:
-        variable_bindings.apply_connections(instance_path)
-    else:
-        pass
-    pending_connection: Tuple[Block, List[Var], List[Var]]
-    for pending_connection in pending_connections:
-        pending_consumer_block: Block = pending_connection[0]
-        pending_vars_to_subs: List[Var] = pending_connection[1]
-        pending_incoming_vars: List[Var] = pending_connection[2]
-        pending_consumer_block.connect(
-            vars_to_subs=pending_vars_to_subs,
-            incoming_vars=pending_incoming_vars,
-        )
-        if variable_bindings is not None:
-            variable_bindings.replace_variables(list(zip(pending_vars_to_subs, pending_incoming_vars)))
-        else:
-            pass
-
-
 class DgsBlockInstanceSelection:
     """
     Selection result for a block resolved from the root ElmComp slots.
@@ -2126,28 +1550,62 @@ class DgsExpressionParser(ast.NodeVisitor):
             )
         )
 
-    def parse_local_assignment_event(self, statement: str) -> ResetOnRisingEdgeLogic | None:
-        """Translate a local DSL value event into the existing reset logic.
+    def interpret_event(self, declaration: DgsEventDeclaration,
+                        known_event_names: Set[str] | None = None) -> DgsEventDeclaration:
+        """Interpret and dispatch every normalized DSL event through one workflow.
 
-        :param statement: Original event call, including its quoted command.
-        :return: Parsed local or deferred assignment, or None for another event family.
+        :param declaration: Shared syntax-level declaration.
+        :param known_event_names: Available named definitions, when known.
+        :return: Interpreted declaration with its construction adapter selected.
+        :raises UnsupportedDgsExpression: Syntax, references or features are unsupported.
         """
-        arguments: List[str] = _split_dgs_call_arguments(statement[statement.index("(") + 1:-1])
-        if len(arguments) != 3:
-            return None
+        if declaration.adapter == DgsEventAdapter.Unsupported:
+            raise UnsupportedDgsExpression("Unsupported event declaration")
+        elif (declaration.adapter == DgsEventAdapter.Reference and known_event_names is not None
+              and declaration.fields["name"] not in known_event_names):
+            raise UnsupportedDgsExpression("Named event definition is unavailable")
         else:
             pass
-        command: object = ast.literal_eval(arguments[2])
-        if not isinstance(command, str):
-            return None
+        interpreted: DgsEventDeclaration = declaration.remap(dict())
+        interpreted.expressions["enable"] = self.parse(declaration.enable)
+        interpreted.expressions["trigger"] = self.parse(declaration.trigger)
+        delay_text: str | None = declaration.fields.get("dtime", None)
+        if delay_text is not None:
+            interpreted.expressions["dtime"] = self.parse(delay_text)
         else:
+            # A named definition may supply its own delay. Defaults must be
+            # applied after resolution, without overwriting native attributes.
             pass
-        assignment: re.Match[str] | None = re.fullmatch(
-            r"name=this\s+value=(?P<value>.+?)\s+variable=(?P<target>[A-Za-z_][A-Za-z0-9_]*)",
-            command.strip(),
-        )
-        if assignment is None:
-            return None
+        attribute: str
+        for attribute in ("value", "dP", "dQ", "addmt", "t_ramp", "newP", "newQ"):
+            text: str | None = declaration.fields.get(attribute, None)
+            if text is None:
+                pass
+            else:
+                interpreted.expressions[attribute] = self.parse(text)
+        if interpreted.adapter == DgsEventAdapter.LocalAssignment:
+            self.build_local_assignment_event(interpreted)
+        elif interpreted.adapter == DgsEventAdapter.Switch:
+            if get_dgs_switch_command(interpreted) is None:
+                raise UnsupportedDgsExpression("Unsupported switch event features")
+            else:
+                pass
+        else:
+            # Exact physical instances do not exist at definition-parse time.
+            # Retain expressions for the same workflow's instance-binding stage.
+            pass
+        return interpreted
+
+    def build_local_assignment_event(self, declaration: DgsEventDeclaration) -> ResetOnRisingEdgeLogic:
+        """Construct the local-assignment adapter from a common declaration.
+
+        :param declaration: Normalized and interpreted parameter event.
+        :return: Local or deferred reset preserving the legacy state-alias rules.
+        """
+        fields: Dict[str, str] = declaration.fields
+        if (set(fields) - {"name", "target", "value", "variable"}
+                or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", fields["variable"]) is None):
+            raise UnsupportedDgsExpression("Unsupported local assignment configuration")
         else:
             pass
         if self.simulation_domain != DynamicSimulationMode.RMS:
@@ -2156,31 +1614,27 @@ class DgsExpressionParser(ast.NodeVisitor):
             pass
         # Limit this translation to explicit constant enabling. Arbitrary guards
         # need their own rearming semantics and must not be silently combined.
-        guard: Expr | Comparison = self.parse(arguments[0])
+        guard: Expr | Comparison = declaration.expressions["enable"]
         if not isinstance(guard, Const) or guard.value != 1:
             raise UnsupportedDgsExpression("Local assignment events require constant enable 1")
         else:
             pass
-        target_name: str = assignment.group("target")
+        target_name: str = fields["variable"]
         target: Var | None = self.symbol_table.get(target_name, None)
-        condition: Expr | Comparison = self.parse(arguments[1])
+        condition: Expr | Comparison = declaration.expressions["trigger"]
         if isinstance(condition, Comparison):
             pass
         else:
             condition = condition > Const(0.0)
-        source: Expr = _require_dgs_numeric_expression(self.parse(assignment.group("value")), "event value")
+        source: Expr = _require_dgs_numeric_expression(declaration.expressions["value"], "event value")
         event_time: float | None = None
-        temporal_match: re.Match[str] | None = re.fullmatch(
-            r"time\(\)\s*>=\s*(?P<time>[+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)",
-            arguments[1].strip(),
-        )
-        if temporal_match is not None:
-            event_time = float(temporal_match.group("time"))
-            if not math.isfinite(event_time) or event_time <= 0.0:
+        if declaration.temporal_trigger == DgsEventTemporalTrigger.GreaterEqual:
+            event_time = declaration.trigger_time
+            if event_time is None or not math.isfinite(event_time) or event_time <= 0.0:
                 raise UnsupportedDgsExpression("Local timed assignment requires a finite positive boundary")
             else:
                 pass
-        elif "time()" in arguments[1].replace(" ", ""):
+        elif declaration.temporal_trigger != DgsEventTemporalTrigger.NoClock:
             raise UnsupportedDgsExpression("Local timed assignments require time() >= a positive constant")
         else:
             pass
@@ -3016,7 +2470,7 @@ class ParsedDgsBlockDefinition:
         "parameter_limits",
         "mode_dict",
         "procedural_logic",
-        "discrete_event_actions",
+        "event_declarations",
         "variable_units",
         "unsupported_lines",
         "signal_dependencies",
@@ -3034,7 +2488,7 @@ class ParsedDgsBlockDefinition:
                  parameter_limits: List[Comparison],
                  mode_dict: Dict[Var, Expr | Const],
                  procedural_logic: List[ProceduralLogicBase],
-                 discrete_event_actions: List[DgsDiscreteEventAction],
+                 event_declarations: List[DgsEventDeclaration],
                  variable_units: List[DgsVariableUnitMetadata],
                  unsupported_lines: List[str],
                  signal_dependencies: Dict[str, Set[str]],
@@ -3053,7 +2507,7 @@ class ParsedDgsBlockDefinition:
         :param parameter_limits: Exact open or closed parameter-domain inequalities.
         :param mode_dict: Procedural runtime defaults.
         :param procedural_logic: Retained procedural logic entries.
-        :param discrete_event_actions: Validated source switch events awaiting FID resolution.
+        :param event_declarations: Common interpreted declarations for every event family.
         :param variable_units: Validated exact source variable-unit declarations.
         :param unsupported_lines: Unsupported source statements.
         :param signal_dependencies: Signal dependency graph.
@@ -3080,7 +2534,7 @@ class ParsedDgsBlockDefinition:
         self.parameter_limits = parameter_limits
         self.mode_dict = mode_dict
         self.procedural_logic = procedural_logic
-        self.discrete_event_actions = discrete_event_actions
+        self.event_declarations: List[DgsEventDeclaration] = list(event_declarations)
         self.variable_units = variable_units
         self.unsupported_lines = unsupported_lines
         self.signal_dependencies = signal_dependencies
@@ -3088,6 +2542,7 @@ class ParsedDgsBlockDefinition:
             self.lookup_calls: Dict[str, DgsLookupCall] = dict()
         else:
             self.lookup_calls = dict(lookup_calls)
+
 
 
 class DgsResolvedSwitchTarget:
@@ -3419,6 +2874,7 @@ class DgsDirectRootBuildResult:
     """
 
     __slots__ = (
+        "event_sources",
         "root_block",
         "child_block_by_slot_id",
         "graphical_tree_by_slot_id",
@@ -3435,6 +2891,7 @@ class DgsDirectRootBuildResult:
         direct_entries: List[ElmCompInstanceEntry],
         equipment_block_by_slot_id: Dict[str, Block] | None = None,
         variable_bindings: DgsVariableBindings | None = None,
+        event_sources: List[DgsEventSource] | None = None,
     ) -> None:
         """Store the root and exact direct-child lookup tables.
 
@@ -3446,8 +2903,10 @@ class DgsDirectRootBuildResult:
         :param equipment_block_by_slot_id: Built-in element port blocks keyed
             by slot FID.
         :param variable_bindings: Correspondence belonging to this parser assembly.
+        :param event_sources: Exact nested formula occurrences containing value events.
         :return: None.
         """
+        self.event_sources: List[DgsEventSource] = list() if event_sources is None else list(event_sources)
         self.root_block: Block = root_block
         self.child_block_by_slot_id: Dict[str, Block] = child_block_by_slot_id
         self.graphical_tree_by_slot_id: Dict[
@@ -3657,20 +3116,6 @@ def _build_expr_signal_name_set(expr: Expr) -> Set[str]:
     return names
 
 
-def _build_name_to_var_map(vars_list: List[Var]) -> Dict[str, Var]:
-    """
-    Build a variable lookup by name.
-
-    :param vars_list: Variable list.
-    :returns: Variable lookup by name.
-    """
-    mapping: Dict[str, Var] = dict()
-    var: Var
-    for var in vars_list:
-        mapping[var.name] = var
-    return mapping
-
-
 def _build_filtered_neighbor_set(graph: Dict[str, Set[str]], node_id: str, node_ids: Set[str]) -> Set[str]:
     """
     Build the neighbor subset of one node restricted to ``node_ids``.
@@ -3740,70 +3185,6 @@ def _build_instance_entry_lookup_by_type_name(
         else:
             pass
     return mapping
-
-
-def _disjoint_set_find(parent: Dict[str, str], name: str) -> str:
-    """
-    Return the representative of one disjoint-set name.
-
-    :param parent: Disjoint-set parent map.
-    :param name: Queried element name.
-    :returns: Representative name.
-    """
-    if name not in parent:
-        parent[name] = name
-    else:
-        pass
-
-    root: str = parent[name]
-    while root != parent[root]:
-        parent[root] = parent[parent[root]]
-        root = parent[root]
-
-    return root
-
-
-def _disjoint_set_union(parent: Dict[str, str], left_name: str, right_name: str) -> None:
-    """
-    Union two disjoint-set names.
-
-    :param parent: Disjoint-set parent map.
-    :param left_name: Left element name.
-    :param right_name: Right element name.
-    :returns: None.
-    """
-    left_root: str = _disjoint_set_find(parent, left_name)
-    right_root: str = _disjoint_set_find(parent, right_name)
-
-    if left_root != right_root:
-        parent[right_root] = left_root
-    else:
-        pass
-
-
-def _normalize_graph_signal_name(name: str) -> str:
-    text = name.strip().strip('"')
-    text = re.sub(r'\(\d+\)$', '', text).strip()
-    return text
-
-
-def _normalize_dgs_pointer_id(pointer_value: object | None) -> str:
-    """Normalize one optional DGS pointer without inventing an identifier.
-
-    :param pointer_value: Parsed pointer value or a DGS empty placeholder.
-    :return: Trimmed identifier, or an empty string when no object is linked.
-    """
-    if pointer_value is None:
-        pointer_id: str = ""
-    elif isinstance(pointer_value, str):
-        stripped_pointer_id: str = pointer_value.strip()
-        if stripped_pointer_id in {"", "*"}:
-            pointer_id = ""
-        else:
-            pointer_id = stripped_pointer_id
-    else:
-        pointer_id = str(pointer_value).strip()
-    return pointer_id
 
 
 def get_blkslot_signal_interface(
@@ -4008,18 +3389,45 @@ def _build_symbol_table(
     return symbol_table, state_vars, state_var_map, diff_var_map, param_var_map
 
 
+def get_dgs_event_declarations(blkdef: BlkDef) -> List[DgsEventDeclaration]:
+    """Normalize source calls once and invalidate only when source equations change.
+
+    :param blkdef: Native definition owning the event source.
+    :return: Cached common declarations, including explicit invalid declarations.
+    """
+    signature: Tuple[str, ...] = tuple(blkdef.equations_raw)
+    if blkdef.event_source_signature != signature:
+        declarations: List[DgsEventDeclaration] = list()
+        statement: str
+        for statement in _split_equation_statements(blkdef.equations_raw):
+            kind: str = classify_dgs_statement(statement)[0]
+            if kind == "discrete_event":
+                declarations.append(read_dgs_event(statement))
+            else:
+                pass
+        blkdef.normalized_events = declarations
+        blkdef.event_source_signature = signature
+    else:
+        pass
+    return blkdef.normalized_events
+
+
 def _parse_blkdef(
         blkdef: BlkDef,
         shared_signals: Dict[str, Var],
         simulation_domain: DynamicSimulationMode = DynamicSimulationMode.RMS,
+        known_event_names: Set[str] | None = None,
 ) -> ParsedDgsBlockDefinition:
     """Parse one DGS block definition into its typed symbolic contract.
 
     :param blkdef: Source DGS block definition.
     :param shared_signals: Shared symbolic signals available to the block.
     :param simulation_domain: Dynamic simulation domain used by domain helpers.
+    :param known_event_names: Names and FIDs exported for named event resolution.
     :return: Parsed symbolic definition and its fail-closed diagnostics.
     """
+    normalized_events: List[DgsEventDeclaration] = get_dgs_event_declarations(blkdef)
+    event_cursor: int = 0
     symbol_table, state_vars, state_var_map, diff_var_map, _param_var_map = _build_symbol_table(blkdef, shared_signals)
     _predeclare_statement_lhs_symbols(blkdef, symbol_table)
     boundary_parameter_uids: Set[int] = set()
@@ -4044,7 +3452,7 @@ def _parse_blkdef(
     init_rhs: Dict[str, Expr] = dict()
     parameter_limits: List[Comparison] = list()
     variable_units: List[DgsVariableUnitMetadata] = list()
-    discrete_event_actions: List[DgsDiscreteEventAction] = list()
+    event_declarations: List[DgsEventDeclaration] = list()
     unsupported_lines: List[str] = list()
     signal_dependencies: Dict[str, Set[str]] = dict()
 
@@ -4101,53 +3509,19 @@ def _parse_blkdef(
                     _comparison_to_expr(diagnostic.condition_expr)
                 )
         elif stmt_kind == 'discrete_event':
+            declaration: DgsEventDeclaration = normalized_events[event_cursor]
+            event_cursor += 1
             try:
-                local_assignment: ResetOnRisingEdgeLogic | None = parser.parse_local_assignment_event(stmt)
-            except (UnsupportedDgsExpression, ValueError, SyntaxError):
-                local_assignment = None
+                interpreted_event: DgsEventDeclaration = parser.interpret_event(declaration, known_event_names)
+            except UnsupportedDgsExpression:
+                unsupported_lines.append(stmt)
             else:
-                pass
-            if local_assignment is not None:
-                local_logic: ResetOnRisingEdgeLogic = local_assignment
-                signal_dependencies[stmt] = _build_expr_signal_name_set(_comparison_to_expr(local_logic.reset_expr))
-                signal_dependencies[stmt].update(_build_expr_signal_name_set(_comparison_to_expr(local_logic.value_expr)))
-            else:
-                event_action: DgsDiscreteEventAction | None = (
-                    parse_dgs_discrete_event_statement(statement=stmt)
-                )
-                if event_action is None:
-                    unsupported_lines.append(stmt)
-                else:
-                    try:
-                        event_guard: Expr = _comparison_to_expr(
-                            parser.parse(event_action.get_trigger_signal_name())
-                        )
-                        event_trigger: Expr = _comparison_to_expr(
-                            parser.parse(event_action.get_trigger_expression())
-                        )
-                        event_delay: Expr = _comparison_to_expr(
-                            parser.parse(event_action.get_delay_expression())
-                        )
-                    except UnsupportedDgsExpression:
-                        unsupported_lines.append(stmt)
-                    else:
-                        discrete_event_actions.append(
-                            event_action.with_symbolic_expressions(
-                                guard_expression=event_guard,
-                                trigger_expression=event_trigger,
-                                delay_expression=event_delay,
-                            )
-                        )
-                        event_dependencies: Set[str] = _build_expr_signal_name_set(
-                            event_guard
-                        )
-                        event_dependencies.update(
-                            _build_expr_signal_name_set(event_trigger)
-                        )
-                        event_dependencies.update(
-                            _build_expr_signal_name_set(event_delay)
-                        )
-                        signal_dependencies[stmt] = event_dependencies
+                event_declarations.append(interpreted_event)
+                dependencies: Set[str] = set()
+                expression: Expr | Comparison
+                for expression in interpreted_event.expressions.values():
+                    dependencies.update(_build_expr_signal_name_set(_comparison_to_expr(expression)))
+                signal_dependencies[stmt] = dependencies
         elif stmt_kind == 'unit_metadata':
             try:
                 symbol_name: str
@@ -4266,7 +3640,7 @@ def _parse_blkdef(
         parameter_limits=parameter_limits,
         mode_dict=dict(parser.procedural_mode_defaults),
         procedural_logic=list(parser.procedural_logic_entries),
-        discrete_event_actions=discrete_event_actions,
+        event_declarations=event_declarations,
         variable_units=variable_units,
         unsupported_lines=unsupported_lines,
         signal_dependencies=signal_dependencies,
@@ -4293,6 +3667,14 @@ def parse_dgs_block_definitions_from_circuit(
     """
     shared_signals: Dict[str, Var] = dict()
     parsed_blocks: Dict[str, ParsedDgsBlockDefinition] = dict()
+    known_event_names: Set[str] = set()
+    for event_record in circuit.events:
+        for event_name_field in ("ID", "loc_name"):
+            event_name: str | None = event_record.fields.get(event_name_field, None)
+            if event_name is not None:
+                known_event_names.add(event_name)
+            else:
+                pass
     blkdef: BlkDef
 
     for blkdef in circuit.blkdefs:
@@ -4305,6 +3687,7 @@ def parse_dgs_block_definitions_from_circuit(
                 blkdef=blkdef,
                 shared_signals=shared_signals,
                 simulation_domain=simulation_domain,
+                known_event_names=known_event_names,
             )
         else:
             raise ValueError(
@@ -4419,7 +3802,7 @@ def _validate_structural_root_definition(
         or len(root_blkdef.parameter_limits) > 0
         or len(root_blkdef.mode_dict) > 0
         or len(root_blkdef.procedural_logic) > 0
-        or len(root_blkdef.discrete_event_actions) > 0
+        or any(declaration.adapter == DgsEventAdapter.Switch for declaration in root_blkdef.event_declarations)
         or len(root_blkdef.deferred_assignment_logic) > 0
     )
     if (
@@ -4433,105 +3816,6 @@ def _validate_structural_root_definition(
     else:
         pass
 
-
-def _collect_internal_candidate_blocks(
-    selected_block: ParsedDgsBlockDefinition,
-    parsed_blocks: Dict[str, ParsedDgsBlockDefinition],
-) -> Dict[str, ParsedDgsBlockDefinition]:
-    """
-    Collect candidate internal blocks for a selected composite block using only
-    signal-name overlap and dependency closure.
-
-    :param selected_block: Selected composite parsed block.
-    :param parsed_blocks: All parsed blocks.
-    :return: Internal candidate blocks keyed by block identifier.
-    """
-    seed_signals: Set[str] = set()
-    seed_signals |= set(selected_block.blkdef.inputs)
-    seed_signals |= set(selected_block.blkdef.outputs)
-    seed_signals |= set(selected_block.blkdef.internals)
-
-    reachable: Dict[str, ParsedDgsBlockDefinition] = dict()
-    frontier_signals: Set[str] = set(seed_signals)
-
-    changed: bool = True
-    while changed:
-        changed = False
-
-        for block_id, parsed in parsed_blocks.items():
-            if block_id == selected_block.blkdef.ID:
-                pass
-            elif block_id in reachable:
-                pass
-            else:
-                block_signals: Set[str] = set()
-                block_signals |= set(parsed.blkdef.inputs)
-                block_signals |= set(parsed.blkdef.outputs)
-                block_signals |= set(parsed.blkdef.internals)
-
-                if len(block_signals & frontier_signals) > 0:
-                    reachable[block_id] = parsed
-                    frontier_signals |= block_signals
-                    changed = True
-                else:
-                    pass
-
-    return reachable
-
-def _score_internal_candidate(
-    selected_block: ParsedDgsBlockDefinition,
-    candidate_block: ParsedDgsBlockDefinition,
-) -> int:
-    """
-    Score how likely a block is to belong to the internal structure of a selected block.
-
-    :param selected_block: Selected composite block.
-    :param candidate_block: Candidate internal block.
-    :return: Integer score.
-    """
-    selected_inputs: Set[str] = set(selected_block.blkdef.inputs)
-    selected_outputs: Set[str] = set(selected_block.blkdef.outputs)
-    selected_internals: Set[str] = set(selected_block.blkdef.internals)
-
-    candidate_inputs: Set[str] = set(candidate_block.blkdef.inputs)
-    candidate_outputs: Set[str] = set(candidate_block.blkdef.outputs)
-    candidate_internals: Set[str] = set(candidate_block.blkdef.internals)
-
-    score: int = 0
-
-    score += 4 * len(candidate_inputs & selected_inputs)
-    score += 4 * len(candidate_outputs & selected_outputs)
-    score += 3 * len(candidate_outputs & selected_internals)
-    score += 3 * len(candidate_inputs & selected_internals)
-    score += 2 * len(candidate_internals & selected_internals)
-    score += 1 * len(candidate_internals & selected_inputs)
-    score += 1 * len(candidate_internals & selected_outputs)
-
-    return score
-
-def _filter_internal_candidates(
-    selected_block: ParsedDgsBlockDefinition,
-    candidates: Dict[str, ParsedDgsBlockDefinition],
-    min_score: int = 2,
-) -> Dict[str, ParsedDgsBlockDefinition]:
-    """
-    Filter candidate internal blocks using signal-overlap scoring.
-
-    :param selected_block: Selected composite block.
-    :param candidates: Candidate blocks.
-    :param min_score: Minimum score to keep.
-    :return: Filtered candidate blocks.
-    """
-    filtered: Dict[str, ParsedDgsBlockDefinition] = dict()
-
-    for block_id, parsed in candidates.items():
-        score: int = _score_internal_candidate(selected_block, parsed)
-        if score >= min_score:
-            filtered[block_id] = parsed
-        else:
-            pass
-
-    return filtered
 
 def _parameter_values_by_type_id(
         entries: Iterable[ElmCompInstanceEntry],
@@ -4998,6 +4282,7 @@ def _bind_graphical_reference_internals(
     parsed_parent: ParsedDgsBlockDefinition,
     parent_block: Block,
     initialization: DgsGraphicalInitialization | None = None,
+    child_path: Tuple[str, ...] | None = None,
 ) -> None:
     """Identify child internals with the enclosing variables named on ``BlkRef``.
 
@@ -5016,17 +4301,14 @@ def _bind_graphical_reference_internals(
     :param parsed_parent: Parsed enclosing definition.
     :param parent_block: Materialized enclosing block updated in place.
     :param initialization: Shared pending symbolic conditions during graphical assembly.
+    :param child_path: Exact occurrence whose aliases the central map resolved.
     :return: None.
     """
-    if len(reference.internals) == 0:
-        return
-    elif len(reference.internals) != len(parsed_child.blkdef.internals):
-        raise ValueError(
-            "Graphical BlkRef internal bindings do not match the referenced "
-            f"definition: {reference.ID}"
-        )
+    pairs: Tuple[Tuple[str, str], ...]
+    if initialization is not None and initialization.bindings is not None and child_path is not None:
+        pairs = initialization.bindings.reference_alias_pairs(child_path, DgsRelationKind.INTERNAL_ALIAS)
     else:
-        pass
+        pairs = get_reference_alias_pairs(reference, parsed_child.blkdef, DgsVariableCategory.INTERNAL)
 
     # Each token names a different variable, so one snapshot of the computed
     # variables of both sides is valid for the whole reference.
@@ -5035,7 +4317,7 @@ def _bind_graphical_reference_internals(
     parent_port_uids: Set[int] = set(var.uid for var in list(parent_block.in_vars) + list(parent_block.out_vars))
     child_internal_name: str
     parent_name: str
-    for child_internal_name, parent_name in zip(parsed_child.blkdef.internals, reference.internals):
+    for child_internal_name, parent_name in pairs:
         binding_label: str = f"{reference.ID}.{child_internal_name.strip()}={parent_name.strip()}"
         parsed_child_var: Var | None = parsed_child.symbol_table.get(child_internal_name.strip(), None)
         parsed_parent_var: Var | None = parsed_parent.symbol_table.get(parent_name.strip(), None)
@@ -5119,6 +4401,7 @@ def _bind_graphical_reference_states(
     parsed_parent: ParsedDgsBlockDefinition,
     parent_block: Block,
     initialization: DgsGraphicalInitialization | None = None,
+    child_path: Tuple[str, ...] | None = None,
 ) -> None:
     """Identify child states with the enclosing states named on ``BlkRef``.
 
@@ -5139,24 +4422,21 @@ def _bind_graphical_reference_states(
     :param parsed_parent: Parsed enclosing definition.
     :param parent_block: Materialized enclosing block updated in place.
     :param initialization: Shared pending symbolic conditions during graphical assembly.
+    :param child_path: Exact occurrence whose aliases the central map resolved.
     :return: None.
     """
-    if len(reference.states) == 0:
-        return
-    elif len(reference.states) != len(parsed_child.blkdef.states):
-        raise ValueError(
-            "Graphical BlkRef state bindings do not match the referenced "
-            f"definition: {reference.ID}"
-        )
+    pairs: Tuple[Tuple[str, str], ...]
+    if initialization is not None and initialization.bindings is not None and child_path is not None:
+        pairs = initialization.bindings.reference_alias_pairs(child_path, DgsRelationKind.STATE_ALIAS)
     else:
-        pass
+        pairs = get_reference_alias_pairs(reference, parsed_child.blkdef, DgsVariableCategory.STATE)
 
     child_state_uids: Set[int] = set(var.uid for owner in child_block.get_all_blocks() for var in owner.state_vars)
     parent_computed_uids: Set[int] = _get_block_computed_uids(block=parent_block)
     parent_port_uids: Set[int] = set(var.uid for var in list(parent_block.in_vars) + list(parent_block.out_vars))
     child_state_name: str
     parent_name: str
-    for child_state_name, parent_name in zip(parsed_child.blkdef.states, reference.states):
+    for child_state_name, parent_name in pairs:
         binding_label: str = f"{reference.ID}.{child_state_name.strip()}={parent_name.strip()}"
         parsed_child_var: Var | None = parsed_child.symbol_table.get(child_state_name.strip(), None)
         parsed_parent_var: Var | None = parsed_parent.symbol_table.get(parent_name.strip(), None)
@@ -5353,7 +4633,7 @@ def _resolve_deferred_dgs_state_events(
 class DgsGraphicalInitialization:
     """Keep instance initialization expressions pending until wiring is complete."""
 
-    __slots__ = ("factory", "pending", "symbols", "held_candidates", "held_inputs", "bindings")
+    __slots__ = ("factory", "pending", "symbols", "held_candidates", "held_inputs", "bindings", "event_sources")
 
     def __init__(self, connection_map: DgsDynamicConnectionMap | None = None,
                  instance_path: Tuple[str, ...] = tuple()) -> None:
@@ -5364,6 +4644,7 @@ class DgsGraphicalInitialization:
         :return: None.
         """
         self.factory: VarFactory = VarFactory()
+        self.event_sources: List[DgsEventSource] = list()
         self.bindings: DgsVariableBindings | None
         if connection_map is None:
             self.bindings = None
@@ -5665,27 +4946,25 @@ def _build_block_from_parsed(
         else:
             pass
 
+    switch_events: List[DgsEventDeclaration] = list(
+        declaration for declaration in parsed.event_declarations
+        if declaration.adapter == DgsEventAdapter.Switch)
     event_index: int
-    event_action: DgsDiscreteEventAction
-    for event_index, event_action in enumerate(parsed.discrete_event_actions):
-        guard_expression: Expr | None = event_action.get_symbolic_guard_expression()
-        trigger_expression: Expr | None = event_action.get_symbolic_trigger_expression()
-        delay_expression: Expr | None = event_action.get_symbolic_delay_expression()
+    event_declaration: DgsEventDeclaration
+    for event_index, event_declaration in enumerate(switch_events):
+        command: DgsDiscreteEventCommand | None = get_dgs_switch_command(event_declaration)
+        if command is None:
+            raise UnsupportedDgsExpression("Unsupported switch event features")
+        else:
+            pass
+        guard_expression: Expr = _comparison_to_expr(event_declaration.expressions["enable"])
+        trigger_expression: Expr = _comparison_to_expr(event_declaration.expressions["trigger"])
+        delay_expression: Expr = _comparison_to_expr(event_declaration.expressions["dtime"])
         event_target: DgsResolvedSwitchTarget | None
         if event_targets_by_slot_name is None:
             event_target = None
         else:
-            event_target = event_targets_by_slot_name.get(
-                event_action.get_target_slot_name(),
-                None,
-            )
-
-        if guard_expression is None or trigger_expression is None or delay_expression is None:
-            raise UnsupportedDgsExpression(
-                f"DGS switch event '{event_action.get_event_name()}' has incomplete expressions"
-            )
-        else:
-            pass
+            event_target = event_targets_by_slot_name.get(event_declaration.fields["target"], None)
 
         if event_target is None:
             guard_variables: List[Var] = guard_expression.get_vars()
@@ -5704,7 +4983,7 @@ def _build_block_from_parsed(
             else:
                 raise UnsupportedDgsExpression(
                     "DGS switch event target is unresolved or is not a StaSwitch: "
-                    f"{event_action.get_target_slot_name()}"
+                    f"{event_declaration.fields['target']}"
                 )
         else:
             if instance_dgs_id is None:
@@ -5733,10 +5012,10 @@ def _build_block_from_parsed(
                     target_terminal_index=event_target.terminal_index,
                     initial_closed=event_target.initial_closed,
                     command_closed=(
-                        event_action.get_command()
+                        command
                         == DgsDiscreteEventCommand.Close
                     ),
-                    name=event_action.get_event_name(),
+                    name=event_declaration.fields["name"],
                 )
             )
     parameter_limits: List[Comparison] = [
@@ -5791,6 +5070,23 @@ def _build_block_from_parsed(
     else:
         initialization.pending.append((runtime_block, retained_initial_conditions))
         initialization.symbols[id(runtime_block)] = symbol_table
+        pending_events: List[DgsEventDeclaration] = list(
+            declaration.remap(var_mapping) for declaration in parsed.event_declarations
+            if declaration.adapter in (DgsEventAdapter.ValueChange, DgsEventAdapter.Reference))
+        if len(pending_events) > 0:
+            event_symbols: Dict[str, Var] = dict(symbol_table)
+            if host_scope is not None:
+                for host_name, host_variable in host_scope.items():
+                    if host_name not in event_symbols:
+                        event_symbols[host_name] = host_variable
+                    else:
+                        pass
+            else:
+                pass
+            initialization.event_sources.append(DgsEventSource(
+                instance_path, parsed.blkdef.ID, runtime_block, pending_events, event_symbols))
+        else:
+            pass
     return runtime_block
 
 
@@ -5798,7 +5094,6 @@ def _internalize_initialized_dgs_slot_inputs(
     block: Block,
     parsed: ParsedDgsBlockDefinition,
     entry: ElmCompInstanceEntry,
-    circuit: DgsCircuit,
     initialization: DgsGraphicalInitialization | None = None,
 ) -> None:
     """Internalize initialized definition inputs omitted by one DGS slot.
@@ -5817,7 +5112,6 @@ def _internalize_initialized_dgs_slot_inputs(
     :param block: Materialized formula block for the concrete slot instance.
     :param parsed: Parsed block definition supplying declarations and ``inc()``.
     :param entry: Concrete DGS slot contract supplying the public inputs.
-    :param circuit: Authoritative incoming cables for omitted slot declarations.
     :param initialization: Conditions still pending until inter-block wiring finishes.
     :return: None.
     """
@@ -5830,19 +5124,11 @@ def _internalize_initialized_dgs_slot_inputs(
         # Only wired definition ports are public here. Unwired initialized
         # setpoints keep the existing held-value semantics, even if preceding
         # definition ports were removed from the executable input vector.
-        slot_input_names = set()
-        groups: List[List[str]] = entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
-        cable: BlkSig
-        for cable in circuit.blksigs:
-            if (_normalize_dgs_pointer_id(cable.pnodto) == entry.slot_id
-                    and _parse_dgs_graphical_connector_kind(int(cable.iconto)) == DgsGraphicalConnectorKind.Input):
-                ordinal: int = int(cable.inodto)
-                if 0 <= ordinal < len(groups):
-                    slot_input_names.update(groups[ordinal])
-                else:
-                    raise ValueError(f"DGS input ordinal {ordinal} is outside BlkDef {entry.type_id} for slot {entry.slot_id}")
-            else:
-                pass
+        if initialization is not None and initialization.bindings is not None:
+            slot_input_names = initialization.bindings.connected_input_names(
+                initialization.bindings.assembly_path + (str(entry.element_id),))
+        else:
+            slot_input_names = set()
     else:
         pass
     definition_input_names: Set[str] = set(parsed.blkdef.inputs)
@@ -6310,10 +5596,16 @@ def build_direct_root_elmcomp_block(
         )
     else:
         pass
-    _populate_direct_slot_connected_signals(
-        circuit=circuit,
-        direct_entries=direct_entries,
-    )
+    entry: ElmCompInstanceEntry
+    for entry in direct_entries:
+        slot_path: Tuple[str, ...] = root_path + (str(entry.slot_id),)
+        if variable_bindings is not None:
+            entry.connected_inputs = list(variable_bindings.connection_map.slot_signals.get(
+                (slot_path, DgsVariableCategory.INPUT), tuple()))
+            entry.connected_outputs = list(variable_bindings.connection_map.slot_signals.get(
+                (slot_path, DgsVariableCategory.OUTPUT), tuple()))
+        else:
+            pass
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] = (
         _resolve_switch_event_targets(
             circuit=circuit,
@@ -6495,7 +5787,6 @@ def build_direct_root_elmcomp_block(
                     block=child_block,
                     parsed=parsed_block,
                     entry=entry,
-                    circuit=circuit,
                     initialization=initialization,
                 )
 
@@ -6505,19 +5796,12 @@ def build_direct_root_elmcomp_block(
                 else:
                     child_block_by_slot_id[entry.slot_id] = child_block
 
-    # Formula children can use private port labels that differ from the cable
-    # label exposed by their slots. Reproduce the authoritative direct wiring
-    # before pruning structural root labels, so connected aliases do not become
-    # independent solver variables.
-    wired_block_by_slot_id: Dict[str, Block] = dict(child_block_by_slot_id)
-    wired_block_by_slot_id.update(equipment_block_by_slot_id)
-    _connect_direct_root_graphical_signals(
-        circuit=circuit,
-        direct_entries=direct_entries,
-        child_block_by_slot_id=wired_block_by_slot_id,
-        variable_bindings=variable_bindings,
-        instance_path=root_path,
-    )
+    # Every source endpoint has already been resolved by DgsCircuit. Runtime
+    # construction only registers concrete variables and applies that plan.
+    if variable_bindings is not None:
+        variable_bindings.apply_connections(root_path)
+    else:
+        pass
 
     # The importer completes the sole root Block without cloning its Var objects.
     if len(result.root_block.children) > 0:
@@ -6548,6 +5832,7 @@ def build_direct_root_elmcomp_block(
         direct_entries=direct_entries,
         equipment_block_by_slot_id=equipment_block_by_slot_id,
         variable_bindings=variable_bindings,
+        event_sources=initialization.event_sources,
     )
 
 
@@ -6979,16 +6264,6 @@ def build_standalone_blkdef_block_from_parsed_block(
     return runtime_block
 
 
-def build_graphic_node_index(circuit: DgsCircuit) -> Dict[str, object]:
-    """
-    Build a public index of graphical DGS nodes by identifier.
-
-    :param circuit: Parsed DGS circuit.
-    :return: Mapping from node id to graphical object.
-    """
-    return _build_graphic_node_index(circuit)
-
-
 def _build_blksig_adjacency(circuit: DgsCircuit) -> dict[str, set[str]]:
     """
     Build undirected adjacency graph over graphical nodes connected by BlkSig.
@@ -7167,1154 +6442,94 @@ def build_dgs_graphical_indexes(
     )
 
 
-def _collect_routed_graphical_source_signal_names(
-    node_ids: Set[str],
-    node_by_id: Dict[str, object],
-    node_signals: Dict[str, Set[str]],
-) -> Set[str]:
-    """Collect exact signal names read by selected ``BlkFrom`` nodes.
-
-    A blank source normally represents an intentional disconnected input. A
-    selected ``BlkFrom`` reading the same signal proves instead that the
-    signal is live and that its producer topology is absent from the export.
-
-    :param node_ids: Graphical component identifiers.
-    :param node_by_id: Parsed graphical objects keyed by identifier.
-    :param node_signals: Normalized signal names keyed by node identifier.
-    :return: Live routed signal names in the selected component.
-    """
-    routed_signal_names: Set[str] = set()
-    node_id: str
-
-    # Only routing nodes inside this exact component can affect its fail-closed
-    # disconnected-input decision.
-    for node_id in node_ids:
-        if isinstance(node_by_id.get(node_id, None), BlkFrom):
-            routed_signal_names.update(node_signals.get(node_id, set()))
-        else:
-            pass
-    return routed_signal_names
-
-
-def _record_unique_named_var(
-    candidate_var: Var,
-    var_by_name: Dict[str, Var],
-    ambiguous_names: Set[str],
-) -> None:
-    """Record a variable only while its symbolic name identifies one UID.
-
-    :param candidate_var: Variable discovered in the parent initialization
-        surface.
-    :param var_by_name: Unique variables accumulated by symbolic name.
-    :param ambiguous_names: Names discarded after multiple UIDs were found.
-    :return: None.
-    """
-    candidate_name: str = candidate_var.name
-    existing_var: Var | None = var_by_name.get(candidate_name, None)
-
-    if candidate_name in ambiguous_names:
-        pass
-    elif existing_var is None:
-        var_by_name[candidate_name] = candidate_var
-    elif existing_var.uid == candidate_var.uid:
-        pass
-    else:
-        # Ambiguous names must remain unresolved; choosing the first matching
-        # variable would reconnect models by text instead of identity.
-        var_by_name.pop(candidate_name, None)
-        ambiguous_names.add(candidate_name)
-
-
-def _build_parent_internal_var_lookup(
-    selected_block: ParsedDgsBlockDefinition,
-    parent_block: Block,
-) -> Dict[str, Var]:
-    """Resolve parent internals from their exact initialization variables.
-
-    The parsed definition retains the raw DGS name while the materialized
-    block owns the runtime UID. Initialization keys and dependencies are the
-    authoritative bridge between those representations. Duplicate runtime
-    names are rejected rather than guessed.
-
-    :param selected_block: Parsed parent block definition.
-    :param parent_block: Materialized parent runtime block.
-    :return: Unambiguous parent internal variables keyed by raw DGS name.
-    """
-    runtime_var_by_name: Dict[str, Var] = dict()
-    ambiguous_runtime_names: Set[str] = set()
-    init_var: Var
-    init_expr: Expr
-    dependency_var: Var
-
-    # Initialization left-hand sides can themselves be graphical internals.
-    for init_var in parent_block.init_eqs.keys():
-        _record_unique_named_var(
-            candidate_var=init_var,
-            var_by_name=runtime_var_by_name,
-            ambiguous_names=ambiguous_runtime_names,
-        )
-
-    # Initialization expressions expose every parent internal consumed by an
-    # ``inc()`` equation without attaching dynamic metadata to Block.
-    for init_expr in parent_block.init_eqs.values():
-        for dependency_var in init_expr.get_vars():
-            _record_unique_named_var(
-                candidate_var=dependency_var,
-                var_by_name=runtime_var_by_name,
-                ambiguous_names=ambiguous_runtime_names,
-            )
-
-    parent_internal_vars: Dict[str, Var] = dict()
-    internal_name: str
-    for internal_name in list(selected_block.blkdef.internals) + list(selected_block.blkdef.states):
-        parsed_internal_var: Var | None = selected_block.symbol_table.get(
-            internal_name,
-            None,
-        )
-        if parsed_internal_var is None:
-            pass
-        else:
-            runtime_internal_var: Var | None = runtime_var_by_name.get(
-                parsed_internal_var.name,
-                None,
-            )
-            if runtime_internal_var is None:
-                pass
-            else:
-                parent_internal_vars[internal_name] = runtime_internal_var
-    return parent_internal_vars
-
-
-def _connect_graphical_parent_internal_signals(
-    selected_block: ParsedDgsBlockDefinition,
-    parent_block: Block,
-    child_blocks: Dict[str, Block],
-    child_input_index_by_connector: Dict[
-        str,
-        Dict[Tuple[DgsGraphicalConnectorKind, int], int],
-    ],
-    graphical_signals: List[BlkSig],
-    connections: List[GraphicConnectionInstruction],
-    routed_source_signal_names: Set[str],
-    node_by_id: Dict[str, object],
-    initialization: DgsGraphicalInitialization | None = None,
+def _materialize_graphical_parent_initialization(
+        initialization: DgsGraphicalInitialization,
+        instance_path: Tuple[str, ...],
 ) -> DgsGraphicalParentBindingResult:
-    """Bind parent ``inc()`` dependencies to exact graphical child values.
+    """Apply disconnected defaults from the central plan to pending initialization.
 
-    Concrete child outputs replace matching parent internals. A blank producer
-    creates a deterministic zero only when its exact child input is otherwise
-    unresolved. Signals read by ``BlkFrom`` remain unresolved when their
-    producer topology is absent, preventing a fabricated zero.
-
-    :param selected_block: Parsed parent graphical block definition.
-    :param parent_block: Materialized parent block updated in place.
-    :param child_blocks: Materialized graphical children keyed by identifier.
-    :param child_input_index_by_connector: Runtime child input indices keyed by
-        graphical connector kind and raw port.
-    :param graphical_signals: Exact graphical cables from the parsed DGS.
-    :param connections: Successfully resolved non-empty cable connections.
-    :param routed_source_signal_names: Signals read by selected ``BlkFrom``
-        nodes.
-    :param node_by_id: Parsed graphical objects keyed by identifier.
-    :param initialization: Pending conditions whose aliases are wired by the factory.
-    :return: Typed binding result for review and contract tests.
+    :param initialization: Registered runtime variables and pending conditions.
+    :param instance_path: Exact macro occurrence.
+    :return: Resolved, disconnected and unresolved parent signal names.
     """
-    parent_internal_vars: Dict[str, Var]
-    if initialization is None:
-        parent_internal_vars = _build_parent_internal_var_lookup(
-            selected_block=selected_block, parent_block=parent_block)
+    resolved: Set[str] = set()
+    disconnected: Set[str] = set()
+    if initialization.bindings is None:
+        raise ValueError("Graphical initialization requires the central DGS connection map")
     else:
-        parent_internal_vars = initialization.symbols[id(parent_block)]
-    parent_internal_names: Set[str] = set(selected_block.blkdef.internals)
-    resolved_internal_names: Set[str] = set()
-    disconnected_input_names: Set[str] = set()
-    unresolved_input_names: Set[str] = set()
-    connected_consumer_keys: Set[Tuple[str, int]] = set()
-    instruction: GraphicConnectionInstruction
-
-    # A resolved cable owns its consumer pin and cannot also be interpreted as
-    # an intentionally disconnected input.
-    for instruction in connections:
-        if instruction.consumer_input_index is None:
-            pass
-        else:
-            connected_consumer_keys.add((
-                instruction.consumer_node_id,
-                instruction.consumer_input_index,
-            ))
-
-    graphical_signal: BlkSig
-    for graphical_signal in graphical_signals:
-        signal_name: str = _normalize_graph_signal_name(
-            name=graphical_signal.loc_name,
-        )
-        source_node_id: str = _normalize_dgs_pointer_id(
-            pointer_value=graphical_signal.pnodfrom,
-        )
-        source_block: Block | None = child_blocks.get(source_node_id, None)
-        source_connector_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconfrom),
-                endpoint_node=node_by_id.get(source_node_id, None),
-                is_source_endpoint=True,
-            )
-        )
-        source_input_index_by_connector: Dict[
-            Tuple[DgsGraphicalConnectorKind, int],
-            int,
-        ] = child_input_index_by_connector.get(
-            source_node_id,
-            dict(),
-        )
-        source_output_index: int | None = (
-            _resolve_graphical_runtime_output_index(
-                endpoint_node=node_by_id.get(source_node_id, None),
-                graphical_output_index=int(graphical_signal.inodfrom),
-                exported_output_base=(
-                    _get_graphical_exported_output_base(
-                        endpoint_node=node_by_id.get(source_node_id, None),
-                        input_index_by_connector=(
-                            source_input_index_by_connector
-                        ),
-                    )
-                ),
-                runtime_output_count=(
-                    0 if source_block is None else len(source_block.out_vars)
-                ),
-            )
-        )
-        parent_internal_var: Var | None = parent_internal_vars.get(
-            signal_name,
-            None,
-        )
-
-        # The concrete source UID is authoritative for a parent internal with
-        # the same exact DGS signal identity.
-        if (
-            signal_name not in parent_internal_names
-            or signal_name in resolved_internal_names
-            or source_block is None
-            or source_connector_kind != DgsGraphicalConnectorKind.Output
-            or source_output_index is None
-            or parent_internal_var is None
-        ):
-            pass
-        else:
-            source_output_var: Var = source_block.out_vars[source_output_index]
-            if initialization is None:
-                parent_block.update_model(parent_internal_var, source_output_var)
-            else:
-                initialization.connect(parent_internal_var, source_output_var)
-            resolved_internal_names.add(signal_name)
-
-    for graphical_signal in graphical_signals:
-        signal_name = _normalize_graph_signal_name(
-            name=graphical_signal.loc_name,
-        )
-        source_node_id = _normalize_dgs_pointer_id(
-            pointer_value=graphical_signal.pnodfrom,
-        )
-        consumer_node_id: str = _normalize_dgs_pointer_id(
-            pointer_value=graphical_signal.pnodto,
-        )
-        consumer_block: Block | None = child_blocks.get(
-            consumer_node_id,
-            None,
-        )
-        consumer_connector_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconto),
-                endpoint_node=node_by_id.get(consumer_node_id, None),
-                is_source_endpoint=False,
-            )
-        )
-        consumer_index_lookup: Dict[
-            Tuple[DgsGraphicalConnectorKind, int],
-            int,
-        ] | None = child_input_index_by_connector.get(
-            consumer_node_id,
-            None,
-        )
-        if consumer_connector_kind is None or consumer_index_lookup is None:
-            consumer_runtime_index: int | None = None
-        else:
-            consumer_runtime_index = consumer_index_lookup.get(
-                (
-                    consumer_connector_kind,
-                    int(graphical_signal.inodto),
-                ),
-                None,
-            )
-        if consumer_runtime_index is None:
-            consumer_is_connected: bool = False
-        else:
-            consumer_is_connected = (
-                consumer_node_id,
-                consumer_runtime_index,
-            ) in connected_consumer_keys
-        parent_internal_var = parent_internal_vars.get(signal_name, None)
-
-        # Only one exact blank producer on a free child pin qualifies for the
-        # PowerFactory disconnected-input value.
-        if (
-            signal_name not in parent_internal_names
-            or signal_name in resolved_internal_names
-            or source_node_id != ""
-            or consumer_block is None
-            or consumer_runtime_index is None
-            or consumer_runtime_index < 0
-            or consumer_runtime_index >= len(consumer_block.in_vars)
-            or consumer_is_connected
-            or parent_internal_var is None
-        ):
-            pass
-        elif signal_name in routed_source_signal_names:
-            # A selected From node proves this is a live route whose producer
-            # class is absent, so zero would conceal missing parser coverage.
-            unresolved_input_names.add(signal_name)
-        else:
-            consumer_input_var: Var = consumer_block.in_vars[
-                consumer_runtime_index
-            ]
-            if initialization is None:
-                parent_block.update_model(parent_internal_var, consumer_input_var)
-            else:
-                initialization.connect(parent_internal_var, consumer_input_var)
-            consumer_block.event_dict[consumer_input_var] = Const(0.0)
-            resolved_internal_names.add(signal_name)
-            disconnected_input_names.add(signal_name)
-
-    return DgsGraphicalParentBindingResult(
-        resolved_internal_names=sorted(resolved_internal_names),
-        disconnected_input_names=sorted(disconnected_input_names),
-        unresolved_input_names=sorted(unresolved_input_names),
-    )
-
-
-def _build_graph_signal_alias_map(
-    node_ids: Set[str],
-    node_by_id: Dict[str, object],
-    node_signals: Dict[str, Set[str]],
-) -> Dict[str, Set[str]]:
-    parent: Dict[str, str] = dict()
-
-    for node_id in node_ids:
-        node = node_by_id.get(node_id)
-        if isinstance(node, BlkFrom):
-            aliases = sorted(node_signals.get(node_id, set()))
-            if len(aliases) < 2:
+        bindings: DgsVariableBindings = initialization.bindings
+        relation: DgsDynamicRelation
+        for relation in bindings.connection_map.relations:
+            if relation.instance_path != instance_path or relation.kind not in (
+                    DgsRelationKind.INTERNAL_SIGNAL, DgsRelationKind.DISCONNECTED_INPUT):
                 pass
             else:
-                head = aliases[0]
-                for alias in aliases[1:]:
-                    _disjoint_set_union(parent, head, alias)
-        else:
-            pass
-
-    groups: Dict[str, Set[str]] = dict()
-    for signal_names in node_signals.values():
-        for sig in signal_names:
-            root = _disjoint_set_find(parent, sig)
-            _append_to_string_set_map(groups, root, sig)
-
-    alias_map: Dict[str, Set[str]] = dict()
-    for group in groups.values():
-        for sig in group:
-            alias_map[sig] = set(group)
-
-    return alias_map
-
-
-def _build_augmented_graphical_adjacency(
-    node_ids: Set[str],
-    adjacency: Dict[str, Set[str]],
-    node_by_id: Dict[str, object],
-    node_signals: Dict[str, Set[str]],
-    alias_map: Dict[str, Set[str]],
-) -> Dict[str, Set[str]]:
-    expanded: Dict[str, Set[str]] = dict()
-    node_id: str
-    for node_id in node_ids:
-        expanded[node_id] = _build_filtered_neighbor_set(adjacency, node_id, node_ids)
-
-    routing_nodes: List[str] = [
-        node_id for node_id in node_ids
-        if isinstance(node_by_id.get(node_id), (BlkFrom, BlkGoto))
-    ]
-
-    for idx, left_id in enumerate(routing_nodes):
-        left_aliases: Set[str] = set()
-        for sig in node_signals.get(left_id, set()):
-            left_aliases |= alias_map.get(sig, {sig})
-
-        if len(left_aliases) == 0:
-            pass
-        else:
-            for right_id in routing_nodes[idx + 1:]:
-                right_aliases: Set[str] = set()
-                for sig in node_signals.get(right_id, set()):
-                    right_aliases |= alias_map.get(sig, {sig})
-
-                if len(left_aliases & right_aliases) == 0:
-                    pass
-                else:
-                    _append_to_string_set_map(expanded, left_id, right_id)
-                    _append_to_string_set_map(expanded, right_id, left_id)
-
-    return expanded
-
-
-def _graph_distance(adjacency: Dict[str, Set[str]], start_node: str, target_node: str) -> int:
-    if start_node == target_node:
-        return 0
-
-    visited: Set[str] = set()
-    frontier: List[Tuple[str, int]] = [(start_node, 0)]
-
-    while frontier:
-        node_id, dist = frontier.pop(0)
-        if node_id in visited:
-            pass
-        else:
-            visited.add(node_id)
-
-            for nxt in adjacency.get(node_id, set()):
-                if nxt == target_node:
-                    return dist + 1
-                elif nxt not in visited:
-                    frontier.append((nxt, dist + 1))
+                target: DgsDynamicVariable = bindings.connection_map.variables[relation.right]
+                resolved.add(target.name)
+                if relation.kind == DgsRelationKind.DISCONNECTED_INPUT:
+                    source: DgsVariableBinding | None = bindings.bindings.get(relation.left, None)
+                    if source is not None:
+                        source.owner.event_dict[source.variable] = Const(0.0)
+                        disconnected.add(target.name)
+                    else:
+                        pass
                 else:
                     pass
+        return DgsGraphicalParentBindingResult(sorted(resolved), sorted(disconnected),
+            list(bindings.connection_map.unresolved_inputs.get(instance_path, tuple())))
 
-    return 10**9
 
-
-def _resolve_graphic_block_connections(
-    selected_block: ParsedDgsBlockDefinition,
-    child_node_ids: List[str],
-    child_blocks: Dict[str, Block],
-    child_input_specs: Dict[str, List[str]],
-    child_input_index_by_connector: Dict[
-        str,
-        Dict[Tuple[DgsGraphicalConnectorKind, int], int],
-    ],
-    child_output_specs: Dict[str, List[str]],
-    graphical_signals: List[BlkSig],
-    adjacency: Dict[str, Set[str]],
-    node_by_id: Dict[str, object],
-    alias_map: Dict[str, Set[str]],
-    root_runtime_block: Block,
+def _mapped_graphical_connections(
+        bindings: DgsVariableBindings,
+        instance_path: Tuple[str, ...],
+        parent: Block,
+        child_blocks: Dict[str, Block],
 ) -> Tuple[List[GraphicConnectionInstruction], List[Var]]:
+    """Project the central source plan onto the constructed graphical interface.
+
+    :param bindings: Registered variables and their authoritative source map.
+    :param instance_path: Exact macro occurrence.
+    :param parent: Constructed macro boundary.
+    :param child_blocks: Materialized children by source FID.
+    :return: View instructions and the mapped public output variables.
     """
-    Resolve graphical connections by exact cable identity and then aliases.
-
-    Direct ``BlkSig`` endpoints and connector-local indices are authoritative.
-    Signal aliases and graph distance are used only when routing nodes or
-    incomplete exports prevent a direct structural connection.
-
-    :param selected_block: Parsed graphical macro definition.
-    :param child_node_ids: Materialized graphical child identifiers.
-    :param child_blocks: Runtime blocks keyed by graphical identifier.
-    :param child_input_specs: Runtime input names by child identifier.
-    :param child_input_index_by_connector: Compact runtime input indices keyed
-        by exact connector category and raw port.
-    :param child_output_specs: Runtime output names by child identifier.
-    :param graphical_signals: Exact graphical cable records.
-    :param adjacency: Augmented graphical adjacency.
-    :param node_by_id: Parsed graphical objects keyed by identifier.
-    :param alias_map: Equivalent signal labels used by routing nodes.
-    :param root_runtime_block: Runtime representation of the macro boundary.
-    :return: Connection instructions and resolved macro output variables.
-    """
-    producer_entries: List[Tuple[str, str, Var]] = list()
-    root_signal_vars: Dict[str, Var] = _build_name_to_var_map(
-        list(root_runtime_block.in_vars)
-    )
-
-    node_id: str
-    for node_id in child_node_ids:
-        block: Block = child_blocks[node_id]
-        output_index: int
-        output_name: str
-        for output_index, output_name in enumerate(
-                child_output_specs.get(node_id, list()),
-        ):
-            if output_index < len(block.out_vars):
-                producer_entries.append((node_id, output_name, block.out_vars[output_index]))
-            else:
-                pass
-
     connections: List[GraphicConnectionInstruction] = list()
-    connected_consumer_inputs: Set[Tuple[str, int]] = set()
-    explicit_consumer_inputs_seen: Set[Tuple[str, int]] = set()
-    explicit_root_outputs_seen: Set[int] = set()
-    explicit_root_output_sources: Dict[int, Tuple[str, int]] = dict()
-    explicit_root_input_outputs: Dict[int, Var] = dict()
-    root_node_id: str = str(selected_block.blkdef.ID)
-    root_input_names: List[str] = list(selected_block.blkdef.inputs)
-    root_output_names: List[str] = list(selected_block.blkdef.outputs)
-    root_input_index_by_connector: Dict[
-        Tuple[DgsGraphicalConnectorKind, int],
-        int,
-    ] = _build_ordinary_graphical_input_index(input_names=root_input_names)
-    # Edited PF diagrams can retain sparse pin numbers after a deleted input.
-    # Accept a remapping only with complete, unique, ordered boundary evidence.
-    boundary_pins = {}
-    boundary_valid = True
-    for cable in graphical_signals:
-        if _normalize_dgs_pointer_id(cable.pnodfrom) == root_node_id and int(cable.iconfrom) == 1:
-            name = _normalize_graph_signal_name(cable.loc_name)
-            pin = int(cable.inodfrom)
-            if name not in root_input_names or (pin in boundary_pins and boundary_pins[pin] != name):
-                boundary_valid = False
-            boundary_pins[pin] = name
-    ordered_pins = sorted(boundary_pins)
-    if (boundary_valid and ordered_pins and ordered_pins[-1] >= len(root_input_names)
-            and [boundary_pins[pin] for pin in ordered_pins] == root_input_names):
-        root_input_index_by_connector = {
-            (DgsGraphicalConnectorKind.Input, pin): index
-            for index, pin in enumerate(ordered_pins)
-        }
-    graphical_signal: BlkSig
-
-    # Reproduce direct cables before considering any label-based fallback.
-    for graphical_signal in graphical_signals:
-        source_node_id: str = _normalize_dgs_pointer_id(
-            pointer_value=graphical_signal.pnodfrom,
-        )
-        consumer_node_id: str = _normalize_dgs_pointer_id(
-            pointer_value=graphical_signal.pnodto,
-        )
-        source_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconfrom),
-                endpoint_node=node_by_id.get(source_node_id, None),
-                is_source_endpoint=True,
-            )
-        )
-        consumer_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(graphical_signal.iconto),
-                endpoint_node=node_by_id.get(consumer_node_id, None),
-                is_source_endpoint=False,
-            )
-        )
-        if (
-                source_node_id in child_blocks
-                and source_kind != DgsGraphicalConnectorKind.Output
-        ):
-            raise ValueError(
-                "Graphical DGS cable references an invalid child source "
-                f"connector: {graphical_signal.ID}"
-            )
-        elif (
-                source_node_id == root_node_id
-                and source_kind != DgsGraphicalConnectorKind.Input
-        ):
-            raise ValueError(
-                "Graphical DGS cable references an invalid root source "
-                f"connector: {graphical_signal.ID}"
-            )
-        elif source_node_id != "" and source_node_id not in node_by_id:
-            raise ValueError(
-                "Graphical DGS cable references a missing source FID: "
-                f"{graphical_signal.ID}"
-            )
-        else:
+    outputs: List[Var] = list(parent.out_vars)
+    source_binding: DgsVariableBinding
+    target_binding: DgsVariableBinding
+    kind: DgsRelationKind
+    for source_binding, target_binding, kind in bindings.mapped_connections(instance_path, include_aliases=False):
+        if kind not in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS):
             pass
-        if consumer_node_id != "" and consumer_node_id not in node_by_id:
-            raise ValueError(
-                "Graphical DGS cable references a missing target FID: "
-                f"{graphical_signal.ID}"
-            )
-        elif consumer_node_id == root_node_id:
-            root_output_index: int = int(graphical_signal.inodto)
-            if (
-                    consumer_kind != DgsGraphicalConnectorKind.Output
-                    or root_output_index < 0
-                    or root_output_index >= len(root_output_names)
-            ):
-                raise ValueError(
-                    "Graphical DGS cable targets an invalid root output: "
-                    f"{graphical_signal.ID}"
-                )
-            elif source_node_id == "":
-                raise ValueError(
-                    "Graphical DGS root output cable has no exact source: "
-                    f"{graphical_signal.ID}"
-                )
-            elif root_output_index in explicit_root_outputs_seen:
-                raise ValueError(
-                    "Graphical DGS root output has multiple explicit cables: "
-                    f"{root_output_names[root_output_index]}"
-                )
-            else:
-                explicit_root_outputs_seen.add(root_output_index)
-                if source_node_id == root_node_id:
-                    input_index: int = int(graphical_signal.inodfrom)
-                    if source_kind != DgsGraphicalConnectorKind.Input or not 0 <= input_index < len(root_input_names):
-                        raise ValueError(f"Graphical DGS root output has an invalid input source: {graphical_signal.ID}")
-                    else:
-                        explicit_root_input_outputs[root_output_index] = root_signal_vars[root_input_names[input_index]]
-                else:
-                    pass
-                if source_node_id in child_blocks:
-                    source_output_names: List[str] = child_output_specs.get(
-                        source_node_id,
-                        list(),
-                    )
-                    explicit_source_output_index: int | None = (
-                        _resolve_graphical_runtime_output_index(
-                            endpoint_node=node_by_id.get(
-                                source_node_id,
-                                None,
-                            ),
-                            graphical_output_index=int(
-                                graphical_signal.inodfrom
-                            ),
-                            exported_output_base=(
-                                _get_graphical_exported_output_base(
-                                    endpoint_node=node_by_id.get(
-                                        source_node_id,
-                                        None,
-                                    ),
-                                    input_index_by_connector=(
-                                        child_input_index_by_connector.get(
-                                            source_node_id,
-                                            dict(),
-                                        )
-                                    ),
-                                )
-                            ),
-                            runtime_output_count=len(source_output_names),
-                        )
-                    )
-                    if explicit_source_output_index is None:
-                        raise ValueError(
-                            "Graphical DGS cable references an invalid source "
-                            f"output: {graphical_signal.ID}"
-                        )
-                    else:
-                        explicit_root_output_sources[root_output_index] = (
-                            source_node_id,
-                            explicit_source_output_index,
-                        )
-                else:
-                    pass
         else:
-            pass
-        if consumer_kind is None:
-            consumer_runtime_index: int | None = None
-        else:
-            consumer_runtime_index = child_input_index_by_connector.get(
-                consumer_node_id,
-                dict(),
-            ).get(
-                (consumer_kind, int(graphical_signal.inodto)),
-                None,
-            )
-
-        if (
-                consumer_node_id in child_blocks
-                and (
-                    consumer_kind is None
-                    or consumer_runtime_index is None
-                )
-        ):
-            raise ValueError(
-                "Graphical DGS cable targets an invalid input connector: "
-                f"{graphical_signal.ID}"
-            )
-        else:
-            pass
-
-        if (
-                consumer_node_id in child_blocks
-                and consumer_runtime_index is not None
-        ):
-            consumer_key: Tuple[str, int] = (
-                consumer_node_id,
-                consumer_runtime_index,
-            )
-            if consumer_key in explicit_consumer_inputs_seen:
-                raise ValueError(
-                    "Graphical DGS input has multiple explicit cables: "
-                    f"{consumer_node_id}[{consumer_runtime_index}]"
-                )
-            elif (
-                    consumer_kind in {
-                        DgsGraphicalConnectorKind.LowerLimitInput,
-                        DgsGraphicalConnectorKind.UpperLimitInput,
-                    }
-                    and source_node_id not in child_blocks
-                    and source_node_id != root_node_id
-            ):
-                # A limit cable from a routing node (BlkFrom) has no concrete
-                # endpoint here, so its limit input stays open to the alias
-                # fallback below, which binds REEC freeze_up/freeze_low.
-                pass
-            else:
-                explicit_consumer_inputs_seen.add(consumer_key)
-            if (
-                    source_node_id in child_blocks
-                    and source_kind == DgsGraphicalConnectorKind.Output
-            ):
-                source_output_names: List[str] = child_output_specs.get(
-                    source_node_id,
-                    list(),
-                )
-                source_output_index: int | None = (
-                    _resolve_graphical_runtime_output_index(
-                        endpoint_node=node_by_id.get(source_node_id, None),
-                        graphical_output_index=int(graphical_signal.inodfrom),
-                        exported_output_base=(
-                            _get_graphical_exported_output_base(
-                                endpoint_node=node_by_id.get(
-                                    source_node_id,
-                                    None,
-                                ),
-                                input_index_by_connector=(
-                                    child_input_index_by_connector.get(
-                                        source_node_id,
-                                        dict(),
-                                    )
-                                ),
-                            )
-                        ),
-                        runtime_output_count=len(source_output_names),
-                    )
-                )
-                if source_output_index is None:
-                    raise ValueError(
-                        "Graphical DGS cable references an invalid source "
-                        f"output: {graphical_signal.ID}"
-                    )
-                else:
-                    consumer_input_names: List[str] = child_input_specs.get(
-                        consumer_node_id,
-                        list(),
-                    )
-                    if consumer_runtime_index >= len(consumer_input_names):
-                        raise ValueError(
-                            "Graphical DGS cable resolved outside the consumer "
-                            f"interface: {graphical_signal.ID}"
-                        )
-                    else:
-                        connections.append(
-                            GraphicConnectionInstruction(
-                                consumer_node_id=consumer_node_id,
-                                consumer_input_name=consumer_input_names[
-                                    consumer_runtime_index
-                                ],
-                                source_kind="block_output",
-                                consumer_input_index=consumer_runtime_index,
-                                source_output_name=source_output_names[
-                                    source_output_index
-                                ],
-                                source_output_index=source_output_index,
-                                source_node_id=source_node_id,
-                            )
-                        )
-                        connected_consumer_inputs.add(consumer_key)
-            elif (
-                    source_node_id == root_node_id
-                    and source_kind == DgsGraphicalConnectorKind.Input
-            ):
-                root_runtime_input_index: int | None = (
-                    root_input_index_by_connector.get(
-                        (source_kind, int(graphical_signal.inodfrom)),
-                        None,
-                    )
-                )
-                labelled_root_input: str = _normalize_graph_signal_name(str(graphical_signal.loc_name))
-                if root_input_names.count(labelled_root_input) == 1:
-                    # A drawing may skip a port number: REGC_A draws Qgen0,
-                    # Iqcmd, Vt, Lvplsw0, Ipcmd on ports 0, 1, 3, 4, 5. A
-                    # cable labelled with one root input binds to that input.
-                    root_runtime_input_index = root_input_names.index(labelled_root_input)
-                else:
-                    pass
-                if (
-                        root_runtime_input_index is None
-                        or root_runtime_input_index >= len(root_input_names)
-                ):
-                    raise ValueError(
-                        "Graphical DGS cable references an invalid root input: "
-                        f"{graphical_signal.ID}"
-                    )
-                else:
-                    source_root_name: str = root_input_names[
-                        root_runtime_input_index
-                    ]
-                    consumer_input_names = child_input_specs.get(
-                        consumer_node_id,
-                        list(),
-                    )
-                    if consumer_runtime_index >= len(consumer_input_names):
-                        raise ValueError(
-                            "Graphical DGS cable resolved outside the consumer "
-                            f"interface: {graphical_signal.ID}"
-                        )
-                    else:
-                        connections.append(
-                            GraphicConnectionInstruction(
-                                consumer_node_id=consumer_node_id,
-                                consumer_input_name=consumer_input_names[
-                                    consumer_runtime_index
-                                ],
-                                source_kind="root_input",
-                                consumer_input_index=consumer_runtime_index,
-                                source_root_name=source_root_name,
-                            )
-                        )
-                        connected_consumer_inputs.add(consumer_key)
-            else:
-                pass
-        else:
-            pass
-
-    # Resolve routes without concrete endpoints through deterministic aliases.
-    consumer_node_id: str
-    for consumer_node_id in child_node_ids:
-        # A limit parameter has a runtime slot but no graphical port, so no
-        # route can reach it and it keeps its parameter value.
-        drawn_input_indices: Set[int] = set(
-            child_input_index_by_connector.get(consumer_node_id, dict()).values()
-        )
-        input_index: int
-        input_name: str
-        for input_index, input_name in enumerate(
-                child_input_specs.get(consumer_node_id, list()),
-        ):
-            fallback_consumer_key: Tuple[str, int] = (
-                consumer_node_id,
-                input_index,
-            )
-            if (
-                    fallback_consumer_key in connected_consumer_inputs
-                    or fallback_consumer_key in explicit_consumer_inputs_seen
-                    or input_index not in drawn_input_indices
-            ):
-                pass
-            else:
-                input_aliases: Set[str] = alias_map.get(
-                    input_name,
-                    {input_name},
-                )
-                candidates: List[Tuple[int, int, str, str]] = list()
-
-                producer_node_id: str
-                output_name: str
-                _out_var: Var
-                for producer_node_id, output_name, _out_var in producer_entries:
-                    if producer_node_id == consumer_node_id:
-                        pass
-                    elif len(input_aliases & alias_map.get(output_name, {output_name})) == 0:
-                        pass
-                    else:
-                        distance: int = _graph_distance(
-                            adjacency,
-                            consumer_node_id,
-                            producer_node_id,
-                        )
-                        exact_score: int = 0 if output_name == input_name else 1
-                        candidates.append((exact_score, distance, producer_node_id, output_name))
-
-                if len(candidates) > 0:
-                    candidates.sort()
-                    best: Tuple[int, int, str, str] = candidates[0]
-                    if len(candidates) > 1:
-                        second_best: Tuple[int, int, str, str] = candidates[1]
-                        if (
-                                best[0] == second_best[0]
-                                and best[1] == second_best[1]
-                        ):
-                            raise ValueError(
-                                "Graphical DGS input has ambiguous producers: "
-                                f"{input_name}"
-                            )
-                        else:
-                            pass
+            source: DgsDynamicVariable = bindings.connection_map.variables[source_binding.declaration_index]
+            target: DgsDynamicVariable = bindings.connection_map.variables[target_binding.declaration_index]
+            if target.instance_path == instance_path and target.category == DgsVariableCategory.OUTPUT:
+                outputs[target.position] = source_binding.variable
+            elif len(target.instance_path) == len(instance_path) + 1 and target.instance_path[-1] in child_blocks:
+                consumer_id: str = target.instance_path[-1]
+                consumer: Block = child_blocks[consumer_id]
+                runtime_index: int | None = None
+                position: int
+                variable: Var
+                for position, variable in enumerate(consumer.in_vars):
+                    if variable is target_binding.variable:
+                        runtime_index = position
                     else:
                         pass
-                    connections.append(
-                        GraphicConnectionInstruction(
-                            consumer_node_id=consumer_node_id,
-                            consumer_input_name=input_name,
-                            source_kind="block_output",
-                            consumer_input_index=input_index,
-                            source_node_id=best[2],
-                            source_output_name=best[3],
-                            source_output_index=child_output_specs.get(best[2], list()).index(best[3]),
-                        )
-                    )
-                else:
-                    root_candidates: List[str] = list()
-                    root_name: str
-                    for root_name in root_signal_vars.keys():
-                        root_aliases: Set[str] = alias_map.get(
-                            root_name,
-                            {root_name},
-                        )
-                        if len(root_aliases & input_aliases) > 0:
-                            root_candidates.append(root_name)
-                        else:
-                            pass
-                    if len(root_candidates) > 0:
-                        exact_root_candidates: List[str] = list()
-                        root_candidate_name: str
-                        for root_candidate_name in root_candidates:
-                            if root_candidate_name == input_name:
-                                exact_root_candidates.append(root_candidate_name)
-                            else:
-                                pass
-                        selected_root_candidate: str
-                        if len(exact_root_candidates) == 1:
-                            selected_root_candidate = exact_root_candidates[0]
-                        else:
-                            if len(root_candidates) == 1:
-                                selected_root_candidate = root_candidates[0]
-                            else:
-                                raise ValueError(
-                                    "Graphical DGS input has ambiguous root "
-                                    f"aliases: {input_name}"
-                                )
-                        connections.append(
-                            GraphicConnectionInstruction(
-                                consumer_node_id=consumer_node_id,
-                                consumer_input_name=input_name,
-                                source_kind="root_input",
-                                consumer_input_index=input_index,
-                                source_root_name=selected_root_candidate,
-                            )
-                        )
-                    else:
-                        pass
-
-    resolved_outputs: List[Var] = list()
-    root_runtime_output_index: int
-    output_var: Var
-    for root_runtime_output_index, output_var in enumerate(
-            root_runtime_block.out_vars,
-    ):
-        root_output_name: str = output_var.name
-        explicit_output_source: Tuple[str, int] | None = (
-            explicit_root_output_sources.get(
-                root_runtime_output_index,
-                None,
-            )
-        )
-        if root_runtime_output_index in explicit_root_input_outputs:
-            resolved_outputs.append(explicit_root_input_outputs[root_runtime_output_index])
-        elif explicit_output_source is not None:
-            explicit_output_block: Block = child_blocks[
-                explicit_output_source[0]
-            ]
-            if explicit_output_source[1] >= len(explicit_output_block.out_vars):
-                raise ValueError(
-                    "Graphical DGS root output resolved outside the source "
-                    f"block interface: {root_output_name}"
-                )
-            else:
-                resolved_outputs.append(
-                    explicit_output_block.out_vars[explicit_output_source[1]]
-                )
-        else:
-            output_aliases: Set[str] = alias_map.get(
-                root_output_name,
-                {root_output_name},
-            )
-            output_candidates: List[
-                Tuple[int, int, str, str, Var]
-            ] = list()
-            output_producer_node_id: str
-            output_producer_name: str
-            output_producer_var: Var
-            for (
-                    output_producer_node_id,
-                    output_producer_name,
-                    output_producer_var,
-            ) in producer_entries:
-                if len(
-                        output_aliases
-                        & alias_map.get(
-                            output_producer_name,
-                            {output_producer_name},
-                        )
-                ) == 0:
+                if runtime_index is None:
                     pass
-                else:
-                    output_distance: int = _graph_distance(
-                        adjacency,
-                        output_producer_node_id,
-                        selected_block.blkdef.ID,
-                    )
-                    output_exact_score: int = (
-                        0 if output_producer_name == root_output_name else 1
-                    )
-                    output_candidates.append(
-                        (
-                            output_exact_score,
-                            output_distance,
-                            output_producer_node_id,
-                            output_producer_name,
-                            output_producer_var,
-                        )
-                    )
-
-            if len(output_candidates) > 0:
-                output_candidates.sort()
-                if len(output_candidates) > 1:
-                    best_output: Tuple[
-                        int,
-                        int,
-                        str,
-                        str,
-                        Var,
-                    ] = output_candidates[0]
-                    second_output: Tuple[
-                        int,
-                        int,
-                        str,
-                        str,
-                        Var,
-                    ] = output_candidates[1]
-                    if (
-                            best_output[0] == second_output[0]
-                            and best_output[1] == second_output[1]
-                    ):
-                        raise ValueError(
-                            "Graphical DGS macro output has ambiguous producers: "
-                            f"{root_output_name}"
-                        )
-                    else:
-                        pass
+                elif source.instance_path == instance_path and source.category == DgsVariableCategory.INPUT:
+                    connections.append(GraphicConnectionInstruction(consumer_id, target.name,
+                        'root_input', runtime_index, source_root_name=source.name))
+                elif source.instance_path[:-1] == instance_path and source.category == DgsVariableCategory.OUTPUT:
+                    connections.append(GraphicConnectionInstruction(consumer_id, target.name,
+                        'block_output', runtime_index, source.name, source.position, source.instance_path[-1]))
                 else:
                     pass
-                resolved_outputs.append(output_candidates[0][4])
-            else:
-                root_output_has_explicit_semantics: bool = (
-                    root_output_name in selected_block.algebraic_rhs
-                    or root_output_name in selected_block.state_rhs
-                )
-                if root_output_has_explicit_semantics:
-                    resolved_outputs.append(output_var)
-                else:
-                    raise ValueError(
-                        "Graphical DGS macro output has no producer or explicit "
-                        f"equation: {root_output_name}"
-                    )
-
-    return connections, resolved_outputs
-
-
-def _blk_sum_slot_raw_mode(blk_sum: BlkSum, slot: int) -> int:
-    if slot == 0:
-        return int(blk_sum.iInput0)
-    if slot == 1:
-        return int(blk_sum.iInput1)
-    if slot == 2:
-        return int(blk_sum.iInput2)
-    if slot == 3:
-        return int(blk_sum.iInput3)
-    return 2
-
-
-def get_blk_sum_slot_raw_mode(blk_sum: BlkSum, slot: int) -> int:
-    """
-    Return the raw sign/mode code stored in a BlkSum input slot.
-
-    :param blk_sum: DGS sum block.
-    :param slot: Input slot index.
-    :return: Raw DGS slot mode.
-    """
-    return _blk_sum_slot_raw_mode(blk_sum, slot)
-
-
-def _blk_sum_slot_active_mode(blk_sum: BlkSum, slot: int) -> int | None:
-    if slot == 0:
-        return blk_sum.iInput0_act
-    if slot == 1:
-        return blk_sum.iInput1_act
-    if slot == 2:
-        return blk_sum.iInput2_act
-    if slot == 3:
-        return blk_sum.iInput3_act
-    return 2
-
-
-def get_blk_sum_slot_active_mode(blk_sum: BlkSum, slot: int) -> int | None:
-    """
-    Return the active sign/mode code stored in a BlkSum input slot.
-
-    :param blk_sum: DGS sum block.
-    :param slot: Input slot index.
-    :return: Active DGS slot mode.
-    """
-    return _blk_sum_slot_active_mode(blk_sum, slot)
-
-
-def _blk_sum_slot_mode(blk_sum: BlkSum, slot: int) -> int:
-    active_mode = _blk_sum_slot_active_mode(blk_sum, slot)
-    if active_mode in {0, 1, 2}:
-        return active_mode
-    return _blk_sum_slot_raw_mode(blk_sum, slot)
-
-
-def _blk_sum_signal_specs(
-    blk_sum: BlkSum,
-    circuit: DgsCircuit,
-) -> Tuple[List[Tuple[str, float]], List[str]]:
-    incoming_by_slot: Dict[int, str] = dict()
-    outgoing_signals: List[str] = list()
-
-    for sig in circuit.blksigs:
-        clean = _normalize_graph_signal_name(sig.loc_name)
-        if clean == '':
-            pass
-        else:
-            if sig.pnodto == blk_sum.ID:
-                incoming_by_slot[int(sig.inodto)] = clean
             else:
                 pass
-            if sig.pnodfrom == blk_sum.ID:
-                outgoing_signals.append(clean)
-            else:
-                pass
-
-    input_terms: List[Tuple[str, float]] = list()
-    for slot in range(4):
-        sig_name = incoming_by_slot.get(slot, None)
-        if sig_name is None:
-            pass
-        else:
-            mode = _blk_sum_slot_mode(blk_sum, slot)
-            if mode == 2:
-                pass
-            else:
-                coeff = 1.0 if mode == 0 else -1.0
-                input_terms.append((sig_name, coeff))
-
-    outputs: List[str] = list()
-    for sig_name in outgoing_signals:
-        if sig_name not in outputs:
-            outputs.append(sig_name)
-
-    return input_terms, outputs
-
-
-def get_blk_sum_signal_specs(
-    blk_sum: BlkSum,
-    circuit: DgsCircuit,
-) -> Tuple[List[Tuple[str, float]], List[str]]:
-    """
-    Return the effective input terms and outputs of a DGS sum block.
-
-    :param blk_sum: DGS sum block.
-    :param circuit: Parsed DGS circuit.
-    :return: Tuple with signed input terms and output signal names.
-    """
-    return _blk_sum_signal_specs(blk_sum, circuit)
+    return connections, outputs
 
 
 def _build_sum_block_from_graphic_node(blk_sum: BlkSum, circuit: DgsCircuit) -> Tuple[Block, List[str], List[str]]:
@@ -8343,113 +6558,6 @@ def _build_sum_block_from_graphic_node(blk_sum: BlkSum, circuit: DgsCircuit) -> 
         name=blk_sum.loc_name if blk_sum.loc_name != '' else 'Sum',
     )
     return block, input_names, outputs
-
-
-def _build_sum_runtime_input_index_by_connector(
-        blk_sum: BlkSum,
-        circuit: DgsCircuit,
-) -> Dict[Tuple[DgsGraphicalConnectorKind, int], int]:
-    """
-    Map sparse native summation ports to compact runtime inputs.
-
-    PowerFactory retains four raw slots and can disable any of them. The
-    runtime block omits disabled slots, so the connector map must compact the
-    remaining indices in the same order as the summation expression.
-
-    :param blk_sum: Native graphical summation node.
-    :param circuit: Parsed DGS circuit containing its cables.
-    :return: Runtime indices keyed by ordinary connector and raw slot.
-    """
-    incoming_slots: Set[int] = set()
-    signal: BlkSig
-
-    # Record only concrete incoming cables owned by this summation node.
-    for signal in circuit.blksigs:
-        if (
-                _normalize_dgs_pointer_id(signal.pnodto) == str(blk_sum.ID)
-                and _normalize_graph_signal_name(signal.loc_name) != ''
-        ):
-            incoming_slots.add(int(signal.inodto))
-        else:
-            pass
-
-    input_index_by_connector: Dict[
-        Tuple[DgsGraphicalConnectorKind, int],
-        int,
-    ] = dict()
-    runtime_input_index: int = 0
-    raw_slot_index: int
-
-    # Compact active raw slots in the same deterministic order as the block.
-    for raw_slot_index in range(4):
-        slot_is_executable: bool = (
-            raw_slot_index in incoming_slots
-            and _blk_sum_slot_mode(blk_sum, raw_slot_index) != 2
-        )
-        if slot_is_executable:
-            input_index_by_connector[
-                (DgsGraphicalConnectorKind.Input, raw_slot_index)
-            ] = runtime_input_index
-            runtime_input_index += 1
-        else:
-            pass
-    return input_index_by_connector
-
-
-def _collect_graphical_operator_signal_specs(
-        node: BlkMul | BlkDiv,
-        circuit: DgsCircuit,
-) -> Tuple[List[Tuple[int, str]], List[Tuple[int, str]]]:
-    """
-    Collect ordered inputs and outputs for one native arithmetic operator.
-
-    Native operator records do not declare their own interface. PowerFactory
-    stores the executable port indices and signal names in ``BlkSig`` rows.
-
-    :param node: Parsed multiplication or division record.
-    :param circuit: Parsed DGS circuit containing the signal rows.
-    :return: Ordered input and output ``(port, signal name)`` pairs.
-    """
-    incoming_by_index: Dict[int, str] = dict()
-    outgoing_by_index: Dict[int, str] = dict()
-    node_id: str = str(node.ID)
-    signal: BlkSig
-    for signal in circuit.blksigs:
-        signal_name: str = _normalize_graph_signal_name(signal.loc_name)
-        source_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(signal.iconfrom),
-                endpoint_node=node,
-                is_source_endpoint=True,
-            )
-        )
-        target_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(signal.iconto),
-                endpoint_node=node,
-                is_source_endpoint=False,
-            )
-        )
-        if (
-                _normalize_dgs_pointer_id(signal.pnodto) == node_id
-                and target_kind == DgsGraphicalConnectorKind.Input
-                and signal_name != ''
-        ):
-            incoming_by_index[int(signal.inodto)] = signal_name
-        else:
-            pass
-        if (
-                _normalize_dgs_pointer_id(signal.pnodfrom) == node_id
-                and source_kind == DgsGraphicalConnectorKind.Output
-                and signal_name != ''
-        ):
-            outgoing_by_index[int(signal.inodfrom)] = signal_name
-        else:
-            pass
-
-    incoming_signals: List[Tuple[int, str]] = sorted(incoming_by_index.items())
-    outgoing_signals: List[Tuple[int, str]] = sorted(outgoing_by_index.items())
-    return incoming_signals, outgoing_signals
 
 
 def build_graphical_arithmetic_block(
@@ -8574,73 +6682,7 @@ def build_graphical_switch_block(
     :param circuit: Parsed DGS circuit containing its signal rows.
     :return: Symbolic block, ordered interface names and exact input-port map.
     """
-    data_inputs_by_port: Dict[int, str] = dict()
-    control_inputs_by_port: Dict[
-        Tuple[DgsGraphicalConnectorKind, int],
-        str,
-    ] = dict()
-    outputs_by_port: Dict[int, str] = dict()
-    signal: BlkSig
-
-    # Classify every cable by structural endpoint and connector category.
-    for signal in circuit.blksigs:
-        signal_name: str = _normalize_graph_signal_name(signal.loc_name)
-        source_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(signal.iconfrom),
-                endpoint_node=node,
-                is_source_endpoint=True,
-            )
-        )
-        target_kind: DgsGraphicalConnectorKind | None = (
-            _parse_effective_graphical_connector_kind(
-                connector_code=int(signal.iconto),
-                endpoint_node=node,
-                is_source_endpoint=False,
-            )
-        )
-        if (
-                _normalize_dgs_pointer_id(signal.pnodto) == str(node.ID)
-                and signal_name != ''
-        ):
-            if target_kind == DgsGraphicalConnectorKind.Input:
-                data_inputs_by_port[int(signal.inodto)] = signal_name
-            elif target_kind in {
-                DgsGraphicalConnectorKind.LowerLimitInput,
-                DgsGraphicalConnectorKind.UpperLimitInput,
-            }:
-                control_inputs_by_port[
-                    (target_kind, int(signal.inodto))
-                ] = signal_name
-            else:
-                pass
-        else:
-            pass
-        if (
-                _normalize_dgs_pointer_id(signal.pnodfrom) == str(node.ID)
-                and source_kind == DgsGraphicalConnectorKind.Output
-                and signal_name != ''
-        ):
-            outputs_by_port[int(signal.inodfrom)] = signal_name
-        else:
-            pass
-
-    ordered_data_inputs: List[Tuple[int, str]] = sorted(data_inputs_by_port.items())
-    if len(control_inputs_by_port) > 0:
-        ordered_control_inputs: List[
-            Tuple[Tuple[DgsGraphicalConnectorKind, int], str]
-        ] = sorted(control_inputs_by_port.items())
-        control_connector: Tuple[DgsGraphicalConnectorKind, int] = (
-            ordered_control_inputs[0][0]
-        )
-        control_name: str = ordered_control_inputs[0][1]
-    elif len(ordered_data_inputs) > 2:
-        control_port: int
-        control_port, control_name = ordered_data_inputs.pop()
-        control_connector = (DgsGraphicalConnectorKind.Input, control_port)
-    else:
-        control_name = ''
-        control_connector = (DgsGraphicalConnectorKind.UpperLimitInput, 0)
+    ordered_data_inputs, control_connector, control_name, outputs_by_port = get_graphical_switch_signal_specs(node, circuit)
 
     input_vars: List[Var] = list()
     data_input_vars: List[Var] = list()
@@ -8712,51 +6754,6 @@ def build_graphical_switch_block(
     )
     return block, input_names, list([output_name]), input_index_by_connector
 
-
-def _selected_block_signal_universe(parsed_block: ParsedDgsBlockDefinition) -> set[str]:
-    """
-    Return the relevant signal universe of a selected composite block.
-
-    :param parsed_block: Parsed composite block definition.
-    :return: Signal-name universe.
-    """
-    return set(parsed_block.blkdef.inputs) | set(parsed_block.blkdef.outputs) | set(parsed_block.blkdef.internals) | set(parsed_block.blkdef.states)
-
-
-def _rescue_graphic_internal_nodes(
-    selected_block: ParsedDgsBlockDefinition,
-    node_by_id: dict[str, object],
-    node_signals: dict[str, set[str]],
-    explicit_component: set[str],
-) -> set[str]:
-    """
-    Rescue disconnected graphical nodes whose signal labels belong to the selected composite universe.
-
-    :param selected_block: Selected parsed block.
-    :param node_by_id: Graphic-node index.
-    :param node_signals: Signal labels per node.
-    :param explicit_component: Nodes already obtained from explicit BlkSig connectivity.
-    :return: Additional rescued node ids.
-    """
-    universe = _selected_block_signal_universe(selected_block)
-    rescued: set[str] = set()
-
-    for node_id, node in node_by_id.items():
-        if node_id in explicit_component:
-            pass
-        elif not isinstance(
-                node,
-                (BlkRef, BlkFrom, BlkGoto, BlkSum, BlkDiv, BlkMul, BlkSwt),
-        ):
-            pass
-        else:
-            sigs = node_signals.get(node_id, set())
-            if sigs & universe:
-                rescued.add(node_id)
-            else:
-                pass
-
-    return rescued
 
 def extract_elmcomp_direct_instances(
     circuit: DgsCircuit,
@@ -9250,139 +7247,6 @@ def extract_named_block_internal_only(
         mode=BlockScopeMode.InternalOnly,
     )
 
-def extract_root_slot_block_internal_only(
-    dgs_path: str,
-    slot_name: str,
-    root_name: str | None = None,
-    root_typ_id: str | None = None,
-) -> DgsBlockSubgraphResult | None:
-    """
-    Extract the block associated to a root ElmComp slot and keep only that block.
-
-    :param dgs_path: Source DGS path.
-    :param slot_name: Root slot name.
-    :param root_name: Optional root ElmComp name.
-    :param root_typ_id: Optional root type identifier.
-    :return: Internal-only block subgraph or None.
-    """
-    circuit = DgsCircuit()
-    circuit.parse_dgs(dgs_path)
-
-    result = dgs_to_root_block(dgs_path, root_name=root_name, root_typ_id=root_typ_id)
-    selection: DgsBlockInstanceSelection | None = select_block_instance_from_root(
-        circuit=circuit,
-        result=result,
-        slot_name=slot_name,
-    )
-
-    if selection is None:
-        return None
-    else:
-        return extract_named_block_internal_only(
-            result=result,
-            block_name=selection.parsed_block.blkdef.loc_name,
-            block_id=selection.parsed_block.blkdef.ID,
-        )
-
-def extract_root_slot_block_internal_signal_tree(
-    dgs_path: str,
-    slot_name: str,
-    root_name: str | None = None,
-    root_typ_id: str | None = None,
-) -> DgsBlockSubgraphResult | None:
-    """
-    Extract an internal hierarchy approximation for a selected root slot using
-    signal-name matching only.
-
-    :param dgs_path: Source DGS path.
-    :param slot_name: Root slot name or type name fallback.
-    :param root_name: Optional root ElmComp name.
-    :param root_typ_id: Optional root type identifier.
-    :return: Subgraph result or None.
-    """
-    circuit = DgsCircuit()
-    circuit.parse_dgs(dgs_path)
-
-    result = dgs_to_root_block(dgs_path, root_name=root_name, root_typ_id=root_typ_id)
-    selection: DgsBlockInstanceSelection | None = select_block_instance_from_root(
-        circuit=circuit,
-        result=result,
-        slot_name=slot_name,
-    )
-
-    if selection is None:
-        return None
-    else:
-        pass
-
-    candidates: Dict[str, ParsedDgsBlockDefinition] = _collect_internal_candidate_blocks(
-        selected_block=selection.parsed_block,
-        parsed_blocks=result.parsed_blocks,
-    )
-
-    filtered: Dict[str, ParsedDgsBlockDefinition] = _filter_internal_candidates(
-        selected_block=selection.parsed_block,
-        candidates=candidates,
-        min_score=2,
-    )
-
-    node_ids: Set[str] = set()
-    node_ids.add(selection.parsed_block.blkdef.ID)
-    node_ids |= set(filtered.keys())
-
-    reverse_graph: Dict[str, Set[str]] = _reverse_dependency_graph(result.dependency_graph)
-    upstream: Dict[str, Set[str]] = dict()
-    downstream: Dict[str, Set[str]] = dict()
-
-    for node_id in node_ids:
-        upstream[node_id] = _build_reverse_neighbor_subset(reverse_graph, node_id, node_ids)
-        downstream[node_id] = _build_filtered_neighbor_set(result.dependency_graph, node_id, node_ids)
-
-    shared_signals: Dict[str, Var] = dict()
-    sub_children: List[Block] = list()
-    element_by_id = _build_dgs_element_index(circuit)
-    selected_element_obj = element_by_id.get(selection.instance_entry.element_id or "", None)
-    nested_parameter_values_by_type_id: Dict[
-        str,
-        Dict[str, float | int | bool | str | complex | None],
-    ] = dict()
-    if isinstance(selected_element_obj, ElmComp):
-        nested_parameter_values_by_type_id = _parameter_values_by_type_id(extract_elmcomp_direct_instances(circuit, selected_element_obj))
-
-    ordered_ids: List[str] = list(node_ids)
-    ordered_ids.sort()
-
-    for node_id in ordered_ids:
-        parsed = result.parsed_blocks[node_id]
-        parameter_values = selection.instance_entry.parameter_values if node_id == selection.parsed_block.blkdef.ID else nested_parameter_values_by_type_id.get(parsed.blkdef.ID, None)
-        sub_children.append(_build_block_from_parsed(parsed, shared_signals, parameter_values=parameter_values))
-
-    selected_runtime_block: Block = _build_block_from_parsed(
-        selection.parsed_block,
-        shared_signals,
-        parameter_values=selection.instance_entry.parameter_values,
-    )
-
-    view_block = Block(
-        name=f"{selection.parsed_block.blkdef.loc_name}_InternalSignalTree",
-        children=sub_children,
-        in_vars=selected_runtime_block.in_vars,
-        out_vars=selected_runtime_block.out_vars,
-        algebraic_vars=selected_runtime_block.algebraic_vars,
-    )
-
-    local_graph: Dict[str, Set[str]] = _filter_graph_edges_to_node_ids(result.dependency_graph, node_ids)
-
-    return DgsBlockSubgraphResult(
-        selected_block=selection.parsed_block,
-        node_ids=node_ids,
-        dependency_graph=local_graph,
-        upstream=upstream,
-        downstream=downstream,
-        view_block=view_block,
-    )
-
-
 def _retain_referenced_structural_algebraic_vars(
         parent_block: Block,
 ) -> List[Var]:
@@ -9562,61 +7426,21 @@ def _extract_graphical_instance_tree(
         return None
 
     node_by_id: dict[str, object] = resolved_graphical_indexes.node_by_id
-    node_signals: dict[str, set[str]] = resolved_graphical_indexes.node_signals
-    if selection.parsed_block.blkdef.isMacro == 0:
-        # Mislabelled graphical containers must remain restricted to exact
-        # connectivity because their common signal names are not ownership.
-        node_ids: set[str] = explicit_component
-    elif len(explicit_component) <= 1 or len(active_definition_ids) > 0:
-        # A nested macro shares the signal names of its enclosing macro, so a
-        # rescue by name would pull in the enclosing nodes; its own cables
-        # are the whole drawing.
-        node_ids = explicit_component
-    else:
-        # Declared macros may omit a physical edge for a boundary node.  The
-        # established rescue pass restores those nodes and preserves the
-        # fail-closed diagnostics for unresolved or ambiguous live cables.
-        rescued_component: set[str] = _rescue_graphic_internal_nodes(
-            selection.parsed_block,
-            node_by_id,
-            node_signals,
-            explicit_component,
-        )
-        node_ids = explicit_component | rescued_component
-    routing_resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(
-        circuit, root_node_id, list(selection.parsed_block.blkdef.inputs), set(node_ids))
-    # Rescue by signal labels is only a legacy fallback. Explicit exported
-    # ownership excludes equally named nodes in another macro or equipment frame.
-    routing_resolver.selected = {
-        identifier for identifier in routing_resolver.selected
-        if identifier == root_node_id
-        or root_node_id in routing_resolver.scopes.get(identifier, {root_node_id})
-    }
-    node_ids = routing_resolver.expand_selected_nodes()
+    connection_map: DgsDynamicConnectionMap = _get_dgs_connection_map(circuit, resolved_graphical_indexes)
+    node_ids: Set[str] = set(connection_map.get_graphical_nodes(instance_path))
     node_labels: dict[str, str] = dict()
     node_kinds: dict[str, str] = dict()
     child_blocks: list[Block] = list()
     child_blocks_by_node: dict[str, Block] = dict()
-    child_input_specs: dict[str, List[str]] = dict()
     child_input_index_by_connector: Dict[
         str,
         Dict[Tuple[DgsGraphicalConnectorKind, int], int],
     ] = dict()
-    child_output_specs: dict[str, List[str]] = dict()
     child_node_ids: list[str] = list()
 
-    alias_map: Dict[str, Set[str]] = _build_graph_signal_alias_map(
-        node_ids,
-        node_by_id,
-        node_signals,
-    )
-    local_adj: Dict[str, Set[str]] = _build_augmented_graphical_adjacency(
-        node_ids,
-        adjacency,
-        node_by_id,
-        node_signals,
-        alias_map,
-    )
+    local_adj: Dict[str, Set[str]] = dict(
+        (node_id, set(neighbor for neighbor in adjacency.get(node_id, set()) if neighbor in node_ids))
+        for node_id in node_ids)
     element_by_id: Dict[str, object] = resolved_graphical_indexes.element_by_id
     selected_element_obj: object | None = element_by_id.get(
         selection.instance_entry.element_id or "",
@@ -9679,39 +7503,6 @@ def _extract_graphical_instance_tree(
     for node_id in node_ids:
         ordered_node_ids.append((_graphic_node_label(node_by_id.get(node_id, node_id)), node_id))
     ordered_node_ids.sort()
-
-    selected_graphical_signals: List[BlkSig] = [
-        graphical_signal
-        for graphical_signal in circuit.blksigs
-        if (
-            _normalize_dgs_pointer_id(graphical_signal.pnodfrom) in node_ids
-            or _normalize_dgs_pointer_id(graphical_signal.pnodto) in node_ids
-        )
-    ]
-
-    # Exact cable endpoints are authoritative. Diagnose their direction before
-    # the generic reached-node check so a malformed source cannot be reported as
-    # an unrelated unsupported child.
-    graphical_signal: BlkSig
-    for graphical_signal in selected_graphical_signals:
-        source_node_id: str = _normalize_dgs_pointer_id(
-            graphical_signal.pnodfrom
-        )
-        target_node_id: str = _normalize_dgs_pointer_id(
-            graphical_signal.pnodto
-        )
-        if source_node_id != "" and source_node_id not in node_by_id:
-            raise ValueError(
-                "Graphical DGS cable references a missing source FID: "
-                f"{graphical_signal.ID}"
-            )
-        elif target_node_id != "" and target_node_id not in node_by_id:
-            raise ValueError(
-                "Graphical DGS cable references a missing target FID: "
-                f"{graphical_signal.ID}"
-            )
-        else:
-            pass
 
     # Validate every reached child before materializing any equation. This
     # prevents unsupported syntax in one sibling from hiding a broken exact
@@ -9860,13 +7651,6 @@ def _extract_graphical_instance_tree(
                     blk.name = _graphic_node_label(node_obj)
                     child_blocks.append(blk)
                     child_blocks_by_node[node_id] = blk
-                    child_input_specs[node_id] = list(
-                        parsed.blkdef.inputs
-                        + parsed.blkdef.upper_limit_params
-                        + parsed.blkdef.upper_limit_inputs
-                        + parsed.blkdef.lower_limit_params
-                        + parsed.blkdef.lower_limit_inputs
-                    )
                     child_input_index_by_connector[node_id] = (
                         _build_ordinary_graphical_input_index(
                             input_names=list(parsed.blkdef.inputs),
@@ -9876,20 +7660,17 @@ def _extract_graphical_instance_tree(
                             lower_limit_param_names=list(parsed.blkdef.lower_limit_params),
                         )
                     )
-                    child_output_specs[node_id] = list(parsed.blkdef.outputs)
                     child_node_ids.append(node_id)
             elif isinstance(node_obj, BlkSum):
                 blk, input_specs, output_specs = _build_sum_block_from_graphic_node(node_obj, circuit)
                 child_blocks.append(blk)
                 child_blocks_by_node[node_id] = blk
-                child_input_specs[node_id] = input_specs
                 child_input_index_by_connector[node_id] = (
                     _build_sum_runtime_input_index_by_connector(
                         blk_sum=node_obj,
                         circuit=circuit,
                     )
                 )
-                child_output_specs[node_id] = output_specs
                 child_node_ids.append(node_id)
             elif isinstance(node_obj, (BlkDiv, BlkMul)):
                 arithmetic_input_index_by_connector: Dict[
@@ -9907,11 +7688,9 @@ def _extract_graphical_instance_tree(
                 )
                 child_blocks.append(blk)
                 child_blocks_by_node[node_id] = blk
-                child_input_specs[node_id] = input_specs
                 child_input_index_by_connector[node_id] = (
                     arithmetic_input_index_by_connector
                 )
-                child_output_specs[node_id] = output_specs
                 child_node_ids.append(node_id)
             elif isinstance(node_obj, BlkSwt):
                 switch_input_index_by_connector: Dict[
@@ -9929,11 +7708,9 @@ def _extract_graphical_instance_tree(
                 )
                 child_blocks.append(blk)
                 child_blocks_by_node[node_id] = blk
-                child_input_specs[node_id] = input_specs
                 child_input_index_by_connector[node_id] = (
                     switch_input_index_by_connector
                 )
-                child_output_specs[node_id] = output_specs
                 child_node_ids.append(node_id)
             elif isinstance(node_obj, (BlkFrom, BlkGoto)):
                 pass
@@ -9980,150 +7757,36 @@ def _extract_graphical_instance_tree(
         pass
     parent_symbols: Dict[str, Var] = initialization.symbols[id(selected_runtime_block)]
 
-    # Collapse From/Goto paths only for executable consumers and the macro
-    # boundary. The original topology remains authoritative for scope and views.
-    resolved_graphical_signals: List[BlkSig] = list()
-    for graphical_signal in selected_graphical_signals:
-        if _normalize_dgs_pointer_id(graphical_signal.pnodto) in child_blocks_by_node or _normalize_dgs_pointer_id(graphical_signal.pnodto) == root_node_id:
-            resolved_graphical_signals.append(routing_resolver.resolve(graphical_signal))
-        else:
-            resolved_graphical_signals.append(graphical_signal)
+    if initialization.bindings is None:
+        raise ValueError("Graphical construction requires the central DGS connection map")
+    else:
+        connections, resolved_outputs = _mapped_graphical_connections(
+            initialization.bindings, instance_path, selected_runtime_block,
+            child_blocks_by_node)
 
-    connections, resolved_outputs = _resolve_graphic_block_connections(
-        selected_block=selection.parsed_block,
-        child_node_ids=child_node_ids,
-        child_blocks=child_blocks_by_node,
-        child_input_specs=child_input_specs,
-        child_input_index_by_connector=child_input_index_by_connector,
-        child_output_specs=child_output_specs,
-        graphical_signals=resolved_graphical_signals,
-        adjacency=local_adj,
-        node_by_id=node_by_id,
-        alias_map=alias_map,
-        root_runtime_block=selected_runtime_block,
-    )
+    initialization.bindings.apply_connections(instance_path, include_aliases=False)
 
-    # Root-output cables identify the child variable that actually owns each
-    # public result. Propagate that UID through parent initialization before
-    # assembling the graphical shell, or inc() remains attached to a dead Var.
-    original_root_outputs: List[Var] = list(selected_runtime_block.out_vars)
-    resolved_output_count_by_uid: Dict[int, int] = dict()
-    counted_resolved_output: Var
-    for counted_resolved_output in resolved_outputs:
-        resolved_output_count_by_uid[counted_resolved_output.uid] = (
-            resolved_output_count_by_uid.get(counted_resolved_output.uid, 0)
-            + 1
-        )
-
+    # A unique mapped producer retains the public macro label. Naming is
+    # presentation metadata; it never changes which endpoints share identity.
+    output_counts: Dict[int, int] = dict()
+    output: Var
+    for output in resolved_outputs:
+        output_counts[output.uid] = output_counts.get(output.uid, 0) + 1
     root_input_uids: Set[int] = set(variable.uid for variable in selected_runtime_block.in_vars)
-    root_output_index: int
-    for root_output_index in range(len(original_root_outputs)):
-        if root_output_index >= len(resolved_outputs):
-            pass
+    output_index: int
+    for output_index, output in enumerate(resolved_outputs):
+        if output_counts[output.uid] == 1 and output.uid not in root_input_uids:
+            output.name = selection.parsed_block.blkdef.outputs[output_index]
         else:
-            original_root_output: Var = original_root_outputs[root_output_index]
-            resolved_root_output: Var = resolved_outputs[root_output_index]
-            if original_root_output.uid == resolved_root_output.uid:
-                pass
-            else:
-                # Factory alignment also changes the alias name. Preserve the
-                # public declaration before propagating the producer identity.
-                original_output_name: str = original_root_output.name
-                initialization.connect(original_root_output, resolved_root_output)
-                selected_runtime_block.update_model(original_root_output, resolved_root_output)
-                if initialization.bindings is not None:
-                    initialization.bindings.replace_variables(list(((original_root_output, resolved_root_output),)))
-                else:
-                    pass
-                if resolved_output_count_by_uid.get(
-                    resolved_root_output.uid,
-                    0,
-                ) == 1 and resolved_root_output.uid not in root_input_uids:
-                    # A unique producer inherits the public macro label while
-                    # retaining its executable equation and runtime identity.
-                    resolved_root_output.name = original_output_name
-                else:
-                    # One producer may feed several public aliases, so its
-                    # private label remains less misleading than one alias.
-                    pass
+            pass
 
     child_lookup: dict[str, Block] = dict()
     node_id: str
     for node_id in child_node_ids:
         child_lookup[node_id] = child_blocks_by_node[node_id]
-    root_in_lookup = _build_name_to_var_map(list(selected_runtime_block.in_vars))
-    for instruction in connections:
-        consumer_block = child_lookup[instruction.consumer_node_id]
-        if instruction.consumer_input_index is None or instruction.consumer_input_index >= len(consumer_block.in_vars):
-            raise ValueError(
-                "Graphical DGS connection resolved outside the consumer "
-                f"block interface: {instruction.consumer_node_id}"
-            )
-        else:
-            consumer_var = consumer_block.in_vars[instruction.consumer_input_index]
-
-            # A limit declared through sUpLimPar/sLowLimPar starts as a
-            # configurable runtime parameter.  An explicit graphical cable
-            # changes its ownership to the producer signal, so the unresolved
-            # parameter declaration must not survive the connection.
-            consumer_block.event_dict.pop(consumer_var, None)
-
-            if instruction.source_kind == "block_output" and instruction.source_node_id is not None and instruction.source_output_index is not None:
-                producer_block = child_lookup[instruction.source_node_id]
-                if instruction.source_output_index < len(producer_block.out_vars):
-                    initialization.connect(consumer_var, producer_block.out_vars[instruction.source_output_index])
-                    consumer_block.connect([consumer_var], [producer_block.out_vars[instruction.source_output_index]])
-                    if initialization.bindings is not None:
-                        initialization.bindings.replace_variables(list(((consumer_var,
-                            producer_block.out_vars[instruction.source_output_index]),)))
-                    else:
-                        pass
-                else:
-                    raise ValueError(
-                        "Graphical DGS connection resolved outside the source "
-                        f"block interface: {instruction.source_node_id}"
-                    )
-            elif instruction.source_kind == "root_input" and instruction.source_root_name is not None:
-                root_var = root_in_lookup.get(instruction.source_root_name, None)
-                if root_var is not None:
-                    initialization.connect(consumer_var, root_var)
-                    consumer_block.connect([consumer_var], [root_var])
-                    if initialization.bindings is not None:
-                        initialization.bindings.replace_variables(list(((consumer_var, root_var),)))
-                    else:
-                        pass
-                else:
-                    raise ValueError(
-                        "Graphical DGS connection references a missing root "
-                        f"input: {instruction.source_root_name}"
-                    )
-            else:
-                raise ValueError(
-                    "Graphical DGS connection instruction is incomplete for "
-                    f"consumer {instruction.consumer_node_id}"
-                )
-
-    # Parent initialization now consumes the final connected child UIDs. Only
-    # exact blank-source pins become zero; live routed gaps remain unresolved.
-    parent_bindings: DgsGraphicalParentBindingResult = (
-        _connect_graphical_parent_internal_signals(
-            selected_block=selection.parsed_block,
-            parent_block=selected_runtime_block,
-            child_blocks=child_lookup,
-            child_input_index_by_connector=child_input_index_by_connector,
-            graphical_signals=selected_graphical_signals,
-            connections=connections,
-            routed_source_signal_names=(
-                _collect_routed_graphical_source_signal_names(
-                    node_ids=node_ids,
-                    node_by_id=node_by_id,
-                    node_signals=node_signals,
-                )
-            ),
-            node_by_id=node_by_id,
-            initialization=initialization,
-        )
-    )
+    # Initial values are materialized separately from source connectivity.
+    parent_bindings: DgsGraphicalParentBindingResult = _materialize_graphical_parent_initialization(
+        initialization, instance_path)
 
     # Internals and states shared through BlkRef.sIntern and BlkRef.sStates
     # are bound once every cable and parent inc() dependency has its final UID.
@@ -10132,6 +7795,7 @@ def _extract_graphical_instance_tree(
         if isinstance(internal_reference, BlkRef):
             _bind_graphical_reference_internals(
                 reference=internal_reference,
+                child_path=instance_path + (node_id,),
                 parsed_child=result.parsed_blocks[internal_reference.typ_id],
                 child_block=child_lookup[node_id],
                 parsed_parent=selection.parsed_block,
@@ -10140,6 +7804,7 @@ def _extract_graphical_instance_tree(
             )
             _bind_graphical_reference_states(
                 reference=internal_reference,
+                child_path=instance_path + (node_id,),
                 parsed_child=result.parsed_blocks[internal_reference.typ_id],
                 child_block=child_lookup[node_id],
                 parsed_parent=selection.parsed_block,

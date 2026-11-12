@@ -49,7 +49,7 @@ class DiagramBusSelectorDialogue(QtWidgets.QDialog):
         self.diagram_widget = SchematicWidget(
             gui=gui,
             diagram=diagram,
-            default_bus_voltage=gui.ui.defaultBusVoltageSpinBox.value(),
+            default_bus_voltage=gui.get_default_voltage(),
             time_index=gui.get_diagram_slider_index()
         )
 

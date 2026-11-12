@@ -65,6 +65,7 @@ class FileSavingOptions:
         "ucte_export_mode",
         "cgmes_export_mode",
         "t_idx",
+        "scn_idx",
     )
 
     def __init__(self,
@@ -83,7 +84,9 @@ class FileSavingOptions:
                  matpower_export_mode: MatpowerExportMode = MatpowerExportMode.SingleFile,
                  ucte_export_mode: UcteExportMode = UcteExportMode.SingleFile,
                  cgmes_export_mode: CgmesExportMode = CgmesExportMode.SingleFile,
-                 t_idx: int | None = None):
+                 t_idx: int | None = None,
+                 *,
+                 scn_idx: int):
         """
         Build one file-save options container.
 
@@ -103,6 +106,7 @@ class FileSavingOptions:
         :param ucte_export_mode: UCTE single-file or batch-zip export strategy.
         :param cgmes_export_mode: CGMES single-file or batch-zip export strategy.
         :param t_idx: Optional time index used by file formats that support snapshot/profile exports.
+        :param scn_idx: Stochastic scenario column used by profile-aware exports.
         :return: None.
         """
 
@@ -143,6 +147,7 @@ class FileSavingOptions:
         self.ucte_export_mode: UcteExportMode = ucte_export_mode
         self.cgmes_export_mode: CgmesExportMode = cgmes_export_mode
         self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
 
     def get_power_flow_results(self) -> Union[None, PowerFlowResults]:
         """
@@ -336,7 +341,7 @@ def save_cgmes_single(circuit: MultiCircuit,
 
     profiles_to_export = options.cgmes_profiles
     one_file_per_profile = options.cgmes_one_file_per_profile
-    nc = compile_numerical_circuit_at(circuit, t_idx=options.t_idx)
+    nc = compile_numerical_circuit_at(circuit, scn_idx=options.scn_idx, t_idx=options.t_idx)
     pf_results = options.get_power_flow_results()
     cgmes_logger = DataLogger()
     cgmes_circuit = veragrid_to_cgmes(gc_model=circuit,
@@ -344,7 +349,8 @@ def save_cgmes_single(circuit: MultiCircuit,
                                       cgmes_model=cgmes_circuit,
                                       pf_results=pf_results,
                                       logger=cgmes_logger,
-                                      t_idx=options.t_idx)
+                                      t_idx=options.t_idx,
+                                      scn_idx=options.scn_idx)
 
     fn, _ = os.path.splitext(os.path.basename(file_name))
     filename_in_parts = fn.split('_')
@@ -475,7 +481,8 @@ def save_cgmes_batch_zip(circuit: MultiCircuit,
                     psse_export_mode=options.psse_export_mode,
                     dgs_export_mode=options.dgs_export_mode,
                     cgmes_export_mode=CgmesExportMode.SingleFile,
-                    t_idx=t_idx
+                    t_idx=t_idx,
+                    scn_idx=options.scn_idx
                 )
                 temp_options.type_selected = options.type_selected
 
@@ -579,7 +586,8 @@ def save_psse_raw(circuit: MultiCircuit,
                                       version=raw_version,
                                       logger=logger,
                                       topology_mode=options.psse_topology_mode,
-                                      t_idx=options.t_idx)
+                                      t_idx=options.t_idx,
+                                      scn_idx=options.scn_idx)
         logger += write_raw(file_name, raw_circuit, version=raw_version)
         return logger
 
@@ -614,7 +622,8 @@ def save_psse_rawx(circuit: MultiCircuit,
                                       version=int(options.raw_version),
                                       logger=logger,
                                       topology_mode=options.psse_topology_mode,
-                                      t_idx=options.t_idx)
+                                      t_idx=options.t_idx,
+                                      scn_idx=options.scn_idx)
         logger += write_rawx(file_name, raw_circuit)
         return logger
 
@@ -710,7 +719,8 @@ def save_psse_batch_zip(circuit: MultiCircuit,
                                               version=raw_version,
                                               logger=logger,
                                               topology_mode=options.psse_topology_mode,
-                                              t_idx=t_idx)
+                                              t_idx=t_idx,
+                                              scn_idx=options.scn_idx)
 
                 if options.file_type == FileType.PSSE_rawx:
                     logger += write_rawx(temp_file_name, raw_circuit)
@@ -732,10 +742,14 @@ def save_psse_batch_zip(circuit: MultiCircuit,
     return logger
 
 
-def save_pgm(circuit: MultiCircuit, file_name: str) -> Logger:
+def save_pgm(circuit: MultiCircuit, file_name: str, scn_idx: int) -> Logger:
     """
-    Save to Power Grid Model format
-    :return: logger with information
+    Save to Power Grid Model format for one stochastic scenario.
+
+    :param circuit: Circuit to export.
+    :param file_name: Destination PGM JSON file.
+    :param scn_idx: Stochastic scenario column to export.
+    :return: Export logger.
     """
     from VeraGridEngine.Compilers.circuit_to_pgm import save_pgm
     logger = Logger()
@@ -743,6 +757,7 @@ def save_pgm(circuit: MultiCircuit, file_name: str) -> Logger:
     save_pgm(filename=file_name,
              circuit=circuit,
              logger=logger,
+             scn_idx=scn_idx,
              time_series=circuit.has_time_series)
 
     return logger
@@ -824,7 +839,7 @@ def save_dgs_batch_zip(circuit: MultiCircuit,
                 else:
                     pass
 
-                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx)
+                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=options.scn_idx)
                 dgs.write_dgs(path=temp_file_name)
 
                 time_label: str = str(circuit.time_profile[t_idx])
@@ -866,7 +881,7 @@ def save_dgs(circuit: MultiCircuit,
 
         # Forward the selected time index so the DGS writer exports either the
         # snapshot state or one explicit time-series point.
-        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx)
+        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx, scn_idx=options.scn_idx)
         dgs.write_dgs(path=file_name)
         return logger
 
@@ -894,6 +909,7 @@ def compose_matpower_batch_file_name(base_name: str,
 
 def save_matpower_batch_zip(circuit: MultiCircuit,
                             file_name: str,
+                            scn_idx: int,
                             text_func=None,
                             progress_func=None) -> Logger:
     """
@@ -953,7 +969,8 @@ def save_matpower_batch_zip(circuit: MultiCircuit,
                                          circuit=circuit,
                                          t_idx=t_idx,
                                          logger=logger,
-                                         case_name=case_name)
+                                         case_name=case_name,
+                                         scn_idx=scn_idx)
                 zip_ptr.write(temp_file_name, arcname=internal_file_name)
 
     if progress_func is not None:
@@ -982,12 +999,14 @@ def save_matpower(circuit: MultiCircuit,
     if options.matpower_export_mode == MatpowerExportMode.BatchZip:
         return save_matpower_batch_zip(circuit=circuit,
                                        file_name=file_name,
+                                       scn_idx=options.scn_idx,
                                        text_func=text_func,
                                        progress_func=progress_func)
     else:
         return write_matpower_case_file(file_name=file_name,
                                         circuit=circuit,
-                                        t_idx=options.t_idx)
+                                        t_idx=options.t_idx,
+                                        scn_idx=options.scn_idx)
 
 
 def compose_ucte_batch_file_name(base_name: str,
@@ -1013,6 +1032,7 @@ def compose_ucte_batch_file_name(base_name: str,
 
 def save_ucte_batch_zip(circuit: MultiCircuit,
                         file_name: str,
+                        scn_idx: int,
                         text_func=None,
                         progress_func=None) -> Logger:
     """
@@ -1071,7 +1091,8 @@ def save_ucte_batch_zip(circuit: MultiCircuit,
                 write_ucte(file_name=temp_file_name,
                            circuit=circuit,
                            t_idx=t_idx,
-                           logger=logger)
+                           logger=logger,
+                           scn_idx=scn_idx)
                 zip_ptr.write(temp_file_name, arcname=internal_file_name)
 
     if progress_func is not None:
@@ -1100,12 +1121,14 @@ def save_ucte(circuit: MultiCircuit,
     if options.ucte_export_mode == UcteExportMode.BatchZip:
         return save_ucte_batch_zip(circuit=circuit,
                                    file_name=file_name,
+                                   scn_idx=options.scn_idx,
                                    text_func=text_func,
                                    progress_func=progress_func)
     else:
         return write_ucte(file_name=file_name,
                           circuit=circuit,
-                          t_idx=options.t_idx)
+                          t_idx=options.t_idx,
+                          scn_idx=options.scn_idx)
 
 
 class FileSave:
@@ -1144,7 +1167,7 @@ class FileSave:
 
         self.file_name = file_name
 
-        self.options = FileSavingOptions() if options is None else options
+        self.options = FileSavingOptions(scn_idx=0) if options is None else options
 
         self.text_func = text_func
 
@@ -1259,6 +1282,7 @@ class FileSave:
             logger = save_pgm(
                 circuit=self.circuit,
                 file_name=self.file_name,
+                scn_idx=self.options.scn_idx,
             )
 
         elif self.options.file_type == FileType.DGS:

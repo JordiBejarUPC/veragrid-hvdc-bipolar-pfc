@@ -24,6 +24,7 @@ from VeraGridEngine.enumerations import EngineType, SimulationTypes
 class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
     __slots__ = (
         "options",
+        "scn_idx",
         "opf_time_series_results",
         "ntc_operating_points",
     )
@@ -38,10 +39,13 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  opf_time_series_results=None,
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
-                 ntc_operating_points: NtcOperatingPoints | None = None):
+                 ntc_operating_points: NtcOperatingPoints | None = None,
+                 *,
+                 scn_idx: int):
         """
         PowerFlowTimeSeries constructor
         :param grid: MultiCircuit instance
+        :param scn_idx: Stochastic scenario column to compile
         :param options: PowerFlowOptions instance
         :param time_indices: array of time indices to simulate
         :param opf_time_series_results: ClusteringResults instance (optional)
@@ -58,6 +62,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         )
 
         self.options = PowerFlowOptions() if options is None else options
+        self.scn_idx: int = scn_idx
 
         self.opf_time_series_results = opf_time_series_results
         self.ntc_operating_points: NtcOperatingPoints | None = ntc_operating_points
@@ -139,6 +144,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             # run power flow
             pf_res = pf_worker.multi_island_pf(multi_circuit=self.grid,
                                                t=t,
+                                               scn_idx=self.scn_idx,
                                                options=self.options,
                                                opf_results=opf_results,
                                                bus_dict=bus_dict,
@@ -163,7 +169,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                       time_series=True,
                       time_indices=time_indices,
                       opf_results=self.opf_time_series_results,
-                      logger=self.logger)
+                      logger=self.logger,
+                      scn_idx=self.scn_idx)
         return translate_gslv_pf_time_series_results(
             grid=self.grid,
             res=res,
@@ -194,7 +201,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         elif self.engine == EngineType.PGM:
             self.report_text('Running Power Grid Model... ')
-            self.results = pgm_pf(self.grid, self.options, logger=self.logger, time_series=True)
+            self.results = pgm_pf(self.grid, self.options, logger=self.logger,
+                                  scn_idx=self.scn_idx, time_series=True)
             self.results.area_names = np.array([a.name for a in self.grid.areas], dtype=str)
 
         else:

@@ -229,7 +229,7 @@ def test_voltage_local_control_with_generation() -> None:
                                    control_q=False,
                                    retry_with_other_methods=False)
 
-        results = gce.power_flow(grid, options)
+        results = gce.power_flow(grid, options, scn_idx=0)
         vm = np.abs(results.voltage)
 
         assert results.converged
@@ -244,7 +244,7 @@ def test_voltage_local_control_with_generation() -> None:
                                    control_q=False,
                                    retry_with_other_methods=False)
 
-        results = gce.power_flow(grid, options)
+        results = gce.power_flow(grid, options, scn_idx=0)
         vm = np.abs(results.voltage)
 
         assert results.converged
@@ -282,7 +282,7 @@ def test_qv_droop_control_mode() -> None:
                                    control_q=False,
                                    retry_with_other_methods=False)
 
-        results = gce.power_flow(grid, options)
+        results = gce.power_flow(grid, options, scn_idx=0)
         vm: np.ndarray = np.abs(results.voltage)
         delta_v: float = gen.Vset - vm[bus_i]
 
@@ -578,7 +578,7 @@ def test_voltage_remote_control_with_generation() -> None:
                                        retry_with_other_methods=False,
                                        control_remote_voltage=control_remote_voltage)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             vm = np.abs(results.voltage)
 
@@ -616,7 +616,7 @@ def test_voltage_control_with_ltc() -> None:
                                        apply_temperature_correction=False,
                                        orthogonalize_controls=False)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             vm = np.abs(results.voltage)
 
@@ -648,7 +648,7 @@ def test_qf_control_with_ltc() -> None:
                                        orthogonalize_controls=False,
                                        control_taps_modules=control_taps_modules)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             assert results.converged
 
@@ -679,7 +679,7 @@ def test_qt_control_with_ltc() -> None:
                                        orthogonalize_controls=False,
                                        control_taps_modules=control_taps_modules)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             assert results.converged
 
@@ -709,7 +709,7 @@ def test_power_flow_control_with_pst_pf() -> None:
                                        control_taps_phase=control_taps_phase,
                                        orthogonalize_controls=False)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             assert results.converged
 
@@ -740,7 +740,7 @@ def test_power_flow_control_with_pst_pt() -> None:
                                        orthogonalize_controls=False,
                                        max_iter=80)
 
-            results = gce.power_flow(grid, options)
+            results = gce.power_flow(grid, options, scn_idx=0)
 
             assert results.converged
 
@@ -945,7 +945,7 @@ def test_hvdc_all_methods() -> None:
                                    retry_with_other_methods=False)
 
         nc = gce.compile_numerical_circuit_at(
-            grid,
+            grid, scn_idx=0,
             t_idx=None,
             apply_temperature=False,
             branch_tolerance_mode=gce.BranchImpedanceMode.Specified,
@@ -982,7 +982,7 @@ def test_hvdc_all_methods() -> None:
                                    retry_with_other_methods=False)
 
         nc = gce.compile_numerical_circuit_at(
-            grid,
+            grid, scn_idx=0,
             t_idx=None,
             apply_temperature=False,
             branch_tolerance_mode=gce.BranchImpedanceMode.Specified,
@@ -1086,7 +1086,7 @@ def test_bipolar_balanced() -> None:
                          control1_val=30, control2_val=0))
 
     options = gce.PowerFlowOptions(retry_with_other_methods=False, use_stored_guess=True)
-    res = gce.power_flow(grid, options=options)
+    res = gce.power_flow(grid, options=options, scn_idx=0)
 
     assert res.converged
 
@@ -1169,7 +1169,7 @@ def test_bipolar_vmdc_pole_to_pole() -> None:
                          control1_val=30, control2_val=0))
 
     options = gce.PowerFlowOptions(retry_with_other_methods=False, use_stored_guess=True)
-    res = gce.power_flow(grid, options=options)
+    res = gce.power_flow(grid, options=options, scn_idx=0)
 
     assert res.converged
 
@@ -1258,7 +1258,7 @@ def test_bipolar_unbalanced() -> None:
                          control1_val=1, control2_val=0))
 
     options = gce.PowerFlowOptions(retry_with_other_methods=False, use_stored_guess=True)
-    res = gce.power_flow(grid, options=options)
+    res = gce.power_flow(grid, options=options, scn_idx=0)
 
     assert res.converged
 
@@ -1328,7 +1328,7 @@ def test_bipolar_pdc_control() -> None:
 
     # The bipolar flat start must run with use_stored_guess=False
     # We are assessing how flat starting performs, as no user init should be needed
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0, t_idx=None)
     logger = gce.Logger()
     S0 = nc.get_power_injections_pu()
     I0 = nc.get_current_injections_pu()
@@ -1353,7 +1353,7 @@ def test_bipolar_pdc_control() -> None:
     rel = np.abs(Ja - Js) / np.maximum(np.abs(Ja), 1.0)
     assert rel.max() < 1e-3
 
-    res_auto = gce.power_flow(grid, options=options)
+    res_auto = gce.power_flow(grid, options=options, scn_idx=0)
     assert res_auto.converged
     # Check total converter DC power equals the setpoint
     assert np.isclose(res_auto.Pfp_vsc[1] + res_auto.Pfn_vsc[1], 25.0, atol=1e-4)
@@ -1419,7 +1419,7 @@ def test_bipolar_with_load() -> None:
                          control1_val=1, control2_val=0))
 
     options = gce.PowerFlowOptions(retry_with_other_methods=False, use_stored_guess=True)
-    res = gce.power_flow(grid, options=options)
+    res = gce.power_flow(grid, options=options, scn_idx=0)
 
     assert res.converged
 

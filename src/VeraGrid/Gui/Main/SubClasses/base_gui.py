@@ -738,9 +738,7 @@ class BaseMainGui(QMainWindow):
         """
         Setup the time sliders
         """
-        for slider in [self.ui.diagram_step_slider,
-                       self.ui.db_step_slider,
-                       self.ui.compiled_arrays_step_slider]:
+        for slider in [self.ui.diagram_step_slider, self.ui.db_step_slider]:
             if self.circuit.has_time_series:
                 slider.setRange(-1, self.circuit.get_time_number() - 1)
             else:
@@ -1329,7 +1327,8 @@ class BaseMainGui(QMainWindow):
         Get a snapshot compilation
         :return: SnapshotData instance
         """
-        return compile_numerical_circuit_at(circuit=self.circuit)
+        return compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
 
     @property
     def numerical_circuit(self) -> NumericalCircuit:
@@ -1345,7 +1344,8 @@ class BaseMainGui(QMainWindow):
         get the snapshot islands
         :return: List[NumericalCircuit]
         """
-        numerical_circuit = compile_numerical_circuit_at(circuit=self.circuit)
+        numerical_circuit = compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
         calculation_inputs = numerical_circuit.split_into_islands()
         return calculation_inputs
 

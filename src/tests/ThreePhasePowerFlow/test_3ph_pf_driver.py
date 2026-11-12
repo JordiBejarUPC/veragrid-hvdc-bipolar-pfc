@@ -35,7 +35,7 @@ def test_three_phase_power_flow_propagates_reduced_bus_voltages() -> None:
     grid.add_generator(bus=bus_from, api_obj=generator)
     grid.add_switch(switch)
 
-    results: Any = gce.power_flow3ph(grid=grid)
+    results: Any = gce.power_flow3ph(grid=grid, scn_idx=0)
 
     assert np.isclose(results.voltage_N[1], results.voltage_N[0])
     assert np.isclose(results.voltage_A[1], results.voltage_A[0])
@@ -460,7 +460,7 @@ def test_ieee_13_bus_feeder_driver():
     # ------------------------------------------------------------------------------------------------------------------
     # Run power flow
     # ------------------------------------------------------------------------------------------------------------------
-    res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results

@@ -276,7 +276,8 @@ class PsseExportDialogue(QtWidgets.QDialog):
                     file_type=file_tpe,
                     psse_topology_mode=topology_mode,
                     psse_export_mode=export_mode,
-                    t_idx=selected_t_idx
+                    t_idx=selected_t_idx,
+                    scn_idx=self.app.get_time_series_scn_idx(),
                 )
             )
 

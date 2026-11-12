@@ -15,9 +15,9 @@ from warnings import warn
 from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData, QIODevice, QByteArray,
                             QDataStream, QModelIndex, QTimer, QCoreApplication)
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
-                           QDragEnterEvent, QDragMoveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
+                           QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
                            QContextMenuEvent)
-from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem)
+from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu)
 from PySide6.QtSvg import QSvgGenerator
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES, BRANCH_TYPES
@@ -78,12 +78,15 @@ from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
+import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (
     calculate_schematic_layout,
     should_auto_layout_before_first_draw,
     apply_initial_auto_layout_to_diagram,
 )
+from VeraGrid.Gui.Diagrams.DiagramSettings.diagram_settings_window import DiagramSettingsWindow
+from VeraGrid.Gui.Diagrams.LayoutSettings.layout_settings_window import LayoutSettingsWindow
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
@@ -370,6 +373,8 @@ class CustomGraphicsView(QGraphicsView):
         self.drag_mode = QGraphicsView.DragMode.ScrollHandDrag
         self.setDragMode(self.drag_mode)
         self.setRubberBandSelectionMode(Qt.ItemSelectionMode.IntersectsItemShape)
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
         self.setMouseTracking(True)
         self.setInteractive(True)
         self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
@@ -403,13 +408,19 @@ class CustomGraphicsView(QGraphicsView):
         # process the rest of the events
         super().mousePressEvent(event)
 
-    def contextMenuEvent(self, event: QContextMenuEvent):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         """
+        Open the schematic canvas menu when no diagram item owns the click.
 
-        :param event:
-        :return:
+        :param event: Qt context-menu event.
+        :return: None.
         """
-        super().contextMenuEvent(event)
+        # Graphics items keep their specialised menus; the canvas menu is only for empty diagram space.
+        if self.itemAt(event.pos()) is None:
+            self._parent.show_diagram_context_menu(global_position=event.globalPos())
+            event.accept()
+        else:
+            super().contextMenuEvent(event)
 
 
 def is_bus_terminal(arriving_widget: Union[BarTerminalItem, RoundTerminalItem, QGraphicsItem]) -> bool:
@@ -695,6 +706,7 @@ class SchematicWidget(BaseDiagramWidget):
         # override events
         self.editor_graphics_view.dragEnterEvent = self.graphicsDragEnterEvent
         self.editor_graphics_view.dragMoveEvent = self.graphicsDragMoveEvent
+        self.editor_graphics_view.dragLeaveEvent = self.graphicsDragLeaveEvent
         self.editor_graphics_view.dropEvent = self.graphicsDropEvent
         self.editor_graphics_view.wheelEvent = self.graphicsWheelEvent
         self.editor_graphics_view.keyPressEvent = self.graphicsKeyPressEvent
@@ -737,6 +749,8 @@ class SchematicWidget(BaseDiagramWidget):
         self._is_loading_diagram: bool = False
         self._is_batch_refreshing_branches: bool = False
         self._saved_viewport_update_mode: QGraphicsView.ViewportUpdateMode | None = None
+        self._settings_window: DiagramSettingsWindow | None = None
+        self._layout_settings_window: LayoutSettingsWindow | None = None
 
         if diagram is not None:
             self.draw()
@@ -744,23 +758,173 @@ class SchematicWidget(BaseDiagramWidget):
         # -------------------------------------------------------------------------------------------------
         # Note: Do not declare any variable beyond here, as it may not be considered if draw is called :/
 
-    def graphicsDragEnterEvent(self, event: QDragEnterEvent) -> None:
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
         """
+        Add schematic-specific commands to the diagram canvas context menu.
 
-        @param event:
-        @return:
+        :param menu: Context menu owned by this schematic widget.
+        :return: None.
+        """
+        # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png", function_ptr=self.expand_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png", function_ptr=self.shrink_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"), icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
+        gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"), icon_path=":/Icons/icons/move_bus.png", function_ptr=self.correct_selected_buses_location)
+        gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"), icon_path=":/Icons/icons/fix.png", function_ptr=self.repair_diagram)
+        gf.add_menu_entry(menu=menu, text=self.tr("Rotate"), icon_path=":/Icons/icons/undo.png", function_ptr=self.rotate_diagram)
+        branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
+        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"), function_ptr=self.set_reticular_branch_style)
+        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"), function_ptr=self.set_straight_branch_style)
+        gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"), icon_path=":/Icons/icons/uncheck_all.png", function_ptr=self.disable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"), icon_path=":/Icons/icons/check_all.png", function_ptr=self.enable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"), icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_buses_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_lines_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.select_buses_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"), icon_path=":/Icons/icons/highlight2.png", function_ptr=self.clear_big_bus_markers)
+        menu.addSeparator()
+        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+    def show_settings(self) -> None:
+        """Open the settings window owned by this schematic editor.
+
+        :return: None.
+        """
+        if self._settings_window is None:
+            self._settings_window = DiagramSettingsWindow(editor=self)
+        else:
+            pass
+        self._settings_window.show()
+        self._settings_window.raise_()
+        self._settings_window.activateWindow()
+
+    def new_schematic_from_selection(self) -> None:
+        """Create and register a schematic containing this schematic's selected devices."""
+        diagram: SchematicDiagram = self.create_schematic_from_selection()
+        diagram_widget: SchematicWidget = SchematicWidget(
+            gui=self.gui,
+            diagram=diagram,
+            default_bus_voltage=self.default_bus_voltage,
+            time_index=self.gui.get_diagram_slider_index(),
+        )
+        self.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
+        self.gui.set_diagrams_list_view()
+
+    def expand_and_center_nodes(self) -> None:
+        """Expand schematic node distances and recenter the resulting view."""
+        self.expand_node_distances()
+        self.center_nodes()
+
+    def shrink_and_center_nodes(self) -> None:
+        """Shrink schematic node distances and recenter the resulting view."""
+        self.shrink_node_distances()
+        self.center_nodes()
+
+    def run_automatic_layout(self) -> None:
+        """Open the automatic-layout controls for this schematic.
+
+        :return: None.
+        """
+        if self._layout_settings_window is None:
+            self._layout_settings_window = LayoutSettingsWindow(editor=self)
+        else:
+            pass
+        self._layout_settings_window.show()
+        self._layout_settings_window.raise_()
+        self._layout_settings_window.activateWindow()
+
+    def correct_selected_buses_location(self) -> None:
+        """Move the selected buses toward their neighbours when a selection exists."""
+        selected_buses: List[Tuple[int, Bus, BusGraphicItem | None]] = self.get_selected_buses()
+        if len(selected_buses) > 0:
+            self.try_to_fix_buses_location(buses_selection=selected_buses)
+        else:
+            info_msg(self.tr("Choose some elements from the schematic"), self.tr("Fix buses locations"))
+
+    def repair_diagram(self) -> None:
+        """Repair legacy manual injection locations and report the repair count."""
+        repaired_count: int = self.repair_suspicious_injection_positions()
+        self.gui.show_info_toast(f"Repaired {repaired_count} suspicious injection positions")
+
+    def rotate_diagram(self) -> None:
+        """Prompt for a rotation angle and apply it to this schematic."""
+        dialogue: InputNumberDialogue = InputNumberDialogue(min_value=-180, max_value=180,
+                                                            default_value=-90, is_int=False,
+                                                            title=self.tr("Rotate diagram"),
+                                                            text=self.tr("Rotation angle (degrees)"))
+        if exec_dialog_safely(dialog=dialogue):
+            self.rotate(angle_degrees=dialogue.value)
+        else:
+            pass
+
+    def set_reticular_branch_style(self) -> None:
+        """Apply reticular auto-routing to every schematic branch."""
+        self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.RETICULAR)
+
+    def set_straight_branch_style(self) -> None:
+        """Apply straight auto-routing to every schematic branch."""
+        self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.STRAIGHT)
+
+    def center_view(self) -> None:
+        """Center the selected buses, or the complete schematic when none are selected."""
+        selected_buses: List[Tuple[int, Bus, BusGraphicItem | None]] = self.get_selected_buses()
+        buses: List[Bus] = [bus for _, bus, _ in selected_buses]
+        if len(buses) > 0:
+            self.center_nodes(elements=buses)
+        else:
+            self.center_nodes(elements=None)
+
+    def set_xy_from_lat_lon(self) -> None:
+        """Set schematic coordinates from bus geographical coordinates after user confirmation."""
+        if self.circuit.valid_for_simulation():
+            confirmed: bool = yes_no_question(
+                text=self.tr("All buses will be positioned to a 2D plane projection of their latitude and longitude. "
+                             "This updates the current diagram and the stored bus x, y, so diagrams created afterwards "
+                             "use the new positions. Are you sure of this?"),
+                parent=self,
+            )
+            if confirmed:
+                self.fill_xy_from_lat_lon(destructive=True)
+                self.center_nodes()
+            else:
+                pass
+        else:
+            self.gui.show_warning_toast(self.tr("The circuit is not valid for simulation."))
+
+    def graphicsDragEnterEvent(self, event: QDragEnterEvent) -> None:
+        """Show a copy cursor when a library component can be dropped.
+
+        :param event: Drag-enter event from the schematic canvas.
+        :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            event.accept()
+            self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
     def graphicsDragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """
-        Move element
-        @param event:
-        @return:
+        """Keep the copy cursor while a valid library component is dragged.
+
+        :param event: Drag-move event from the schematic canvas.
+        :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            event.accept()
+            self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def graphicsDragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        """Restore the regular canvas cursor after a drag leaves it.
+
+        :param event: Drag-leave event from the schematic canvas.
+        :return: None.
+        """
+        self.editor_graphics_view.viewport().unsetCursor()
+        event.accept()
 
     def graphicsDropEvent(self, event: QDropEvent) -> None:
         """
@@ -768,7 +932,9 @@ class SchematicWidget(BaseDiagramWidget):
         @param event:
         @return:
         """
+        self.editor_graphics_view.viewport().unsetCursor()
         if event.mimeData().hasFormat('component/name'):
+            event.acceptProposedAction()
             obj_type = event.mimeData().data('component/name')
 
             point0 = self.editor_graphics_view.mapToScene(int(event.position().x()), int(event.position().y()))
@@ -836,6 +1002,8 @@ class SchematicWidget(BaseDiagramWidget):
                                         r=0,
                                         draw_labels=graphic_object.draw_labels,
                                         graphic_object=graphic_object)
+        else:
+            event.ignore()
 
     def _query_graphic_of_type(self,
                                elm: ALL_DEV_TYPES | None,
@@ -4837,8 +5005,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = float(static_generator.get_P_at(t_idx))
-                q_value: float = float(static_generator.get_Q_at(t_idx))
+                p_value: float = float(static_generator.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = float(static_generator.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=static_generator.name,
@@ -4862,13 +5030,13 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(load_device.get_P_at(t_idx))
-                q_value: float = -float(load_device.get_Q_at(t_idx))
+                p_value: float = -float(load_device.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(load_device.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 # Fall back to equivalent current channels when the ZIP power channels are empty.
                 if p_value == 0.0 and q_value == 0.0:
-                    p_value = -float(load_device.get_Ir_at(t_idx))
-                    q_value = -float(load_device.get_Ii_at(t_idx))
+                    p_value = -float(load_device.get_Ir_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    q_value = -float(load_device.get_Ii_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 else:
                     pass
 
@@ -4894,8 +5062,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(external_grid.get_P_at(t_idx))
-                q_value: float = -float(external_grid.get_Q_at(t_idx))
+                p_value: float = -float(external_grid.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(external_grid.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=external_grid.name,
@@ -4919,8 +5087,8 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                p_value: float = -float(current_injection.get_Ir_at(t_idx))
-                q_value: float = -float(current_injection.get_Ii_at(t_idx))
+                p_value: float = -float(current_injection.get_Ir_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                q_value: float = -float(current_injection.get_Ii_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                           device_name=current_injection.name,
@@ -5198,12 +5366,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = float(static_generator.get_Pa_at(t_idx))
-                pb: float = float(static_generator.get_Pb_at(t_idx))
-                pc: float = float(static_generator.get_Pc_at(t_idx))
-                qa: float = float(static_generator.get_Qa_at(t_idx))
-                qb: float = float(static_generator.get_Qb_at(t_idx))
-                qc: float = float(static_generator.get_Qc_at(t_idx))
+                pa: float = float(static_generator.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = float(static_generator.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = float(static_generator.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = float(static_generator.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = float(static_generator.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = float(static_generator.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
@@ -5237,23 +5405,23 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(load_device.get_Pa_at(t_idx))
-                pb: float = -float(load_device.get_Pb_at(t_idx))
-                pc: float = -float(load_device.get_Pc_at(t_idx))
-                qa: float = -float(load_device.get_Qa_at(t_idx))
-                qb: float = -float(load_device.get_Qb_at(t_idx))
-                qc: float = -float(load_device.get_Qc_at(t_idx))
+                pa: float = -float(load_device.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(load_device.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(load_device.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(load_device.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(load_device.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(load_device.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
                 # Fall back to equivalent current channels when the ZIP power channels are empty.
                 if total_p == 0.0 and total_q == 0.0:
-                    pa = -float(load_device.get_Ir1_at(t_idx))
-                    pb = -float(load_device.get_Ir2_at(t_idx))
-                    pc = -float(load_device.get_Ir3_at(t_idx))
-                    qa = -float(load_device.get_Ii1_at(t_idx))
-                    qb = -float(load_device.get_Ii2_at(t_idx))
-                    qc = -float(load_device.get_Ii3_at(t_idx))
+                    pa = -float(load_device.get_Ir1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    pb = -float(load_device.get_Ir2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    pc = -float(load_device.get_Ir3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qa = -float(load_device.get_Ii1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qb = -float(load_device.get_Ii2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                    qc = -float(load_device.get_Ii3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                     total_p = pa + pb + pc
                     total_q = qa + qb + qc
                 else:
@@ -5289,12 +5457,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(external_grid.get_Pa_at(t_idx))
-                pb: float = -float(external_grid.get_Pb_at(t_idx))
-                pc: float = -float(external_grid.get_Pc_at(t_idx))
-                qa: float = -float(external_grid.get_Qa_at(t_idx))
-                qb: float = -float(external_grid.get_Qb_at(t_idx))
-                qc: float = -float(external_grid.get_Qc_at(t_idx))
+                pa: float = -float(external_grid.get_Pa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(external_grid.get_Pb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(external_grid.get_Pc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(external_grid.get_Qa_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(external_grid.get_Qb_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(external_grid.get_Qc_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 
@@ -5328,12 +5496,12 @@ class SchematicWidget(BaseDiagramWidget):
             if graphic_object is None:
                 pass
             else:
-                pa: float = -float(current_injection.get_Ir1_at(t_idx))
-                pb: float = -float(current_injection.get_Ir2_at(t_idx))
-                pc: float = -float(current_injection.get_Ir3_at(t_idx))
-                qa: float = -float(current_injection.get_Ii1_at(t_idx))
-                qb: float = -float(current_injection.get_Ii2_at(t_idx))
-                qc: float = -float(current_injection.get_Ii3_at(t_idx))
+                pa: float = -float(current_injection.get_Ir1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pb: float = -float(current_injection.get_Ir2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                pc: float = -float(current_injection.get_Ir3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qa: float = -float(current_injection.get_Ii1_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qb: float = -float(current_injection.get_Ii2_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
+                qc: float = -float(current_injection.get_Ii3_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
                 total_p: float = pa + pb + pc
                 total_q: float = qa + qb + qc
 

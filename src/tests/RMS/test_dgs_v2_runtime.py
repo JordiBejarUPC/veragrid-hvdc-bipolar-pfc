@@ -113,6 +113,7 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     power_flow_results: PowerFlowResults = gce.power_flow(
         grid=grid,
         options=power_flow_options,
+        scn_idx=0,
     )
     assert power_flow_results.converged
     assert np.all(np.isfinite(power_flow_results.voltage))

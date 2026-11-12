@@ -31,7 +31,7 @@ def convert_controllable_shunt(elm: ControllableShunt,
                                use_time_series: bool,
                                shunt_control_mode_dict: Dict[ShuntControlMode, "pg.ShuntControlMode"],
                                time_indices: IntVec | None = None,
-                               add_three_phase_data: bool = False) -> "pg.ControllableShunt":
+                               add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.ControllableShunt":
     """
     Convert one VeraGrid controllable shunt into one GSLV controllable shunt.
 
@@ -124,15 +124,20 @@ def convert_controllable_shunt(elm: ControllableShunt,
             time_indices=time_indices,
             n_time=n_time,
         )
-        apply_three_phase_shunt_data(gslv_shunt=sh, elm=elm, time_index=snapshot_time_index)
+        apply_three_phase_shunt_data(
+            gslv_shunt=sh,
+            elm=elm,
+            time_index=snapshot_time_index,
+            scn_idx=scn_idx,
+        )
     else:
         pass
 
-    fill_profile(sh.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
-    fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G)
-    fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B)
-    fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
-    fill_profile(sh.Vset, elm.Vset_prof, use_time_series, time_indices, n_time, elm.Vset)
+    fill_profile(sh.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
+    fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G, scn_idx=scn_idx)
+    fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
+    fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
+    fill_profile(sh.Vset, elm.Vset_prof, use_time_series, time_indices, n_time, elm.Vset, scn_idx=scn_idx)
 
     return sh
 
@@ -145,7 +150,7 @@ def add_controllable_shunts(circuit: MultiCircuit,
                             time_series: bool,
                             n_time: int = 1,
                             time_indices: IntVec | None = None,
-                            add_three_phase_data: bool = False) -> None:
+                            add_three_phase_data: bool = False, *, scn_idx: int) -> None:
     """
     Add every VeraGrid controllable shunt to the target GSLV grid.
 
@@ -178,5 +183,5 @@ def add_controllable_shunts(circuit: MultiCircuit,
             time_indices=time_indices,
             shunt_control_mode_dict=shunt_control_mode_dict,
             add_three_phase_data=add_three_phase_data,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_controllable_shunt(sh)

@@ -12,6 +12,23 @@ import numba as nb
 from typing import Tuple
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import Vec, Mat, IntVec, Logger
+from VeraGridEngine.Devices.Profiles import AnyProfile
+
+
+def get_profile_scenario_values(profile: AnyProfile, scn_idx: int) -> np.ndarray:
+    """
+    Return one scenario column while preserving legacy one-column profile files.
+
+    :param profile: Typed VeraGrid profile to read.
+    :param scn_idx: Requested stochastic scenario column.
+    :return: One-dimensional profile values indexed by time.
+    """
+    profile_values: np.ndarray = profile.toarray()
+
+    if profile.n_cols == 1:
+        return profile_values
+    else:
+        return profile_values[:, scn_idx]
 
 
 def run_simple_dispatch(grid: MultiCircuit,
@@ -556,6 +573,8 @@ class GreedyDispatchInputs:
         grid: MultiCircuit,
         time_indices: IntVec | None = None,
         logger: Logger = Logger(),
+        *,
+        scn_idx: int,
     ) -> None:
         """
         GreedyDispatchInputs constructor.
@@ -563,6 +582,7 @@ class GreedyDispatchInputs:
         :param grid: MultiCircuit instance
         :param time_indices: Array of time indices (optional)
         :param logger: Logger instance
+        :param scn_idx: Stochastic scenario column to read.
         """
         if time_indices is None:
             time_indices = grid.get_all_time_indices()
@@ -580,8 +600,8 @@ class GreedyDispatchInputs:
         self.load_profile = np.zeros((nt, nl), dtype=float)
         self.load_shedding_cost = np.zeros((nt, nl), dtype=float)
         for i, elm in enumerate(grid.loads):
-            self.load_profile[:, i] = elm.P_prof.toarray()[time_indices]
-            self.load_shedding_cost[:, i] = elm.Cost_prof.toarray()[time_indices]
+            self.load_profile[:, i] = get_profile_scenario_values(elm.P_prof, scn_idx)[time_indices]
+            self.load_shedding_cost[:, i] = get_profile_scenario_values(elm.Cost_prof, scn_idx)[time_indices]
 
         # generators
         self.gen_profile = np.zeros((nt, ng), dtype=float)
@@ -591,12 +611,13 @@ class GreedyDispatchInputs:
         self.gen_p_max = np.zeros((nt, ng), dtype=float)
         self.gen_p_min = np.zeros((nt, ng), dtype=float)
         for i, elm in enumerate(grid.generators):
-            self.gen_profile[:, i] = elm.P_prof.toarray()[time_indices]
-            self.gen_active[:, i] = elm.active_prof.toarray()[time_indices]
-            self.gen_cost[:, i] = elm.Cost_prof.toarray()[time_indices] + elm.opex
-            self.gen_p_max[:, i] = elm.Pmax_prof.toarray()[time_indices]
-            self.gen_p_min[:, i] = elm.Pmin_prof.toarray()[time_indices]
-            self.gen_dispatchable[:, i] = elm.enabled_dispatch_prof.toarray()[time_indices]
+            self.gen_profile[:, i] = get_profile_scenario_values(elm.P_prof, scn_idx)[time_indices]
+            self.gen_active[:, i] = get_profile_scenario_values(elm.active_prof, scn_idx)[time_indices]
+            self.gen_cost[:, i] = get_profile_scenario_values(elm.Cost_prof, scn_idx)[time_indices] + elm.opex
+            self.gen_p_max[:, i] = get_profile_scenario_values(elm.Pmax_prof, scn_idx)[time_indices]
+            self.gen_p_min[:, i] = get_profile_scenario_values(elm.Pmin_prof, scn_idx)[time_indices]
+            self.gen_dispatchable[:, i] = get_profile_scenario_values(
+                elm.enabled_dispatch_prof, scn_idx)[time_indices]
 
         self.gen_profile = np.nan_to_num(self.gen_profile)
 
@@ -611,11 +632,11 @@ class GreedyDispatchInputs:
         self.batt_soc0 = np.zeros(nbatt, dtype=float) + 0.5
         self.batt_soc_min = np.zeros(nbatt, dtype=float) + 0.1
         for i, elm in enumerate(grid.batteries):
-            self.batt_active[:, i] = elm.active_prof.toarray()[time_indices]
+            self.batt_active[:, i] = get_profile_scenario_values(elm.active_prof, scn_idx)[time_indices]
             self.batt_p_max_charge[:, i] = elm.Pmax
             self.batt_p_max_discharge[:, i] = elm.Pmax
             self.batt_energy_max[:, i] = elm.Enom
-            self.batt_cost[:, i] = elm.Cost_prof.toarray()[time_indices] + elm.opex
+            self.batt_cost[:, i] = get_profile_scenario_values(elm.Cost_prof, scn_idx)[time_indices] + elm.opex
 
             if elm.charge_efficiency > 0.0:
                 self.batt_eff_charge[:, i] = elm.charge_efficiency
@@ -731,7 +752,9 @@ def run_greedy_dispatch_ts(grid: MultiCircuit,
                            time_indices: IntVec | None,
                            logger: Logger,
                            text_prog=None,
-                           prog_func=None) -> Tuple[Mat, Mat, Mat, Mat, Mat, Mat, GreedyDispatchInputs]:
+                           prog_func=None,
+                           *,
+                           scn_idx: int) -> Tuple[Mat, Mat, Mat, Mat, Mat, Mat, GreedyDispatchInputs]:
     """
     Run a simple (greedy) dispatch
     :param grid: MultiCircuit
@@ -739,6 +762,7 @@ def run_greedy_dispatch_ts(grid: MultiCircuit,
     :param logger: Logger
     :param text_prog: text report function (optional)
     :param prog_func: progress report function (optional)
+    :param scn_idx: Stochastic scenario column to dispatch.
     :return:
     """
     if prog_func is not None:
@@ -747,7 +771,10 @@ def run_greedy_dispatch_ts(grid: MultiCircuit,
     if text_prog is not None:
         text_prog("Running greedy dispatch...")
 
-    inpts = GreedyDispatchInputs(grid=grid, time_indices=time_indices, logger=logger)
+    inpts = GreedyDispatchInputs(grid=grid,
+                                 time_indices=time_indices,
+                                 logger=logger,
+                                 scn_idx=scn_idx)
 
     # === Run dispatch ===
     (gen_dispatch, batt_dispatch,

@@ -17,7 +17,9 @@ from VeraGridEngine.basic_structures import ConvergenceReport, IntVec, Logger, S
 def gslv_pf_3ph(circuit: MultiCircuit,
                 pf_opt: PowerFlowOptions,
                 t_idx: int | None = None,
-                logger: Logger | None = None) -> "pg.NumericPowerFlowResults":
+                logger: Logger | None = None,
+                *,
+                scn_idx: int) -> "pg.NumericPowerFlowResults":
     """
     Run one native GSLV three-phase power flow.
 
@@ -25,6 +27,7 @@ def gslv_pf_3ph(circuit: MultiCircuit,
     :param pf_opt: VeraGrid power-flow options.
     :param t_idx: Optional VeraGrid time index to export as one sliced snapshot.
     :param logger: Optional execution logger.
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return: GSLV numeric three-phase results.
     """
     logger_obj: Logger
@@ -48,6 +51,7 @@ def gslv_pf_3ph(circuit: MultiCircuit,
         override_branch_controls=not (pf_opt.control_taps_modules and pf_opt.control_taps_phase),
         opf_results=None,
         add_three_phase_data=True,
+        scn_idx=scn_idx,
     )
 
     t0: float = time.time()

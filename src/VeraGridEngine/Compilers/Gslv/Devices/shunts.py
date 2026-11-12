@@ -27,7 +27,7 @@ def convert_shunt(elm: Shunt,
                   n_time: int,
                   use_time_series: bool,
                   time_indices: IntVec | None = None,
-                  add_three_phase_data: bool = False) -> "pg.Shunt":
+                  add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Shunt":
     """
     Convert one VeraGrid shunt into one GSLV shunt.
 
@@ -58,10 +58,10 @@ def convert_shunt(elm: Shunt,
         technology_dict=technology_dict,
     )
 
-    fill_profile(sh.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
-    fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G)
-    fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B)
-    fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
+    fill_profile(sh.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
+    fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G, scn_idx=scn_idx)
+    fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
+    fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
 
     if add_three_phase_data:
         snapshot_time_index: int | None = get_single_three_phase_snapshot_index(
@@ -69,7 +69,12 @@ def convert_shunt(elm: Shunt,
             time_indices=time_indices,
             n_time=n_time,
         )
-        apply_three_phase_shunt_data(gslv_shunt=sh, elm=elm, time_index=snapshot_time_index)
+        apply_three_phase_shunt_data(
+            gslv_shunt=sh,
+            elm=elm,
+            time_index=snapshot_time_index,
+            scn_idx=scn_idx,
+        )
     else:
         pass
 
@@ -84,7 +89,7 @@ def add_shunts(circuit: MultiCircuit,
                time_series: bool,
                n_time: int = 1,
                time_indices: IntVec | None = None,
-               add_three_phase_data: bool = False) -> None:
+               add_three_phase_data: bool = False, *, scn_idx: int) -> None:
     """
     Add every VeraGrid shunt to the target GSLV grid.
 
@@ -110,5 +115,5 @@ def add_shunts(circuit: MultiCircuit,
             use_time_series=time_series,
             time_indices=time_indices,
             add_three_phase_data=add_three_phase_data,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_shunt(sh)

@@ -10,6 +10,7 @@ import numba as nb
 import numpy as np
 import scipy.sparse as sp
 
+from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Topology.topology import find_islands
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Mat, CxMat, StrVec, Logger
@@ -971,7 +972,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + np.pi / 6.0 * self.passive_branch_data.vector_group_number,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),
@@ -991,7 +992,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + np.pi / 6.0 * self.passive_branch_data.vector_group_number,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),

@@ -58,7 +58,7 @@ class ScenariosMain(ConfigurationMain):
         self.multiverse = MultiVerse(current_model=val)
         self.ui.activeScenarioLabel.setText(f"Current: {val.name}")
 
-    def get_selected_scenario_index(self) -> QModelIndex | None:
+    def get_selected_scn_idx(self) -> QModelIndex | None:
         """
         Get the currently selected QModelIndex from the tree view.
 
@@ -80,7 +80,7 @@ class ScenariosMain(ConfigurationMain):
 
         :return: ScenarioNode if a node is selected, None otherwise
         """
-        index: QModelIndex | None = self.get_selected_scenario_index()
+        index: QModelIndex | None = self.get_selected_scn_idx()
         if index is not None:
             return self.scenario_tree_model.get_node(index)
         else:
@@ -123,7 +123,7 @@ class ScenariosMain(ConfigurationMain):
         context_menu: QtWidgets.QMenu = QtWidgets.QMenu(parent=self.ui.multiverseTreeView)
 
         # Get the selected index to determine which actions to enable
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
         has_selection: bool = selected_index is not None and selected_index.isValid()
 
         # Add child scenario - only available if a node is selected
@@ -213,7 +213,7 @@ class ScenariosMain(ConfigurationMain):
         Add a child scenario to the selected scenario node.
         The child starts as a copy of the parent's composed circuit (delta chain applied).
         """
-        parent_index: QModelIndex | None = self.get_selected_scenario_index()
+        parent_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if parent_index is None or not parent_index.isValid():
             warning_msg(self.tr("Please select a parent scenario first"), self.tr("Add Child Scenario"))
@@ -284,7 +284,7 @@ class ScenariosMain(ConfigurationMain):
         Remove the selected scenario node and its subtree.
         Asks for confirmation before removing.
         """
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if selected_index is None or not selected_index.isValid():
             warning_msg(self.tr("Please select a scenario to remove"), self.tr("Remove Scenario"))
@@ -353,7 +353,7 @@ class ScenariosMain(ConfigurationMain):
         The selected node keeps the merged result and any grandchildren are
         rebased directly under it.
         """
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if selected_index is None or not selected_index.isValid():
             warning_msg(self.tr("Please select a scenario to merge into"), self.tr("Merge Children"))
@@ -427,7 +427,7 @@ class ScenariosMain(ConfigurationMain):
         Rename the selected scenario node.
         Opens the tree view's inline editor for the selected item.
         """
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if selected_index is None or not selected_index.isValid():
             warning_msg(self.tr("Please select a scenario to rename"), self.tr("Rename Scenario"))
@@ -441,7 +441,7 @@ class ScenariosMain(ConfigurationMain):
         Commit the currently active scenario node, persisting its edits into the stored
         node representation.
         """
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if selected_index is None or not selected_index.isValid():
             warning_msg(self.tr("Please select a scenario to commit"), self.tr("Commit Scenario"))
@@ -466,7 +466,7 @@ class ScenariosMain(ConfigurationMain):
         Set the selected scenario as the current working scenario.
         Commits any unsaved edits on the current scenario first, then activates the selected one.
         """
-        selected_index: QModelIndex | None = self.get_selected_scenario_index()
+        selected_index: QModelIndex | None = self.get_selected_scn_idx()
 
         if selected_index is None or not selected_index.isValid():
             warning_msg(self.tr("Please select a scenario to set as current"), self.tr("Set Current Scenario"))

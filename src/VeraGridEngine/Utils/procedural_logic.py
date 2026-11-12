@@ -2995,6 +2995,8 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         "target_var_uid",
         "accepted_boundary_only",
         "forced_event_time",
+        "guard_expr", "delay_expr", "ramp_expr", "pending_time", "pending_value",
+        "ramp_start", "ramp_end", "ramp_initial", "ramp_value",
     ]
     logic_tpe = ProceduralLogicType.ResetOnRisingEdge
 
@@ -3007,6 +3009,9 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         target_var_uid: int | None = None,
         accepted_boundary_only: bool = False,
         forced_event_time: float | None = None,
+        guard_expr: Expr | Comparison | None = None,
+        delay_expr: Expr | None = None,
+        ramp_expr: Expr | None = None,
     ) -> None:
         """Declare a retained assignment on a condition's rising edge.
 
@@ -3017,6 +3022,9 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         :param target_var_uid: Exact target identity when available.
         :param accepted_boundary_only: Commit only after an accepted RMS step.
         :param forced_event_time: Known temporal boundary requiring step alignment.
+        :param guard_expr: Optional enable evaluated on each trigger edge.
+        :param delay_expr: Optional execution delay sampled at the trigger edge.
+        :param ramp_expr: Optional ramp duration sampled at execution.
         :return: None.
         """
         super().__init__(name=name)
@@ -3030,6 +3038,15 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         self.target_param_idx = -1
         self.initialized = False
         self.last_reset_high = False
+        self.guard_expr: Expr | Comparison | None = guard_expr
+        self.delay_expr: Expr | None = delay_expr
+        self.ramp_expr: Expr | None = ramp_expr
+        self.pending_time: float | None = None
+        self.pending_value: float = 0.0
+        self.ramp_start: float = 0.0
+        self.ramp_end: float | None = None
+        self.ramp_initial: float = 0.0
+        self.ramp_value: float = 0.0
 
     def bind(self, problem: ProceduralProblem,
              expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
@@ -3050,6 +3067,14 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         self.target_param_idx = int(problem.uid2idx_event_params.get(target_var.uid, -1))
         self._prepare_numeric_expression(self.reset_expr)
         self._prepare_numeric_expression(self.value_expr)
+        # New event expressions share the same compiled/interpreted contract
+        # as ordinary resets, without a second numerical expression engine.
+        optional_expression: Expr | Comparison | None
+        for optional_expression in (self.guard_expr, self.delay_expr, self.ramp_expr):
+            if optional_expression is not None:
+                self._prepare_numeric_expression(optional_expression)
+            else:
+                pass
 
         if self.target_state_idx < 0 and self.target_param_idx < 0:
             raise KeyError(f"Reset target '{self.target_var_name}' is not a state/algebraic variable nor a runtime parameter")
@@ -3060,6 +3085,8 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
             pass
         self.initialized = False
         self.last_reset_high = False
+        self.pending_time = None
+        self.ramp_end = None
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
         """Align a known assignment time without sampling a provisional state.
@@ -3072,7 +3099,14 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         if self.forced_event_time is not None and t_prev < self.forced_event_time <= t_target:
             return self.forced_event_time
         else:
-            return None
+            candidates: list[float] = list()
+            boundary: float | None
+            for boundary in (self.pending_time, self.ramp_end):
+                if boundary is not None and t_prev < boundary <= t_target:
+                    candidates.append(boundary)
+                else:
+                    pass
+            return min(candidates) if len(candidates) > 0 else None
 
     def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
         """Capture an imported assignment from the accepted boundary snapshot.
@@ -3100,7 +3134,13 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         """
         if self.accepted_boundary_only and self.initialized:
             # Newton retries and pre-step updates cannot consume this event.
-            pass
+            # An already committed ramp is a pure function of target time;
+            # evaluating it during Newton does not consume a trigger or timer.
+            if self.ramp_end is not None and self.target_param_idx >= 0:
+                progress: float = min(1.0, max(0.0, (t - self.ramp_start) / (self.ramp_end - self.ramp_start)))
+                params[self.target_param_idx] = self.ramp_initial + progress * (self.ramp_value - self.ramp_initial)
+            else:
+                pass
         else:
             self._apply_assignment(t, x, params)
 
@@ -3120,11 +3160,51 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
             return
 
         if (not self.last_reset_high) and reset_high:
-            reset_value: float = self.evaluate_numeric_expression(self.value_expr, t, x, params)
-            if self.target_state_idx >= 0:
-                x[self.target_state_idx] = reset_value
+            enabled: bool = self.guard_expr is None or self.evaluate_numeric_expression(self.guard_expr, t, x, params) > 0.5
+            if enabled:
+                delay: float = 0.0 if self.delay_expr is None else self.evaluate_numeric_expression(self.delay_expr, t, x, params)
+                if not math.isfinite(delay) or delay < 0.0:
+                    raise ValueError("Event delay must be finite and nonnegative")
+                else:
+                    self.pending_time = t + delay
+                    self.pending_value = self.evaluate_numeric_expression(self.value_expr, t, x, params)
             else:
-                params[self.target_param_idx] = reset_value
+                pass
+        else:
+            pass
+
+        # Commit effects only at an accepted boundary. Delayed calls retain the
+        # value captured at triggering, instead of reading a later Newton iterate.
+        if self.pending_time is not None and t >= self.pending_time:
+            duration: float = 0.0 if self.ramp_expr is None else self.evaluate_numeric_expression(self.ramp_expr, t, x, params)
+            if not math.isfinite(duration) or duration < 0.0:
+                raise ValueError("Event ramp duration must be finite and nonnegative")
+            elif duration > 0.0 and self.target_state_idx >= 0:
+                raise ValueError("A ramp event requires a runtime parameter destination")
+            else:
+                pass
+            self.ramp_start = t
+            self.ramp_end = t + duration if duration > 0.0 else None
+            self.ramp_initial = float(x[self.target_state_idx] if self.target_state_idx >= 0 else params[self.target_param_idx])
+            self.ramp_value = self.pending_value
+            if self.target_state_idx >= 0:
+                x[self.target_state_idx] = self.pending_value
+            elif self.ramp_end is None:
+                params[self.target_param_idx] = self.pending_value
+            else:
+                pass
+            self.pending_time = None
+        else:
+            pass
+        if self.ramp_end is not None:
+            progress: float = min(1.0, max(0.0, (t - self.ramp_start) / (self.ramp_end - self.ramp_start)))
+            params[self.target_param_idx] = self.ramp_initial + progress * (self.ramp_value - self.ramp_initial)
+            if progress >= 1.0:
+                self.ramp_end = None
+            else:
+                pass
+        else:
+            pass
 
         self.last_reset_high = reset_high
 
@@ -3144,6 +3224,9 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
             target_var_uid=_remap_var_uid(self.target_var_uid, var_mapping),
             accepted_boundary_only=self.accepted_boundary_only,
             forced_event_time=self.forced_event_time,
+            guard_expr=None if self.guard_expr is None else _subs_expr_like(self.guard_expr, var_mapping),
+            delay_expr=None if self.delay_expr is None else self.delay_expr.subs(var_mapping),
+            ramp_expr=None if self.ramp_expr is None else self.ramp_expr.subs(var_mapping),
         )
 
 
@@ -6181,6 +6264,9 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
             "forced_event_time": entry.forced_event_time,
             "reset_expr": _expr_like_to_dict(entry.reset_expr),
             "value_expr": _expr_like_to_dict(entry.value_expr),
+            "guard_expr": None if entry.guard_expr is None else _expr_like_to_dict(entry.guard_expr),
+            "delay_expr": None if entry.delay_expr is None else _expr_like_to_dict(entry.delay_expr),
+            "ramp_expr": None if entry.ramp_expr is None else _expr_like_to_dict(entry.ramp_expr),
         })
         return data
     elif isinstance(entry, DelayedThresholdLatchLogic):
@@ -6575,6 +6661,20 @@ def _reset_on_rising_edge_logic_from_dict(data: ProceduralLogicData) -> ResetOnR
         raise TypeError("Reset boundary time must be finite")
     else:
         pass
+    optional_expressions: list[Expr | Comparison | None] = list()
+    field_name: str
+    for field_name in ("guard_expr", "delay_expr", "ramp_expr"):
+        expression_record: object = data.get(field_name, None)
+        if expression_record is None:
+            optional_expressions.append(None)
+        elif isinstance(expression_record, dict):
+            optional_expressions.append(_expr_like_from_dict(expression_record))
+        else:
+            raise TypeError("Event expressions must use symbolic records")
+    if isinstance(optional_expressions[1], Comparison) or isinstance(optional_expressions[2], Comparison):
+        raise TypeError("Event timing expressions must be numeric")
+    else:
+        pass
     return ResetOnRisingEdgeLogic(
         target_var_name=str(data["target_var_name"]),
         reset_expr=_expr_like_from_dict(_get_expr_like_field(data, "reset_expr")),
@@ -6583,6 +6683,9 @@ def _reset_on_rising_edge_logic_from_dict(data: ProceduralLogicData) -> ResetOnR
         target_var_uid=target_uid,
         accepted_boundary_only=accepted_only,
         forced_event_time=None if event_time is None else float(event_time),
+        guard_expr=optional_expressions[0],
+        delay_expr=optional_expressions[1],
+        ramp_expr=optional_expressions[2],
     )
 
 
@@ -6915,30 +7018,6 @@ def clone_procedural_logic_entries(
     else:
         pass
     return remapped_entries
-
-
-class ProceduralLogicCodec:
-    """Reconstruct procedural state machines at an explicit parse boundary."""
-
-    __slots__ = ()
-
-    def parse_entries(
-            self,
-            entries: Iterable[ProceduralLogicData],
-            var_factory: VarFactory | None = None,
-    ) -> Iterable[ProceduralLogicBase]:
-        """Build typed state machines from declarative entry data.
-
-        :param entries: Declarative procedural entries.
-        :param var_factory: Optional factory required by entries holding live variables.
-        :return: Reconstructed procedural state machines.
-        """
-        entry_list: List[ProceduralLogicData] = list(entries)
-        return procedural_logic_from_dict(
-            entries=entry_list,
-            var_factory=var_factory,
-        )
-
 
 def build_boundary_updater_from_block(
         problem: ProceduralProblem,
