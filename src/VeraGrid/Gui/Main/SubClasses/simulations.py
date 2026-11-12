@@ -702,7 +702,6 @@ class SimulationsMain(TimeEventsMain):
         self.buses_for_storage = list()
 
         self.calculation_inputs_to_display = None
-        self.ui.simulation_data_island_comboBox.clear()
 
         self.available_results_dict = dict()
         self.ui.resultsTableView.setModel(None)
@@ -711,7 +710,6 @@ class SimulationsMain(TimeEventsMain):
 
         self.setup_time_sliders()
 
-        self.ui.simulationDataStructureTableView.setModel(None)
         self.ui.profiles_tableView.setModel(None)
         self.ui.resultsTableView.setModel(None)
         self.ui.dataStructureTableView.setModel(None)
@@ -1263,6 +1261,7 @@ class SimulationsMain(TimeEventsMain):
                 opf_results = get_ntc_operating_point_as_opf_results(
                     grid=self.circuit,
                     t_idx=None,
+                    scn_idx=self.get_time_series_scn_idx(),
                     bus_change=ntc_results.dSbus,
                     phase_shift=ntc_results.phase_shift,
                     hvdc_flow=ntc_results.hvdc_Pf,
@@ -1316,7 +1315,8 @@ class SimulationsMain(TimeEventsMain):
             if drv is not None and results is not None:
                 return NtcOperatingPoints(grid=self.circuit,
                                           results=results,
-                                          transfer_method=drv.options.transfer_method)
+                                          transfer_method=drv.options.transfer_method,
+                                          scn_idx=drv.scn_idx)
             else:
                 return None
         else:
@@ -1356,9 +1356,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlowTimeSeries_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlowTimeSeries_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
 
@@ -1374,9 +1374,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlowTimeSeries3ph_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlowTimeSeries3ph_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow3ph_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.PowerFlow3ph_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
 
@@ -1393,9 +1393,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.OPFTimeSeries_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.OPFTimeSeries_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.OPF_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.OPF_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
         else:
@@ -1411,9 +1411,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.NodalCapacityTimeSeries_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NodalCapacityTimeSeries_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.NodalCapacity_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NodalCapacity_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
         else:
@@ -1429,9 +1429,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacityTS_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacityTS_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacity_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacity_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
         else:
@@ -1447,9 +1447,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacityTS_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacityTS_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacity_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.NetTransferCapacity_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
         else:
@@ -1465,9 +1465,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.LinearAnalysis_TS_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.LinearAnalysis_TS_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.LinearAnalysis_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.LinearAnalysis_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
         else:
@@ -1483,9 +1483,9 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.server_driver.is_running():
             if self.ts_flag():
-                instruction = RemoteInstruction(operation=SimulationTypes.ContingencyAnalysisTS_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.ContingencyAnalysisTS_run, scn_idx=self.get_time_series_scn_idx())
             else:
-                instruction = RemoteInstruction(operation=SimulationTypes.ContingencyAnalysis_run)
+                instruction = RemoteInstruction(operation=SimulationTypes.ContingencyAnalysis_run, scn_idx=self.get_time_series_scn_idx())
 
             self.run_remote(instruction=instruction)
 
@@ -1501,7 +1501,7 @@ class SimulationsMain(TimeEventsMain):
         :return:
         """
         if self.server_driver.is_running():
-            instruction = RemoteInstruction(operation=SimulationTypes.Reliability_run)
+            instruction = RemoteInstruction(operation=SimulationTypes.Reliability_run, scn_idx=self.get_time_series_scn_idx())
             self.run_remote(instruction=instruction)
 
         else:
@@ -1527,7 +1527,7 @@ class SimulationsMain(TimeEventsMain):
             pass
 
         if self.server_driver.is_running():
-            instruction = RemoteInstruction(operation=SimulationTypes.RmsDynamic_run)
+            instruction = RemoteInstruction(operation=SimulationTypes.RmsDynamic_run, scn_idx=self.get_time_series_scn_idx())
             self.run_remote(instruction=instruction)
 
         else:
@@ -1571,7 +1571,7 @@ class SimulationsMain(TimeEventsMain):
             pass
 
         if self.server_driver.is_running():
-            instruction = RemoteInstruction(operation=SimulationTypes.EmtDynamic_run)
+            instruction = RemoteInstruction(operation=SimulationTypes.EmtDynamic_run, scn_idx=self.get_time_series_scn_idx())
             self.run_remote(instruction=instruction)
 
         else:
@@ -1603,7 +1603,7 @@ class SimulationsMain(TimeEventsMain):
         :return:
         """
         if self.server_driver.is_running():
-            instruction = RemoteInstruction(operation=SimulationTypes.RmsSmallSignal_run)
+            instruction = RemoteInstruction(operation=SimulationTypes.RmsSmallSignal_run, scn_idx=self.get_time_series_scn_idx())
             self.run_remote(instruction=instruction)
 
         else:
@@ -1615,7 +1615,7 @@ class SimulationsMain(TimeEventsMain):
         :return:
         """
         if self.server_driver.is_running():
-            instruction = RemoteInstruction(operation=SimulationTypes.RmsSmallSignal_run)
+            instruction = RemoteInstruction(operation=SimulationTypes.RmsSmallSignal_run, scn_idx=self.get_time_series_scn_idx())
             self.run_remote(instruction=instruction)
 
         else:
@@ -1828,6 +1828,7 @@ class SimulationsMain(TimeEventsMain):
 
                     drv = sim.PowerFlowTimeSeriesDriver3Ph(
                         grid=self.circuit,
+                        scn_idx=self.get_time_series_scn_idx(),
                         options=options,
                         time_indices=self.get_time_indices(),
                         opf_time_series_results=opf_time_series_results,
@@ -1908,7 +1909,10 @@ class SimulationsMain(TimeEventsMain):
 
                 self.ui.progress_label.setText('Running state estimation...')
 
-                drv = sim.StateEstimationDriver(self.circuit, options)
+                drv = sim.StateEstimationDriver(
+                    self.circuit,
+                    options,
+)
 
                 self.session.run(drv,
                                  post_func=self.post_state_estimation,
@@ -2090,7 +2094,8 @@ class SimulationsMain(TimeEventsMain):
                 drv = sim.LinearAnalysisDriver(grid=self.circuit,
                                                options=self.get_linear_options(),
                                                engine=engine,
-                                               opf_results=opf_results)
+                                               opf_results=opf_results,
+)
 
                 self.session.run(drv,
                                  post_func=self.post_linear_analysis,
@@ -2139,6 +2144,7 @@ class SimulationsMain(TimeEventsMain):
                     )
 
                     drv = sim.LinearAnalysisTimeSeriesDriver(grid=self.circuit,
+                                                             scn_idx=self.get_time_series_scn_idx(),
                                                              options=self.get_linear_options(),
                                                              time_indices=self.get_time_indices(),
                                                              clustering_results=self.get_clustering_results(),
@@ -2227,7 +2233,8 @@ class SimulationsMain(TimeEventsMain):
                                                         options=self.get_contingency_options(),
                                                         linear_multiple_contingencies=None,  # it initializes inside
                                                         opf_results=opf_results,
-                                                        engine=self.get_preferred_engine())
+                                                        engine=self.get_preferred_engine(),
+                                                        scn_idx=self.get_time_series_scn_idx())
 
                     self.session.run(drv,
                                      post_func=self.post_contingency_analysis,
@@ -2287,7 +2294,8 @@ class SimulationsMain(TimeEventsMain):
                                                                       time_indices=self.get_time_indices(),
                                                                       clustering_results=self.get_clustering_results(),
                                                                       opf_time_series_results=opf_ts_results,
-                                                                      engine=self.get_preferred_engine())
+                                                                      engine=self.get_preferred_engine(),
+                                                                      scn_idx=self.get_time_series_scn_idx())
 
                         self.session.run(drv,
                                          post_func=self.post_contingency_analysis_ts,
@@ -2404,7 +2412,8 @@ class SimulationsMain(TimeEventsMain):
                                                                max_report_elements=max_report_elements)
 
                 drv = sim.AvailableTransferCapacityDriver(grid=self.circuit,
-                                                          options=options)
+                                                          options=options,
+                                                          scn_idx=self.get_time_series_scn_idx())
 
                 self.session.run(drv,
                                  post_func=self.post_available_transfer_capacity,
@@ -2523,7 +2532,8 @@ class SimulationsMain(TimeEventsMain):
                         grid=self.circuit,
                         options=options,
                         time_indices=self.get_time_indices(),
-                        clustering_results=self.get_clustering_results()
+                        clustering_results=self.get_clustering_results(),
+                        scn_idx=self.get_time_series_scn_idx()
                     )
 
                     self.session.run(drv,
@@ -2675,7 +2685,8 @@ class SimulationsMain(TimeEventsMain):
                             drv = sim.ContinuationPowerFlowDriver(grid=self.circuit,
                                                                   options=vc_options,
                                                                   inputs=vc_inputs,
-                                                                  pf_options=pf_options)
+                                                                  pf_options=pf_options,
+                                                                  scn_idx=self.get_time_series_scn_idx())
                             self.add_simulation(SimulationTypes.ContinuationPowerFlow_run)
                             self.session.run(drv,
                                              post_func=self.post_continuation_power_flow,
@@ -2703,13 +2714,22 @@ class SimulationsMain(TimeEventsMain):
 
                             drv: sim.ContinuationPowerFlowDriver | None = None
                             try:
-                                nc_start = compile_numerical_circuit_at(circuit=self.circuit, t_idx=start_idx)
+                                nc_start = compile_numerical_circuit_at(
+                                    circuit=self.circuit,
+                                    scn_idx=self.get_time_series_scn_idx(),
+                                    t_idx=start_idx)
                                 Sbus_init = nc_start.get_power_injections_pu()
 
-                                nc_end = compile_numerical_circuit_at(circuit=self.circuit, t_idx=end_idx)
+                                nc_end = compile_numerical_circuit_at(
+                                    circuit=self.circuit,
+                                    scn_idx=self.get_time_series_scn_idx(),
+                                    t_idx=end_idx)
                                 Sbus_end = nc_end.get_power_injections_pu()
 
-                                pf_drv_start = sim.PowerFlowDriver(grid=self.circuit, options=pf_options)
+                                pf_drv_start = sim.PowerFlowDriver(
+                                    grid=self.circuit,
+                                    options=pf_options,
+)
                                 pf_drv_start.run()
 
                                 # get the power Injections array to get the initial and end points
@@ -2723,7 +2743,8 @@ class SimulationsMain(TimeEventsMain):
                                 drv = sim.ContinuationPowerFlowDriver(grid=self.circuit,
                                                                       options=vc_options,
                                                                       inputs=vc_inputs,
-                                                                      pf_options=pf_options)
+                                                                      pf_options=pf_options,
+                                                                      scn_idx=self.get_time_series_scn_idx())
                                 self.add_simulation(SimulationTypes.ContinuationPowerFlow_run)
                                 self.session.run(drv,
                                                  post_func=self.post_continuation_power_flow,
@@ -2818,6 +2839,7 @@ class SimulationsMain(TimeEventsMain):
                     options = self.get_selected_power_flow_options()
 
                     drv = sim.PowerFlowTimeSeriesDriver(grid=self.circuit,
+                                                        scn_idx=self.get_time_series_scn_idx(),
                                                         options=options,
                                                         time_indices=self.get_time_indices(),
                                                         opf_time_series_results=opf_time_series_results,
@@ -2892,7 +2914,8 @@ class SimulationsMain(TimeEventsMain):
                                                         mc_tol=tol,
                                                         batch_size=100,
                                                         sampling_points=max_iter,
-                                                        simulation_type=simulation_type)
+                                                        simulation_type=simulation_type,
+                                                        scn_idx=self.get_time_series_scn_idx())
                     self.session.run(drv,
                                      post_func=self.post_stochastic,
                                      prog_func=self.ui.progressBar.setValue,
@@ -3091,7 +3114,8 @@ class SimulationsMain(TimeEventsMain):
                 drv: sim.OptimalPowerFlowDriver = sim.OptimalPowerFlowDriver(
                     grid=self.circuit,
                     options=options,
-                    engine=self.get_preferred_engine()
+                    engine=self.get_preferred_engine(),
+
                 )
 
                 self.add_simulation(SimulationTypes.OPF_run)
@@ -3196,7 +3220,8 @@ class SimulationsMain(TimeEventsMain):
                                 grid=self.circuit,
                                 options=options,
                                 time_indices=time_indices,
-                                clustering_results=self.get_clustering_results()
+                                clustering_results=self.get_clustering_results(),
+                                scn_idx=self.get_time_series_scn_idx()
                             )
 
                             drv.engine = self.get_preferred_engine()
@@ -3333,7 +3358,10 @@ class SimulationsMain(TimeEventsMain):
                     self.ui.progress_label.setText('Running optimal net transfer capacity...')
 
                     # set power flow object instance
-                    drv = sim.OptimalNetTransferCapacityDriver(grid=self.circuit, options=options)
+                    drv = sim.OptimalNetTransferCapacityDriver(
+                        grid=self.circuit,
+                        options=options,
+                        scn_idx=self.get_time_series_scn_idx())
 
                     self.LOCK()
                     self.session.run(drv,
@@ -3398,7 +3426,8 @@ class SimulationsMain(TimeEventsMain):
                             grid=self.circuit,
                             options=options,
                             time_indices=self.get_time_indices(),
-                            clustering_results=self.get_clustering_results()
+                            clustering_results=self.get_clustering_results(),
+                            scn_idx=self.get_time_series_scn_idx()
                         )
 
                         self.LOCK()
@@ -3542,7 +3571,10 @@ class SimulationsMain(TimeEventsMain):
                 if ts_results is not None:
 
                     # perform a time series analysis
-                    ts_analysis = grid_analysis.TimeSeriesResultsAnalysis(self.circuit, ts_results)
+                    ts_analysis = grid_analysis.TimeSeriesResultsAnalysis(
+                        self.circuit,
+                        ts_results,
+                        scn_idx=self.get_time_series_scn_idx())
 
                     # get the indices of the buses selected for storage
                     idx = np.where(ts_analysis.buses_selected_for_storage_frequency > 0)[0]
@@ -3601,8 +3633,13 @@ class SimulationsMain(TimeEventsMain):
         if self.circuit.valid_for_simulation():
             options = self.get_selected_power_flow_options()
             t_idx = self.get_diagram_slider_index()
+            scn_idx: int = self.get_time_series_scn_idx()
             bus_names = np.array([b.name for b in self.circuit.buses])
-            sigma_driver = sim.SigmaAnalysisDriver(grid=self.circuit, options=options, t_idx=t_idx)
+            sigma_driver = sim.SigmaAnalysisDriver(
+                grid=self.circuit,
+                options=options,
+                t_idx=t_idx,
+                scn_idx=scn_idx)
             sigma_driver.run()
 
             if not sigma_driver.results.converged:
@@ -3615,6 +3652,7 @@ class SimulationsMain(TimeEventsMain):
                 old_dialog.grid = self.circuit
                 old_dialog.options = options
                 old_dialog.t_idx = t_idx
+                old_dialog.scn_idx = scn_idx
                 old_dialog.bus_names = bus_names
                 old_dialog.setup_time_slider(t_idx=t_idx)
                 old_dialog.apply_results(results=sigma_driver.results, bus_names=bus_names)
@@ -3628,6 +3666,7 @@ class SimulationsMain(TimeEventsMain):
                     grid=self.circuit,
                     options=options,
                     t_idx=t_idx,
+                    scn_idx=scn_idx,
                     classical_sigma=False,
                     dpr_use_stored_guess=True,
                     dpr_control_q=options.control_Q,
@@ -3669,13 +3708,15 @@ class SimulationsMain(TimeEventsMain):
                     if obj_fn_tpe == InvestmentsEvaluationObjectives.PowerFlow:
                         problem = sim.PowerFlowInvestmentProblem(
                             grid=self.circuit,
-                            pf_options=self.get_selected_power_flow_options()
+                            pf_options=self.get_selected_power_flow_options(),
+                            scn_idx=self.get_time_series_scn_idx()
                         )
 
                     elif obj_fn_tpe == InvestmentsEvaluationObjectives.TimeSeriesPowerFlow:
                         problem = sim.TimeSeriesPowerFlowInvestmentProblem(
                             grid=self.circuit,
                             pf_options=self.get_selected_power_flow_options(),
+                            scn_idx=self.get_time_series_scn_idx(),
                             time_indices=self.get_time_indices(),
                             clustering_results=self.get_clustering_results(),
                             opf_time_series_results=self.get_opf_ts_results(
@@ -3754,7 +3795,8 @@ class SimulationsMain(TimeEventsMain):
                         grid=self.circuit,
                         options=options,
                         problem=problem,
-                        engine=self.get_preferred_engine()
+                        engine=self.get_preferred_engine(),
+                        scn_idx=self.get_time_series_scn_idx(),
                     )
 
                     self.add_simulation(SimulationTypes.InvestmentsEvaluation_run)
@@ -3868,7 +3910,8 @@ class SimulationsMain(TimeEventsMain):
                     options = sim.ClusteringAnalysisOptions(n_points=n_points)
 
                     drv = sim.ClusteringDriver(grid=self.circuit,
-                                               options=options)
+                                               options=options,
+                                               scn_idx=self.get_time_series_scn_idx())
                     self.session.run(drv,
                                      post_func=self.post_clustering,
                                      prog_func=self.ui.progressBar.setValue,
@@ -3985,7 +4028,8 @@ class SimulationsMain(TimeEventsMain):
 
                 drv = sim.NodalCapacityDriver(grid=self.circuit,
                                               options=options,
-                                              engine=self.get_preferred_engine())
+                                              engine=self.get_preferred_engine(),
+                                              scn_idx=self.get_time_series_scn_idx())
 
                 self.add_simulation(SimulationTypes.NodalCapacity_run)
                 try:
@@ -4040,7 +4084,8 @@ class SimulationsMain(TimeEventsMain):
                     drv = sim.NodalCapacityTimeSeriesDriver(grid=self.circuit,
                                                             options=options,
                                                             time_indices=time_indices,
-                                                            clustering_results=clustering_results)
+                                                            clustering_results=clustering_results,
+                                                            scn_idx=self.get_time_series_scn_idx())
 
                     drv.engine = self.get_preferred_engine()
 
@@ -4145,7 +4190,8 @@ class SimulationsMain(TimeEventsMain):
                                                      pf_options=pf_options,
                                                      time_indices=self.get_time_indices(),
                                                      reliability_mode=mode,
-                                                     n_sim=self.ui.max_iterations_reliability_spinBox.value())
+                                                     n_sim=self.ui.max_iterations_reliability_spinBox.value(),
+                                                     scn_idx=self.get_time_series_scn_idx())
 
                     self.session.run(drv,
                                      post_func=self.post_reliability,
@@ -4816,6 +4862,7 @@ class SimulationsMain(TimeEventsMain):
                 grid=self.circuit,
                 pf_options=self.get_selected_power_flow_options(),
                 selected_branches=selected_branches,
+                scn_idx=self.get_time_series_scn_idx(),
                 voltage_tolerance=0.1,
             )
         except ValueError as ex:

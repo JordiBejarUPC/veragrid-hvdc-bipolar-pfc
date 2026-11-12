@@ -26,6 +26,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from tests.FileFormats.PowerFactory.test_dgs_adapter_block_from_native_dgs import _assert_equilibrium, _initial_bindings
+from tests.FileFormats.PowerFactory.test_dgs_native_model_workflow import _source_for_native_assembly
 
 
 def _source_and_roots() -> tuple[DgsCircuit, ElmVsc, ElmComp, ElmComp]:
@@ -181,17 +182,16 @@ def test_cable_725_connects_native_vector_commands_by_exact_endpoints() -> None:
     cable.pnodto = '1371'
     cable.inodfrom = 0
     cable.inodto = 0
-    circuit: DgsCircuit = DgsCircuit()
-    circuit.blksigs.append(cable)
+    circuit: DgsCircuit = _source_for_native_assembly(direct, (cable,))
     equipment: Block = build_dgs_elmvsc_two_level_block(100.0, 75.0, 0.575, 0.575, 0.575, 0.0, 0.0)
-    original_pmr: Var = equipment.in_vars[4]
+    original_pmr_uid: int = equipment.in_vars[4].uid
     assembled: Block = assemble_native_dgs_model(
         NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, native, PowerFactoryVscType.TwoLevel),
         equipment, direct, circuit, Logger())
     dependencies: set[int] = set(variable.uid for expression in assembled.algebraic_eqs for variable in expression.get_vars())
     assert pmr.uid in dependencies
     assert pmi.uid in dependencies
-    assert original_pmr.uid not in dependencies
+    assert original_pmr_uid not in dependencies
 
 
 def test_native_assembly_failure_does_not_discard_an_independent_root() -> None:

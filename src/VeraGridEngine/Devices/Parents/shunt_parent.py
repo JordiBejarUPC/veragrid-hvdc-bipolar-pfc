@@ -258,12 +258,13 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a G_prof')
 
-    def get_G_at(self, t: int | None) -> float:
+    def get_G_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.G, self.G_prof, t)
+        return get_at(self.G, self.G_prof, t, scn_idx)
 
     @property
     def Ga_prof(self) -> ProfileFloat:
@@ -282,12 +283,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Ga_prof')
 
-    def get_Ga_at(self, t: int | None) -> float:
+    def get_Ga_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Ga, self.Ga_prof, t)
+        return get_at(self.Ga, self.Ga_prof, t, scn_idx)
 
     @property
     def Gb_prof(self) -> ProfileFloat:
@@ -306,12 +307,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Gb_prof')
 
-    def get_Gb_at(self, t: int | None) -> float:
+    def get_Gb_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Gb, self.Gb_prof, t)
+        return get_at(self.Gb, self.Gb_prof, t, scn_idx)
 
     @property
     def Gc_prof(self) -> ProfileFloat:
@@ -330,12 +331,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Gc_prof')
 
-    def get_Gc_at(self, t: int | None) -> float:
+    def get_Gc_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Gc, self.Gc_prof, t)
+        return get_at(self.Gc, self.Gc_prof, t, scn_idx)
 
     @property
     def B_prof(self) -> ProfileFloat:
@@ -354,12 +355,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a B_prof')
 
-    def get_B_at(self, t: int | None) -> float:
+    def get_B_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.B, self.B_prof, t)
+        return get_at(self.B, self.B_prof, t, scn_idx)
 
     @property
     def Ba_prof(self) -> ProfileFloat:
@@ -378,12 +379,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Ba_prof')
 
-    def get_Ba_at(self, t: int | None) -> float:
+    def get_Ba_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Ba, self.Ba_prof, t)
+        return get_at(self.Ba, self.Ba_prof, t, scn_idx)
 
     @property
     def Bb_prof(self) -> ProfileFloat:
@@ -402,12 +403,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Bb_prof')
 
-    def get_Bb_at(self, t: int | None) -> float:
+    def get_Bb_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Bb, self.Bb_prof, t)
+        return get_at(self.Bb, self.Bb_prof, t, scn_idx)
 
     @property
     def Bc_prof(self) -> ProfileFloat:
@@ -426,12 +427,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Bc_prof')
 
-    def get_Bc_at(self, t: int | None) -> float:
+    def get_Bc_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.Bc, self.Bc_prof, t)
+        return get_at(self.Bc, self.Bc_prof, t, scn_idx)
 
     @property
     def G0_prof(self) -> ProfileFloat:
@@ -450,12 +451,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a G_prof')
 
-    def get_G0_at(self, t: int | None) -> float:
+    def get_G0_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.G0, self.G0_prof, t)
+        return get_at(self.G0, self.G0_prof, t, scn_idx)
 
     @property
     def B0_prof(self) -> ProfileFloat:
@@ -474,12 +475,12 @@ class ShuntParent(InjectionParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a B_prof')
 
-    def get_B0_at(self, t: int | None) -> float:
+    def get_B0_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.B0, self.B0_prof, t)
+        return get_at(self.B0, self.B0_prof, t, scn_idx)
 
     @property
     def ysh(self) -> AdmittanceMatrix:
@@ -499,33 +500,33 @@ class ShuntParent(InjectionParent):
         else:
             raise ValueError(f'{val} is not a AdmittanceMatrix')
 
-    def get_Y_at(self, t: int | None) -> complex:
+    def get_Y_at(self, t: int | None, scn_idx: int) -> complex:
         """
         :param t:
         :return:
         """
-        return complex(self.get_G_at(t), self.get_B_at(t))
+        return complex(self.get_G_at(t, scn_idx), self.get_B_at(t, scn_idx))
 
-    def get_Ya_at(self, t: int | None) -> complex:
+    def get_Ya_at(self, t: int | None, scn_idx: int) -> complex:
         """
         :param t:
         :return:
         """
-        return complex(self.get_Ga_at(t), self.get_Ba_at(t))
+        return complex(self.get_Ga_at(t, scn_idx), self.get_Ba_at(t, scn_idx))
 
-    def get_Yb_at(self, t: int | None) -> complex:
+    def get_Yb_at(self, t: int | None, scn_idx: int) -> complex:
         """
         :param t:
         :return:
         """
-        return complex(self.get_Gb_at(t), self.get_Bb_at(t))
+        return complex(self.get_Gb_at(t, scn_idx), self.get_Bb_at(t, scn_idx))
 
-    def get_Yc_at(self, t: int | None) -> complex:
+    def get_Yc_at(self, t: int | None, scn_idx: int) -> complex:
         """
         :param t:
         :return:
         """
-        return complex(self.get_Gc_at(t), self.get_Bc_at(t))
+        return complex(self.get_Gc_at(t, scn_idx), self.get_Bc_at(t, scn_idx))
 
 
     def fill_3_phase_from_sequence(self):

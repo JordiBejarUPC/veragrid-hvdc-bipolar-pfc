@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1267</width>
-    <height>775</height>
+    <height>769</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -209,6 +209,12 @@
                     <verstretch>0</verstretch>
                    </sizepolicy>
                   </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>300</width>
+                    <height>0</height>
+                   </size>
+                  </property>
                   <property name="maximumSize">
                    <size>
                     <width>400</width>
@@ -235,36 +241,41 @@
                     <number>0</number>
                    </property>
                    <item>
-                    <widget class="QTabWidget" name="tabWidget_6">
+                    <widget class="QToolBox" name="tabWidget_6">
                      <property name="sizePolicy">
                       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
                        <horstretch>0</horstretch>
                        <verstretch>0</verstretch>
                       </sizepolicy>
                      </property>
-                     <property name="tabPosition">
-                      <enum>QTabWidget::TabPosition::North</enum>
-                     </property>
                      <property name="currentIndex">
                       <number>0</number>
                      </property>
                      <widget class="QWidget" name="tab_4">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>400</width>
+                        <height>387</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Diagrams settings and control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
                       </attribute>
-                      <attribute name="title">
+                      <attribute name="label">
                        <string>Diagrams</string>
-                      </attribute>
-                      <attribute name="toolTip">
-                       <string>Diagrams settings and control</string>
                       </attribute>
                       <layout class="QVBoxLayout" name="verticalLayout_38">
                        <property name="leftMargin">
-                        <number>0</number>
+                        <number>4</number>
                        </property>
                        <property name="topMargin">
-                        <number>0</number>
+                        <number>4</number>
                        </property>
                        <property name="rightMargin">
                         <number>0</number>
@@ -273,832 +284,50 @@
                         <number>4</number>
                        </property>
                        <item>
-                        <widget class="QToolBox" name="toolBox">
-                         <property name="currentIndex">
-                          <number>0</number>
-                         </property>
-                         <widget class="QWidget" name="page">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>0</y>
-                            <width>396</width>
-                            <height>325</height>
-                           </rect>
-                          </property>
-                          <attribute name="icon">
-                           <iconset resource="../Icons/icons.qrc">
-                            <normaloff>:/Icons/icons/data.png</normaloff>:/Icons/icons/data.png</iconset>
-                          </attribute>
-                          <attribute name="label">
-                           <string>Diagrams</string>
-                          </attribute>
-                          <layout class="QVBoxLayout" name="verticalLayout_37">
-                           <item>
-                            <widget class="QFrame" name="frame_36">
-                             <property name="frameShape">
-                              <enum>QFrame::Shape::NoFrame</enum>
-                             </property>
-                             <property name="frameShadow">
-                              <enum>QFrame::Shadow::Raised</enum>
-                             </property>
-                             <layout class="QHBoxLayout" name="horizontalLayout_26">
-                              <property name="leftMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="topMargin">
-                               <number>3</number>
-                              </property>
-                              <property name="rightMargin">
-                               <number>4</number>
-                              </property>
-                              <property name="bottomMargin">
-                               <number>3</number>
-                              </property>
-                              <item>
-                               <widget class="QLineEdit" name="diagramSearchLineEdit">
-                                <property name="locale">
-                                 <locale language="English" country="Estonia"/>
-                                </property>
-                                <property name="inputMask">
-                                 <string/>
-                                </property>
-                                <property name="text">
-                                 <string/>
-                                </property>
-                                <property name="placeholderText">
-                                 <string>Search diagram by name</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QPushButton" name="diagramSearchButton">
-                                <property name="text">
-                                 <string/>
-                                </property>
-                                <property name="icon">
-                                 <iconset resource="../Icons/icons.qrc">
-                                  <normaloff>:/Icons/icons/magnifying_glass.png</normaloff>:/Icons/icons/magnifying_glass.png</iconset>
-                                </property>
-                                <property name="flat">
-                                 <bool>true</bool>
-                                </property>
-                               </widget>
-                              </item>
-                             </layout>
-                            </widget>
-                           </item>
-                           <item>
-                            <widget class="QTreeView" name="diagramsTreeView">
-                             <property name="toolTip">
-                              <string>Tree of available diagrams and categories</string>
-                             </property>
-                             <property name="frameShape">
-                              <enum>QFrame::Shape::NoFrame</enum>
-                             </property>
-                             <property name="dragEnabled">
-                              <bool>true</bool>
-                             </property>
-                             <property name="dragDropMode">
-                              <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
-                             </property>
-                             <property name="defaultDropAction">
-                              <enum>Qt::DropAction::MoveAction</enum>
-                             </property>
-                             <property name="headerHidden">
-                              <bool>true</bool>
-                             </property>
-                            </widget>
-                           </item>
-                          </layout>
-                         </widget>
-                         <widget class="QWidget" name="page_2">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>0</y>
-                            <width>262</width>
-                            <height>362</height>
-                           </rect>
-                          </property>
-                          <attribute name="icon">
-                           <iconset resource="../Icons/icons.qrc">
-                            <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
-                          </attribute>
-                          <attribute name="label">
-                           <string>Map settings</string>
-                          </attribute>
-                          <layout class="QVBoxLayout" name="verticalLayout_51">
-                           <item>
-                            <widget class="QFrame" name="frame_24">
-                             <property name="frameShape">
-                              <enum>QFrame::Shape::NoFrame</enum>
-                             </property>
-                             <property name="frameShadow">
-                              <enum>QFrame::Shadow::Raised</enum>
-                             </property>
-                             <layout class="QVBoxLayout" name="verticalLayout_50">
-                              <property name="leftMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="topMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="rightMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="bottomMargin">
-                               <number>0</number>
-                              </property>
-                              <item>
-                               <widget class="QLabel" name="label_118">
-                                <property name="text">
-                                 <string>Map tile provider</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="tile_provider_comboBox">
-                                <property name="toolTip">
-                                 <string>Map tile provides (map background)</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_154">
-                                <property name="sizePolicy">
-                                 <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-                                  <horstretch>0</horstretch>
-                                  <verstretch>0</verstretch>
-                                 </sizepolicy>
-                                </property>
-                                <property name="text">
-                                 <string>Preset</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QFrame" name="frame_52">
-                                <property name="frameShape">
-                                 <enum>QFrame::Shape::NoFrame</enum>
-                                </property>
-                                <property name="frameShadow">
-                                 <enum>QFrame::Shadow::Raised</enum>
-                                </property>
-                                <layout class="QHBoxLayout" name="horizontalLayout_27">
-                                 <property name="leftMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="topMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="rightMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="bottomMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <item>
-                                  <widget class="QPushButton" name="preset1_pushButton">
-                                   <property name="toolTip">
-                                    <string>Apply country meaningful sizes</string>
-                                   </property>
-                                   <property name="text">
-                                    <string/>
-                                   </property>
-                                   <property name="icon">
-                                    <iconset resource="../Icons/icons.qrc">
-                                     <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                 <item>
-                                  <widget class="QPushButton" name="preset2_pushButton">
-                                   <property name="toolTip">
-                                    <string>Apply region meaningful sizes</string>
-                                   </property>
-                                   <property name="text">
-                                    <string/>
-                                   </property>
-                                   <property name="icon">
-                                    <iconset resource="../Icons/icons.qrc">
-                                     <normaloff>:/Icons/icons/community.png</normaloff>:/Icons/icons/community.png</iconset>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                 <item>
-                                  <widget class="QPushButton" name="preset3_pushButton">
-                                   <property name="toolTip">
-                                    <string>Apply municipality meaningful sizes</string>
-                                   </property>
-                                   <property name="text">
-                                    <string/>
-                                   </property>
-                                   <property name="icon">
-                                    <iconset resource="../Icons/icons.qrc">
-                                     <normaloff>:/Icons/icons/region.png</normaloff>:/Icons/icons/region.png</iconset>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                 <item>
-                                  <widget class="QPushButton" name="preset4_pushButton">
-                                   <property name="toolTip">
-                                    <string>Apply street meaningful sizes</string>
-                                   </property>
-                                   <property name="text">
-                                    <string/>
-                                   </property>
-                                   <property name="icon">
-                                    <iconset resource="../Icons/icons.qrc">
-                                     <normaloff>:/Icons/icons/municipality.png</normaloff>:/Icons/icons/municipality.png</iconset>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                </layout>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label">
-                                <property name="sizePolicy">
-                                 <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-                                  <horstretch>0</horstretch>
-                                  <verstretch>0</verstretch>
-                                 </sizepolicy>
-                                </property>
-                                <property name="text">
-                                 <string>Node size</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QFrame" name="frame_63">
-                                <property name="frameShape">
-                                 <enum>QFrame::Shape::NoFrame</enum>
-                                </property>
-                                <property name="frameShadow">
-                                 <enum>QFrame::Shadow::Raised</enum>
-                                </property>
-                                <layout class="QHBoxLayout" name="horizontalLayout_29">
-                                 <property name="leftMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="topMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="rightMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="bottomMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <item>
-                                  <widget class="QDoubleSpinBox" name="max_node_size_spinBox">
-                                   <property name="toolTip">
-                                    <string>Maximum node / substation sizes</string>
-                                   </property>
-                                   <property name="suffix">
-                                    <string> px</string>
-                                   </property>
-                                   <property name="decimals">
-                                    <number>5</number>
-                                   </property>
-                                   <property name="minimum">
-                                    <double>0.000100000000000</double>
-                                   </property>
-                                   <property name="maximum">
-                                    <double>9999.000000000000000</double>
-                                   </property>
-                                   <property name="singleStep">
-                                    <double>0.100000000000000</double>
-                                   </property>
-                                   <property name="value">
-                                    <double>40.000000000000000</double>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                 <item>
-                                  <widget class="QDoubleSpinBox" name="min_node_size_spinBox">
-                                   <property name="toolTip">
-                                    <string>Minimum node / substation sizes</string>
-                                   </property>
-                                   <property name="suffix">
-                                    <string> px</string>
-                                   </property>
-                                   <property name="decimals">
-                                    <number>5</number>
-                                   </property>
-                                   <property name="minimum">
-                                    <double>0.000100000000000</double>
-                                   </property>
-                                   <property name="maximum">
-                                    <double>9999.000000000000000</double>
-                                   </property>
-                                   <property name="singleStep">
-                                    <double>0.100000000000000</double>
-                                   </property>
-                                   <property name="value">
-                                    <double>1.000000000000000</double>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                </layout>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_14">
-                                <property name="sizePolicy">
-                                 <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-                                  <horstretch>0</horstretch>
-                                  <verstretch>0</verstretch>
-                                 </sizepolicy>
-                                </property>
-                                <property name="text">
-                                 <string>Branch size</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QFrame" name="frame_64">
-                                <property name="frameShape">
-                                 <enum>QFrame::Shape::NoFrame</enum>
-                                </property>
-                                <property name="frameShadow">
-                                 <enum>QFrame::Shadow::Raised</enum>
-                                </property>
-                                <layout class="QHBoxLayout" name="horizontalLayout_30">
-                                 <property name="leftMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="topMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="rightMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <property name="bottomMargin">
-                                  <number>0</number>
-                                 </property>
-                                 <item>
-                                  <widget class="QDoubleSpinBox" name="min_branch_size_spinBox">
-                                   <property name="toolTip">
-                                    <string>Minimum branch sizes</string>
-                                   </property>
-                                   <property name="suffix">
-                                    <string> px</string>
-                                   </property>
-                                   <property name="decimals">
-                                    <number>5</number>
-                                   </property>
-                                   <property name="minimum">
-                                    <double>0.000100000000000</double>
-                                   </property>
-                                   <property name="maximum">
-                                    <double>9999.000000000000000</double>
-                                   </property>
-                                   <property name="singleStep">
-                                    <double>0.100000000000000</double>
-                                   </property>
-                                   <property name="value">
-                                    <double>1.000000000000000</double>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                 <item>
-                                  <widget class="QDoubleSpinBox" name="max_branch_size_spinBox">
-                                   <property name="toolTip">
-                                    <string>Maximum branch sizes</string>
-                                   </property>
-                                   <property name="suffix">
-                                    <string> px</string>
-                                   </property>
-                                   <property name="decimals">
-                                    <number>5</number>
-                                   </property>
-                                   <property name="minimum">
-                                    <double>0.000100000000000</double>
-                                   </property>
-                                   <property name="maximum">
-                                    <double>9999.000000000000000</double>
-                                   </property>
-                                   <property name="singleStep">
-                                    <double>0.100000000000000</double>
-                                   </property>
-                                   <property name="value">
-                                    <double>20.000000000000000</double>
-                                   </property>
-                                  </widget>
-                                 </item>
-                                </layout>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_113">
-                                <property name="sizePolicy">
-                                 <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-                                  <horstretch>0</horstretch>
-                                  <verstretch>0</verstretch>
-                                 </sizepolicy>
-                                </property>
-                                <property name="text">
-                                 <string>Arrow size</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QDoubleSpinBox" name="arrow_size_size_spinBox">
-                                <property name="toolTip">
-                                 <string>Branch arrow sizes</string>
-                                </property>
-                                <property name="suffix">
-                                 <string> px</string>
-                                </property>
-                                <property name="decimals">
-                                 <number>5</number>
-                                </property>
-                                <property name="minimum">
-                                 <double>0.000100000000000</double>
-                                </property>
-                                <property name="maximum">
-                                 <double>9999.000000000000000</double>
-                                </property>
-                                <property name="singleStep">
-                                 <double>0.100000000000000</double>
-                                </property>
-                                <property name="value">
-                                 <double>1.000000000000000</double>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QCheckBox" name="branch_width_based_on_flow_checkBox">
-                                <property name="text">
-                                 <string>Width based on flow</string>
-                                </property>
-                                <property name="checked">
-                                 <bool>false</bool>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QPushButton" name="redraw_pushButton">
-                                <property name="toolTip">
-                                 <string>Redraw the map or schematic with the new parameters</string>
-                                </property>
-                                <property name="text">
-                                 <string>Redraw</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <spacer name="verticalSpacer_13">
-                                <property name="orientation">
-                                 <enum>Qt::Orientation::Vertical</enum>
-                                </property>
-                                <property name="sizeHint" stdset="0">
-                                 <size>
-                                  <width>20</width>
-                                  <height>40</height>
-                                 </size>
-                                </property>
-                               </spacer>
-                              </item>
-                             </layout>
-                            </widget>
-                           </item>
-                          </layout>
-                         </widget>
-                         <widget class="QWidget" name="page_3">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>0</y>
-                            <width>174</width>
-                            <height>240</height>
-                           </rect>
-                          </property>
-                          <attribute name="icon">
-                           <iconset resource="../Icons/icons.qrc">
-                            <normaloff>:/Icons/icons/schematic.png</normaloff>:/Icons/icons/schematic.png</iconset>
-                          </attribute>
-                          <attribute name="label">
-                           <string>Schematic settings</string>
-                          </attribute>
-                          <layout class="QVBoxLayout" name="verticalLayout_47">
-                           <item>
-                            <widget class="QFrame" name="frame_49">
-                             <property name="frameShape">
-                              <enum>QFrame::Shape::NoFrame</enum>
-                             </property>
-                             <property name="frameShadow">
-                              <enum>QFrame::Shadow::Raised</enum>
-                             </property>
-                             <layout class="QVBoxLayout" name="verticalLayout_31">
-                              <property name="leftMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="topMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="rightMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="bottomMargin">
-                               <number>0</number>
-                              </property>
-                              <item>
-                               <widget class="QLabel" name="label_35">
-                                <property name="text">
-                                 <string>Default voltage</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QDoubleSpinBox" name="defaultBusVoltageSpinBox">
-                                <property name="toolTip">
-                                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Bus default voltage&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is the voltage that drag&amp;amp;drop buses have when they are created from the schematic.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                                </property>
-                                <property name="suffix">
-                                 <string> kV</string>
-                                </property>
-                                <property name="decimals">
-                                 <number>1</number>
-                                </property>
-                                <property name="maximum">
-                                 <double>999999999.000000000000000</double>
-                                </property>
-                                <property name="value">
-                                 <double>10.000000000000000</double>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_22">
-                                <property name="text">
-                                 <string>Node expansion factor</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QDoubleSpinBox" name="explosion_factor_doubleSpinBox">
-                                <property name="toolTip">
-                                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When expanding or contracting the distances between nodes, this is the factor that applies.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                                </property>
-                                <property name="decimals">
-                                 <number>3</number>
-                                </property>
-                                <property name="minimum">
-                                 <double>1.000000000000000</double>
-                                </property>
-                                <property name="maximum">
-                                 <double>999999999.000000000000000</double>
-                                </property>
-                                <property name="singleStep">
-                                 <double>0.100000000000000</double>
-                                </property>
-                                <property name="value">
-                                 <double>1.500000000000000</double>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QCheckBox" name="ask_before_appliying_layout_checkBox">
-                                <property name="toolTip">
-                                 <string>Ask before running the automatic grid layout. This is because you might have a layout already and ruin it accidentally.</string>
-                                </property>
-                                <property name="text">
-                                 <string>Layout algorithm 
-(mark to ask)</string>
-                                </property>
-                                <property name="checked">
-                                 <bool>true</bool>
-                                </property>
-                                <property name="tristate">
-                                 <bool>false</bool>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="automatic_layout_comboBox">
-                                <property name="toolTip">
-                                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Algorithm to use for the automatic &lt;/p&gt;&lt;p&gt;layout of the grid nodes&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QCheckBox" name="use_schematic_objects_color_checkBox">
-                                <property name="toolTip">
-                                 <string>Ask before running the automatic grid layout. This is because you might have a layout already and ruin it accidentally.</string>
-                                </property>
-                                <property name="text">
-                                 <string>Use the objects' color</string>
-                                </property>
-                                <property name="checked">
-                                 <bool>false</bool>
-                                </property>
-                                <property name="tristate">
-                                 <bool>false</bool>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <spacer name="verticalSpacer_17">
-                                <property name="orientation">
-                                 <enum>Qt::Orientation::Vertical</enum>
-                                </property>
-                                <property name="sizeHint" stdset="0">
-                                 <size>
-                                  <width>20</width>
-                                  <height>40</height>
-                                 </size>
-                                </property>
-                               </spacer>
-                              </item>
-                             </layout>
-                            </widget>
-                           </item>
-                          </layout>
-                         </widget>
-                         <widget class="QWidget" name="page_4">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>0</y>
-                            <width>124</width>
-                            <height>188</height>
-                           </rect>
-                          </property>
-                          <attribute name="icon">
-                           <iconset resource="../Icons/icons.qrc">
-                            <normaloff>:/Icons/icons/picture.png</normaloff>:/Icons/icons/picture.png</iconset>
-                          </attribute>
-                          <attribute name="label">
-                           <string>General settings</string>
-                          </attribute>
-                          <layout class="QVBoxLayout" name="verticalLayout_29">
-                           <item>
-                            <widget class="QFrame" name="frame_51">
-                             <property name="frameShape">
-                              <enum>QFrame::Shape::NoFrame</enum>
-                             </property>
-                             <property name="frameShadow">
-                              <enum>QFrame::Shadow::Raised</enum>
-                             </property>
-                             <layout class="QVBoxLayout" name="verticalLayout_4">
-                              <property name="leftMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="topMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="rightMargin">
-                               <number>0</number>
-                              </property>
-                              <property name="bottomMargin">
-                               <number>0</number>
-                              </property>
-                              <item>
-                               <widget class="QLabel" name="label_43">
-                                <property name="sizePolicy">
-                                 <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-                                  <horstretch>0</horstretch>
-                                  <verstretch>0</verstretch>
-                                 </sizepolicy>
-                                </property>
-                                <property name="text">
-                                 <string>Palette</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="palette_comboBox">
-                                <property name="toolTip">
-                                 <string>Select the colour palette</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_32">
-                                <property name="text">
-                                 <string>Export resolution</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QSpinBox" name="resolution_factor_spinBox">
-                                <property name="toolTip">
-                                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Resolution factor.&lt;/p&gt;&lt;p&gt;1K = 1920 x 1080 pixels&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                                </property>
-                                <property name="suffix">
-                                 <string> K</string>
-                                </property>
-                                <property name="minimum">
-                                 <number>1</number>
-                                </property>
-                                <property name="maximum">
-                                 <number>100</number>
-                                </property>
-                                <property name="value">
-                                 <number>10</number>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="label_150">
-                                <property name="text">
-                                 <string>Video FPS</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QSpinBox" name="fps_spinBox">
-                                <property name="toolTip">
-                                 <string>Video frames per second</string>
-                                </property>
-                                <property name="suffix">
-                                 <string> FPS</string>
-                                </property>
-                                <property name="minimum">
-                                 <number>1</number>
-                                </property>
-                                <property name="maximum">
-                                 <number>9999</number>
-                                </property>
-                                <property name="value">
-                                 <number>30</number>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <spacer name="verticalSpacer_14">
-                                <property name="orientation">
-                                 <enum>Qt::Orientation::Vertical</enum>
-                                </property>
-                                <property name="sizeHint" stdset="0">
-                                 <size>
-                                  <width>20</width>
-                                  <height>40</height>
-                                 </size>
-                                </property>
-                               </spacer>
-                              </item>
-                             </layout>
-                            </widget>
-                           </item>
-                          </layout>
-                         </widget>
-                        </widget>
-                       </item>
-                       <item>
-                        <widget class="QFrame" name="frame_43">
+                        <widget class="QFrame" name="frame_36">
                          <property name="frameShape">
                           <enum>QFrame::Shape::NoFrame</enum>
                          </property>
                          <property name="frameShadow">
                           <enum>QFrame::Shadow::Raised</enum>
                          </property>
-                         <layout class="QHBoxLayout" name="horizontalLayout_23">
+                         <layout class="QHBoxLayout" name="horizontalLayout_26">
                           <property name="leftMargin">
                            <number>0</number>
                           </property>
                           <property name="topMargin">
-                           <number>0</number>
+                           <number>3</number>
                           </property>
                           <property name="rightMargin">
-                           <number>0</number>
+                           <number>4</number>
                           </property>
                           <property name="bottomMargin">
-                           <number>0</number>
+                           <number>3</number>
                           </property>
                           <item>
-                           <widget class="QComboBox" name="available_results_to_color_comboBox">
-                            <property name="minimumSize">
-                             <size>
-                              <width>0</width>
-                              <height>0</height>
-                             </size>
+                           <widget class="QLineEdit" name="diagramSearchLineEdit">
+                            <property name="locale">
+                             <locale language="English" country="Estonia"/>
                             </property>
-                            <property name="toolTip">
-                             <string>Available results</string>
+                            <property name="inputMask">
+                             <string/>
+                            </property>
+                            <property name="text">
+                             <string/>
+                            </property>
+                            <property name="placeholderText">
+                             <string>Search diagram by name</string>
                             </property>
                            </widget>
                           </item>
                           <item>
-                           <widget class="QPushButton" name="colour_results_pushButton">
-                            <property name="maximumSize">
-                             <size>
-                              <width>32</width>
-                              <height>16777215</height>
-                             </size>
-                            </property>
-                            <property name="toolTip">
-                             <string>Color the grid with the selected study</string>
-                            </property>
+                           <widget class="QPushButton" name="diagramSearchButton">
                             <property name="text">
                              <string/>
                             </property>
                             <property name="icon">
                              <iconset resource="../Icons/icons.qrc">
-                              <normaloff>:/Icons/icons/color_grid.png</normaloff>:/Icons/icons/color_grid.png</iconset>
+                              <normaloff>:/Icons/icons/magnifying_glass.png</normaloff>:/Icons/icons/magnifying_glass.png</iconset>
                             </property>
                             <property name="flat">
                              <bool>true</bool>
@@ -1106,6 +335,28 @@
                            </widget>
                           </item>
                          </layout>
+                        </widget>
+                       </item>
+                       <item>
+                        <widget class="QTreeView" name="diagramsTreeView">
+                         <property name="toolTip">
+                          <string>Tree of available diagrams and categories</string>
+                         </property>
+                         <property name="frameShape">
+                          <enum>QFrame::Shape::NoFrame</enum>
+                         </property>
+                         <property name="dragEnabled">
+                          <bool>true</bool>
+                         </property>
+                         <property name="dragDropMode">
+                          <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
+                         </property>
+                         <property name="defaultDropAction">
+                          <enum>Qt::DropAction::MoveAction</enum>
+                         </property>
+                         <property name="headerHidden">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1129,49 +380,29 @@
                           <property name="bottomMargin">
                            <number>0</number>
                           </property>
-                          <item row="4" column="0" colspan="2">
-                           <widget class="QSlider" name="diagram_step_slider">
-                            <property name="toolTip">
-                             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                            </property>
-                            <property name="orientation">
-                             <enum>Qt::Orientation::Horizontal</enum>
-                            </property>
-                           </widget>
-                          </item>
-                          <item row="3" column="0" colspan="2">
-                           <widget class="QLabel" name="schematic_step_label">
-                            <property name="font">
-                             <font>
-                              <pointsize>8</pointsize>
-                             </font>
-                            </property>
-                            <property name="text">
-                             <string>Snapshot</string>
-                            </property>
-                            <property name="textFormat">
-                             <enum>Qt::TextFormat::PlainText</enum>
-                            </property>
-                            <property name="alignment">
-                             <set>Qt::AlignmentFlag::AlignCenter</set>
-                            </property>
-                           </widget>
-                          </item>
                          </layout>
                         </widget>
                        </item>
                       </layout>
                      </widget>
                      <widget class="QWidget" name="tab_17">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>98</width>
+                        <height>112</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Scenarios selection and control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/tree.png</normaloff>:/Icons/icons/tree.png</iconset>
                       </attribute>
-                      <attribute name="title">
+                      <attribute name="label">
                        <string>Scenarios</string>
-                      </attribute>
-                      <attribute name="toolTip">
-                       <string>Scenarios selection and control</string>
                       </attribute>
                       <layout class="QVBoxLayout" name="verticalLayout_48">
                        <item>
@@ -1228,15 +459,23 @@
                       </layout>
                      </widget>
                      <widget class="QWidget" name="tab">
+                      <property name="geometry">
+                       <rect>
+                        <x>0</x>
+                        <y>0</y>
+                        <width>98</width>
+                        <height>69</height>
+                       </rect>
+                      </property>
+                      <property name="toolTip">
+                       <string>Results variations control</string>
+                      </property>
                       <attribute name="icon">
                        <iconset resource="../Icons/icons.qrc">
                         <normaloff>:/Icons/icons/data.png</normaloff>:/Icons/icons/data.png</iconset>
                       </attribute>
-                      <attribute name="title">
+                      <attribute name="label">
                        <string>Variations</string>
-                      </attribute>
-                      <attribute name="toolTip">
-                       <string>Results variations control</string>
                       </attribute>
                       <layout class="QVBoxLayout" name="verticalLayout">
                        <property name="leftMargin">
@@ -1260,6 +499,94 @@
                        </item>
                       </layout>
                      </widget>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QFrame" name="frame_43">
+                     <property name="frameShape">
+                      <enum>QFrame::Shape::NoFrame</enum>
+                     </property>
+                     <property name="frameShadow">
+                      <enum>QFrame::Shadow::Raised</enum>
+                     </property>
+                     <layout class="QHBoxLayout" name="horizontalLayout_23">
+                      <property name="leftMargin">
+                       <number>0</number>
+                      </property>
+                      <property name="topMargin">
+                       <number>0</number>
+                      </property>
+                      <property name="rightMargin">
+                       <number>0</number>
+                      </property>
+                      <property name="bottomMargin">
+                       <number>0</number>
+                      </property>
+                      <item>
+                       <widget class="QComboBox" name="available_results_to_color_comboBox">
+                        <property name="minimumSize">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
+                        <property name="toolTip">
+                         <string>Available results</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="colour_results_pushButton">
+                        <property name="maximumSize">
+                         <size>
+                          <width>32</width>
+                          <height>16777215</height>
+                         </size>
+                        </property>
+                        <property name="toolTip">
+                         <string>Color the grid with the selected study</string>
+                        </property>
+                        <property name="text">
+                         <string/>
+                        </property>
+                        <property name="icon">
+                         <iconset resource="../Icons/icons.qrc">
+                          <normaloff>:/Icons/icons/color_grid.png</normaloff>:/Icons/icons/color_grid.png</iconset>
+                        </property>
+                        <property name="flat">
+                         <bool>true</bool>
+                        </property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QLabel" name="schematic_step_label">
+                     <property name="font">
+                      <font>
+                       <pointsize>8</pointsize>
+                      </font>
+                     </property>
+                     <property name="text">
+                      <string>Snapshot</string>
+                     </property>
+                     <property name="textFormat">
+                      <enum>Qt::TextFormat::PlainText</enum>
+                     </property>
+                     <property name="alignment">
+                      <set>Qt::AlignmentFlag::AlignCenter</set>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QSlider" name="diagram_step_slider">
+                     <property name="toolTip">
+                      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Orientation::Horizontal</enum>
+                     </property>
                     </widget>
                    </item>
                   </layout>
@@ -1807,6 +1134,19 @@
                         <number>0</number>
                        </property>
                        <item>
+                        <widget class="QComboBox" name="time_series_scenario_comboBox">
+                         <property name="minimumSize">
+                          <size>
+                           <width>150</width>
+                           <height>0</height>
+                          </size>
+                         </property>
+                         <property name="toolTip">
+                          <string>Scenario selection</string>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
                         <widget class="QComboBox" name="device_type_magnitude_comboBox">
                          <property name="minimumSize">
                           <size>
@@ -2138,217 +1478,6 @@
                     </item>
                    </layout>
                   </widget>
-                 </widget>
-                </item>
-               </layout>
-              </widget>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-          <widget class="QWidget" name="compiledArraysTab">
-           <attribute name="icon">
-            <iconset resource="../Icons/icons.qrc">
-             <normaloff>:/Icons/icons/spmat.png</normaloff>:/Icons/icons/spmat.png</iconset>
-           </attribute>
-           <attribute name="title">
-            <string>Compiled arrays</string>
-           </attribute>
-           <layout class="QHBoxLayout" name="horizontalLayout_7">
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <property name="topMargin">
-             <number>0</number>
-            </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QSplitter" name="simulationDataSplitter">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <widget class="QFrame" name="frame_28">
-               <property name="frameShape">
-                <enum>QFrame::Shape::NoFrame</enum>
-               </property>
-               <property name="frameShadow">
-                <enum>QFrame::Shadow::Raised</enum>
-               </property>
-               <layout class="QGridLayout" name="gridLayout_19">
-                <property name="topMargin">
-                 <number>8</number>
-                </property>
-                <property name="rightMargin">
-                 <number>0</number>
-                </property>
-                <property name="verticalSpacing">
-                 <number>8</number>
-                </property>
-                <item row="0" column="1" colspan="4">
-                 <widget class="QComboBox" name="simulation_data_island_comboBox"/>
-                </item>
-                <item row="0" column="0">
-                 <widget class="QPushButton" name="exportSimulationDataButton">
-                  <property name="maximumSize">
-                   <size>
-                    <width>32</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Export simulation data</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="5">
-                 <widget class="QPushButton" name="compute_simulation_data_pushButton">
-                  <property name="maximumSize">
-                   <size>
-                    <width>32</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Update the islands dispayed</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/calculator.png</normaloff>:/Icons/icons/calculator.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="1" column="0" colspan="6">
-                 <widget class="QTreeView" name="simulationDataStructuresTreeView">
-                  <property name="animated">
-                   <bool>true</bool>
-                  </property>
-                 </widget>
-                </item>
-               </layout>
-              </widget>
-              <widget class="QFrame" name="frame_29">
-               <property name="frameShape">
-                <enum>QFrame::Shape::NoFrame</enum>
-               </property>
-               <property name="frameShadow">
-                <enum>QFrame::Shadow::Raised</enum>
-               </property>
-               <layout class="QGridLayout" name="gridLayout_23">
-                <property name="leftMargin">
-                 <number>0</number>
-                </property>
-                <property name="topMargin">
-                 <number>8</number>
-                </property>
-                <property name="verticalSpacing">
-                 <number>8</number>
-                </property>
-                <item row="0" column="3">
-                 <widget class="QPushButton" name="copyArraysToNumpyButton">
-                  <property name="toolTip">
-                   <string>Copy to data frame to clipboard in array format</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/array.png</normaloff>:/Icons/icons/array.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="0">
-                 <widget class="QSlider" name="compiled_arrays_step_slider">
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="2">
-                 <spacer name="horizontalSpacer_23">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                   <size>
-                    <width>300</width>
-                    <height>20</height>
-                   </size>
-                  </property>
-                 </spacer>
-                </item>
-                <item row="0" column="8">
-                 <widget class="QPushButton" name="plotArraysButton">
-                  <property name="minimumSize">
-                   <size>
-                    <width>32</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Plot values</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/plot.png</normaloff>:/Icons/icons/plot.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="1" column="0" colspan="9">
-                 <widget class="QTableView" name="simulationDataStructureTableView"/>
-                </item>
-                <item row="0" column="4">
-                 <widget class="QPushButton" name="copyArraysButton">
-                  <property name="minimumSize">
-                   <size>
-                    <width>32</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Copy array to clipboard</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/copy.png</normaloff>:/Icons/icons/copy.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="5">
-                 <widget class="QComboBox" name="arrayModeComboBox"/>
-                </item>
-                <item row="0" column="1">
-                 <widget class="QLabel" name="compiled_arrays_step_label">
-                  <property name="text">
-                   <string>Snapshot</string>
-                  </property>
-                  <property name="alignment">
-                   <set>Qt::AlignmentFlag::AlignCenter</set>
-                  </property>
                  </widget>
                 </item>
                </layout>
@@ -3466,6 +2595,20 @@
                           <property name="bottomMargin">
                            <number>0</number>
                           </property>
+                          <item>
+                           <widget class="QPushButton" name="resetConsoleButton">
+                            <property name="toolTip">
+                             <string>Reset console</string>
+                            </property>
+                            <property name="text">
+                             <string/>
+                            </property>
+                            <property name="icon">
+                             <iconset resource="../Icons/icons.qrc">
+                              <normaloff>:/Icons/icons/transform.png</normaloff>:/Icons/icons/transform.png</iconset>
+                            </property>
+                           </widget>
+                          </item>
                           <item>
                            <spacer name="horizontalSpacer_11">
                             <property name="orientation">
@@ -11136,6 +10279,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Export grid</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/savec.png</normaloff>:/Icons/icons/savec.png</iconset>
+     </property>
      <addaction name="actionPSS_e_Raw_Rawx"/>
      <addaction name="actionPower_Factory_DGS"/>
      <addaction name="actionMATPOWER"/>
@@ -11153,6 +10300,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Export data</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
+     </property>
      <addaction name="actionExport_all_results"/>
      <addaction name="actionExport_all_the_device_s_profiles"/>
      <addaction name="actionExport_contingencies"/>
@@ -11162,6 +10313,10 @@ QProgressBar::chunk{
      <property name="title">
       <string>Import data</string>
      </property>
+     <property name="icon">
+      <iconset resource="../Icons/icons.qrc">
+       <normaloff>:/Icons/icons/load.png</normaloff>:/Icons/icons/load.png</iconset>
+     </property>
      <addaction name="actionImport_bus_coordinates"/>
      <addaction name="actionImport_contingencies"/>
      <addaction name="actionAdd_custom_catalogue"/>
@@ -11169,7 +10324,6 @@ QProgressBar::chunk{
      <addaction name="actionImport_IEEE_CIGRE_DLL"/>
     </widget>
     <addaction name="actionNew_project"/>
-    <addaction name="actiongrid_Generator"/>
     <addaction name="actionOpen_file"/>
     <addaction name="actionAdd_circuit"/>
     <addaction name="separator"/>
@@ -11196,7 +10350,6 @@ QProgressBar::chunk{
     </property>
     <addaction name="actionClear_stuff_running_right_now"/>
     <addaction name="actionClear_cache"/>
-    <addaction name="actionReset_console"/>
    </widget>
    <widget class="QMenu" name="menuSimulations">
     <property name="font">
@@ -11254,22 +10407,15 @@ QProgressBar::chunk{
     <property name="title">
      <string>Model</string>
     </property>
-    <addaction name="actionAdd_default_catalogue"/>
     <addaction name="actionAuto_rate_branches"/>
     <addaction name="actionDetect_transformers"/>
     <addaction name="actionDetect_substations"/>
     <addaction name="actionDetect_facilities"/>
     <addaction name="actionFuse_devices"/>
     <addaction name="actionSet_model_x_y_based_on_lat_lon"/>
-    <addaction name="actionGrid_reduction"/>
-    <addaction name="actionCandidate_investment_generator"/>
-    <addaction name="actionProcedural_grid_expansion"/>
     <addaction name="actionRestore_investments"/>
     <addaction name="actionre_index_time"/>
-    <addaction name="actionScale"/>
     <addaction name="separator"/>
-    <addaction name="actionLaunch_data_analysis_tool"/>
-    <addaction name="actionSubstation_wizard"/>
     <addaction name="actionFix_generators_active_based_on_the_power"/>
     <addaction name="actionFix_loads_active_based_on_the_power"/>
     <addaction name="actionDelete_inconsistencies"/>
@@ -11279,51 +10425,6 @@ QProgressBar::chunk{
     <addaction name="actionSetSelectedBusArea"/>
     <addaction name="actionSetSelectedBusZone"/>
     <addaction name="separator"/>
-   </widget>
-   <widget class="QMenu" name="menuDiagrams">
-    <property name="title">
-     <string>Diagram</string>
-    </property>
-    <widget class="QMenu" name="menuBranches_drawing_style">
-     <property name="title">
-      <string>Branches drawing style</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/move_bus.png</normaloff>:/Icons/icons/move_bus.png</iconset>
-     </property>
-     <addaction name="actionSetReticularBranchStyles"/>
-     <addaction name="actionSetStraightBranchStyles"/>
-    </widget>
-    <addaction name="actionAdd_general_bus_branch_diagram"/>
-    <addaction name="actionNew_bus_branch_diagram_from_selection"/>
-    <addaction name="actionBigger_nodes"/>
-    <addaction name="actionSmaller_nodes"/>
-    <addaction name="actionAutoatic_layout"/>
-    <addaction name="actionTry_to_fix_buses_location"/>
-    <addaction name="actionRepair_diagram"/>
-    <addaction name="actionRotate"/>
-    <addaction name="menuBranches_drawing_style"/>
-    <addaction name="actionDisable_all_results_tags"/>
-    <addaction name="actionEnable_all_results_tags"/>
-    <addaction name="actionSet_schematic_positions_from_GPS_coordinates"/>
-    <addaction name="actionColor_buses_by"/>
-    <addaction name="actionColor_lines_by"/>
-    <addaction name="actionSelect_buses_by"/>
-    <addaction name="actionClear_highlights"/>
-    <addaction name="separator"/>
-    <addaction name="actionAdd_map"/>
-    <addaction name="actionReset_coordinates"/>
-    <addaction name="actionColor_substations_by"/>
-    <addaction name="separator"/>
-    <addaction name="actionZoom_in"/>
-    <addaction name="actionZoom_out"/>
-    <addaction name="actionCenter_view"/>
-    <addaction name="actionConsolidate_diagram_coordinates"/>
-    <addaction name="actionDelete_selected"/>
-    <addaction name="separator"/>
-    <addaction name="actionTakePicture"/>
-    <addaction name="actionRecord_video"/>
    </widget>
    <widget class="QMenu" name="menuplugins">
     <property name="title">
@@ -11342,12 +10443,29 @@ QProgressBar::chunk{
     <addaction name="actionAdd_rms_event_to_selected"/>
     <addaction name="actionAdd_emt_event_to_selected"/>
    </widget>
+   <widget class="QMenu" name="menuUtils">
+    <property name="title">
+     <string>Utils</string>
+    </property>
+    <addaction name="actionai_chat"/>
+    <addaction name="actionOperator_View"/>
+    <addaction name="actionShow_dynamic_models_editor"/>
+    <addaction name="actionAdd_custom_catalogue"/>
+    <addaction name="actionCompiled_arrays"/>
+    <addaction name="actionLaunch_data_analysis_tool"/>
+    <addaction name="actionSubstation_wizard"/>
+    <addaction name="actionScale"/>
+    <addaction name="actiongrid_Generator"/>
+    <addaction name="actionProcedural_grid_expansion"/>
+    <addaction name="actionCandidate_investment_generator"/>
+    <addaction name="actionGrid_reduction"/>
+   </widget>
    <addaction name="menuProject"/>
    <addaction name="menuActions"/>
-   <addaction name="menuDiagrams"/>
    <addaction name="menuModel"/>
    <addaction name="menuEvents"/>
    <addaction name="menuSimulations"/>
+   <addaction name="menuUtils"/>
    <addaction name="menuplugins"/>
    <addaction name="menuAbout"/>
   </widget>
@@ -11404,17 +10522,9 @@ QProgressBar::chunk{
    <addaction name="actionEdit_simulation_time_limits"/>
    <addaction name="actionactivate_time_series"/>
    <addaction name="separator"/>
-   <addaction name="actionBigger_nodes"/>
-   <addaction name="actionSmaller_nodes"/>
-   <addaction name="actionCenter_view"/>
-   <addaction name="actionAutoatic_layout"/>
-   <addaction name="actionDelete_selected"/>
-   <addaction name="separator"/>
    <addaction name="actionShow_dynamic_models_editor"/>
    <addaction name="actionLaunch_data_analysis_tool"/>
    <addaction name="actionAdd_default_catalogue"/>
-   <addaction name="actionOperator_View"/>
-   <addaction name="actionai_chat"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">
@@ -11444,18 +10554,6 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
-   </property>
-  </action>
-  <action name="actionTakePicture">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/picture.png</normaloff>:/Icons/icons/picture.png</iconset>
-   </property>
-   <property name="text">
-    <string>Take picture</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionNew_project">
@@ -11512,42 +10610,6 @@ QProgressBar::chunk{
     <string>Ctrl+F5</string>
    </property>
   </action>
-  <action name="actionBigger_nodes">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/plus (gray).png</normaloff>:/Icons/icons/plus (gray).png</iconset>
-   </property>
-   <property name="text">
-    <string>Expand</string>
-   </property>
-   <property name="toolTip">
-    <string>Expand distances</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Shift++</string>
-   </property>
-  </action>
-  <action name="actionSmaller_nodes">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/minus (gray).png</normaloff>:/Icons/icons/minus (gray).png</iconset>
-   </property>
-   <property name="text">
-    <string>Shrink</string>
-   </property>
-   <property name="toolTip">
-    <string>Shrink distances</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+Shift+-</string>
-   </property>
-  </action>
   <action name="actionPower_flow_Stochastic">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11590,24 +10652,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionCenter_view">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/resize.png</normaloff>:/Icons/icons/resize.png</iconset>
-   </property>
-   <property name="text">
-    <string>center view</string>
-   </property>
-   <property name="toolTip">
-    <string>Center view</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+E</string>
-   </property>
-  </action>
   <action name="actionShort_Circuit">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11618,21 +10662,6 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionAutoatic_layout">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/automatic_layout.png</normaloff>:/Icons/icons/automatic_layout.png</iconset>
-   </property>
-   <property name="text">
-    <string>Automatic grid layout</string>
-   </property>
-   <property name="toolTip">
-    <string>Automatic layout the of the grid</string>
    </property>
    <property name="font">
     <font/>
@@ -11758,6 +10787,18 @@ QProgressBar::chunk{
     <string>F12</string>
    </property>
   </action>
+  <action name="actionCompiled_arrays">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/spmat.png</normaloff>:/Icons/icons/spmat.png</iconset>
+   </property>
+   <property name="text">
+    <string>Compiled arrays</string>
+   </property>
+   <property name="toolTip">
+    <string>Inspect compiled circuit arrays</string>
+   </property>
+  </action>
   <action name="actionOnline_documentation">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11785,24 +10826,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionDelete_selected">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/delete_schematic.png</normaloff>:/Icons/icons/delete_schematic.png</iconset>
-   </property>
-   <property name="text">
-    <string>Delete selected</string>
-   </property>
-   <property name="toolTip">
-    <string>Delete selected objects from the diagrams and optionally from the database</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Del</string>
-   </property>
-  </action>
   <action name="actionLinearAnalysis">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -11821,18 +10844,6 @@ QProgressBar::chunk{
     <string>F7</string>
    </property>
   </action>
-  <action name="actionReset_console">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/undo.png</normaloff>:/Icons/icons/undo.png</iconset>
-   </property>
-   <property name="text">
-    <string>Reset console</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionOpf_to_Power_flow">
    <property name="checkable">
     <bool>true</bool>
@@ -11846,21 +10857,6 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionTry_to_fix_buses_location">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/move_bus.png</normaloff>:/Icons/icons/move_bus.png</iconset>
-   </property>
-   <property name="text">
-    <string>Correct buses location</string>
-   </property>
-   <property name="toolTip">
-    <string>Set selected buses location closer to their neighbours</string>
    </property>
    <property name="font">
     <font/>
@@ -11905,7 +10901,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/load_add.png</normaloff>:/Icons/icons/load_add.png</iconset>
    </property>
    <property name="text">
-    <string>Import circuit</string>
+    <string>Add circuit</string>
    </property>
    <property name="toolTip">
     <string>Add circuit to the current circuit</string>
@@ -12031,7 +11027,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/automatic_layout.png</normaloff>:/Icons/icons/automatic_layout.png</iconset>
    </property>
    <property name="text">
-    <string>Grid Generator</string>
+    <string>Grid generator</string>
    </property>
    <property name="font">
     <font/>
@@ -12196,18 +11192,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionSet_schematic_positions_from_GPS_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/map.png</normaloff>:/Icons/icons/map.png</iconset>
-   </property>
-   <property name="text">
-    <string>Set schematic (x,y) from (lat,lon)</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionInputs_analysis">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12361,36 +11345,6 @@ QProgressBar::chunk{
     <string>Ctrl+A, Ctrl+I</string>
    </property>
   </action>
-  <action name="actionZoom_in">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/zoom_in.png</normaloff>:/Icons/icons/zoom_in.png</iconset>
-   </property>
-   <property name="text">
-    <string>Zoom in</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl++</string>
-   </property>
-  </action>
-  <action name="actionZoom_out">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/zoom_out.png</normaloff>:/Icons/icons/zoom_out.png</iconset>
-   </property>
-   <property name="text">
-    <string>Zoom out</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+-</string>
-   </property>
-  </action>
   <action name="actionClustering">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12443,42 +11397,6 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>Ctrl+I, Ctrl+E</string>
-   </property>
-  </action>
-  <action name="actionNew_bus_branch_diagram_from_selection">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/schematic.png</normaloff>:/Icons/icons/schematic.png</iconset>
-   </property>
-   <property name="text">
-    <string>New schematic from selection</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionAdd_general_bus_branch_diagram">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/schematic.png</normaloff>:/Icons/icons/schematic.png</iconset>
-   </property>
-   <property name="text">
-    <string>New schematic</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionAdd_map">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/map (add).png</normaloff>:/Icons/icons/map (add).png</iconset>
-   </property>
-   <property name="text">
-    <string>New map</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionRemove_selected_diagram">
@@ -12583,34 +11501,10 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/scale.png</normaloff>:/Icons/icons/scale.png</iconset>
    </property>
    <property name="text">
-    <string>Scale</string>
+    <string>Scale wizard</string>
    </property>
    <property name="toolTip">
     <string>Scale the system load and or generation</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionDisable_all_results_tags">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/uncheck_all.png</normaloff>:/Icons/icons/uncheck_all.png</iconset>
-   </property>
-   <property name="text">
-    <string>Disable all results tags</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionEnable_all_results_tags">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/check_all.png</normaloff>:/Icons/icons/check_all.png</iconset>
-   </property>
-   <property name="text">
-    <string>Enable all results tags</string>
    </property>
    <property name="font">
     <font/>
@@ -12658,21 +11552,6 @@ QProgressBar::chunk{
     <font/>
    </property>
   </action>
-  <action name="actionRecord_video">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/record.png</normaloff>:/Icons/icons/record.png</iconset>
-   </property>
-   <property name="text">
-    <string>Record video</string>
-   </property>
-   <property name="toolTip">
-    <string>Record video of the schematic</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionExport_circuit_differential">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12680,18 +11559,6 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Save  differential</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionConsolidate_diagram_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/assign_to_profile.png</normaloff>:/Icons/icons/assign_to_profile.png</iconset>
-   </property>
-   <property name="text">
-    <string>Consolidate coordinates</string>
    </property>
    <property name="font">
     <font/>
@@ -12724,30 +11591,6 @@ QProgressBar::chunk{
     <string>Detect facilities</string>
    </property>
   </action>
-  <action name="actionRotate">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/undo.png</normaloff>:/Icons/icons/undo.png</iconset>
-   </property>
-   <property name="text">
-    <string>Rotate</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionReset_coordinates">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/down.png</normaloff>:/Icons/icons/down.png</iconset>
-   </property>
-   <property name="text">
-    <string>Reset diagram coordinates to database values</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
   <action name="actionReliability">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -12766,64 +11609,10 @@ QProgressBar::chunk{
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionColor_buses_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color buses by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionColor_lines_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color lines by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-  </action>
-  <action name="actionColor_substations_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Color substations by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionSelect_buses_by">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/grid_icon.png</normaloff>:/Icons/icons/grid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Select buses by...</string>
-   </property>
-   <property name="font">
-    <font/>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
   <action name="actionGrid_reduction">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/schematic.png</normaloff>:/Icons/icons/schematic.png</iconset>
+     <normaloff>:/Icons/icons/grid_reduction.png</normaloff>:/Icons/icons/grid_reduction.png</iconset>
    </property>
    <property name="text">
     <string>Grid reduction</string>
@@ -12899,18 +11688,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionClear_highlights">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/highlight2.png</normaloff>:/Icons/icons/highlight2.png</iconset>
-   </property>
-   <property name="text">
-    <string>Clear highlights</string>
-   </property>
-   <property name="font">
-    <font/>
    </property>
   </action>
   <action name="actionState_estimation">
@@ -13171,23 +11948,13 @@ QProgressBar::chunk{
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
    </property>
   </action>
-  <action name="actionSetReticularBranchStyles">
-   <property name="text">
-    <string>Reticular</string>
-   </property>
-  </action>
-  <action name="actionSetStraightBranchStyles">
-   <property name="text">
-    <string>Straight</string>
-   </property>
-  </action>
   <action name="actionai_chat">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
      <normaloff>:/Icons/icons/message.png</normaloff>:/Icons/icons/message.png</iconset>
    </property>
    <property name="text">
-    <string>ai_chat</string>
+    <string>AI Chat</string>
    </property>
    <property name="toolTip">
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
@@ -13262,22 +12029,10 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/dyn_edit.png</normaloff>:/Icons/icons/dyn_edit.png</iconset>
    </property>
    <property name="text">
-    <string>Show dynamic models editor</string>
+    <string>Dynamic models editor</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionRepair_diagram">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/fix.png</normaloff>:/Icons/icons/fix.png</iconset>
-   </property>
-   <property name="text">
-    <string>Repair diagram</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+S</string>
    </property>
   </action>
   <action name="actionClear_cache">

@@ -1098,6 +1098,7 @@ class ProceduralGridComputationEngine:
                 grid=self.grid,
                 pf_options=pf_options,
                 selected_branches=selected_branches,
+                scn_idx=0,
                 voltage_tolerance=0.1,
             )
         except ValueError as ex:

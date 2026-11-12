@@ -103,6 +103,7 @@ def build_grouped_opf_grid(periods: int = 48) -> vg.MultiCircuit:
 def fake_run_nonlinear_opf(grid: vg.MultiCircuit,
                            opf_options: vg.OptimalPowerFlowOptions,
                            t_idx: int,
+                           scn_idx: int,
                            logger: vg.Logger) -> FakeNonlinearOpfResult:
     """
     Return a fake result whose values identify the absolute solved time index.
@@ -110,6 +111,7 @@ def fake_run_nonlinear_opf(grid: vg.MultiCircuit,
     :param grid: Grid.
     :param opf_options: OPF options.
     :param t_idx: Absolute time index requested by the driver.
+    :param scn_idx: Scenario column requested by the driver.
     :param logger: Logger.
     :return: Fake nonlinear result.
     """
@@ -129,6 +131,7 @@ def test_grouped_nonlinear_opf_writes_each_day_to_distinct_rows(monkeypatch) -> 
         grid=grid,
         options=options,
         time_indices=grid.get_all_time_indices(),
+        scn_idx=0,
     )
     progress: ProgressRecorder = ProgressRecorder()
     driver.progress_signal = progress
@@ -156,6 +159,7 @@ def test_grouped_nonlinear_opf_uses_absolute_time_and_local_result_rows(monkeypa
         grid=grid,
         options=options,
         time_indices=selected_time_indices,
+        scn_idx=0,
     )
 
     monkeypatch.setattr(opf_ts_driver_module, "run_nonlinear_opf", fake_run_nonlinear_opf)

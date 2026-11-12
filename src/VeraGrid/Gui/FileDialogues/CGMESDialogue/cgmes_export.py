@@ -302,7 +302,8 @@ class CgmesExportDialogue(QtWidgets.QDialog):
                                             cgmes_map_areas_like_raw=cgmes_map_areas_like_raw,
                                             cgmes_export_mode=export_mode,
                                             t_idx=selected_t_idx,
-                                            file_type=FileType.CGMES)
+                                            file_type=FileType.CGMES,
+                                            scn_idx=self.app.get_time_series_scn_idx())
 
         # Keep the default save path aligned with the active grid name so the
         # user gets deterministic archive or file names without extra typing.

@@ -32,6 +32,7 @@ class StochasticPowerFlowType(Enum):
 class StochasticPowerFlowDriver(DriverTemplate):
     __slots__ = (
         "options",
+        "scn_idx",
         "opf_time_series_results",
         "mc_tol",
         "batch_size",
@@ -47,7 +48,9 @@ class StochasticPowerFlowDriver(DriverTemplate):
     def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, mc_tol=1e-3, batch_size=100,
                  sampling_points=10000,
                  opf_time_series_results=None,
-                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube):
+                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube,
+                 *,
+                 scn_idx: int):
         """
         Monte Carlo simulation constructor
         :param grid: MultiGrid instance
@@ -56,10 +59,12 @@ class StochasticPowerFlowDriver(DriverTemplate):
         :param batch_size: size of the batch
         :param sampling_points: maximum monte carlo iterations in case of not reach the precission
         :param simulation_type: Type of sampling method
+        :param scn_idx: Stochastic scenario column to sample and compile.
         """
         DriverTemplate.__init__(self, grid=grid)
 
         self.options = options
+        self.scn_idx: int = scn_idx
 
         self.opf_time_series_results = opf_time_series_results
 
@@ -121,7 +126,7 @@ class StochasticPowerFlowDriver(DriverTemplate):
         self.report_text('Running Monte Carlo Sampling...')
 
         # compile the multi-circuit, we'll hack it later
-        nc = compile_numerical_circuit_at(circuit=self.grid,
+        nc = compile_numerical_circuit_at(circuit=self.grid, scn_idx=self.scn_idx,
                                           t_idx=None,
                                           apply_temperature=False,
                                           branch_tolerance_mode=BranchImpedanceMode.Specified,
@@ -141,7 +146,8 @@ class StochasticPowerFlowDriver(DriverTemplate):
         # The stochastic input object validates whether the grid has enough
         # profile data to generate Monte Carlo samples before the expensive
         # power-flow loop starts.
-        monte_carlo_input: StochasticPowerFlowInput = StochasticPowerFlowInput(self.grid)
+        monte_carlo_input: StochasticPowerFlowInput = StochasticPowerFlowInput(
+            self.grid, scn_idx=self.scn_idx)
 
         if monte_carlo_input.has_profile_samples():
             pass

@@ -223,15 +223,18 @@ class StateEstimationConvergenceReport(ConvergenceReport):
 
 
 class StateEstimationDriver(DriverTemplate):
-    __slots__ = ("options",)
+    __slots__ = ("options", "scn_idx")
 
     name = 'State estimation'
     tpe = SimulationTypes.StateEstimation_run
 
-    def __init__(self, circuit: MultiCircuit, options: StateEstimationOptions | None = None):
+    def __init__(self,
+                 circuit: MultiCircuit,
+                 options: StateEstimationOptions | None = None):
         """
         Constructor
         :param circuit: circuit object
+        :param options: State-estimation options.
         """
 
         DriverTemplate.__init__(self, grid=circuit)
@@ -321,7 +324,9 @@ class StateEstimationDriver(DriverTemplate):
                                         add_hvdc=False,
                                         add_switch=True)
 
-        nc = compile_numerical_circuit_at(self.grid, logger=self.logger)
+        nc = compile_numerical_circuit_at(self.grid,
+                                          scn_idx=0,
+                                          logger=self.logger)
         self.results = StateEstimationResults(n=n,
                                               m=m,
                                               n_hvdc=nc.nhvdc,
@@ -420,7 +425,8 @@ class StateEstimationDriver(DriverTemplate):
                                        prefer_correct=self.options.prefer_correct,
                                        c_threshold=self.options.c_threshold,
                                        fixed_slack=self.options.fixed_slack,
-                                       logger=self.logger)
+                                       logger=self.logger,
+                                       scn_idx=0)
 
             elif self.options.solver == SolverType.LM:
                 solution = solve_se_lm(nc=island,
@@ -442,7 +448,8 @@ class StateEstimationDriver(DriverTemplate):
                                        prefer_correct=self.options.prefer_correct,
                                        c_threshold=self.options.c_threshold,
                                        fixed_slack=self.options.fixed_slack,
-                                       logger=self.logger)
+                                       logger=self.logger,
+                                       scn_idx=0)
 
             elif self.options.solver == SolverType.GN:
                 solution = solve_se_gauss_newton(nc=island,
@@ -464,7 +471,8 @@ class StateEstimationDriver(DriverTemplate):
                                                  prefer_correct=self.options.prefer_correct,
                                                  c_threshold=self.options.c_threshold,
                                                  fixed_slack=self.options.fixed_slack,
-                                                 logger=self.logger)
+                                                 logger=self.logger,
+                                                 scn_idx=0)
 
             elif self.options.solver == SolverType.Decoupled_LU:
                 solution = decoupled_state_estimation(nc=island,
@@ -486,7 +494,8 @@ class StateEstimationDriver(DriverTemplate):
                                                       prefer_correct=self.options.prefer_correct,
                                                       c_threshold=self.options.c_threshold,
                                                       fixed_slack=self.options.fixed_slack,
-                                                      logger=self.logger)
+                                                      logger=self.logger,
+                                                      scn_idx=0)
             elif SolverType.NoSolver:
                 self.logger.add_info(f"Solver_Type is not defined explicitly to run observability analysis only")
             else:

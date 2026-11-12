@@ -1136,14 +1136,14 @@ def _resolve_direct_phase_power_value(
         explicit_phase_is_meaningful = True
 
     if explicit_phase_is_meaningful:
-        return device.get_value_by_name(prop_name=property_name, t_idx=None) / Sbase
+        return device.get_value_by_name(prop_name=property_name, t_idx=None, scn_idx=0) / Sbase
     else:
         # Preserve phase MW and other ZIP/device units; normalize only Load P/Q totals.
         unit_scale: float = 1000.0 if (
                 isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
         ) else 1.0
 
-        return (device.get_value_by_name(prop_name=str(total_property_name), t_idx=None)
+        return (device.get_value_by_name(prop_name=str(total_property_name), t_idx=None, scn_idx=0)
                 / (3.0 * Sbase * unit_scale))
 
 
@@ -1387,7 +1387,7 @@ def assign_direct_dyn_ref_properties_for_device(
             if prop is None:
                 pass
             else:
-                raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
+                raw_value: Any = device.get_property_value(prop=prop, t_idx=None, scn_idx=0)
                 resolved_value: float | None = resolve_direct_dyn_ref_value(
                     Sbase=grid.Sbase,
                     device=device,
@@ -3584,7 +3584,8 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_phase,
-        value=transformer.tap_phase,
+        # RMS branch equations need the complete oriented phase shift already used by the PF admittance.
+        value=transformer.tap_phase + transformer.get_clock_phase(),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,

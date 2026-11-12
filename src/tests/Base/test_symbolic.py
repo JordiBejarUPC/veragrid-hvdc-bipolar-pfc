@@ -40,7 +40,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import (
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, ProceduralLogicCodec, aflipflop
+from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from tests.symbolic_block_roundtrip import parse_saved_blocks
 
@@ -1222,17 +1222,15 @@ def _save_block_parser_fixture(block: Block) -> tuple[dict[str, Any], BlockSaver
 
 
 def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
-                      procedural_logic_codec: ProceduralLogicCodec | None = None,
                       logger: Logger | None = None) -> Block:
     """Reconstruct one test root through the public collection parser.
 
     :param data: Editable canonical root record.
     :param saver: Symbolic tables produced before editing the block record.
-    :param procedural_logic_codec: Optional procedural declaration decoder.
     :param logger: Optional sink for recoverable legacy-data diagnostics.
     :return: The single reconstructed root.
     """
-    parser: BlockParser = BlockParser(VarFactory(), logger, procedural_logic_codec)
+    parser: BlockParser = BlockParser(var_factory=VarFactory(), logger=logger)
     records: dict[int, dict[str, Any]] = copy.deepcopy(saver.get_blocks())
     root_block_uid: int = data["uid"]
     records[root_block_uid] = data
@@ -1300,7 +1298,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
 
     direct_restored: Block = _parse_test_block(saver=saver,
         data=copy.deepcopy(source_data),
-        procedural_logic_codec=ProceduralLogicCodec(),
     )
     direct_restored_x: sym.Var = direct_restored.algebraic_vars[0]
     assert direct_restored_x.ref is VarPowerFlowReferenceType.Vm
@@ -1318,7 +1315,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     with pytest.raises(KeyError, match="modal_template_kind"):
         _parse_test_block(saver=saver,
             data=truncated_data,
-            procedural_logic_codec=ProceduralLogicCodec(),
         )
 
     invalid_uid_data: dict[str, object] = copy.deepcopy(source_data)
@@ -1328,7 +1324,6 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     with pytest.raises(KeyError, match="extra"):
         _parse_test_block(saver=saver,
             data=invalid_uid_data,
-            procedural_logic_codec=ProceduralLogicCodec(),
         )
 
     saver: BlockSaver = BlockSaver(vf)
@@ -1339,18 +1334,9 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
     # ``blocks.symbolic`` archive member to be omitted.
     json.dumps(saver.get_blocks())
 
-    parser_without_codec: BlockParser = BlockParser(VarFactory())
-    with pytest.raises(ValueError, match="requires an explicit codec"):
-        parse_saved_blocks(
-            parser=parser_without_codec,
-            saver=saver,
-            data=saver.get_blocks(),
-        )
-
-    parser: BlockParser = BlockParser(
-        var_factory=VarFactory(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    # Procedural declarations are restored by the public parser without
+    # constructor injection of a separate codec.
+    parser: BlockParser = BlockParser(var_factory=VarFactory())
     restored: Block = parse_saved_blocks(
         parser=parser,
         saver=saver,

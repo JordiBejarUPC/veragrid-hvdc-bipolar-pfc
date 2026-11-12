@@ -145,6 +145,7 @@ class PowerFlowDriver(DriverTemplate):
 
             self.results = multi_island_pf(multi_circuit=self.grid,
                                            t=self.t_idx,
+                                           scn_idx=0,
                                            options=self.options,
                                            opf_results=self.opf_results,
                                            logger=self.logger)
@@ -155,7 +156,8 @@ class PowerFlowDriver(DriverTemplate):
             res = gslv_pf(circuit=self.grid,
                           pf_opt=self.options,
                           time_series=False,
-                          logger=self.logger)
+                          logger=self.logger,
+                          scn_idx=0)
 
             self.results = translate_gslv_pf_results(self.grid, res=res)
             self.results.area_names = [a.name for a in self.grid.areas]
@@ -163,7 +165,7 @@ class PowerFlowDriver(DriverTemplate):
 
         elif self.engine == EngineType.PGM:
 
-            self.results = pgm_pf(self.grid, self.options, logger=self.logger)
+            self.results = pgm_pf(self.grid, self.options, logger=self.logger, scn_idx=0)
             self.results.area_names = [a.name for a in self.grid.areas]
 
         else:

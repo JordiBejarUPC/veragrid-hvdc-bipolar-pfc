@@ -663,6 +663,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
         # Replace the model with our custom one that only shows name, type, and idtag
         model = ObjectsModel(objects=all_devices,
                              time_index=None,
+                             scn_idx=0,
                              property_list=custom_props,
                              parent=dialog.objects_table,
                              editable=False)
@@ -819,7 +820,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
                         diagram_widget = schematic_widget.SchematicWidget(
                             gui=self.editor.gui,
                             diagram=diagram,
-                            default_bus_voltage=self.editor.gui.ui.defaultBusVoltageSpinBox.value(),
+                            default_bus_voltage=self.editor.diagram.default_bus_voltage,
                             time_index=self.editor.gui.get_diagram_slider_index()
                         )
 

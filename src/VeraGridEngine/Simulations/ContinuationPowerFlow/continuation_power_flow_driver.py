@@ -29,6 +29,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
         "pf_options",
         "opf_results",
         "t_idx",
+        "scn_idx",
     )
 
     name = 'Continuation Power Flow'
@@ -39,7 +40,9 @@ class ContinuationPowerFlowDriver(DriverTemplate):
                  inputs: ContinuationPowerFlowInput,
                  pf_options: PowerFlowOptions,
                  opf_results: OptimalPowerFlowResults | None = None,
-                 t: int | None = None):
+                 t: int | None = None,
+                 *,
+                 scn_idx: int):
         """
         ContinuationPowerFlowDriver constructor
         :param grid: NumericalCircuit instance
@@ -47,6 +50,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
         :param inputs: ContinuationPowerFlowInput instance
         :param pf_options: PowerFlowOptions instance
         :param opf_results:
+        :param scn_idx: Stochastic scenario column to compile.
         """
 
         DriverTemplate.__init__(self, grid=grid)
@@ -61,6 +65,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
         self.opf_results = opf_results
 
         self.t_idx = t
+        self.scn_idx: int = scn_idx
 
         self.results = ContinuationPowerFlowResults(nval=0,
                                                     nbus=self.grid.get_bus_number(),
@@ -95,7 +100,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
         @return: ContinuationPowerFlowResults
         """
         self.tic()
-        nc = compile_numerical_circuit_at(circuit=self.grid,
+        nc = compile_numerical_circuit_at(circuit=self.grid, scn_idx=self.scn_idx,
                                           t_idx=t_idx,
                                           apply_temperature=self.pf_options.apply_temperature_correction,
                                           branch_tolerance_mode=self.pf_options.branch_impedance_tolerance_mode,

@@ -12,7 +12,7 @@ import numpy as np
 import math
 from warnings import warn
 
-from PySide6.QtWidgets import QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
                             QCoreApplication)
@@ -73,8 +73,10 @@ from VeraGrid.Gui.Diagrams.Editors.new_line_dialogue import NewMapLineDialogue
 from VeraGrid.Gui.Diagrams.Editors.bus_selector import BusSelectorDialogue
 
 import VeraGrid.Gui.Visualization.visualization as viz
+import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
+from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question
 
@@ -332,6 +334,47 @@ class GridMapWidget(BaseDiagramWidget):
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
+        self._settings_window: MapSettingsWindow | None = None
+
+    def populate_diagram_context_menu(self, menu: QMenu) -> None:
+        """
+        Add map-specific commands to the diagram canvas context menu.
+
+        :param menu: Context menu owned by this map widget.
+        :return: None.
+        """
+        # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"), icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
+        menu.addSeparator()
+        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+    def show_settings(self) -> None:
+        """Open the settings window owned by this map editor.
+
+        :return: None.
+        """
+        if self._settings_window is None:
+            self._settings_window = MapSettingsWindow(editor=self)
+        else:
+            pass
+        self._settings_window.show()
+        self._settings_window.raise_()
+        self._settings_window.activateWindow()
+
+    def new_schematic_from_selection(self) -> None:
+        """Create a schematic from the buses belonging to the selected map substations."""
+        substations: List[Substation] = list()
+        substation_graphic: SubstationGraphicItem
+        for substation_graphic in self.get_selected_substations():
+            substations.append(substation_graphic.api_object)
+        self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+
+    def center_view(self) -> None:
+        """Center this map diagram in its viewport."""
+        self.center()
 
     def set_diagram(self, diagram: MapDiagram):
         """

@@ -101,6 +101,7 @@ class LinearAnalysisDriver(DriverTemplate):
 
             nc: NumericalCircuit = compile_numerical_circuit_at(
                 circuit=self.grid,
+                scn_idx=0,
                 t_idx=None,
                 opf_results=self.opf_results,
                 logger=self.logger
@@ -154,7 +155,8 @@ class LinearAnalysisDriver(DriverTemplate):
 
             lin_mat = gslv_linear_matrices(circuit=self.grid,
                                            distributed_slack=self.options.distribute_slack,
-                                           correctValues=self.options.correct_values)
+                                           correctValues=self.options.correct_values,
+                                           scn_idx=0)
 
             self.results.PTDF = lin_mat.PTDF
             self.results.LODF = lin_mat.LODF

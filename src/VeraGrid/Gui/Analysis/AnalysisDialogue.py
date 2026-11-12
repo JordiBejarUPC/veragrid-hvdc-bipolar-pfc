@@ -1427,7 +1427,8 @@ QWidget#overviewPage QProgressBar::chunk {{
         if self.circuit.valid_for_simulation():
             try:
                 sigma_driver: SigmaAnalysisDriver = SigmaAnalysisDriver(grid=self.circuit,
-                                                                       options=self.power_flow_options)
+                                                                       options=self.power_flow_options,
+                                                                       scn_idx=0)
                 sigma_driver.run()
                 results = sigma_driver.results
 

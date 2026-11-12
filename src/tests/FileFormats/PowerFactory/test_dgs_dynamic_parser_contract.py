@@ -30,6 +30,8 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
 )
@@ -66,7 +68,6 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     _bind_graphical_reference_lookup_tables,
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
-    _resolve_direct_slot_runtime_output_indices,
     _slot_filter_names_a_registered_class,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
@@ -83,6 +84,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     parse_dgs_block_definitions_from_circuit,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
+    ElmSvs,
     BlkDef,
     BlkDiv,
     BlkFrom,
@@ -163,7 +165,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedSwitchEventLogic,
-    ProceduralLogicCodec,
     SampledValueLogic,
 )
 from VeraGridEngine.Templates.basic_block_runtime import (
@@ -846,13 +847,15 @@ def test_complete_hvdc_vsc_exports_preserve_static_and_dynamic_sections(
     """Parse immutable generic HVDC exports without losing either model domain.
 
     :param file_name: Exact tracked fixture name.
-    :param expected_sha256: Provenance checksum of the source export.
+    :param expected_sha256: Provenance checksum of the LF-normalized source export.
     :param expected_counts: Expected converter, PLL, composite, DSL, block and bus counts.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
     source_bytes: bytes = dgs_path.read_bytes()
-    source_sha256: str = hashlib.sha256(source_bytes).hexdigest().upper()
+    # Git may check out the same text fixture with CRLF on Windows. Preserve
+    # the content provenance check independently of that checkout convention.
+    source_sha256: str = hashlib.sha256(source_bytes.replace(b'\r\n', b'\n')).hexdigest().upper()
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(path=str(dgs_path))
     parsed_counts: tuple[int, int, int, int, int, int, int] = (
@@ -1079,14 +1082,16 @@ def test_v3_direct_root_connects_outputs_by_declared_slot_signal() -> None:
         )
 
     # The vector connector keeps its declared components in slot order.
-    vector_indices: list[int] = _resolve_direct_slot_runtime_output_indices(
-        entry=entry_by_slot_name["Protection"],
-        child_block=protection_block,
-        graphical_output_index=1,
-    )
-    assert [protection_block.out_vars[index].name for index in vector_indices] == [
-        "DC_switch_open", "trip_dc", "STATCOM_on",
-    ]
+    assert entry_by_slot_name["Protection"].get_slot_signal_groups(
+        DgsSlotSignalDirection.Output)[1] == ["DC_switch_open", "trip_dc", "STATCOM_on"]
+    assert direct_result.variable_bindings is not None
+    source_map: DgsDynamicConnectionMap = direct_result.variable_bindings.connection_map
+    slot_path: tuple[str, ...] = (root_result.root_element.ID, str(entry_by_slot_name["Protection"].slot_id))
+    for index, declaration in enumerate(source_map.variables):
+        if declaration.instance_path == slot_path and declaration.name in ("DC_switch_open", "trip_dc", "STATCOM_on"):
+            assert direct_result.variable_bindings.bindings[index].variable in protection_block.out_vars
+        else:
+            pass
 
 
 def _resolve_controller_output_names(
@@ -1099,29 +1104,32 @@ def _resolve_controller_output_names(
     :param block_outputs: Runtime output names of the block, in block order.
     :return: Resolved runtime output names per ordinal.
     """
-    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
-        slot_id="slot",
-        slot_name="Controller",
-        element_id="controller_fid",
-        element_name="Controller",
-        element_kind="ElmDsl",
-        element_outserv=0,
-        type_id=None,
-        type_name=None,
-        slot_outputs=list([slot_outputs]),
-        slot_reference_is_resolved=True,
-        element_reference_is_resolved=True,
-    )
-    block: Block = Block(name="Controller", out_vars=list(Var(name=name) for name in block_outputs))
-    resolved: list[list[str]] = list()
-    ordinal: int
-    for ordinal in range(len(slot_outputs.split(","))):
-        resolved.append(list(
-            block.out_vars[index].name
-            for index in _resolve_direct_slot_runtime_output_indices(
-                entry=entry, child_block=block, graphical_output_index=ordinal,
-            )
-        ))
+    source: DgsCircuit = DgsCircuit()
+    frame: BlkDef = BlkDef()
+    frame.ID = 'frame'
+    definition: BlkDef = BlkDef()
+    definition.ID = 'controller_definition'
+    definition.outputs = block_outputs
+    source.blkdefs.extend((frame, definition))
+    root: ElmComp = ElmComp()
+    root.ID, root.typ_id = 'root', frame.ID
+    root.pblk, root.pelm = list(('slot',)), list(('controller',))
+    source.elmcomps.append(root)
+    instance: ElmDsl = ElmDsl()
+    instance.ID, instance.typ_id = 'controller', definition.ID
+    source.elmdsls.append(instance)
+    slot: BlkSlot = BlkSlot()
+    slot.ID = 'slot'
+    slot.outputs = slot_outputs.split(',')
+    source.blkslots.append(slot)
+    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    resolved: list[list[str]] = list(list() for name in slot_outputs.split(','))
+    for relation in connection_map.relations:
+        target: DgsDynamicVariable = connection_map.variables[relation.right]
+        if relation.kind == DgsRelationKind.SLOT and target.instance_path == ('root', 'slot'):
+            resolved[target.position].append(connection_map.variables[relation.left].name)
+        else:
+            pass
     return resolved
 
 
@@ -1219,22 +1227,24 @@ def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
 
 
 @pytest.mark.parametrize(
-    ("file_name", "second_active_power_setpoint"),
+    ("file_name", "second_active_power_setpoint", "first_dc_voltage_setpoint"),
     (
-        ("hvdc_vsc_v1_complete_static_dynamic.dgs", -1000.0),
-        ("hvdc_vsc_v2_complete_static_dynamic.dgs", -1000.0),
-        ("hvdc_vsc_v3_complete_static_dynamic.dgs", 1000.0),
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", -1000.0, 1.0),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", -1000.0, 1.0),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", 1000.0, 2.0),
     ),
 )
 # Alex review required: converter controls use configured setpoints, never solved m:* columns.
 def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
         file_name: str,
         second_active_power_setpoint: float,
+        first_dc_voltage_setpoint: float,
 ) -> None:
     """Build generic HVDC converters from configured targets, never ``m:*`` results.
 
     :param file_name: Exact tracked fixture name.
     :param second_active_power_setpoint: Configured active-power target of converter two.
+    :param first_dc_voltage_setpoint: Configured DC voltage converted to the bus base.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
@@ -1244,7 +1254,8 @@ def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
 
     assert len(circuit.vsc_devices) == 2
     assert first_converter.control1 is ConverterControlType.Vm_dc
-    assert first_converter.control1_val == pytest.approx(1.0)
+    # V3 regulates 1050 kV pole-to-pole on 525 kV pole bases; V1/V2 are monopolar.
+    assert first_converter.control1_val == pytest.approx(first_dc_voltage_setpoint)
     assert first_converter.control2 is ConverterControlType.Qac
     assert first_converter.control2_val == pytest.approx(0.0)
     assert second_converter.control1 is ConverterControlType.Pac
@@ -1284,7 +1295,7 @@ def test_v1_external_sources_retain_fids_and_compile_one_reference_per_ac_region
     # Preserve the DGS PV declaration in MultiCircuit. Each disconnected AC
     # phase region promotes its own numerical reference without rewriting imported
     # source data or treating the VSC/DC corridor as an AC phase connection.
-    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(circuit)
+    numerical_circuit: NumericalCircuit = compile_numerical_circuit_at(circuit, scn_idx=0)
     simulation_indices: SimulationIndices = (
         numerical_circuit.get_simulation_indices()
     )
@@ -4652,7 +4663,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
         for entry in block.procedural_logic
         if isinstance(entry, ConditionalDiagnosticLogic)
     ]
-    rebuilt_block: Block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
+    rebuilt_block: Block = roundtrip_block(block)
     rebuilt_diagnostics: list[ConditionalDiagnosticLogic] = [
         entry
         for entry in rebuilt_block.procedural_logic
@@ -5396,8 +5407,7 @@ def test_dgs_dynamic_import_materializes_the_selected_domain_end_to_end(
     "dynamic_simulation_mode",
     [
         DynamicSimulationMode.RMS,
-        # at the moment, only implemented parser for EMT
-        # DynamicSimulationMode.EMT,
+        DynamicSimulationMode.EMT,
     ],
 )
 def test_file_open_installs_dgs_models_in_the_explicit_dynamic_simulation_mode(
@@ -5614,6 +5624,33 @@ def test_native_assembly_keeps_the_terminal_voltage_an_equipment_input() -> None
     )
     dgs_circuit: DgsCircuit = DgsCircuit()
     dgs_circuit.blksigs = list((_native_cable("1", "VT", "svs", "ctrl"), _native_cable("2", "bsvs", "ctrl", "svs")))
+
+    frame_definition: BlkDef = BlkDef()
+    frame_definition.ID = 'frame_definition'
+    controller_definition: BlkDef = BlkDef()
+    controller_definition.ID = 'controller_definition'
+    controller_definition.inputs, controller_definition.outputs = list(('VT',)), list(('bsvs',))
+    controller_definition.equations_raw = list(('bsvs=1-VT',))
+    dgs_circuit.blkdefs.extend((frame_definition, controller_definition))
+    root: ElmComp = ElmComp()
+    root.ID, root.typ_id = 'root', frame_definition.ID
+    root.pblk, root.pelm = list(('svs', 'ctrl')), list(('svs_equipment', 'ctrl_equipment'))
+    dgs_circuit.elmcomps.append(root)
+    native: ElmSvs = ElmSvs()
+    native.ID = 'svs_equipment'
+    dgs_circuit.elmsvss.append(native)
+    instance: ElmDsl = ElmDsl()
+    instance.ID, instance.typ_id = 'ctrl_equipment', controller_definition.ID
+    dgs_circuit.elmdsls.append(instance)
+    equipment_entry.element_id, controller_entry.element_id = native.ID, instance.ID
+    for entry in (equipment_entry, controller_entry):
+        slot: BlkSlot = BlkSlot()
+        slot.ID, slot.inputs, slot.outputs = str(entry.slot_id), entry.slot_inputs, entry.slot_outputs
+        dgs_circuit.blkslots.append(slot)
+    bindings: DgsVariableBindings = DgsVariableBindings(
+        dgs_circuit.build_dynamic_connection_map(), VarFactory(), ('root',))
+    bindings.register_symbols(('root', instance.ID), controller, dict((('VT', measured), ('bsvs', command))))
+    direct_result.variable_bindings = bindings
 
     assembled: Block = assemble_native_dgs_model(
         NativeDgsEquipmentPlan(NativeDgsEquipmentKind.StaticVarSystem, equipment_entry),

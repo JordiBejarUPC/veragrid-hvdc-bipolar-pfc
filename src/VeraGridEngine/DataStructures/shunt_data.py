@@ -35,6 +35,8 @@ class ShuntData:
         "qmin",
         "qmax",
         "q_share",
+        "q_droop",
+        "q_droop_snom",
         "cost",
         "taps",
         "mttf",
@@ -45,7 +47,6 @@ class ShuntData:
         "vset",
         "vmin",
         "vmax",
-        "q_droop",
         "step",
         "g_steps",
         "b_steps",
@@ -82,6 +83,9 @@ class ShuntData:
         self.qmin: Vec = np.zeros(nelm, dtype=float)
         self.qmax: Vec = np.zeros(nelm, dtype=float)
         self.q_share: Vec = np.zeros(nelm, dtype=float)
+        # MVAr/p.u. for Qdroop, or percent when a legacy rating is set.
+        self.q_droop: Vec = np.zeros(nelm, dtype=float)
+        self.q_droop_snom: Vec = np.zeros(nelm, dtype=float)
 
         self.cost: Vec = np.zeros(nelm, dtype=float)
 
@@ -98,9 +102,6 @@ class ShuntData:
         self.vset: Vec = np.zeros(nelm, dtype=float)
         self.vmin: Vec = np.zeros(nelm, dtype=float)
         self.vmax: Vec = np.zeros(nelm, dtype=float)
-
-        # Q-V droop slope of ShuntControlMode.QVDroop shunts in MVAr/p.u. (0 for any other mode)
-        self.q_droop: Vec = np.zeros(nelm, dtype=float)
 
         self.step = np.zeros(nelm, dtype=int)
         self.g_steps = SparseObjectArray(n=self.nelm)
@@ -147,6 +148,8 @@ class ShuntData:
         data.qmax = self.qmax[elm_idx]
         data.qmin = self.qmin[elm_idx]
         data.q_share = self.q_share[elm_idx]
+        data.q_droop = self.q_droop[elm_idx]
+        data.q_droop_snom = self.q_droop_snom[elm_idx]
 
         data.cost = self.cost[elm_idx]
 
@@ -172,7 +175,6 @@ class ShuntData:
         data.vset = self.vset[elm_idx]
         data.vmin = self.vmin[elm_idx]
         data.vmax = self.vmax[elm_idx]
-        data.q_droop = self.q_droop[elm_idx]
 
         data.step = self.step[elm_idx]
         data.g_steps = self.g_steps.slice(elm_idx)
@@ -219,6 +221,8 @@ class ShuntData:
         data.qmax = self.qmax.copy()
         data.qmin = self.qmin.copy()
         data.q_share = self.q_share.copy()
+        data.q_droop = self.q_droop.copy()
+        data.q_droop_snom = self.q_droop_snom.copy()
 
         data.cost = self.cost.copy()
 
@@ -234,7 +238,6 @@ class ShuntData:
         data.vset = self.vset.copy()
         data.vmin = self.vmin.copy()
         data.vmax = self.vmax.copy()
-        data.q_droop = self.q_droop.copy()
 
         data.step = self.step.copy()
         data.g_steps = self.g_steps.copy()

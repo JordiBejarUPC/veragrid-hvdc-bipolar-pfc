@@ -11,7 +11,6 @@ from PySide6 import QtGui, QtCore, QtWidgets
 from VeraGrid.Gui.associations_model import AssociationsModel
 from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap, VerticalHeaderWidthResizer
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGrid.Gui.Main.SubClasses.Model.compiled_arrays_model import CompiledArraysModule
 from VeraGridEngine.Topology.VoltageLevels import vl_creation_common_functions as substation_wizards
 import VeraGridEngine.basic_structures as bs
 import VeraGridEngine.Devices as dev
@@ -71,9 +70,6 @@ class DataBaseTableMain(DiagramsMain):
 
         # setup the objects tree
         self.setup_objects_tree()
-
-        # setup the tree for compiled arrays
-        self.setup_compiled_arrays_tree()
 
         ts_search_points_mdl = gf.ComboModel(
             enum_values=[TimeSeriesSearchPoint.HighestLoad,
@@ -161,6 +157,8 @@ class DataBaseTableMain(DiagramsMain):
         # combobox change
         self.ui.associationsComboBox.currentTextChanged.connect(self.on_associations_combo_box_change)
         self.ui.dbFilterComboBox.currentIndexChanged.connect(self.view_objects_data)
+        self.ui.time_series_scenario_comboBox.currentIndexChanged.connect(self.time_series_scenario_changed)
+        self.update_time_series_scenario_combo_box()
 
     def setup_objects_tree(self):
         """
@@ -237,16 +235,6 @@ class DataBaseTableMain(DiagramsMain):
         super().refresh_runtime_translations()
         self.setup_objects_tree()
 
-    def setup_compiled_arrays_tree(self):
-        """
-
-        :return:
-        """
-        mdl = gf.get_tree_model(d=CompiledArraysModule.available_structures,
-                                top='Arrays')
-
-        self.ui.simulationDataStructuresTreeView.setModel(mdl)
-
     def create_objects_model(self, elements, elm_type: DeviceType) -> ObjectsModel:
         """
         Generate the objects' table model
@@ -262,6 +250,7 @@ class DataBaseTableMain(DiagramsMain):
             objects=elements,
             property_list=list(template_elm.property_list),
             time_index=self.get_db_slider_index(),
+            scn_idx=self.get_time_series_scn_idx(),
             parent=self.ui.dataStructureTableView,
             editable=True,
             dictionary_of_lists=dictionary_of_lists,
@@ -296,6 +285,7 @@ class DataBaseTableMain(DiagramsMain):
                                         device_type=dev_type,
                                         magnitude=magnitude,
                                         data_format=mtype,
+                                        scn_idx=self.get_time_series_scn_idx(),
                                         dictionary_of_lists=dictionary_of_lists,
                                         parent=self.ui.profiles_tableView)
                     self.ui.profiles_tableView.setModel(mdl)
@@ -303,6 +293,75 @@ class DataBaseTableMain(DiagramsMain):
                     self.ui.profiles_tableView.setModel(None)
             else:
                 self.ui.profiles_tableView.setModel(None)
+
+    def get_time_series_scn_idx(self) -> int:
+        """Get the scenario column selected in the time-series toolbar.
+
+        :return: Selected scenario column, or the deterministic column.
+        """
+        scn_idx: int = self.ui.time_series_scenario_comboBox.currentIndex()
+        if scn_idx > -1:
+            return scn_idx
+        else:
+            return 0
+
+    def update_time_series_scenario_combo_box(self) -> None:
+        """Synchronize the time-series scenario selector with circuit scenarios.
+
+        :return: None.
+        """
+        combo_box: QtWidgets.QComboBox = self.ui.time_series_scenario_comboBox
+        selected_idtag: str | None = combo_box.currentData()
+        scenarios: List[dev.StochasticScenario] = self.circuit.get_scenarios()
+        signal_blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(combo_box)
+        combo_box.clear()
+
+        scenario: dev.StochasticScenario
+        for scenario in scenarios:
+            combo_box.addItem(scenario.name, scenario.idtag)
+
+        selected_index: int = combo_box.findData(selected_idtag)
+        if selected_index > -1:
+            combo_box.setCurrentIndex(selected_index)
+        else:
+            combo_box.setCurrentIndex(0)
+
+        del signal_blocker
+
+    def time_series_scenario_changed(self, scn_idx: int) -> None:
+        """Rebuild the profile table for a selected stochastic scenario.
+
+        :param scn_idx: Selected scenario column.
+        :return: None.
+        """
+        if scn_idx > -1:
+            proxy_mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            if proxy_mdl is not None:
+                self.display_profiles(proxy_mdl=proxy_mdl)
+            else:
+                self.ui.profiles_tableView.setModel(None)
+        else:
+            pass
+
+    def objects_model_data_changed(self,
+                                   top_left: QtCore.QModelIndex,
+                                   bottom_right: QtCore.QModelIndex,
+                                   roles: List[int]) -> None:
+        """Refresh scenario labels after a scenario-table property edit.
+
+        :param top_left: First changed table index.
+        :param bottom_right: Last changed table index.
+        :param roles: Changed Qt data roles.
+        :return: None.
+        """
+        del top_left
+        del bottom_right
+        del roles
+        selected_type: DeviceType | None = self.get_db_object_selected_type()
+        if selected_type == DeviceType.ScenarioDevice:
+            self.update_time_series_scenario_combo_box()
+        else:
+            pass
 
     def display_associations(self, proxy_mdl: ObjectModelFilterProxy):
         """
@@ -448,6 +507,7 @@ class DataBaseTableMain(DiagramsMain):
             # update slice-view
             self.type_objects_list = elements
             self.ui.dataStructureTableView.setModel(proxy)
+            objects_mdl.dataChanged.connect(self.objects_model_data_changed)
             if self.db_table_index_resizer is not None:
                 self.db_table_index_resizer.reposition()
             else:
@@ -620,6 +680,7 @@ class DataBaseTableMain(DiagramsMain):
                 )
 
         self.view_objects_data()
+        self.update_time_series_scenario_combo_box()
         self.update_from_to_list_views()
         self.update_date_dependent_combos()
         self.show_info_toast(f"{deleted_count} objects deleted")
@@ -735,7 +796,7 @@ class DataBaseTableMain(DiagramsMain):
             diagram_widget = SchematicWidget(
                 gui=self,
                 diagram=diagram,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value(),
+                default_bus_voltage=self.get_default_voltage(),
                 time_index=self.get_diagram_slider_index()
             )
 
@@ -790,7 +851,7 @@ class DataBaseTableMain(DiagramsMain):
                 self.show_warning_toast("No substations to draw...")
                 return
 
-            cmap = self.ui.palette_comboBox.currentData()
+            cmap = palettes.Colormaps.VeraGrid
             subgrid = self.circuit.slice_buses(buses=list(selected_buses))
 
             diagram = generate_map_diagram(
@@ -809,17 +870,17 @@ class DataBaseTableMain(DiagramsMain):
                 prog_func=None,
                 text_func=None,
                 name='Map diagram',
-                use_flow_based_width=self.ui.branch_width_based_on_flow_checkBox.isChecked(),
-                min_branch_width=self.ui.min_branch_size_spinBox.value(),
-                max_branch_width=self.ui.max_branch_size_spinBox.value(),
-                min_bus_width=self.ui.min_node_size_spinBox.value(),
-                max_bus_width=self.ui.max_node_size_spinBox.value(),
-                arrow_size=self.ui.arrow_size_size_spinBox.value(),
+                use_flow_based_width=False,
+                min_branch_width=1.0,
+                max_branch_width=20.0,
+                min_bus_width=1.0,
+                max_bus_width=40.0,
+                arrow_size=1.0,
                 palette=cmap,
-                default_bus_voltage=self.ui.defaultBusVoltageSpinBox.value()
+                default_bus_voltage=self.get_default_voltage()
             )
 
-            default_tile_source = self.ui.tile_provider_comboBox.currentData()
+            default_tile_source = self.tile_sources[0]
             tile_source = self.tile_name_dict.get(diagram.tile_source, default_tile_source)
 
             diagram_widget = GridMapWidget(
@@ -977,7 +1038,14 @@ class DataBaseTableMain(DiagramsMain):
 
         if model is not None and elm_type is not None:
 
-            if elm_type == DeviceType.LoadDevice:
+            if elm_type == DeviceType.ScenarioDevice:
+                scenario: dev.StochasticScenario = dev.StochasticScenario(
+                    name=f'{elm_type.value} {self.circuit.get_scenarios_number() + 1}',
+                    probability=0.0,
+                )
+                self.circuit.add_scenario(scenario=scenario)
+
+            elif elm_type == DeviceType.LoadDevice:
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
@@ -1798,6 +1866,7 @@ class DataBaseTableMain(DiagramsMain):
 
             # update the view
             self.view_objects_data()
+            self.update_time_series_scenario_combo_box()
 
     def colour_branches_like_group(self):
         """
@@ -2112,6 +2181,7 @@ class DataBaseTableMain(DiagramsMain):
             if model is not None:
                 objects: List[ALL_DEV_TYPES] = model.get_objects_in_display_order()
                 t_idx = self.get_objects_time_index()
+                scn_idx: int = self.get_time_series_scn_idx()
 
                 if model.rowCount() > 0:
                     col_indices = list({index.column() for index in indices})
@@ -2137,7 +2207,8 @@ class DataBaseTableMain(DiagramsMain):
                         if elm.device_type == DeviceType.BusDevice:
                             # buses
                             buses = objects
-                            values = [elm.get_value(prop=gc_prop, t_idx=t_idx) for elm in objects]
+                            values = [elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
+                                      for elm in objects]
 
                         elif elm.device_type in [DeviceType.BranchDevice,
                                                  DeviceType.LineDevice,
@@ -2154,7 +2225,7 @@ class DataBaseTableMain(DiagramsMain):
                                 gc_prop = br.registered_properties[attr]
                                 buses.append(br.bus_from)
                                 buses.append(br.bus_to)
-                                val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                                val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                                 values.append(val)
                                 values.append(val)
 
@@ -2164,7 +2235,7 @@ class DataBaseTableMain(DiagramsMain):
                             values = list()
                             for elm in objects:
                                 gc_prop = elm.registered_properties[attr]
-                                val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                                val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                                 buses.append(elm.bus)
                                 values.append(val)
 
@@ -2208,6 +2279,7 @@ class DataBaseTableMain(DiagramsMain):
                 logger = bs.Logger()
 
                 t_idx = self.get_objects_time_index()
+                scn_idx: int = self.get_time_series_scn_idx()
                 attr_list = list()
                 for index in indices:
                     i = index.row()
@@ -2218,7 +2290,7 @@ class DataBaseTableMain(DiagramsMain):
                         gc_prop = elm.registered_properties[attr]
                         attr_list.append(attr)
                         if gc_prop.has_profile():
-                            val = elm.get_value(prop=gc_prop, t_idx=t_idx)
+                            val = elm.get_value(prop=gc_prop, t_idx=t_idx, scn_idx=scn_idx)
                             profile = elm.get_profile_by_prop(prop=gc_prop)
                             profile.fill(val)
                         else:
@@ -2248,6 +2320,7 @@ class DataBaseTableMain(DiagramsMain):
                     circuit=self.circuit,
                     object_type=elm_type.value,
                     t_idx=self.get_db_slider_index(),
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
                 if histogram_data is not None:
                     property_names: list[str] = histogram_data[0]
@@ -2362,7 +2435,8 @@ class DataBaseTableMain(DiagramsMain):
         """
         Delete small islands, disconnected stuff and other garbage
         """
-        numerical_circuit_ = compile_numerical_circuit_at(circuit=self.circuit, )
+        numerical_circuit_ = compile_numerical_circuit_at(
+            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
         islands = numerical_circuit_.split_into_islands()
         logger = bs.Logger()
         buses_to_delete = list()

@@ -1490,6 +1490,7 @@ class LinearAnalysisTs:
     )
 
     def __init__(self, grid: MultiCircuit,
+                 scn_idx: int,
                  distributed_slack: bool = False,
                  correct_values: bool = False,
                  time_indices: IntVec | None = None,
@@ -1519,7 +1520,7 @@ class LinearAnalysisTs:
         self._inverse_time_index = {t: i for i, t in enumerate(self.time_indices)}
 
         # get the states matrix
-        mat: IntMat = grid.get_branch_active_time_array()[self.time_indices, :]
+        mat: IntMat = grid.get_branch_active_time_array(scn_idx=scn_idx)[self.time_indices, :]
 
         # analyze how many PTDF's we need to get
         self.groups, self.mapping = find_different_states(mat)
@@ -1530,7 +1531,7 @@ class LinearAnalysisTs:
         # compile the linear analysis for the different time steps
         for t_idx, list_of_represented_time_steps in self.groups.items():
             # Compile the snapshot
-            nc = compile_numerical_circuit_at(circuit=grid, t_idx=t_idx)
+            nc = compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=t_idx)
 
             # Linear analysis (PTDF & LODF)
             lin = LinearAnalysis(nc=nc,

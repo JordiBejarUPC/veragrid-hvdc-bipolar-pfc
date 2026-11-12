@@ -5,9 +5,33 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
+
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.common import (
+    build_rms_pll,
+    connect_signal,
+)
+
+
+class ExternalGridRmsModel:
+    """Contain the ideal external voltage source and its measurement PLL."""
+
+    __slots__ = ("template", "angle", "frequency")
+
+    def __init__(self, template: RmsModelTemplate, angle: Var, frequency: Var) -> None:
+        """Store the fixed source model and synchronization measurements.
+
+        :param template: Ideal constant-voltage RMS source template.
+        :param angle: External-grid PLL angle relative to the synchronous frame.
+        :param frequency: External-grid PLL angular frequency in rad/s.
+        :return: None.
+        """
+        self.template: RmsModelTemplate = template
+        self.angle: Var = angle
+        self.frequency: Var = frequency
 
 
 class BreakerRmsModel:
@@ -24,6 +48,42 @@ class BreakerRmsModel:
         """
         self.template: RmsModelTemplate = template
         self.close_command: Var = close_command
+
+
+def get_external_grid_rms(
+        vfactory: VarFactory,
+        name: str = "External_grid_RMS",
+) -> ExternalGridRmsModel:
+    """Build a constant phasor source and the retained external-grid PLL.
+
+    The source fixes its terminal magnitude and angle in the 50 Hz synchronous
+    frame. Together with the separately switched ``0.01 + j0.10`` branch this
+    is the requested Thevenin equivalent without GENCLS rotor or machine states.
+    The PLL is retained because the EMT synchronizer acts on measured grid angle
+    and frequency rather than bypassing that measurement dynamics.
+
+    :param vfactory: Shared symbolic variable factory.
+    :param name: Source model name.
+    :return: Ideal source template and direct PLL output handles.
+    """
+    template: RmsModelTemplate = VoltageSourceBuild(vfactory=vfactory, name=name)
+    template.name = name
+    template.block.name = name
+    pll: Block = build_rms_pll(vfactory, "External-grid RMS PLL", "grid_pll")
+    voltage_magnitude: Var = template.block.external_mapping[VarPowerFlowReferenceType.Vm]
+    voltage_angle: Var = template.block.external_mapping[VarPowerFlowReferenceType.Va]
+    connect_signal(vfactory, pll.in_vars[0], voltage_magnitude, "grid_vm")
+    connect_signal(vfactory, pll.in_vars[1], voltage_angle, "grid_va")
+    # The voltage-source builder creates exactly one equation child. Replace
+    # the root collection in one assignment so the final hierarchy is explicit
+    # and no already-owned list changes size after construction.
+    source_equations: Block = template.block.children[0]
+    template.block.children = list([source_equations, pll])
+    return ExternalGridRmsModel(
+        template=template,
+        angle=pll.out_vars[0],
+        frequency=pll.out_vars[1],
+    )
 
 
 def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",

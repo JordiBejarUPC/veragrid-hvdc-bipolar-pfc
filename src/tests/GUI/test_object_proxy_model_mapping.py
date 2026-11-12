@@ -44,6 +44,7 @@ def test_proxy_helpers_map_sorted_rows_to_source_objects() -> None:
         objects=objects,
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -88,6 +89,7 @@ def test_proxy_exact_column_filter_preserves_edit_mapping() -> None:
         objects=objects,
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -141,6 +143,7 @@ def test_column_filter_dialog_uses_icon_only_buttons() -> None:
         objects=[bus],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -202,6 +205,7 @@ def test_column_filter_dialog_cancel_clears_filter() -> None:
         objects=[zulu, alpha],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -252,6 +256,7 @@ def test_sorted_column_header_has_sort_indicator() -> None:
         objects=[zulu, alpha],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )

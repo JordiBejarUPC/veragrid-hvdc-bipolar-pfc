@@ -388,7 +388,7 @@ def test_native_rms_initialization_selection_and_residuals(
             model=get_transformer2w_rms(vf=grid.var_factory).block,
             var_factory=grid.var_factory,
         )
-        pf = power_flow(grid=grid)
+        pf = power_flow(grid=grid, scn_idx=0)
     else:
         pass
     options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=method, tolerance=1e-6)

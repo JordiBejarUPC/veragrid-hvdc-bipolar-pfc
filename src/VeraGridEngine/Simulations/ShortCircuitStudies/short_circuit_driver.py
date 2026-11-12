@@ -474,6 +474,7 @@ class ShortCircuitDriver(DriverTemplate):
         # Compile the grid
         nc = compile_numerical_circuit_at(
             circuit=grid,
+            scn_idx=0,
             t_idx=None,
             apply_temperature=self.pf_options.apply_temperature_correction,
             branch_tolerance_mode=self.pf_options.branch_impedance_tolerance_mode,
@@ -522,12 +523,17 @@ class ShortCircuitDriver(DriverTemplate):
 
                     fault_impedance: complex = sc_definition.get_fault_impedance()
 
-                    if abs(fault_impedance) == 0.0:
-                        self.logger.add_error(msg="Short-circuit fault impedance is zero",
+                    if not np.isfinite(fault_impedance):
+                        self.logger.add_error(msg="Short-circuit fault impedance is not finite",
                                               device=sc_definition.name,
                                               value=fault_impedance,
-                                              expected_value="Non-zero fault impedance")
+                                              expected_value="Finite fault impedance")
                     else:
+                        # A zero-impedance event represents a bolted fault. Regularize
+                        # only the calculation input, leaving the event unchanged.
+                        if fault_impedance == 0j:
+                            fault_impedance = complex(1e-20, 0.0)
+
                         # Compose the fault admittance
                         n = len(grid.buses)
                         Zf = np.zeros(n, dtype=complex)

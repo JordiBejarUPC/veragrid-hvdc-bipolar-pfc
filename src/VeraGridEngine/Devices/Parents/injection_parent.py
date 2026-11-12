@@ -201,9 +201,8 @@ class InjectionParent(DynamicDevice):
             prop_name='phN',
             units='',
             tpe=bool,
-            definition='Is the neutral connected?',
+            definition='Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.',
             cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
-            display=False,
         ),
 
         GCProp(
@@ -360,12 +359,13 @@ class InjectionParent(DynamicDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a active_prof')
 
-    def get_active_at(self, t: int | None) -> float:
+    def get_active_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.active, self.active_prof, t)
+        return get_at(self.active, self.active_prof, t, scn_idx)
 
     @property
     def Cost_prof(self) -> ProfileFloat:
@@ -384,12 +384,13 @@ class InjectionParent(DynamicDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a Cost_prof')
 
-    def get_Cost_at(self, t: int | None) -> float:
+    def get_Cost_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Scenario index
         :return:
         """
-        return get_at(self.Cost, self.Cost_prof, t)
+        return get_at(self.Cost, self.Cost_prof, t, scn_idx)
 
     @property
     def shift_key_prof(self) -> ProfileFloat:
@@ -408,12 +409,12 @@ class InjectionParent(DynamicDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a shift_key_prof')
 
-    def get_shift_key_at(self, t: int | None) -> float:
+    def get_shift_key_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
         :return:
         """
-        return get_at(self.shift_key, self.shift_key_prof, t)
+        return get_at(self.shift_key, self.shift_key_prof, t, scn_idx)
 
     @property
     def use_kw(self):
@@ -464,10 +465,11 @@ class InjectionParent(DynamicDevice):
         """
         return complex(0.0, 0.0)
 
-    def get_Sprof_with_sign(self) -> CxVec:
+    def get_Sprof_with_sign(self, scn_idx: int) -> CxVec:
         """
 
-        :return:
+        :param scn_idx: Stochastic scenario column to retrieve.
+        :return: Signed profile vector for one scenario.
         """
         return np.zeros(self.active_prof.size(), dtype=complex)
 

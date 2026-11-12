@@ -195,7 +195,7 @@ def test_partitioned_current_sources_run_with_one_shared_state() -> None:
     grid.add_generator(grid.buses[0], slack)
     slack.rms_model = build_thevenin_voltage_source(grid.var_factory, 0.01, 0.1).block
     set_rms_model(slack, slack.rms_model, grid.var_factory)
-    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert pf.converged
     problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(time_step=0.05, simulation_time=0.15), pf, logger=Logger())
     problem.set_events_group(None)
@@ -313,7 +313,7 @@ def test_dfig_import_activates_both_devices_and_preserves_measurement_locations(
     # convergence report with zero voltages used to masquerade as success.
     assert any(source.idtag == "998" for source in grid.external_grids)
     assert any(branch.idtag == "998:impedance" for branch in grid.series_reactances)
-    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert len(pf.convergence_reports) > 0 and pf.converged
     assert np.all(np.abs(pf.voltage) > 0.5)
     problem: RmsProblemDae = RmsProblemDae(

@@ -178,7 +178,7 @@ def test_typed_edits_references_and_stale_revisions(editor_client: TestClient) -
     response = editor_client.patch(url, json=dict(revision=table["revision"], edits=[
         dict(idtag=circuit.buses[0].idtag, property=enum_column["name"], value=choice)]))
     assert response.status_code == 200, response.text
-    assert circuit.buses[0].get_value(circuit.buses[0].registered_properties[enum_column["name"]], None).name == choice
+    assert circuit.buses[0].get_value(circuit.buses[0].registered_properties[enum_column["name"]], None, 0).name == choice
     assert columns["idtag"]["editable"] is False
 
 

@@ -107,6 +107,7 @@ class CompiledArraysModule:
 
     def __init__(self, grid: MultiCircuit,
                  t_idx: int | None,
+                 scn_idx: int,
                  engine: EngineType,
                  apply_temperature=False,
                  branch_tolerance_mode=BranchImpedanceMode.Specified,
@@ -136,6 +137,7 @@ class CompiledArraysModule:
             nc = compile_numerical_circuit_at(
                 circuit=self.grid,
                 t_idx=t_idx,
+                scn_idx=scn_idx,
                 apply_temperature=apply_temperature,
                 branch_tolerance_mode=branch_tolerance_mode,
                 use_stored_guess=use_stored_guess,
@@ -149,7 +151,7 @@ class CompiledArraysModule:
 
         else:
             # fallback to VeraGrid
-            nc = compile_numerical_circuit_at(self.grid)
+            nc = compile_numerical_circuit_at(self.grid, scn_idx=scn_idx)
             self.islands = nc.split_into_islands()
 
     def get_structure(self, idx: int, structure_type: str) -> pd.DataFrame:

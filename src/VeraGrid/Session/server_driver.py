@@ -756,7 +756,8 @@ class RemoteJobDriver(QThread):
                 time_indices = results_data.get('time_indices', self.grid.get_all_time_indices())
                 driver = create_driver(grid=self.grid,
                                        driver_tpe=self.instruction.operation,
-                                       time_indices=time_indices)
+                                       time_indices=time_indices,
+                                       scn_idx=0)
 
                 if driver is not None:
                     driver.results.parse_data(data=results_data)

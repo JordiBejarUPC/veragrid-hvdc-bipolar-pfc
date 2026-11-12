@@ -310,7 +310,8 @@ def get_psse_node(bus: dev.Bus,
                   node_number: int,
                   electrical_bus_number: int,
                   version: int,
-                  t_idx: int | None = None) -> RawNodeLike:
+                  t_idx: int | None,
+                  scn_idx: int) -> RawNodeLike:
     """
     Convert a VeraGrid bus into a PSSE node record.
 
@@ -330,7 +331,7 @@ def get_psse_node(bus: dev.Bus,
     psse_node.NI = node_number
     psse_node.NAME = str(bus.name)
     psse_node.I = electrical_bus_number
-    psse_node.STATUS = 1 if bus.get_active_at(t=t_idx) else 0
+    psse_node.STATUS = 1 if bus.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     psse_node.VM = float(bus.Vm0)
     psse_node.VA = float(np.rad2deg(bus.Va0))
     return psse_node
@@ -340,7 +341,8 @@ def get_psse_substation_switch(switch: dev.Switch,
                                node_breaker_data: RawNodeBreakerExportData,
                                ckt: int,
                                version: int,
-                               t_idx: int | None = None) -> RawSubstationSwitchingDeviceLike:
+                               t_idx: int | None,
+                               scn_idx: int) -> RawSubstationSwitchingDeviceLike:
     """
     Convert an internal VeraGrid switch into a PSSE substation switching device.
 
@@ -401,19 +403,23 @@ def get_psse_substation_switch(switch: dev.Switch,
     psse_switch.NJ = to_node_number
     psse_switch.NAME = str(switch.name)
     psse_switch.TYPE = 3 if switch.graphic_type == SwitchGraphicType.Disconnector else 2
-    psse_switch.STATUS = 1 if switch.get_active_at(t=t_idx) else 0
+    psse_switch.STATUS = 1 if switch.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     psse_switch.NSTAT = 0 if switch.normal_open else 1
     psse_switch.X = float(switch.X)
     if version == 34:
         psse_switch.CKTID = str(ckt)
-        psse_switch.RATE1 = float(switch.get_rate_at(t=t_idx))
-        psse_switch.RATE2 = float(switch.get_rate_at(t=t_idx) * switch.get_contingency_factor_at(t=t_idx))
-        psse_switch.RATE3 = float(switch.get_rate_at(t=t_idx) * switch.get_protection_rating_factor_at(t=t_idx))
+        psse_switch.RATE1 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx))
+        psse_switch.RATE2 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx)
+                                  * switch.get_contingency_factor_at(t=t_idx, scn_idx=scn_idx))
+        psse_switch.RATE3 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx)
+                                  * switch.get_protection_rating_factor_at(t=t_idx, scn_idx=scn_idx))
     elif version == 35:
         psse_switch.CKT = str(ckt)
-        psse_switch.RATE1 = float(switch.get_rate_at(t=t_idx))
-        psse_switch.RATE2 = float(switch.get_rate_at(t=t_idx) * switch.get_contingency_factor_at(t=t_idx))
-        psse_switch.RATE3 = float(switch.get_rate_at(t=t_idx) * switch.get_protection_rating_factor_at(t=t_idx))
+        psse_switch.RATE1 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx))
+        psse_switch.RATE2 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx)
+                                  * switch.get_contingency_factor_at(t=t_idx, scn_idx=scn_idx))
+        psse_switch.RATE3 = float(switch.get_rate_at(t=t_idx, scn_idx=scn_idx)
+                                  * switch.get_protection_rating_factor_at(t=t_idx, scn_idx=scn_idx))
     else:
         psse_switch.CKT = str(ckt)
         psse_switch.RSETNAM = ""
@@ -541,7 +547,8 @@ def get_psse_bus(bus: dev.Bus,
                  zones_dict: Dict[dev.Zone, int],
                  suggested_psse_number: int,
                  version: int,
-                 t_idx: int | None = None) -> RawBusLike:
+                 t_idx: int | None,
+                 scn_idx: int) -> RawBusLike:
     """
 
     :param bus:
@@ -573,8 +580,8 @@ def get_psse_bus(bus: dev.Bus,
 
     psse_bus.I = suggested_psse_number
 
-    psse_bus.EVLO = bus.get_Vmin_at(t=t_idx)
-    psse_bus.EVHI = bus.get_Vmax_at(t=t_idx)
+    psse_bus.EVLO = bus.get_Vmin_at(t=t_idx, scn_idx=scn_idx)
+    psse_bus.EVHI = bus.get_Vmax_at(t=t_idx, scn_idx=scn_idx)
 
     psse_bus.AREA = area_dict.get(bus.area, 0)
     psse_bus.ZONE = zones_dict.get(bus.zone, 0)
@@ -590,7 +597,8 @@ def get_psse_load(load: dev.Load,
                   bus_dict: Dict[dev.Bus, int],
                   id_number: int,
                   version: int,
-                  t_idx: int | None = None) -> RawLoadLike:
+                  t_idx: int | None,
+                  scn_idx: int) -> RawLoadLike:
     """
 
     :param load:
@@ -619,13 +627,13 @@ def get_psse_load(load: dev.Load,
     psse_load.I = bus_dict[load.bus]
     psse_load.ID = id_number
 
-    psse_load.YP = load.get_G_at(t=t_idx)
-    psse_load.YQ = load.get_B_at(t=t_idx)
-    psse_load.IP = load.get_Ir_at(t=t_idx)
-    psse_load.IQ = -load.get_Ii_at(t=t_idx)
-    psse_load.PL = load.get_P_at(t=t_idx)
-    psse_load.QL = load.get_Q_at(t=t_idx)
-    psse_load.STATUS = 1 if load.get_active_at(t=t_idx) else 0
+    psse_load.YP = load.get_G_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.YQ = load.get_B_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.IP = load.get_Ir_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.IQ = -load.get_Ii_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.PL = load.get_P_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.QL = load.get_Q_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.STATUS = 1 if load.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     psse_load.SCALE = 1.0 if load.scalable else 0.0
     if version >= 36:
         _set_if_registered(psse_load, "NAME", str(load.name))
@@ -637,7 +645,8 @@ def get_psse_load_from_external_grid(load: dev.ExternalGrid,
                                      bus_dict: Dict[dev.Bus, int],
                                      id_number: int,
                                      version: int,
-                                     t_idx: int | None = None) -> RawLoadLike:
+                                     t_idx: int | None,
+                                     scn_idx: int) -> RawLoadLike:
     """
 
     :param load:
@@ -666,9 +675,9 @@ def get_psse_load_from_external_grid(load: dev.ExternalGrid,
     psse_load.I = bus_dict[load.bus]
     psse_load.ID = id_number
 
-    psse_load.PL = load.get_P_at(t=t_idx)
-    psse_load.QL = load.get_Q_at(t=t_idx)
-    psse_load.STATUS = 1 if load.get_active_at(t=t_idx) else 0
+    psse_load.PL = load.get_P_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.QL = load.get_Q_at(t=t_idx, scn_idx=scn_idx)
+    psse_load.STATUS = 1 if load.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     if version >= 36:
         _set_if_registered(psse_load, "NAME", str(load.name))
 
@@ -679,7 +688,8 @@ def get_psse_fixed_shunt(shunt: dev.Shunt,
                          bus_dict: Dict[dev.Bus, int],
                          id_number: int,
                          version: int,
-                         t_idx: int | None = None) -> RawFixedShuntLike:
+                         t_idx: int | None,
+                         scn_idx: int) -> RawFixedShuntLike:
     """
 
     :param shunt:
@@ -708,10 +718,10 @@ def get_psse_fixed_shunt(shunt: dev.Shunt,
     psse_shunt.I = bus_dict[shunt.bus]
     psse_shunt.ID = id_number
 
-    psse_shunt.GL = shunt.get_G_at(t=t_idx)
-    psse_shunt.BL = shunt.get_B_at(t=t_idx)
+    psse_shunt.GL = shunt.get_G_at(t=t_idx, scn_idx=scn_idx)
+    psse_shunt.BL = shunt.get_B_at(t=t_idx, scn_idx=scn_idx)
 
-    psse_shunt.STATUS = 1 if shunt.get_active_at(t=t_idx) else 0
+    psse_shunt.STATUS = 1 if shunt.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     if version >= 36:
         _set_if_registered(psse_shunt, "NAME", str(shunt.name))
 
@@ -721,7 +731,8 @@ def get_psse_fixed_shunt(shunt: dev.Shunt,
 def get_psse_switched_shunt(shunt: dev.ControllableShunt,
                             bus_dict: Dict[dev.Bus, int],
                             version: int,
-                            t_idx: int | None = None) -> RawSwitchedShuntLike:
+                            t_idx: int | None,
+                            scn_idx: int) -> RawSwitchedShuntLike:
     """
 
     :param shunt:
@@ -748,8 +759,8 @@ def get_psse_switched_shunt(shunt: dev.ControllableShunt,
 
     psse_switched_shunt.I = bus_dict[shunt.bus]
 
-    psse_switched_shunt.BINIT = shunt.get_B_at(t=t_idx)
-    psse_switched_shunt.STAT = int(shunt.get_active_at(t=t_idx))
+    psse_switched_shunt.BINIT = shunt.get_B_at(t=t_idx, scn_idx=scn_idx)
+    psse_switched_shunt.STAT = int(shunt.get_active_at(t=t_idx, scn_idx=scn_idx))
     if version >= 36:
         _set_if_registered(psse_switched_shunt, "NAME", str(shunt.name))
 
@@ -771,7 +782,8 @@ def get_psse_generator(generator: dev.Generator,
                        bus_dict: Dict[dev.Bus, int],
                        id_number: int,
                        version: int,
-                       t_idx: int | None = None) -> RawGeneratorLike:
+                       t_idx: int | None,
+                       scn_idx: int) -> RawGeneratorLike:
     """
 
     :param generator:
@@ -803,16 +815,16 @@ def get_psse_generator(generator: dev.Generator,
     if generator.control_bus is not None and generator.control_bus != generator.bus:
         psse_generator.IREG = bus_dict.get(generator.control_bus, 0)
 
-    psse_generator.PG = generator.get_P_at(t=t_idx)
-    psse_generator.VS = generator.get_Vset_at(t=t_idx)
-    psse_generator.QB = generator.get_Qmin_at(t=t_idx)
-    psse_generator.QT = generator.get_Qmax_at(t=t_idx)
+    psse_generator.PG = generator.get_P_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.VS = generator.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.QB = generator.get_Qmin_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.QT = generator.get_Qmax_at(t=t_idx, scn_idx=scn_idx)
     psse_generator.MBASE = generator.Snom
-    psse_generator.PT = generator.get_Pmax_at(t=t_idx)
-    psse_generator.PB = generator.get_Pmin_at(t=t_idx)
-    psse_generator.STAT = 1 if generator.get_active_at(t=t_idx) else 0
-    psse_generator.WPF = generator.get_Pf_at(t=t_idx)
-    psse_generator.QG = generator.get_Q_at(t=t_idx)
+    psse_generator.PT = generator.get_Pmax_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.PB = generator.get_Pmin_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.STAT = 1 if generator.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
+    psse_generator.WPF = generator.get_Pf_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.QG = generator.get_Q_at(t=t_idx, scn_idx=scn_idx)
     if version >= 36:
         _set_if_registered(psse_generator, "DROOPNAME", "")
         _set_if_registered(psse_generator, "NAME", str(generator.name))
@@ -824,7 +836,8 @@ def get_psse_transformer2w(transformer: dev.Transformer2W,
                            bus_dict: Dict[dev.Bus, int],
                            ckt: int,
                            version: int,
-                           t_idx: int | None = None) -> RawTransformerLike:
+                           t_idx: int | None,
+                           scn_idx: int) -> RawTransformerLike:
     """
 
     :param transformer:
@@ -852,13 +865,13 @@ def get_psse_transformer2w(transformer: dev.Transformer2W,
     psse_transformer.windings = 2
 
     psse_transformer.idtag = transformer.idtag
-    psse_transformer.STAT = 1 if transformer.get_active_at(t=t_idx) else 0
+    psse_transformer.STAT = 1 if transformer.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
 
     psse_transformer.SBASE1_2 = transformer.Sn
     _set_transformer_winding_ratings(psse_transformer, version, 1,
-                                     transformer.get_rate_at(t=t_idx),
-                                     transformer.get_contingency_factor_at(t=t_idx),
-                                     transformer.get_protection_rating_factor_at(t=t_idx))
+                                     transformer.get_rate_at(t=t_idx, scn_idx=scn_idx),
+                                     transformer.get_contingency_factor_at(t=t_idx, scn_idx=scn_idx),
+                                     transformer.get_protection_rating_factor_at(t=t_idx, scn_idx=scn_idx))
 
     # i, j, ckt = transformer.code.split("_", 2)
     psse_transformer.I = bus_dict[transformer.bus_from]
@@ -868,7 +881,7 @@ def get_psse_transformer2w(transformer: dev.Transformer2W,
     psse_transformer.CW = 1
     # WINDV1 is the Winding 1 off-nominal turns ratio in pu of Winding1 bus base voltage
     mf, mt = transformer.get_virtual_taps()
-    psse_transformer.WINDV1 = transformer.get_tap_module_at(t=t_idx) * mf / mt
+    psse_transformer.WINDV1 = transformer.get_tap_module_at(t=t_idx, scn_idx=scn_idx) * mf / mt
     psse_transformer.WINDV2 = 1.0
 
     V1, V2, _ = transformer.get_from_to_nominal_voltages()
@@ -891,12 +904,12 @@ def get_psse_transformer2w(transformer: dev.Transformer2W,
     psse_transformer.VMA1 = transformer.tap_changer.get_tap_module_max()
     psse_transformer.VMI1 = transformer.tap_changer.get_tap_module_min()
 
-    psse_transformer.ANG1 = np.rad2deg(transformer.get_tap_phase_at(t=t_idx))
+    psse_transformer.ANG1 = np.rad2deg(transformer.get_tap_phase_at(t=t_idx, scn_idx=scn_idx))
 
     # Control types
     tap_changer_type = transformer.tap_changer.tc_type
-    tap_module_control_mode = transformer.get_tap_module_control_mode_at(t=t_idx)
-    tap_phase_control_mode = transformer.get_tap_phase_control_mode_at(t=t_idx)
+    tap_module_control_mode = transformer.get_tap_module_control_mode_at(t=t_idx, scn_idx=scn_idx)
+    tap_phase_control_mode = transformer.get_tap_phase_control_mode_at(t=t_idx, scn_idx=scn_idx)
 
     if tap_changer_type == TapChangerTypes.NoRegulation:
 
@@ -940,7 +953,8 @@ def get_psse_transformer2w(transformer: dev.Transformer2W,
 def get_psse_transformer3w(transformer: dev.Transformer3W,
                            bus_dict: Dict[dev.Bus, int],
                            version: int,
-                           t_idx: int | None = None) -> RawTransformerLike:
+                           t_idx: int | None,
+                           scn_idx: int) -> RawTransformerLike:
     """
 
     :param transformer:
@@ -971,7 +985,7 @@ def get_psse_transformer3w(transformer: dev.Transformer3W,
     psse_transformer.NOMV3 = transformer.V3
 
     psse_transformer.idtag = transformer.idtag
-    psse_transformer.STAT = 1 if transformer.get_active_at(t=t_idx) else 0
+    psse_transformer.STAT = 1 if transformer.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
 
     psse_transformer.NAME = transformer.name
     _set_transformer_winding_ratings(psse_transformer, version, 1,
@@ -1067,7 +1081,8 @@ def get_psse_branch(branch: dev.Line,
                     bus_dict: Dict[dev.Bus, int],
                     ckt: int,
                     version: int,
-                    t_idx: int | None = None) -> RawBranchLike:
+                    t_idx: int | None,
+                    scn_idx: int) -> RawBranchLike:
     """
 
     :param branch:
@@ -1104,13 +1119,13 @@ def get_psse_branch(branch: dev.Line,
     psse_branch.R = branch.R
     psse_branch.X = branch.X
     psse_branch.B = branch.B
-    psse_branch.ST = 1 if branch.get_active_at(t=t_idx) else 0
+    psse_branch.ST = 1 if branch.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     psse_branch.idtag = branch.idtag
     psse_branch.LEN = branch.length
     _set_branch_ratings(psse_branch, version,
-                        branch.get_rate_at(t=t_idx),
-                        branch.get_contingency_factor_at(t=t_idx),
-                        branch.get_protection_rating_factor_at(t=t_idx))
+                        branch.get_rate_at(t=t_idx, scn_idx=scn_idx),
+                        branch.get_contingency_factor_at(t=t_idx, scn_idx=scn_idx),
+                        branch.get_protection_rating_factor_at(t=t_idx, scn_idx=scn_idx))
 
     return psse_branch
 
@@ -1118,7 +1133,8 @@ def get_psse_branch(branch: dev.Line,
 def get_vsc_dc_line(hvdc_line: dev.HvdcLine,
                     bus_dict: Dict[dev.Bus, int],
                     version: int,
-                    t_idx: int | None = None) -> RawVscDCLineLike:
+                    t_idx: int | None,
+                    scn_idx: int) -> RawVscDCLineLike:
     """
 
     :param hvdc_line:
@@ -1150,12 +1166,12 @@ def get_vsc_dc_line(hvdc_line: dev.HvdcLine,
     psse_vsc_dc_line.TYPE2 = 2
     psse_vsc_dc_line.MODE1 = 1
     psse_vsc_dc_line.MODE2 = 1
-    psse_vsc_dc_line.ACSET1 = hvdc_line.get_Vset_f_at(t=t_idx)
-    psse_vsc_dc_line.ACSET2 = hvdc_line.get_Vset_t_at(t=t_idx)
-    psse_vsc_dc_line.DCSET1 = hvdc_line.get_Pset_at(t=t_idx)
-    psse_vsc_dc_line.DCSET2 = -hvdc_line.get_Pset_at(t=t_idx)
-    psse_vsc_dc_line.SMAX1 = hvdc_line.get_rate_at(t=t_idx)
-    psse_vsc_dc_line.SMAX2 = hvdc_line.get_rate_at(t=t_idx)
+    psse_vsc_dc_line.ACSET1 = hvdc_line.get_Vset_f_at(t=t_idx, scn_idx=scn_idx)
+    psse_vsc_dc_line.ACSET2 = hvdc_line.get_Vset_t_at(t=t_idx, scn_idx=scn_idx)
+    psse_vsc_dc_line.DCSET1 = hvdc_line.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_vsc_dc_line.DCSET2 = -hvdc_line.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_vsc_dc_line.SMAX1 = hvdc_line.get_rate_at(t=t_idx, scn_idx=scn_idx)
+    psse_vsc_dc_line.SMAX2 = hvdc_line.get_rate_at(t=t_idx, scn_idx=scn_idx)
     if version >= 35:
         psse_vsc_dc_line.VSREG1 = psse_vsc_dc_line.IBUS1
         psse_vsc_dc_line.VSREG2 = psse_vsc_dc_line.IBUS2
@@ -1177,7 +1193,8 @@ def get_vsc_dc_line(hvdc_line: dev.HvdcLine,
 def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
                                   bus_dict: Dict[dev.Bus, int],
                                   version: int,
-                                  t_idx: int | None = None) -> RawTwoTerminalDCLineLike:
+                                  t_idx: int | None,
+                                  scn_idx: int) -> RawTwoTerminalDCLineLike:
     """
 
     :param hvdc_line:
@@ -1218,7 +1235,8 @@ def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
 def get_psse_facts(upfc: dev.UPFC,
                    bus_dict: Dict[dev.Bus, int],
                    version: int,
-                   t_idx: int | None = None) -> RawFACTSLike:
+                   t_idx: int | None,
+                   scn_idx: int) -> RawFACTSLike:
     """
 
     :param upfc:
@@ -1254,7 +1272,7 @@ def get_psse_facts(upfc: dev.UPFC,
     psse_facts.VSET = upfc.Vsh
     psse_facts.PDES = upfc.Pfset
     psse_facts.QDES = upfc.Qfset
-    psse_facts.IMX = upfc.get_rate_at(t=t_idx) - 1e-20
+    psse_facts.IMX = upfc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
     if version <= 34:
         _set_if_registered(psse_facts, "REMOT", psse_facts.I)
     else:
@@ -1268,7 +1286,8 @@ def get_psse_switch(switch: dev.Switch,
                     bus_dict: Dict[dev.Bus, int],
                     ckt: int,
                     version: int,
-                    t_idx: int | None = None) -> RawSystemSwitchingDeviceLike:
+                    t_idx: int | None,
+                    scn_idx: int) -> RawSystemSwitchingDeviceLike:
     """
     Convert VeraGrid Switch to PSSE system switching device.
     """
@@ -1295,8 +1314,8 @@ def get_psse_switch(switch: dev.Switch,
     psse_switch.CKT = str(ckt)
     psse_switch.X = switch.X
     if version <= 35:
-        psse_switch.RATE1 = switch.get_rate_at(t=t_idx)
-    psse_switch.STATUS = 1 if switch.get_active_at(t=t_idx) else 0
+        psse_switch.RATE1 = switch.get_rate_at(t=t_idx, scn_idx=scn_idx)
+    psse_switch.STATUS = 1 if switch.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
     psse_switch.NSTATUS = 0 if switch.normal_open else 1
     psse_switch.METERED = 1
     psse_switch.STYPE = 3 if switch.graphic_type == SwitchGraphicType.Disconnector else 2
@@ -1423,7 +1442,9 @@ def veragrid_to_raw(grid: MultiCircuit,
                     version: int,
                     logger: Logger,
                     topology_mode: PsseTopologyExportMode = PsseTopologyExportMode.BusBranch,
-                    t_idx: int | None = None) -> PsseCircuit:
+                    t_idx: int | None = None,
+                    *,
+                    scn_idx: int) -> PsseCircuit:
     """
     Convert a VeraGrid circuit into a PSSE RAW circuit.
 
@@ -1484,7 +1505,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                  zones_dict=zones_dict,
                                  suggested_psse_number=counter.get_suggested_psse_number(bus=bus, logger=logger),
                                  version=version,
-                                 t_idx=t_idx)
+                                 t_idx=t_idx,
+                                 scn_idx=scn_idx)
                 )
                 node_breaker_data.bus_number_by_bus[bus] = counter.psse_numbers_dict[bus]
 
@@ -1494,7 +1516,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                              node_number=node_breaker_data.node_number_by_bus[bus],
                                              electrical_bus_number=node_breaker_data.bus_number_by_bus[bus],
                                              version=version,
-                                             t_idx=t_idx)
+                                             t_idx=t_idx,
+                                             scn_idx=scn_idx)
                     raw_node.ISUB = substation_number
                     node_breaker_data.nodes.append(raw_node)
                 else:
@@ -1515,7 +1538,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                              zones_dict=zones_dict,
                              suggested_psse_number=counter.get_suggested_psse_number(bus=bus, logger=logger),
                              version=version,
-                             t_idx=t_idx)
+                             t_idx=t_idx,
+                             scn_idx=scn_idx)
             )
 
     if node_breaker_requested and node_breaker_data is not None:
@@ -1529,7 +1553,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                   bus_dict=counter.psse_numbers_dict,
                                   id_number=counter.get_id(load.bus),
                                   version=version,
-                                  t_idx=t_idx)
+                                  t_idx=t_idx,
+                                  scn_idx=scn_idx)
         psse_circuit.loads.append(psse_load)
         if node_breaker_requested and node_breaker_data is not None:
             append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1547,7 +1572,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                                      bus_dict=counter.psse_numbers_dict,
                                                      id_number=counter.get_id(external_grid.bus),
                                                      version=version,
-                                                     t_idx=t_idx)
+                                                     t_idx=t_idx,
+                                                     scn_idx=scn_idx)
         psse_circuit.loads.append(psse_load)
         if node_breaker_requested and node_breaker_data is not None:
             append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1565,7 +1591,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                             bus_dict=counter.psse_numbers_dict,
                                             id_number=counter.get_id(generator.bus),
                                             version=version,
-                                            t_idx=t_idx)
+                                            t_idx=t_idx,
+                                            scn_idx=scn_idx)
         if node_breaker_requested and node_breaker_data is not None and version >= 35:
             if generator.control_bus is not None and generator.control_bus in node_breaker_data.node_number_by_bus:
                 psse_generator.NREG = node_breaker_data.node_number_by_bus[generator.control_bus]
@@ -1591,7 +1618,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                           bus_dict=counter.psse_numbers_dict,
                                           id_number=counter.get_id(shunt.bus),
                                           version=version,
-                                          t_idx=t_idx)
+                                          t_idx=t_idx,
+                                          scn_idx=scn_idx)
         psse_circuit.fixed_shunts.append(psse_shunt)
         if node_breaker_requested and node_breaker_data is not None:
             append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1608,7 +1636,8 @@ def veragrid_to_raw(grid: MultiCircuit,
         psse_shunt = get_psse_switched_shunt(shunt=controllable_shunt,
                                              bus_dict=counter.psse_numbers_dict,
                                              version=version,
-                                             t_idx=t_idx)
+                                             t_idx=t_idx,
+                                             scn_idx=scn_idx)
         if node_breaker_requested and node_breaker_data is not None and version >= 35:
             if controllable_shunt.control_bus is not None and controllable_shunt.control_bus in node_breaker_data.node_number_by_bus:
                 psse_shunt.NREG = node_breaker_data.node_number_by_bus[controllable_shunt.control_bus]
@@ -1635,7 +1664,8 @@ def veragrid_to_raw(grid: MultiCircuit,
                                      bus_dict=counter.psse_numbers_dict,
                                      ckt=counter.get_ckt(branch=line),
                                      version=version,
-                                     t_idx=t_idx)
+                                     t_idx=t_idx,
+                                     scn_idx=scn_idx)
         psse_circuit.branches.append(raw_branch)
         if node_breaker_requested and node_breaker_data is not None:
             append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1666,21 +1696,24 @@ def veragrid_to_raw(grid: MultiCircuit,
                                            node_breaker_data=node_breaker_data,
                                            ckt=counter.get_ckt(branch=switch),
                                            version=version,
-                                           t_idx=t_idx)
+                                            t_idx=t_idx,
+                                            scn_idx=scn_idx)
             )
         else:
             psse_circuit.switches.append(get_psse_switch(switch=switch,
                                                          bus_dict=counter.psse_numbers_dict,
                                                          ckt=counter.get_ckt(branch=switch),
                                                          version=version,
-                                                         t_idx=t_idx))
+                                                         t_idx=t_idx,
+                                                         scn_idx=scn_idx))
 
     for transformer in grid.transformers2w:
         psse_transformer = get_psse_transformer2w(transformer=transformer,
                                                   bus_dict=counter.psse_numbers_dict,
                                                   ckt=counter.get_ckt(branch=transformer),
                                                   version=version,
-                                                  t_idx=t_idx)
+                                                  t_idx=t_idx,
+                                                  scn_idx=scn_idx)
         if node_breaker_requested and node_breaker_data is not None and version >= 35:
             if transformer.regulation_bus is not None and transformer.regulation_bus in node_breaker_data.node_number_by_bus:
                 psse_transformer.CONT1 = counter.psse_numbers_dict[transformer.regulation_bus]
@@ -1715,7 +1748,8 @@ def veragrid_to_raw(grid: MultiCircuit,
         psse_transformer = get_psse_transformer3w(transformer=transformer,
                                                   bus_dict=counter.psse_numbers_dict,
                                                   version=version,
-                                                  t_idx=t_idx)
+                                                  t_idx=t_idx,
+                                                  scn_idx=scn_idx)
         psse_circuit.transformers.append(psse_transformer)
         if node_breaker_requested and node_breaker_data is not None:
             append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1749,11 +1783,13 @@ def veragrid_to_raw(grid: MultiCircuit,
             pass
 
     for hvdc_line in grid.hvdc_lines:
-        if abs(hvdc_line.get_Vset_f_at(t=t_idx) - 1.0) > 1e-9 or abs(hvdc_line.get_Vset_t_at(t=t_idx) - 1.0) > 1e-9:
+        if (abs(hvdc_line.get_Vset_f_at(t=t_idx, scn_idx=scn_idx) - 1.0) > 1e-9 or
+                abs(hvdc_line.get_Vset_t_at(t=t_idx, scn_idx=scn_idx) - 1.0) > 1e-9):
             raw_vsc = get_vsc_dc_line(hvdc_line,
                                       bus_dict=counter.psse_numbers_dict,
                                       version=version,
-                                      t_idx=t_idx)
+                                      t_idx=t_idx,
+                                      scn_idx=scn_idx)
             psse_circuit.vsc_dc_lines.append(raw_vsc)
             if node_breaker_requested and node_breaker_data is not None:
                 append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1776,7 +1812,8 @@ def veragrid_to_raw(grid: MultiCircuit,
             raw_dc = get_psse_two_terminal_dc_line(hvdc_line,
                                                    bus_dict=counter.psse_numbers_dict,
                                                    version=version,
-                                                   t_idx=t_idx)
+                                                    t_idx=t_idx,
+                                                    scn_idx=scn_idx)
             psse_circuit.two_terminal_dc_lines.append(raw_dc)
             if node_breaker_requested and node_breaker_data is not None:
                 append_psse_terminal(node_breaker_data=node_breaker_data,
@@ -1800,7 +1837,8 @@ def veragrid_to_raw(grid: MultiCircuit,
         psse_circuit.facts.append(get_psse_facts(upfc_device,
                                                  bus_dict=counter.psse_numbers_dict,
                                                  version=version,
-                                                 t_idx=t_idx))
+                                                 t_idx=t_idx,
+                                                 scn_idx=scn_idx))
 
     if node_breaker_requested and node_breaker_data is not None:
         psse_circuit.equipment_terminals.extend(node_breaker_data.equipment_terminals)

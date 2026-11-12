@@ -1092,12 +1092,14 @@ def get_generator_cost_expression(local_t: int,
 
 
 def build_area_spinning_reserve_requirement_matrix(grid: MultiCircuit,
-                                                   time_indices: list[int | None]) -> Mat:
+                                                   time_indices: list[int | None],
+                                                   scn_idx: int) -> Mat:
     """
     Build the time-area spinning reserve requirement matrix in MW.
 
     :param grid: MultiCircuit instance.
     :param time_indices: Global time indices, or ``None`` for snapshot runs.
+    :param scn_idx: Stochastic scenario column to read.
     :return: Dense matrix with shape ``(nt, n_areas)`` in MW.
     """
     nt = len(time_indices)
@@ -1106,7 +1108,8 @@ def build_area_spinning_reserve_requirement_matrix(grid: MultiCircuit,
 
     for local_t_idx, global_t_idx in enumerate(time_indices):
         for area_idx, area in enumerate(grid.areas):
-            matrix[local_t_idx, area_idx] = area.get_spinning_reserve_requirement_at(global_t_idx)
+            matrix[local_t_idx, area_idx] = area.get_spinning_reserve_requirement_at(
+                global_t_idx, scn_idx=scn_idx)
 
     return matrix
 
@@ -2193,6 +2196,7 @@ def add_linear_battery_formulation(t: Union[int, None],
 
 def add_facility_battery_constraints(t: int,
                                      global_t: int | None,
+                                     scn_idx: int,
                                      facility_groups: Dict[Facility, FacilityDispatchGroup],
                                      nc: NumericalCircuit,
                                      mip_vars: OpfVars,
@@ -2205,6 +2209,7 @@ def add_facility_battery_constraints(t: int,
 
     :param t: Local optimization time index.
     :param global_t: Profile time index, or None for snapshot values.
+    :param scn_idx: Stochastic scenario column selected for the optimization.
     :param facility_groups: Precomputed device references and compiled indices per facility.
     :param nc: Compiled circuit at the profile time index.
     :param mip_vars: Optimization variables, in per unit.
@@ -2222,7 +2227,7 @@ def add_facility_battery_constraints(t: int,
         restricted: bool = False
         local_discharge: bool = False
         for battery, k in group.batteries.items():
-            mode: BatteryDispatchMode = battery.get_dispatch_mode_prof_at(global_t)
+            mode: BatteryDispatchMode = battery.get_dispatch_mode_prof_at(global_t, scn_idx)
             if (nc.battery_data.active[k] and nc.battery_data.bus_idx[k] >= 0
                     and mode != BatteryDispatchMode.Grid):
                 restricted = True
@@ -3110,10 +3115,13 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       progress_func: Union[None, Callable[[float], None]] = None,
                       verbose: int = 0,
                       robust: bool = False,
-                      mip_framework: MIPFramework = MIPFramework.PuLP) -> Tuple[OpfVars, LpModel]:
+                      mip_framework: MIPFramework = MIPFramework.PuLP,
+                      *,
+                      scn_idx: int) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
+    :param scn_idx: Stochastic scenario column to compile
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -3180,7 +3188,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
     batt_tech_shares_matrix = grid.get_batt_technology_connectivity_matrix()
     bus_area_indices = grid.get_bus_area_indices()
     area_spinning_reserve_requirements = (
-        build_area_spinning_reserve_requirement_matrix(grid=grid, time_indices=time_indices)
+        build_area_spinning_reserve_requirement_matrix(
+            grid=grid, time_indices=time_indices, scn_idx=scn_idx)
         if area_spinning_reserve else None
     )
 
@@ -3224,6 +3233,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
         nc: NumericalCircuit = compile_numerical_circuit_at(
             circuit=grid,
             t_idx=global_t_idx,  # yes, this is not a bug
+            scn_idx=scn_idx,
             bus_dict=bus_dict,
             areas_dict=areas_dict,
             fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
@@ -3487,6 +3497,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
 
         add_facility_battery_constraints(t=local_t_idx,
                                          global_t=global_t_idx,
+                                         scn_idx=scn_idx,
                                          facility_groups=facility_groups,
                                          nc=nc,
                                          mip_vars=mip_vars,

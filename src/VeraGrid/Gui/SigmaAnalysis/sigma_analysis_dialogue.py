@@ -28,6 +28,8 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
                  grid: MultiCircuit | None = None,
                  options: PowerFlowOptions | None = None,
                  t_idx: int | None = None,
+                 *,
+                 scn_idx: int,
                  classical_sigma: bool = False,
                  dpr_use_stored_guess: bool = True,
                  dpr_control_q: bool | None = None,
@@ -42,6 +44,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
         :param grid: Circuit used to rerun sigma analysis.
         :param options: Power-flow options used as sigma analysis base options.
         :param t_idx: Time-series index used for the displayed results. None means snapshot.
+        :param scn_idx: Scenario column used for the displayed results.
         :param classical_sigma: Use the original single-embedding HELM sigma instead of DPR path sigma.
         :param dpr_use_stored_guess: Use stored voltages as DPR initial germ instead of the classical no-load germ.
         :param dpr_control_q: Apply PV/P reactive limit control in DPR sigma. If None, use the power-flow option.
@@ -59,6 +62,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
         self.grid: MultiCircuit | None = grid
         self.options: PowerFlowOptions | None = options
         self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
         self.mdl: ResultsModel | None = None
 
         self.setup_time_slider(t_idx=t_idx)
@@ -320,6 +324,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
                 grid=self.grid,
                 options=self.options,
                 t_idx=t_idx,
+                scn_idx=self.scn_idx,
                 classical_sigma=classical_sigma,
                 dpr_use_stored_guess=dpr_use_stored_guess,
                 dpr_control_q=dpr_control_q,
@@ -405,7 +410,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
 
 if __name__ == "__main__":
     app = QtWidgets.QApplication(sys.argv)
-    window = SigmaAnalysisGUI()
+    window = SigmaAnalysisGUI(scn_idx=0)
     window.resize(1.61 * 700.0, 600.0)  # golden ratio
     window.show()
     sys.exit(app.exec())

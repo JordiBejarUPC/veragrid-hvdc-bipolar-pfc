@@ -17,7 +17,7 @@ def convert_hvdc_line(elm: HvdcLine,
                       bus_dict: Dict[str, "pg.Bus"],
                       n_time: int,
                       use_time_series: bool,
-                      time_indices: IntVec | None) -> "pg.HvdcLine":
+                      time_indices: IntVec | None, scn_idx: int) -> "pg.HvdcLine":
     """
     Convert one VeraGrid HVDC line into one GSLV HVDC line.
 
@@ -51,11 +51,11 @@ def convert_hvdc_line(elm: HvdcLine,
         control_mode=hvdc_control_mode_dict[elm.control_mode],
     )
 
-    fill_profile(hvdc.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
-    fill_profile(hvdc.Vset_f, elm.Vset_f_prof, use_time_series, time_indices, n_time, elm.Vset_f)
-    fill_profile(hvdc.Vset_t, elm.Vset_t_prof, use_time_series, time_indices, n_time, elm.Vset_t)
-    fill_profile(hvdc.angle_droop, elm.angle_droop_prof, use_time_series, time_indices, n_time, elm.angle_droop)
-    fill_profile(hvdc.rate, elm.rate_prof, use_time_series, time_indices, n_time, elm.rate)
+    fill_profile(hvdc.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
+    fill_profile(hvdc.Vset_f, elm.Vset_f_prof, use_time_series, time_indices, n_time, elm.Vset_f, scn_idx=scn_idx)
+    fill_profile(hvdc.Vset_t, elm.Vset_t_prof, use_time_series, time_indices, n_time, elm.Vset_t, scn_idx=scn_idx)
+    fill_profile(hvdc.angle_droop, elm.angle_droop_prof, use_time_series, time_indices, n_time, elm.angle_droop, scn_idx=scn_idx)
+    fill_profile(hvdc.rate, elm.rate_prof, use_time_series, time_indices, n_time, elm.rate, scn_idx=scn_idx)
     fill_profile(
         hvdc.contingency_factor,
         elm.contingency_factor_prof,
@@ -63,8 +63,9 @@ def convert_hvdc_line(elm: HvdcLine,
         time_indices,
         n_time,
         elm.contingency_factor,
+        scn_idx=scn_idx,
     )
-    fill_profile(hvdc.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
+    fill_profile(hvdc.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
 
     return hvdc
 
@@ -74,7 +75,7 @@ def add_hvdcs(circuit: MultiCircuit,
               bus_dict: Dict[str, "pg.Bus"],
               time_series: bool,
               n_time: int = 1,
-              time_indices: IntVec | None = None) -> None:
+              time_indices: IntVec | None = None, *, scn_idx: int) -> None:
     """
     Add every VeraGrid HVDC line to the target GSLV grid.
 
@@ -93,5 +94,5 @@ def add_hvdcs(circuit: MultiCircuit,
             n_time=n_time,
             use_time_series=time_series,
             time_indices=time_indices,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_hvdc_line(hvdc)

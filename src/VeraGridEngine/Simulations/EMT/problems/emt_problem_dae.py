@@ -6016,8 +6016,8 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 return False
             if (
-                    generator.get_active_at(None)
-                    and generator.get_control_mode_prof_at(None) == GeneratorControlMode.V
+                    generator.get_active_at(None, scn_idx=0)
+                    and generator.get_control_mode_prof_at(None, scn_idx=0) == GeneratorControlMode.V
                     and (generator.control_bus is None or generator.control_bus is bus)
                     and generator.conn == ShuntConnectionType.GroundedStar
                     and not generator.use_reactive_power_curve and not generator.use_kw
@@ -6025,10 +6025,10 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
             else:
                 return False
-            scheduled_p[row] = generator.get_P_at(None)
-            qmin[row] = generator.get_Qmin_at(None)
-            qmax[row] = generator.get_Qmax_at(None)
-            vset[row] = generator.get_Vset_at(None)
+            scheduled_p[row] = generator.get_P_at(None, scn_idx=0)
+            qmin[row] = generator.get_Qmin_at(None, scn_idx=0)
+            qmax[row] = generator.get_Qmax_at(None, scn_idx=0)
+            vset[row] = generator.get_Vset_at(None, scn_idx=0)
             if (
                     np.isfinite(scheduled_p[row]) and np.isfinite(qmin[row])
                     and np.isfinite(qmax[row]) and qmin[row] <= qmax[row]

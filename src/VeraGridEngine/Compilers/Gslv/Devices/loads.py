@@ -30,7 +30,7 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
                  n_time: int,
                  use_time_series: bool, time_indices: IntVec | None = None,
                  opf_results: OptimalPowerFlowResults | None = None,
-                 add_three_phase_data: bool = False) -> "pg.Load":
+                 add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Load":
     """
     Convert one VeraGrid load into one GSLV load.
 
@@ -73,10 +73,10 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
         technology_dict=technology_dict,
     )
 
-    fill_profile(load.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
+    fill_profile(load.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
 
     if opf_results is None:
-        fill_profile(load.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P)
+        fill_profile(load.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P, scn_idx=scn_idx)
     else:
         fill_profile_with_array(
             gslv_profile=load.P,
@@ -87,12 +87,12 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
             default_val=elm.P,
         )
 
-    fill_profile(load.Q, elm.Q_prof, use_time_series, time_indices, n_time, elm.Q)
-    fill_profile(load.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G)
-    fill_profile(load.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B)
-    fill_profile(load.Ir, elm.Ir_prof, use_time_series, time_indices, n_time, elm.Ir)
-    fill_profile(load.Ii, elm.Ii_prof, use_time_series, time_indices, n_time, elm.Ii)
-    fill_profile(load.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
+    fill_profile(load.Q, elm.Q_prof, use_time_series, time_indices, n_time, elm.Q, scn_idx=scn_idx)
+    fill_profile(load.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G, scn_idx=scn_idx)
+    fill_profile(load.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
+    fill_profile(load.Ir, elm.Ir_prof, use_time_series, time_indices, n_time, elm.Ir, scn_idx=scn_idx)
+    fill_profile(load.Ii, elm.Ii_prof, use_time_series, time_indices, n_time, elm.Ii, scn_idx=scn_idx)
+    fill_profile(load.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
 
     if add_three_phase_data:
         snapshot_time_index: int | None = get_single_three_phase_snapshot_index(
@@ -100,7 +100,12 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
             time_indices=time_indices,
             n_time=n_time,
         )
-        apply_three_phase_load_data(gslv_load=load, elm=elm, time_index=snapshot_time_index)
+        apply_three_phase_load_data(
+            gslv_load=load,
+            elm=elm,
+            time_index=snapshot_time_index,
+            scn_idx=scn_idx,
+        )
     else:
         pass
 
@@ -116,7 +121,7 @@ def add_loads(circuit: MultiCircuit,
               n_time: int = 1,
               time_indices: IntVec | None = None,
               opf_results: OptimalPowerFlowResults | None = None,
-              add_three_phase_data: bool = False) -> None:
+              add_three_phase_data: bool = False, *, scn_idx: int) -> None:
     """
     Add every VeraGrid load to the target GSLV grid.
 
@@ -145,5 +150,5 @@ def add_loads(circuit: MultiCircuit,
             time_indices=time_indices,
             opf_results=opf_results,
             add_three_phase_data=add_three_phase_data,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_load(load)

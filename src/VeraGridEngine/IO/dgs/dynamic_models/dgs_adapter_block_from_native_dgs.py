@@ -1920,9 +1920,13 @@ def _build_native_synchronous_machine_equations(
             / (direct_mutual_reactance + epsilon)
             * common_saturation_coefficient_expr
         )
+    # A machine event adds torque, not a fixed amount of mechanical power.
+    # Keep this independent of the governor's existing power input.
+    event_torque: Var = Var(name="DGS_additional_torque")
     mechanical_torque: Expr = (
         pt / (speed + epsilon)
         - damping_friction * speed
+        + event_torque
     )
     damping_torque_expr: Expr = damping_torque * (speed - Const(1.0))
     damping_power_expr: Expr = (
@@ -2594,6 +2598,7 @@ def _build_native_synchronous_machine_equations(
     wrapper_block: Block = Block(
         name=name,
         in_vars=list((terminal_voltage, terminal_angle, pt, ve)),
+        event_dict={event_torque: Const(0.0)},
         out_vars=list((active_power_system, reactive_power_system, speed,
                        excitation_current, electrical_power_active_base,
                        terminal_voltage, direct_voltage, quadrature_voltage,

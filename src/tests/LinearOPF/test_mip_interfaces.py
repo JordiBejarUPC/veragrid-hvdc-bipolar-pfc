@@ -166,7 +166,7 @@ def test_issue_372_1():
             lin_options=lin_options
         )
 
-        drv = vg.OptimalNetTransferCapacityDriver(grid, ntc_options)
+        drv = vg.OptimalNetTransferCapacityDriver(grid, ntc_options, scn_idx=0)
 
         drv.run()
 
