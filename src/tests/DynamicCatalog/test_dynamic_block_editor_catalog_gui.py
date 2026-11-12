@@ -1068,14 +1068,22 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     )
 
     # The selected blocks become children of one generic parent. Only the two
-    # ports not consumed by the internal wire remain on its public interface.
+    # ports not consumed by the internal wire remain on its public interface,
+    # with one persisted internal wrapper representing each boundary port.
     assert exported_root is not None
     assert exported_root.is_decomposable
-    assert exported_root.children == selected_blocks
+    assert exported_root.children[:len(selected_blocks)] == selected_blocks
+    assert len(exported_root.children) == 4
     assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
     assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
-    assert len(exported_root.diagram.node_data) == 2
-    assert len(exported_root.diagram.con_data) == 1
+    exported_input_wrapper: Block = exported_root.children[2]
+    exported_output_wrapper: Block = exported_root.children[3]
+    assert exported_input_wrapper.out_vars == exported_root.in_vars
+    assert exported_output_wrapper.in_vars == exported_root.out_vars
+    assert exported_root.diagram.node_data[exported_input_wrapper.uid].tpe == BlockType.INPUT_CONN.name
+    assert exported_root.diagram.node_data[exported_output_wrapper.uid].tpe == BlockType.OUTPUT_CONN.name
+    assert len(exported_root.diagram.node_data) == 4
+    assert len(exported_root.diagram.con_data) == 3
 
     # Exercise the production BlockSaver and BlockParser archive path. One
     # wrapper root must import as one template with the internal edge intact.
@@ -1098,11 +1106,17 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     assert imported_templates[0].is_user_defined
     imported_root: Block = imported_templates[0].block
     assert imported_root.name == "Connected user model"
-    assert len(imported_root.children) == 2
+    assert len(imported_root.children) == 4
     assert len(imported_root.in_vars) == 1
     assert len(imported_root.out_vars) == 1
-    assert len(imported_root.diagram.node_data) == 2
-    assert len(imported_root.diagram.con_data) == 1
+    imported_input_wrapper: Block = imported_root.children[2]
+    imported_output_wrapper: Block = imported_root.children[3]
+    assert imported_input_wrapper.out_vars[0] is imported_root.in_vars[0]
+    assert imported_output_wrapper.in_vars[0] is imported_root.out_vars[0]
+    assert imported_root.diagram.node_data[imported_input_wrapper.uid].tpe == BlockType.INPUT_CONN.name
+    assert imported_root.diagram.node_data[imported_output_wrapper.uid].tpe == BlockType.OUTPUT_CONN.name
+    assert len(imported_root.diagram.node_data) == 4
+    assert len(imported_root.diagram.con_data) == 3
     assert imported_root.children[0].out_vars[0].uid == imported_root.children[1].in_vars[0].uid
 
     editor.has_unapplied_changes = False
@@ -1214,12 +1228,12 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
         name="Signal pair selection",
     )
     assert exported_root is not None
-    assert len(exported_root.children) == 4
+    assert len(exported_root.children) == 6
     assert signal_input_item.subsys in exported_root.children
     assert signal_output_item.subsys in exported_root.children
     assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
     assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
-    assert len(exported_root.diagram.con_data) == 2
+    assert len(exported_root.diagram.con_data) == 4
 
     node_types: set[str] = set()
     node: BlockDiagramNode
@@ -1227,6 +1241,8 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
         node_types.add(node.tpe)
     assert "signal_in" in node_types
     assert "signal_out" in node_types
+    assert BlockType.INPUT_CONN.name in node_types
+    assert BlockType.OUTPUT_CONN.name in node_types
 
     editor.has_unapplied_changes = False
     editor.prepare_to_delete()

@@ -5889,18 +5889,22 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # that could diverge from the internal symbolic graph.
         interface_inputs: List[Var] = list()
         interface_outputs: List[Var] = list()
+        interface_input_endpoints: List[tuple[Block, int, Var]] = list()
+        interface_output_endpoints: List[tuple[Block, int, Var]] = list()
         port_index: int
         port_var: Var
         for selected_block in exported_blocks:
             for port_index, port_var in enumerate(selected_block.in_vars):
                 if (selected_block.uid, port_index) not in internal_input_ports:
                     interface_inputs.append(port_var)
+                    interface_input_endpoints.append((selected_block, port_index, port_var))
                 else:
                     pass
 
             for port_index, port_var in enumerate(selected_block.out_vars):
                 if (selected_block.uid, port_index) not in internal_output_ports:
                     interface_outputs.append(port_var)
+                    interface_output_endpoints.append((selected_block, port_index, port_var))
                 else:
                     pass
 
@@ -5940,6 +5944,76 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
         exported_diagram.con_data = exported_connections
 
+        # A persisted non-empty diagram is not bootstrapped again when opened.
+        # Materialize the ordinary generic-block boundary now so every public
+        # port remains visible and connected inside the imported user model.
+        if len(exported_diagram.node_data) > 0:
+            minimum_x: float = min(node.x for node in exported_diagram.node_data.values())
+            maximum_x: float = max(node.x for node in exported_diagram.node_data.values())
+            minimum_y: float = min(node.y for node in exported_diagram.node_data.values())
+        else:
+            minimum_x = 0.0
+            maximum_x = 0.0
+            minimum_y = 0.0
+
+        next_connection_uid: int = 1
+        if len(exported_diagram.con_data) > 0:
+            next_connection_uid = max(exported_diagram.con_data.keys()) + 1
+        else:
+            pass
+
+        endpoint_index: int
+        endpoint_block: Block
+        endpoint_port_index: int
+        interface_block: Block
+        for endpoint_index, (endpoint_block, endpoint_port_index, port_var) in enumerate(
+                interface_input_endpoints):
+            interface_block = Block(
+                name=port_var.name,
+                out_vars=list((port_var,)),
+            )
+            exported_blocks.append(interface_block)
+            exported_diagram.add_node(
+                name=interface_block.name,
+                x=minimum_x - 180.0,
+                y=minimum_y + float(endpoint_index) * 100.0,
+                tpe=BlockType.INPUT_CONN.name,
+                device_uid=interface_block.uid,
+            )
+            exported_diagram.add_branch(
+                connectionitem_uid=next_connection_uid,
+                device_uid_from=interface_block.uid,
+                device_uid_to=endpoint_block.uid,
+                port_number_from=0,
+                port_number_to=endpoint_port_index,
+                color=self.colors_palet.WIRE_COLOR.name(),
+            )
+            next_connection_uid += 1
+
+        for endpoint_index, (endpoint_block, endpoint_port_index, port_var) in enumerate(
+                interface_output_endpoints):
+            interface_block = Block(
+                name=port_var.name,
+                in_vars=list((port_var,)),
+            )
+            exported_blocks.append(interface_block)
+            exported_diagram.add_node(
+                name=interface_block.name,
+                x=maximum_x + 180.0,
+                y=minimum_y + float(endpoint_index) * 100.0,
+                tpe=BlockType.OUTPUT_CONN.name,
+                device_uid=interface_block.uid,
+            )
+            exported_diagram.add_branch(
+                connectionitem_uid=next_connection_uid,
+                device_uid_from=endpoint_block.uid,
+                device_uid_to=interface_block.uid,
+                port_number_from=endpoint_port_index,
+                port_number_to=0,
+                color=self.colors_palet.WIRE_COLOR.name(),
+            )
+            next_connection_uid += 1
+
         # This temporary parent is never inserted into the open editor. The
         # exporter duplicates it into its isolated factory before BlockSaver
         # serializes the single reusable model root.
@@ -5973,7 +6047,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         file_name, _selected_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
             self.tr("Export user-defined block models"),
-            "user_models",
+            "",
             self.tr("VeraGrid user block archives (*.block.veragrid)"),
         )
         archive_suffix: str = ".block.veragrid"
