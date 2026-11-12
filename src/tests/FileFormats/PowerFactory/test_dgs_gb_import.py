@@ -137,15 +137,16 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     # Z13 and Z16 Solar (constq) are driven by voltage station controllers, so they are PV with their curve
     assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
-    gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.idtag == "5943"][0]
+    # Looked up by name: a new export renumbers the FIDs.
+    gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]
     correction_real, correction_imag = gas_zone_13.tap_changer.get_impedance_correction()
     assert abs(complex(gas_zone_13.R * correction_real, gas_zone_13.X * correction_imag)) == pytest.approx(
         1.1659 * abs(complex(gas_zone_13.R, gas_zone_13.X)), rel=1e-4)
-    transformers: Dict[str, float] = {branch.idtag: branch.tap_module for branch in grid.transformers2w}
-    assert transformers["5817"] == pytest.approx(0.988888, abs=1e-6)
+    transformers: Dict[str, float] = {branch.name: branch.tap_module for branch in grid.transformers2w}
+    assert transformers["Battery ZONE 02"] == pytest.approx(0.988888, abs=1e-6)
     assert all(branch.tap_module_control_mode != TapModuleControl.Vm for branch in grid.transformers2w)
     assert all(abs(branch.tap_module - branch.tap_changer.get_tap_module()) < 1e-9 for branch in grid.transformers2w)
-    moved: Transformer2W = [branch for branch in grid.transformers2w if branch.idtag == "5817"][0]
+    moved: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "Battery ZONE 02"][0]
     moved.tap_up()
     assert moved.tap_module == pytest.approx(0.977778, abs=1e-6)
     moved.tap_down()
