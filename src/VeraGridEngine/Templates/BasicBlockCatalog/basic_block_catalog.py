@@ -915,13 +915,17 @@ def _rename_new_catalogue_variables(
                     role_index=len(renamed_identities),
                 )
                 base_name = f"{local_name}_{namespace}"
+            # Bound the complete identifier, including collision suffixes, so
+            # long semantic template keys still fit the equation editor.
+            base_name = base_name[:48]
             candidate_name: str = base_name
             suffix: int = 2
 
             # Normalization can merge punctuation variants. Allocate a stable
             # suffix so the editor namespace never loses one of those symbols.
             while candidate_name in reserved_names:
-                candidate_name = f"{base_name}_{suffix}"
+                suffix_text: str = f"_{suffix}"
+                candidate_name = f"{base_name[:48 - len(suffix_text)]}{suffix_text}"
                 suffix += 1
 
             variable.set_name(candidate_name)

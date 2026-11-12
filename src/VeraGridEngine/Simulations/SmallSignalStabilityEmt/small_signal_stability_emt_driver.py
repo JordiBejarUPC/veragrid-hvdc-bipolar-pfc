@@ -336,7 +336,7 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         # A completed period must belong to a finite, fully converged assessment.
         if (not sim_result[4] or steps_per_period <= 0
                 or t_full.shape[0] != expected_samples or y_full.shape[0] != expected_samples
-                or t_full.shape[0] < steps_per_period
+                or t_full.shape[0] < steps_per_period + 1
                 or not np.all(np.isfinite(t_full)) or not np.all(np.isfinite(y_full))):
             self.logger.add_error("EMT limit-cycle capture is unavailable: failed, nonfinite or incomplete history.")
             self.results = None

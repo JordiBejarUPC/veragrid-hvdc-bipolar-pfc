@@ -10,6 +10,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_c
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_templates_dir
 from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.BasicBlockCatalog.catalog_static_registry import get_basic_block_catalog_static_records
 
 
 def build_templates_dir() -> Path:
@@ -70,10 +71,11 @@ def _resolve_descriptor(template_identifier: str) -> BasicBlockTemplateDescripto
         pass
 
     if template_identifier.isdigit():
-        candidate: BasicBlockTemplateDescriptor
-        for candidate in descriptor_entries():
-            if candidate.typ_id == template_identifier:
-                return candidate
+        # Imported numeric identifiers belong to the source registry, not the
+        # public descriptors. Resolve legacy contracts through its semantic key.
+        for record in get_basic_block_catalog_static_records():
+            if record.typ_id == template_identifier:
+                return descriptor_by_key[record.template_key]
             else:
                 pass
     else:
