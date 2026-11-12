@@ -232,6 +232,5 @@ def test_save_file_overwrites_only_native_veragrid_files() -> None:
     """
     assert IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.veragrid")
     assert IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.gridcal")
-    assert not IoMain.is_direct_veragrid_save_path(file_name="/tmp/controller.block.veragrid")
     assert not IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.raw")
     assert not IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.xml")

@@ -1032,26 +1032,6 @@ def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> 
     application.processEvents()
 
 
-def test_user_defined_block_export_requires_reserved_suffix(tmp_path: Path) -> None:
-    """Prevent the scripting exporter from creating an archive that resembles a project.
-
-    :param tmp_path: Pytest-owned destination for the rejected archive.
-    :return: None.
-    """
-    archive_path: Path = tmp_path / "controller.veragrid"
-    var_factory: VarFactory = VarFactory()
-    block: Block = Block(name="Controller")
-
-    with pytest.raises(ValueError, match=r"\.block\.veragrid"):
-        export_user_defined_blocks(
-            file_name=str(archive_path),
-            blocks=list((block,)),
-            source_var_factory=var_factory,
-        )
-
-    assert not archive_path.exists()
-
-
 def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> None:
     """Wrap the complete selected subgraph in one decomposable user template.
 

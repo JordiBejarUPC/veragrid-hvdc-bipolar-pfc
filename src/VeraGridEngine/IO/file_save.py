@@ -1183,20 +1183,6 @@ class FileSave:
         """
         logger = Logger()
 
-        # Reserve the compound suffix for the symbolic-only exporter. This
-        # check cannot rely on inferred file type because callers may force a
-        # normal VeraGrid save explicitly through ``FileSavingOptions``.
-        if self.file_name.lower().endswith(".block.veragrid"):
-            logger.add_error(
-                msg=(
-                    "Complete projects cannot be saved with the reserved "
-                    ".block.veragrid suffix"
-                )
-            )
-            return logger
-        else:
-            pass
-
         if self.options.file_type == FileType.VeraGrid_xlsx4 or self.options.file_type == FileType.generic_excel:
             logger = save_veragrid_excel(
                 circuit=self.circuit,

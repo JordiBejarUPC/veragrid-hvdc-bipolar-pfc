@@ -44,13 +44,8 @@ def export_user_defined_blocks(
     :param blocks: Root blocks selected for export.
     :param source_var_factory: Factory owning the selected symbolic graphs.
     :return: None.
-    :raises ValueError: If the destination suffix is invalid or no root block is selected.
+    :raises ValueError: If no root block is selected.
     """
-    if file_name.lower().endswith(".block.veragrid"):
-        pass
-    else:
-        raise ValueError("User-defined block archives require the .block.veragrid suffix")
-
     if len(blocks) > 0:
         pass
     else:

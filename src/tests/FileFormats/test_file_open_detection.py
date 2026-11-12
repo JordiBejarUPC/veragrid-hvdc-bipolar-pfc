@@ -27,6 +27,11 @@ def test_determine_file_type_keeps_supported_compound_extensions() -> None:
     assert determine_file_type("network.v1.xiidm.bz2") == FileType.Iidm
 
 
+def test_determine_file_type_rejects_user_defined_block_archives_as_projects() -> None:
+    """User-defined block archives must not be classified as complete VeraGrid projects."""
+    assert determine_file_type("controller.block.veragrid") is None
+
+
 def test_determine_file_type_detects_anarede_pwf() -> None:
     """ANAREDE PWF files must remain accepted by the generic opener."""
     assert determine_file_type("case.pwf") == FileType.PWF

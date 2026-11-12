@@ -558,33 +558,6 @@ class FileOpen:
         """
         self.logger = Logger()
 
-        # A symbolic-only user block is not a complete circuit archive. Keep
-        # this boundary here as well as in type detection because API callers
-        # may explicitly force ``FileType.VeraGrid``.
-        if isinstance(self.file_name, str):
-            is_user_defined_block_archive: bool = self.file_name.lower().endswith(".block.veragrid")
-        elif isinstance(self.file_name, list):
-            is_user_defined_block_archive = False
-            selected_file_name: str
-            for selected_file_name in self.file_name:
-                if selected_file_name.lower().endswith(".block.veragrid"):
-                    is_user_defined_block_archive = True
-                else:
-                    pass
-        else:
-            is_user_defined_block_archive = False
-
-        if is_user_defined_block_archive:
-            self.logger.add_error(
-                msg=(
-                    "User-defined block archives must be opened with the "
-                    "user-defined block importer"
-                )
-            )
-            return None
-        else:
-            pass
-
         # --- VeraGrid Core & Excel Variants ---
         if self.file_type == FileType.VeraGrid:
             if isinstance(self.file_name, str):
