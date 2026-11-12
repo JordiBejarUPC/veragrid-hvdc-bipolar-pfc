@@ -2,9 +2,10 @@
 
 The demonstration event sequence is replayed up to 8.0 s. At that instant the
 RES converter operates in GFL mode, the grid-forming load remains active, and
-the synchronization breaker has been closed long enough for the final
-grid-connected operating point to settle. The complete RMS modal spectrum is
-then calculated with the dense small-signal solver.
+the temporary parallel resistor has been disconnected. The synchronization
+breaker is expected to have been closed long enough for the final grid-connected
+operating point to settle. The complete RMS modal spectrum is then calculated
+with the dense small-signal solver.
 """
 
 from __future__ import annotations
