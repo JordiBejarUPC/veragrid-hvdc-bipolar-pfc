@@ -932,7 +932,7 @@ def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> 
         device_uid=to_block.uid,
     )
 
-    archive_path: Path = tmp_path / "signal_pair.block.veragrid"
+    archive_path: Path = tmp_path / "signal_pair.vgblock"
     export_user_defined_blocks(
         file_name=str(archive_path),
         blocks=list((source_block,)),
@@ -1087,7 +1087,7 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
 
     # Exercise the production BlockSaver and BlockParser archive path. One
     # wrapper root must import as one template with the internal edge intact.
-    archive_path: Path = tmp_path / "connected_user_model.block.veragrid"
+    archive_path: Path = tmp_path / "connected_user_model.vgblock"
     export_user_defined_blocks(
         file_name=str(archive_path),
         blocks=list((exported_root,)),
@@ -1161,7 +1161,7 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
 
     # Export the materialized catalogue graph through the same symbolic-only
     # archive used by the GUI and API, without retaining its Python builder.
-    archive_path: Path = tmp_path / "catalogue_contract.block.veragrid"
+    archive_path: Path = tmp_path / "catalogue_contract.vgblock"
     export_user_defined_blocks(
         file_name=str(archive_path),
         blocks=list((catalogue_template.block,)),

@@ -40,7 +40,7 @@ def export_user_defined_blocks(
     resulting archive contains only the standard ``symbolic_data`` members and
     can therefore be imported in either dynamic simulation mode.
 
-    :param file_name: Destination ``.block.veragrid`` archive path.
+    :param file_name: Destination ``.vgblock`` archive path.
     :param blocks: Root blocks selected for export.
     :param source_var_factory: Factory owning the selected symbolic graphs.
     :return: None.
@@ -112,7 +112,7 @@ def import_user_defined_blocks(
     duplicated into ``circuit.var_factory``. Persisted UIDs therefore never
     collide with an existing project or with a second import of the same file.
 
-    :param file_name: Source symbolic-only ``.block.veragrid`` archive path.
+    :param file_name: Source symbolic-only ``.vgblock`` archive path.
     :param circuit: Circuit receiving the materialized templates.
     :param mode: Dynamic domain assigned by the API caller or active editor.
     :param logger: Caller-owned logger receiving rejected-archive diagnostics.

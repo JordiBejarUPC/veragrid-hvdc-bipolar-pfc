@@ -35,7 +35,7 @@ def main() -> None:
     )
 
     # Export only the symbolic block graph to the portable VeraGrid archive.
-    archive_path: Path = Path.cwd() / "reusable_load_model.block.veragrid"
+    archive_path: Path = Path.cwd() / "reusable_load_model.vgblock"
     export_user_defined_blocks(
         file_name=str(archive_path),
         blocks=list((source_template.block,)),

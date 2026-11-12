@@ -6048,16 +6048,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self,
             self.tr("Export user-defined block models"),
             "",
-            self.tr("VeraGrid user block archives (*.block.veragrid)"),
+            self.tr("VeraGrid user block archives (*.vgblock)"),
         )
-        archive_suffix: str = ".block.veragrid"
-        duplicated_archive_suffix: str = archive_suffix + archive_suffix
+        archive_suffix: str = ".vgblock"
         if len(file_name) == 0:
             return
-        elif file_name.lower().endswith(duplicated_archive_suffix):
-            # The native Windows dialog can append the selected multi-part
-            # filter even when the user already typed the complete suffix.
-            file_name = file_name[:-len(archive_suffix)]
         elif not file_name.lower().endswith(archive_suffix):
             file_name = file_name + archive_suffix
         else:
@@ -6115,7 +6110,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self,
             self.tr("Import user-defined block models"),
             "",
-            self.tr("VeraGrid user block archives (*.block.veragrid)"),
+            self.tr("VeraGrid user block archives (*.vgblock)"),
         )
         if len(file_name) == 0:
             return

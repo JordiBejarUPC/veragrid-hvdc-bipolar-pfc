@@ -31,7 +31,7 @@ class UserDefinedBlockImportDriver(DriverTemplate):
     ) -> None:
         """Store the archive and target circuit for one synchronous import.
 
-        :param file_name: Source symbolic-only ``.block.veragrid`` archive path.
+        :param file_name: Source symbolic-only ``.vgblock`` archive path.
         :param circuit: Circuit receiving the imported reusable templates.
         :param mode: RMS or EMT domain selected by the caller.
         :return: None.
