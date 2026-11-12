@@ -366,3 +366,59 @@ def test_free_name_outside_a_macro_stays_unsupported(is_macro: int, status: str)
     assert sorted(parsed.host_scope_symbols) == (list(('K', 'x')) if is_macro else list())
     definition: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'gain')
     assert [entry.status for entry in build_blkdef_statement_support_report(definition)] == list((status,))
+
+
+@pytest.mark.parametrize("equation, sibling_signal", (('inc(held)=a+b', False), ('inc(held)=2*w', True)))
+def test_held_slot_setpoint_reads_the_executable_variables_of_its_macro(equation: str, sibling_signal: bool) -> None:
+    """A slot-omitted input initialized from wired signals keeps its held role with executable operands.
+
+    AVR shape: ``inc(VREF)=VTDA+EFD/G`` reads outputs of nested children. GOV shape: ``inc(speed_ref)=...a2``
+    reads a signal named by a cable between two children. Template duplication allocates variables by their
+    stable identity, so a provisional operand with the same effective UID would lose its value.
+
+    :param equation: Initialization of the held input.
+    :param sibling_signal: Whether the operand is the named cable from the first child to the second one.
+    :return: None.
+    """
+    source: DgsCircuit = nested_source()
+    outer: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'outer')
+    outer.inputs = list(('u', 'held'))
+    outer.equations_raw = list((equation,))
+    outer.internals = list(('w',)) if sibling_signal else list()
+    signal: BlkSig
+    for signal in source.blksigs:
+        if sibling_signal and signal.ID == 'in_second':
+            signal.pnodfrom = 'first'
+            signal.iconfrom = 2
+            signal.loc_name = 'w'
+        else:
+            pass
+    model: Block = materialize(source)
+    held: Var = next(variable for variable in model.event_dict if variable.name == 'held')
+    executable: dict[int, Var] = dict((variable.uid, variable) for block in model.get_all_blocks()
+                                      for variable in block.algebraic_vars + block.out_vars)
+    operands: list[Var] = model.event_dict[held].get_vars()
+    assert held not in model.in_vars
+    assert len(operands) == (1 if sibling_signal else 2)
+    assert all(executable.get(operand.uid, None) is operand for operand in operands), [o.name for o in operands]
+
+
+def test_initialized_parameter_keeps_its_value_while_held_setpoints_are_resolved() -> None:
+    """Only slot-omitted inputs are held from their initialization; an ``inc()`` on a parameter is not.
+
+    :return: None.
+    """
+    source: DgsCircuit = nested_source()
+    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions['outer'].inputs = list(('u', 'held'))
+    definitions['outer'].equations_raw = list(('inc(held)=a+b',))
+    definitions['gain'].equations_raw = list(('z=g*v', 'inc(g)=v'))
+    model: Block = materialize(source)
+    signal: Var = model.in_vars[0]
+    block: Block
+    for block in model.get_all_blocks():
+        parameter: Var
+        for parameter in block.event_dict:
+            # The parameter keeps its caller binding; its initialization never replaces it.
+            assert all(operand.uid != signal.uid for operand in block.event_dict[parameter].get_vars()), parameter.name
+    assert any(variable.name == 'held' for variable in model.event_dict)

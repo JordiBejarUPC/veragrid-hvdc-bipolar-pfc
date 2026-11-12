@@ -5353,7 +5353,7 @@ def _resolve_deferred_dgs_state_events(
 class DgsGraphicalInitialization:
     """Keep instance initialization expressions pending until wiring is complete."""
 
-    __slots__ = ("factory", "pending", "symbols", "held_candidates", "bindings")
+    __slots__ = ("factory", "pending", "symbols", "held_candidates", "held_inputs", "bindings")
 
     def __init__(self, connection_map: DgsDynamicConnectionMap | None = None,
                  instance_path: Tuple[str, ...] = tuple()) -> None:
@@ -5372,6 +5372,8 @@ class DgsGraphicalInitialization:
         self.pending: List[Tuple[Block, List[Tuple[Var, Expr]]]] = list()
         self.symbols: Dict[int, Dict[str, Var]] = dict()
         self.held_candidates: Set[int] = set()
+        # Slot-omitted inputs already held in event_dict, by stable identity.
+        self.held_inputs: Dict[int, Var] = dict()
 
     def connect(self, target: Var, source: Var) -> None:
         """Align existing symbolic objects through the ordinary factory graph.
@@ -5419,7 +5421,12 @@ class DgsGraphicalInitialization:
                 for dependency in expression.get_vars():
                     operands[dependency] = canonical_variables.get(dependency.uid, dependency)
                 canonical: Var = canonical_variables.get(variable.uid, variable)
-                if variable.non_mutable_uid in self.held_candidates and variable.uid not in canonical_variables:
+                held_key: Var | None = self.held_inputs.get(variable.non_mutable_uid, None)
+                if held_key is not None:
+                    # A slot setpoint internalized before wiring keeps its held
+                    # role; only its operands become the executable variables.
+                    owner.event_dict[held_key] = expression.subs(operands)
+                elif variable.non_mutable_uid in self.held_candidates and variable.uid not in canonical_variables:
                     # A truly private initialized helper has no executable
                     # producer. Wired internal signals remain initial conditions.
                     owner.event_dict[canonical] = expression.subs(operands)
@@ -5850,7 +5857,6 @@ def _internalize_initialized_dgs_slot_inputs(
                 pass
     else:
         pass
-    held_uids: Set[int] = set()
     retained_inputs: List[Var] = list()
     input_var: Var
     for input_var in block.in_vars:
@@ -5873,9 +5879,12 @@ def _internalize_initialized_dgs_slot_inputs(
             else:
                 block.event_dict[input_var] = initial_expression
                 block.init_eqs.pop(input_var, None)
-                held_uids.add(input_var.non_mutable_uid)
-                if initialization is not None and initialization.bindings is not None:
-                    initialization.bindings.internalize_input(input_var)
+                if initialization is not None:
+                    initialization.held_inputs[input_var.non_mutable_uid] = input_var
+                    if initialization.bindings is not None:
+                        initialization.bindings.internalize_input(input_var)
+                    else:
+                        pass
                 else:
                     pass
         else:
@@ -5884,18 +5893,9 @@ def _internalize_initialized_dgs_slot_inputs(
             retained_inputs.append(input_var)
     else:
         pass
+    # Pending held conditions stay pending: materialize replaces their operands
+    # with the executable variables once every alias is wired.
     block.in_vars = retained_inputs
-    if initialization is not None and held_uids:
-        pending_index: int
-        for pending_index, (pending_owner, conditions) in enumerate(initialization.pending):
-            if pending_owner is block:
-                initialization.pending[pending_index] = (block, list(
-                    (variable, expression) for variable, expression in conditions
-                    if variable.non_mutable_uid not in held_uids))
-            else:
-                pass
-    else:
-        pass
 
 
 def _build_dependency_graph(parsed_blocks: Dict[str, ParsedDgsBlockDefinition]) -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]]:
