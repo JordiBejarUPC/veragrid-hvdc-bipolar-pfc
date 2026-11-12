@@ -285,7 +285,13 @@ def determine_file_type(file_name: List[str] | str) -> FileType | None:
         suffixes = [suffix.lower() for suffix in path.suffixes]
         compound_extension = ''.join(suffixes[-2:]) if len(suffixes) >= 2 else file_extension
         # print(name, file_extension)
-        if file_extension in ['.xls', '.xlsx']:
+        if compound_extension == '.block.veragrid':
+
+            # User-defined block archives require a target circuit and mode,
+            # so the generic project opener must not treat them as grids.
+            return None
+
+        elif file_extension in ['.xls', '.xlsx']:
 
             return FileType.generic_excel
 
