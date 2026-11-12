@@ -43,6 +43,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
 )
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult,
+    bind_elmdsl_parameter_values,
     DgsGraphicalIndexes,
     DgsGraphicTreeResult,
     DgsRootBlockResult,
@@ -65,7 +66,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     list_dgs_blkref_catalog_occurrences_from_circuit,
     parse_dgs_block_definitions_from_circuit,
 )
-from VeraGridEngine.IO.dgs.dgs_objects import BlkSlot
+from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSlot, ElmDsl
 from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
@@ -2596,6 +2597,26 @@ class DynamicModelImport:
                     pass
         return unique_root_by_id
 
+    def _report_ignored_instance_parameters(self) -> None:
+        """Warn once per DSL Model whose values name parameters its definition does not declare.
+
+        PowerFactory keeps such values in the instance and ignores them; so does the import (bind by name).
+
+        :return: None.
+        """
+        definitions: Dict[str, BlkDef] = dict((definition.ID, definition) for definition in self._dgs_circuit.blkdefs)
+        element: ElmDsl
+        for element in self._dgs_circuit.elmdsls:
+            ignored: Tuple[str, ...] = bind_elmdsl_parameter_values(
+                element=element, blkdef=definitions.get(element.typ_id, None))[1]
+            if len(ignored) > 0:
+                self._logger.add_warning(
+                    msg="DGS instance parameters not declared by their definition were ignored",
+                    device=element.loc_name, device_class="ElmDsl", value=", ".join(ignored),
+                    comment=f"ElmDsl {element.ID}, BlkDef {element.typ_id}")
+            else:
+                pass
+
     def convert_and_add_templates(self) -> DgsDynamicTemplateConversionResult:
         """Convert DGS roots directly into registered final templates.
 
@@ -2609,6 +2630,7 @@ class DynamicModelImport:
         self._conversion_result: DgsDynamicTemplateConversionResult = (
             DgsDynamicTemplateConversionResult()
         )
+        self._report_ignored_instance_parameters()
         templates_by_root_dgs_id: Dict[
             str,
             RmsModelTemplate | EmtModelTemplate,
