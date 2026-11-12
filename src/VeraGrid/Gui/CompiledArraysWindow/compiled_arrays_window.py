@@ -24,19 +24,19 @@ class Ui_CompiledArraysWindow(object):
     def setupUi(self, CompiledArraysWindow):
         if not CompiledArraysWindow.objectName():
             CompiledArraysWindow.setObjectName(u"CompiledArraysWindow")
-        CompiledArraysWindow.resize(1267, 769)
+        CompiledArraysWindow.resize(887, 538)
         self.verticalLayout = QVBoxLayout(CompiledArraysWindow)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.verticalLayout.setContentsMargins(0, 0, 0, 0)
+        self.verticalLayout.setContentsMargins(6, 6, 6, 6)
         self.simulationDataSplitter = QSplitter(CompiledArraysWindow)
         self.simulationDataSplitter.setObjectName(u"simulationDataSplitter")
-        self.simulationDataSplitter.setOrientation(Qt.Horizontal)
+        self.simulationDataSplitter.setOrientation(Qt.Orientation.Horizontal)
         self.leftWidget = QWidget(self.simulationDataSplitter)
         self.leftWidget.setObjectName(u"leftWidget")
         self.leftLayout = QVBoxLayout(self.leftWidget)
         self.leftLayout.setSpacing(8)
         self.leftLayout.setObjectName(u"leftLayout")
-        self.leftLayout.setContentsMargins(0, 8, 0, 0)
+        self.leftLayout.setContentsMargins(0, 8, 0, 8)
         self.islandLayout = QHBoxLayout()
         self.islandLayout.setObjectName(u"islandLayout")
         self.exportSimulationDataButton = QPushButton(self.leftWidget)
@@ -70,6 +70,17 @@ class Ui_CompiledArraysWindow(object):
 
         self.leftLayout.addWidget(self.simulationDataStructuresTreeView)
 
+        self.compiled_arrays_step_label = QLabel(self.leftWidget)
+        self.compiled_arrays_step_label.setObjectName(u"compiled_arrays_step_label")
+
+        self.leftLayout.addWidget(self.compiled_arrays_step_label)
+
+        self.compiled_arrays_step_slider = QSlider(self.leftWidget)
+        self.compiled_arrays_step_slider.setObjectName(u"compiled_arrays_step_slider")
+        self.compiled_arrays_step_slider.setOrientation(Qt.Orientation.Horizontal)
+
+        self.leftLayout.addWidget(self.compiled_arrays_step_slider)
+
         self.simulationDataSplitter.addWidget(self.leftWidget)
         self.rightWidget = QWidget(self.simulationDataSplitter)
         self.rightWidget.setObjectName(u"rightWidget")
@@ -79,17 +90,6 @@ class Ui_CompiledArraysWindow(object):
         self.rightLayout.setContentsMargins(0, 8, 0, 0)
         self.arraysToolsLayout = QHBoxLayout()
         self.arraysToolsLayout.setObjectName(u"arraysToolsLayout")
-        self.compiled_arrays_step_slider = QSlider(self.rightWidget)
-        self.compiled_arrays_step_slider.setObjectName(u"compiled_arrays_step_slider")
-        self.compiled_arrays_step_slider.setOrientation(Qt.Horizontal)
-
-        self.arraysToolsLayout.addWidget(self.compiled_arrays_step_slider)
-
-        self.compiled_arrays_step_label = QLabel(self.rightWidget)
-        self.compiled_arrays_step_label.setObjectName(u"compiled_arrays_step_label")
-
-        self.arraysToolsLayout.addWidget(self.compiled_arrays_step_label)
-
         self.horizontalSpacer = QSpacerItem(300, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.arraysToolsLayout.addItem(self.horizontalSpacer)
@@ -153,10 +153,10 @@ class Ui_CompiledArraysWindow(object):
         self.compute_simulation_data_pushButton.setToolTip(QCoreApplication.translate("CompiledArraysWindow", u"Update the islands dispayed", None))
 #endif // QT_CONFIG(tooltip)
         self.compute_simulation_data_pushButton.setText("")
+        self.compiled_arrays_step_label.setText(QCoreApplication.translate("CompiledArraysWindow", u"Snapshot", None))
 #if QT_CONFIG(tooltip)
         self.compiled_arrays_step_slider.setToolTip(QCoreApplication.translate("CompiledArraysWindow", u"Time slider", None))
 #endif // QT_CONFIG(tooltip)
-        self.compiled_arrays_step_label.setText(QCoreApplication.translate("CompiledArraysWindow", u"Snapshot", None))
 #if QT_CONFIG(tooltip)
         self.copyArraysToNumpyButton.setToolTip(QCoreApplication.translate("CompiledArraysWindow", u"Copy to data frame to clipboard in array format", None))
 #endif // QT_CONFIG(tooltip)
@@ -170,3 +170,4 @@ class Ui_CompiledArraysWindow(object):
 #endif // QT_CONFIG(tooltip)
         self.plotArraysButton.setText("")
     # retranslateUi
+

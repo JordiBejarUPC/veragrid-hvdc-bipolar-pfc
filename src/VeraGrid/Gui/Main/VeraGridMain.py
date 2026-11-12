@@ -177,8 +177,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.ui.dataStructuresSplitter.setStretchFactor(0, 3)
         self.ui.dataStructuresSplitter.setStretchFactor(1, 4)
 
-        self.ui.simulationDataSplitter.setStretchFactor(1, 15)
-
         self.ui.results_splitter.setStretchFactor(0, 2)
         self.ui.results_splitter.setStretchFactor(1, 4)
 

@@ -390,8 +390,8 @@
                        <rect>
                         <x>0</x>
                         <y>0</y>
-                        <width>400</width>
-                        <height>387</height>
+                        <width>98</width>
+                        <height>112</height>
                        </rect>
                       </property>
                       <property name="toolTip">
@@ -463,8 +463,8 @@
                        <rect>
                         <x>0</x>
                         <y>0</y>
-                        <width>400</width>
-                        <height>387</height>
+                        <width>98</width>
+                        <height>69</height>
                        </rect>
                       </property>
                       <property name="toolTip">
@@ -728,7 +728,7 @@
                    <enum>QTabWidget::TabPosition::East</enum>
                   </property>
                   <property name="currentIndex">
-                   <number>2</number>
+                   <number>0</number>
                   </property>
                   <property name="documentMode">
                    <bool>true</bool>
@@ -1486,217 +1486,6 @@
             </item>
            </layout>
           </widget>
-          <widget class="QWidget" name="compiledArraysTab">
-           <attribute name="icon">
-            <iconset resource="../Icons/icons.qrc">
-             <normaloff>:/Icons/icons/spmat.png</normaloff>:/Icons/icons/spmat.png</iconset>
-           </attribute>
-           <attribute name="title">
-            <string>Compiled arrays</string>
-           </attribute>
-           <layout class="QHBoxLayout" name="horizontalLayout_7">
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <property name="topMargin">
-             <number>0</number>
-            </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QSplitter" name="simulationDataSplitter">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <widget class="QFrame" name="frame_28">
-               <property name="frameShape">
-                <enum>QFrame::Shape::NoFrame</enum>
-               </property>
-               <property name="frameShadow">
-                <enum>QFrame::Shadow::Raised</enum>
-               </property>
-               <layout class="QGridLayout" name="gridLayout_19">
-                <property name="topMargin">
-                 <number>8</number>
-                </property>
-                <property name="rightMargin">
-                 <number>0</number>
-                </property>
-                <property name="verticalSpacing">
-                 <number>8</number>
-                </property>
-                <item row="0" column="1" colspan="4">
-                 <widget class="QComboBox" name="simulation_data_island_comboBox"/>
-                </item>
-                <item row="0" column="0">
-                 <widget class="QPushButton" name="exportSimulationDataButton">
-                  <property name="maximumSize">
-                   <size>
-                    <width>32</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Export simulation data</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="5">
-                 <widget class="QPushButton" name="compute_simulation_data_pushButton">
-                  <property name="maximumSize">
-                   <size>
-                    <width>32</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Update the islands dispayed</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/calculator.png</normaloff>:/Icons/icons/calculator.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="1" column="0" colspan="6">
-                 <widget class="QTreeView" name="simulationDataStructuresTreeView">
-                  <property name="animated">
-                   <bool>true</bool>
-                  </property>
-                 </widget>
-                </item>
-               </layout>
-              </widget>
-              <widget class="QFrame" name="frame_29">
-               <property name="frameShape">
-                <enum>QFrame::Shape::NoFrame</enum>
-               </property>
-               <property name="frameShadow">
-                <enum>QFrame::Shadow::Raised</enum>
-               </property>
-               <layout class="QGridLayout" name="gridLayout_23">
-                <property name="leftMargin">
-                 <number>0</number>
-                </property>
-                <property name="topMargin">
-                 <number>8</number>
-                </property>
-                <property name="verticalSpacing">
-                 <number>8</number>
-                </property>
-                <item row="0" column="3">
-                 <widget class="QPushButton" name="copyArraysToNumpyButton">
-                  <property name="toolTip">
-                   <string>Copy to data frame to clipboard in array format</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/array.png</normaloff>:/Icons/icons/array.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="0">
-                 <widget class="QSlider" name="compiled_arrays_step_slider">
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="2">
-                 <spacer name="horizontalSpacer_23">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                   <size>
-                    <width>300</width>
-                    <height>20</height>
-                   </size>
-                  </property>
-                 </spacer>
-                </item>
-                <item row="0" column="8">
-                 <widget class="QPushButton" name="plotArraysButton">
-                  <property name="minimumSize">
-                   <size>
-                    <width>32</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Plot values</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/plot.png</normaloff>:/Icons/icons/plot.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="1" column="0" colspan="9">
-                 <widget class="QTableView" name="simulationDataStructureTableView"/>
-                </item>
-                <item row="0" column="4">
-                 <widget class="QPushButton" name="copyArraysButton">
-                  <property name="minimumSize">
-                   <size>
-                    <width>32</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Copy array to clipboard</string>
-                  </property>
-                  <property name="text">
-                   <string/>
-                  </property>
-                  <property name="icon">
-                   <iconset resource="../Icons/icons.qrc">
-                    <normaloff>:/Icons/icons/copy.png</normaloff>:/Icons/icons/copy.png</iconset>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="5">
-                 <widget class="QComboBox" name="arrayModeComboBox"/>
-                </item>
-                <item row="0" column="1">
-                 <widget class="QLabel" name="compiled_arrays_step_label">
-                  <property name="text">
-                   <string>Snapshot</string>
-                  </property>
-                  <property name="alignment">
-                   <set>Qt::AlignmentFlag::AlignCenter</set>
-                  </property>
-                 </widget>
-                </item>
-               </layout>
-              </widget>
-             </widget>
-            </item>
-           </layout>
-          </widget>
           <widget class="QWidget" name="commentsTab">
            <attribute name="icon">
             <iconset resource="../Icons/icons.qrc">
@@ -1784,8 +1573,8 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>281</width>
-                 <height>523</height>
+                 <width>98</width>
+                 <height>85</height>
                 </rect>
                </property>
                <attribute name="icon">
@@ -11003,8 +10792,12 @@ QProgressBar::chunk{
     <iconset resource="../Icons/icons.qrc">
      <normaloff>:/Icons/icons/spmat.png</normaloff>:/Icons/icons/spmat.png</iconset>
    </property>
-   <property name="text"><string>Compiled arrays</string></property>
-   <property name="toolTip"><string>Inspect compiled circuit arrays</string></property>
+   <property name="text">
+    <string>Compiled arrays</string>
+   </property>
+   <property name="toolTip">
+    <string>Inspect compiled circuit arrays</string>
+   </property>
   </action>
   <action name="actionOnline_documentation">
    <property name="icon">

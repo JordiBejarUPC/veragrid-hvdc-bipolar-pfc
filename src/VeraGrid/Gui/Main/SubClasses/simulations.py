@@ -702,7 +702,6 @@ class SimulationsMain(TimeEventsMain):
         self.buses_for_storage = list()
 
         self.calculation_inputs_to_display = None
-        self.ui.simulation_data_island_comboBox.clear()
 
         self.available_results_dict = dict()
         self.ui.resultsTableView.setModel(None)
@@ -711,7 +710,6 @@ class SimulationsMain(TimeEventsMain):
 
         self.setup_time_sliders()
 
-        self.ui.simulationDataStructureTableView.setModel(None)
         self.ui.profiles_tableView.setModel(None)
         self.ui.resultsTableView.setModel(None)
         self.ui.dataStructureTableView.setModel(None)

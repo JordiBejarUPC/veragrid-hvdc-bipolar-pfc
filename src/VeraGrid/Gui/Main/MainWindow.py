@@ -788,7 +788,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_4, icon36, u"Diagrams")
         self.tab_17 = QWidget()
         self.tab_17.setObjectName(u"tab_17")
-        self.tab_17.setGeometry(QRect(0, 0, 400, 387))
+        self.tab_17.setGeometry(QRect(0, 0, 98, 112))
         self.verticalLayout_48 = QVBoxLayout(self.tab_17)
         self.verticalLayout_48.setObjectName(u"verticalLayout_48")
         self.multiverseTreeView = QTreeView(self.tab_17)
@@ -821,7 +821,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_17, icon94, u"Scenarios")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
-        self.tab.setGeometry(QRect(0, 0, 400, 387))
+        self.tab.setGeometry(QRect(0, 0, 98, 69))
         self.verticalLayout = QVBoxLayout(self.tab)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(0, 0, 0, 1)
@@ -1297,109 +1297,6 @@ class Ui_mainWindow(object):
         self.verticalLayout_8.addWidget(self.dataStructuresSplitter)
 
         self.modelTabWidget.addTab(self.DataTab, icon46, "")
-        self.compiledArraysTab = QWidget()
-        self.compiledArraysTab.setObjectName(u"compiledArraysTab")
-        self.horizontalLayout_7 = QHBoxLayout(self.compiledArraysTab)
-        self.horizontalLayout_7.setObjectName(u"horizontalLayout_7")
-        self.horizontalLayout_7.setContentsMargins(0, 0, 0, 0)
-        self.simulationDataSplitter = QSplitter(self.compiledArraysTab)
-        self.simulationDataSplitter.setObjectName(u"simulationDataSplitter")
-        self.simulationDataSplitter.setOrientation(Qt.Orientation.Horizontal)
-        self.frame_28 = QFrame(self.simulationDataSplitter)
-        self.frame_28.setObjectName(u"frame_28")
-        self.frame_28.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_28.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_19 = QGridLayout(self.frame_28)
-        self.gridLayout_19.setObjectName(u"gridLayout_19")
-        self.gridLayout_19.setVerticalSpacing(8)
-        self.gridLayout_19.setContentsMargins(-1, 8, 0, -1)
-        self.simulation_data_island_comboBox = QComboBox(self.frame_28)
-        self.simulation_data_island_comboBox.setObjectName(u"simulation_data_island_comboBox")
-
-        self.gridLayout_19.addWidget(self.simulation_data_island_comboBox, 0, 1, 1, 4)
-
-        self.exportSimulationDataButton = QPushButton(self.frame_28)
-        self.exportSimulationDataButton.setObjectName(u"exportSimulationDataButton")
-        self.exportSimulationDataButton.setMaximumSize(QSize(32, 16777215))
-        self.exportSimulationDataButton.setIcon(icon18)
-
-        self.gridLayout_19.addWidget(self.exportSimulationDataButton, 0, 0, 1, 1)
-
-        self.compute_simulation_data_pushButton = QPushButton(self.frame_28)
-        self.compute_simulation_data_pushButton.setObjectName(u"compute_simulation_data_pushButton")
-        self.compute_simulation_data_pushButton.setMaximumSize(QSize(32, 16777215))
-        icon115 = QIcon()
-        icon115.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.compute_simulation_data_pushButton.setIcon(icon115)
-
-        self.gridLayout_19.addWidget(self.compute_simulation_data_pushButton, 0, 5, 1, 1)
-
-        self.simulationDataStructuresTreeView = QTreeView(self.frame_28)
-        self.simulationDataStructuresTreeView.setObjectName(u"simulationDataStructuresTreeView")
-        self.simulationDataStructuresTreeView.setAnimated(True)
-
-        self.gridLayout_19.addWidget(self.simulationDataStructuresTreeView, 1, 0, 1, 6)
-
-        self.simulationDataSplitter.addWidget(self.frame_28)
-        self.frame_29 = QFrame(self.simulationDataSplitter)
-        self.frame_29.setObjectName(u"frame_29")
-        self.frame_29.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_29.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_23 = QGridLayout(self.frame_29)
-        self.gridLayout_23.setObjectName(u"gridLayout_23")
-        self.gridLayout_23.setVerticalSpacing(8)
-        self.gridLayout_23.setContentsMargins(0, 8, -1, -1)
-        self.copyArraysToNumpyButton = QPushButton(self.frame_29)
-        self.copyArraysToNumpyButton.setObjectName(u"copyArraysToNumpyButton")
-        self.copyArraysToNumpyButton.setIcon(icon84)
-
-        self.gridLayout_23.addWidget(self.copyArraysToNumpyButton, 0, 3, 1, 1)
-
-        self.compiled_arrays_step_slider = QSlider(self.frame_29)
-        self.compiled_arrays_step_slider.setObjectName(u"compiled_arrays_step_slider")
-        self.compiled_arrays_step_slider.setOrientation(Qt.Orientation.Horizontal)
-
-        self.gridLayout_23.addWidget(self.compiled_arrays_step_slider, 0, 0, 1, 1)
-
-        self.horizontalSpacer_23 = QSpacerItem(300, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_23.addItem(self.horizontalSpacer_23, 0, 2, 1, 1)
-
-        self.plotArraysButton = QPushButton(self.frame_29)
-        self.plotArraysButton.setObjectName(u"plotArraysButton")
-        self.plotArraysButton.setMinimumSize(QSize(32, 0))
-        self.plotArraysButton.setIcon(icon107)
-
-        self.gridLayout_23.addWidget(self.plotArraysButton, 0, 8, 1, 1)
-
-        self.simulationDataStructureTableView = QTableView(self.frame_29)
-        self.simulationDataStructureTableView.setObjectName(u"simulationDataStructureTableView")
-
-        self.gridLayout_23.addWidget(self.simulationDataStructureTableView, 1, 0, 1, 9)
-
-        self.copyArraysButton = QPushButton(self.frame_29)
-        self.copyArraysButton.setObjectName(u"copyArraysButton")
-        self.copyArraysButton.setMinimumSize(QSize(32, 0))
-        self.copyArraysButton.setIcon(icon108)
-
-        self.gridLayout_23.addWidget(self.copyArraysButton, 0, 4, 1, 1)
-
-        self.arrayModeComboBox = QComboBox(self.frame_29)
-        self.arrayModeComboBox.setObjectName(u"arrayModeComboBox")
-
-        self.gridLayout_23.addWidget(self.arrayModeComboBox, 0, 5, 1, 1)
-
-        self.compiled_arrays_step_label = QLabel(self.frame_29)
-        self.compiled_arrays_step_label.setObjectName(u"compiled_arrays_step_label")
-        self.compiled_arrays_step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout_23.addWidget(self.compiled_arrays_step_label, 0, 1, 1, 1)
-
-        self.simulationDataSplitter.addWidget(self.frame_29)
-
-        self.horizontalLayout_7.addWidget(self.simulationDataSplitter)
-
-        self.modelTabWidget.addTab(self.compiledArraysTab, icon16, "")
         self.commentsTab = QWidget()
         self.commentsTab.setObjectName(u"commentsTab")
         self.verticalLayout_18 = QVBoxLayout(self.commentsTab)
@@ -1409,9 +1306,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_18.addWidget(self.comments_textEdit)
 
-        icon116 = QIcon()
-        icon116.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.commentsTab, icon116, "")
+        icon115 = QIcon()
+        icon115.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.modelTabWidget.addTab(self.commentsTab, icon115, "")
 
         self.verticalLayout_9.addWidget(self.modelTabWidget)
 
@@ -1436,7 +1333,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 523))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 98, 85))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -1541,33 +1438,33 @@ class Ui_mainWindow(object):
 
         self.results_traspose_checkBox = QCheckBox(self.frame_8)
         self.results_traspose_checkBox.setObjectName(u"results_traspose_checkBox")
-        icon117 = QIcon()
-        icon117.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_traspose_checkBox.setIcon(icon117)
+        icon116 = QIcon()
+        icon116.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_traspose_checkBox.setIcon(icon116)
 
         self.horizontalLayout_2.addWidget(self.results_traspose_checkBox)
 
         self.results_as_cdf_checkBox = QCheckBox(self.frame_8)
         self.results_as_cdf_checkBox.setObjectName(u"results_as_cdf_checkBox")
-        icon118 = QIcon()
-        icon118.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_cdf_checkBox.setIcon(icon118)
+        icon117 = QIcon()
+        icon117.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_cdf_checkBox.setIcon(icon117)
 
         self.horizontalLayout_2.addWidget(self.results_as_cdf_checkBox)
 
         self.results_as_abs_checkBox = QCheckBox(self.frame_8)
         self.results_as_abs_checkBox.setObjectName(u"results_as_abs_checkBox")
-        icon119 = QIcon()
-        icon119.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_abs_checkBox.setIcon(icon119)
+        icon118 = QIcon()
+        icon118.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_abs_checkBox.setIcon(icon118)
 
         self.horizontalLayout_2.addWidget(self.results_as_abs_checkBox)
 
         self.stacked_plot_checkBox = QCheckBox(self.frame_8)
         self.stacked_plot_checkBox.setObjectName(u"stacked_plot_checkBox")
-        icon120 = QIcon()
-        icon120.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.stacked_plot_checkBox.setIcon(icon120)
+        icon119 = QIcon()
+        icon119.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.stacked_plot_checkBox.setIcon(icon119)
 
         self.horizontalLayout_2.addWidget(self.stacked_plot_checkBox)
 
@@ -1650,9 +1547,9 @@ class Ui_mainWindow(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon121 = QIcon()
-        icon121.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon121)
+        icon120 = QIcon()
+        icon120.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon120)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
@@ -1722,9 +1619,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon122 = QIcon()
-        icon122.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon122, "")
+        icon121 = QIcon()
+        icon121.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon121, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -1767,7 +1664,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_19.addWidget(self.resultsReportTextEdit)
 
-        self.resultsTabWidget.addTab(self.tab_6, icon116, "")
+        self.resultsTabWidget.addTab(self.tab_6, icon115, "")
         self.results_splitter.addWidget(self.resultsTabWidget)
 
         self.verticalLayout_45.addWidget(self.results_splitter)
@@ -1834,9 +1731,9 @@ class Ui_mainWindow(object):
 
         self.runSourceCodeButton = QPushButton(self.frame_55)
         self.runSourceCodeButton.setObjectName(u"runSourceCodeButton")
-        icon123 = QIcon()
-        icon123.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.runSourceCodeButton.setIcon(icon123)
+        icon122 = QIcon()
+        icon122.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.runSourceCodeButton.setIcon(icon122)
 
         self.horizontalLayout_3.addWidget(self.runSourceCodeButton)
 
@@ -1886,9 +1783,9 @@ class Ui_mainWindow(object):
         self.horizontalLayout_11.setContentsMargins(0, 0, 0, 0)
         self.resetConsoleButton = QPushButton(self.frame_57)
         self.resetConsoleButton.setObjectName(u"resetConsoleButton")
-        icon124 = QIcon()
-        icon124.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resetConsoleButton.setIcon(icon124)
+        icon123 = QIcon()
+        icon123.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resetConsoleButton.setIcon(icon123)
 
         self.horizontalLayout_11.addWidget(self.resetConsoleButton)
 
@@ -1913,9 +1810,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_33.addWidget(self.consoleFrame)
 
-        icon125 = QIcon()
-        icon125.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_2.addTab(self.pythonConsoleTab, icon125, "")
+        icon124 = QIcon()
+        icon124.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_2.addTab(self.pythonConsoleTab, icon124, "")
         self.sourceCodeTab = QWidget()
         self.sourceCodeTab.setObjectName(u"sourceCodeTab")
         self.verticalLayout_39 = QVBoxLayout(self.sourceCodeTab)
@@ -1939,7 +1836,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_22.addWidget(self.frame_10)
 
-        self.mainTabWidget.addTab(self.main_console_tab, icon125, "")
+        self.mainTabWidget.addTab(self.main_console_tab, icon124, "")
         self.SettingsTab = QWidget()
         self.SettingsTab.setObjectName(u"SettingsTab")
         self.gridLayout_8 = QGridLayout(self.SettingsTab)
@@ -2294,7 +2191,9 @@ class Ui_mainWindow(object):
         self.find_automatic_precission_Button = QPushButton(self.frame_19)
         self.find_automatic_precission_Button.setObjectName(u"find_automatic_precission_Button")
         self.find_automatic_precission_Button.setMaximumSize(QSize(30, 16777215))
-        self.find_automatic_precission_Button.setIcon(icon115)
+        icon125 = QIcon()
+        icon125.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.find_automatic_precission_Button.setIcon(icon125)
 
         self.gridLayout_22.addWidget(self.find_automatic_precission_Button, 8, 2, 1, 1)
 
@@ -5201,7 +5100,7 @@ class Ui_mainWindow(object):
         self.mainTabWidget.setCurrentIndex(0)
         self.modelTabWidget.setCurrentIndex(0)
         self.tabWidget_6.setCurrentIndex(0)
-        self.tabWidget_5.setCurrentIndex(2)
+        self.tabWidget_5.setCurrentIndex(0)
         self.resultsTabWidget.setCurrentIndex(0)
         self.tabWidget_2.setCurrentIndex(0)
         self.settingsTabWidget.setCurrentIndex(0)
@@ -5722,31 +5621,6 @@ class Ui_mainWindow(object):
         self.set_profile_value_pushButton.setText("")
         self.tabWidget_5.setTabText(self.tabWidget_5.indexOf(self.tab_16), QCoreApplication.translate("mainWindow", u"Time series", None))
         self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.DataTab), QCoreApplication.translate("mainWindow", u"Database", None))
-#if QT_CONFIG(tooltip)
-        self.exportSimulationDataButton.setToolTip(QCoreApplication.translate("mainWindow", u"Export simulation data", None))
-#endif // QT_CONFIG(tooltip)
-        self.exportSimulationDataButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.compute_simulation_data_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Update the islands dispayed", None))
-#endif // QT_CONFIG(tooltip)
-        self.compute_simulation_data_pushButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.copyArraysToNumpyButton.setToolTip(QCoreApplication.translate("mainWindow", u"Copy to data frame to clipboard in array format", None))
-#endif // QT_CONFIG(tooltip)
-        self.copyArraysToNumpyButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.compiled_arrays_step_slider.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Time slider</span></p><p>Move this time slider to select the appropriate time slot to view.</p><p>The first position sets the snapshot values, the rest attend to the time series values.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.plotArraysButton.setToolTip(QCoreApplication.translate("mainWindow", u"Plot values", None))
-#endif // QT_CONFIG(tooltip)
-        self.plotArraysButton.setText("")
-#if QT_CONFIG(tooltip)
-        self.copyArraysButton.setToolTip(QCoreApplication.translate("mainWindow", u"Copy array to clipboard", None))
-#endif // QT_CONFIG(tooltip)
-        self.copyArraysButton.setText("")
-        self.compiled_arrays_step_label.setText(QCoreApplication.translate("mainWindow", u"Snapshot", None))
-        self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.compiledArraysTab), QCoreApplication.translate("mainWindow", u"Compiled arrays", None))
 #if QT_CONFIG(tooltip)
         self.comments_textEdit.setToolTip(QCoreApplication.translate("mainWindow", u"Write here some comments about the grid", None))
 #endif // QT_CONFIG(tooltip)
