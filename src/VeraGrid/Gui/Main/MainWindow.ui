@@ -1784,7 +1784,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>284</width>
+                 <width>281</width>
                  <height>523</height>
                 </rect>
                </property>
@@ -10611,9 +10611,6 @@ QProgressBar::chunk{
     <addaction name="actionDetect_facilities"/>
     <addaction name="actionFuse_devices"/>
     <addaction name="actionSet_model_x_y_based_on_lat_lon"/>
-    <addaction name="actionGrid_reduction"/>
-    <addaction name="actionCandidate_investment_generator"/>
-    <addaction name="actionProcedural_grid_expansion"/>
     <addaction name="actionRestore_investments"/>
     <addaction name="actionre_index_time"/>
     <addaction name="separator"/>
@@ -10656,6 +10653,9 @@ QProgressBar::chunk{
     <addaction name="actionSubstation_wizard"/>
     <addaction name="actionScale"/>
     <addaction name="actiongrid_Generator"/>
+    <addaction name="actionProcedural_grid_expansion"/>
+    <addaction name="actionCandidate_investment_generator"/>
+    <addaction name="actionGrid_reduction"/>
    </widget>
    <addaction name="menuProject"/>
    <addaction name="menuActions"/>
@@ -11224,7 +11224,7 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/automatic_layout.png</normaloff>:/Icons/icons/automatic_layout.png</iconset>
    </property>
    <property name="text">
-    <string>Grid Generator</string>
+    <string>Grid generator</string>
    </property>
    <property name="font">
     <font/>
@@ -11809,7 +11809,7 @@ QProgressBar::chunk{
   <action name="actionGrid_reduction">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/schematic.png</normaloff>:/Icons/icons/schematic.png</iconset>
+     <normaloff>:/Icons/icons/grid_reduction.png</normaloff>:/Icons/icons/grid_reduction.png</iconset>
    </property>
    <property name="text">
     <string>Grid reduction</string>
