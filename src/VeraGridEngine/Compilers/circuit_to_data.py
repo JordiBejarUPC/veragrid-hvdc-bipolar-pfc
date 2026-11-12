@@ -1590,6 +1590,26 @@ def fill_parent_branch(i: int,
     return f, t
 
 
+def apply_tap_impedance_correction(data: PassiveBranchData,
+                                   ii: int,
+                                   elm: dev.Transformer2W | dev.Winding) -> None:
+    """
+    Scale the series resistance and reactance by the tap changer's correction at its operating position.
+
+    The factors are multipliers per tap position (1.0 means no correction), as the TapChanger stores them.
+
+    :param data: Passive branch data being compiled.
+    :param ii: Branch index in the data.
+    :param elm: Transformer or winding that owns the tap changer.
+    :return: None.
+    """
+    correction_real: float
+    correction_imag: float
+    correction_real, correction_imag = elm.tap_changer.get_impedance_correction()
+    data.R[ii] *= correction_real
+    data.X[ii] *= correction_imag
+
+
 def fill_controllable_branch(
         ii: int,
         elm: Union[dev.Transformer2W, dev.Winding, dev.UPFC],
@@ -1904,6 +1924,7 @@ def get_branch_data(
             data.R[ii] *= (1 + elm.tolerance / 100.0)
 
         data.X[ii] = elm.X
+        apply_tap_impedance_correction(data=data, ii=ii, elm=elm)
         data.G[ii] = elm.G
         data.B[ii] = elm.B
 
@@ -1975,6 +1996,7 @@ def get_branch_data(
                 data.R[ii] *= (1 + elm.tolerance / 100.0)
 
             data.X[ii] = elm.X
+            apply_tap_impedance_correction(data=data, ii=ii, elm=elm)
             data.G[ii] = elm.G
             data.B[ii] = elm.B
 

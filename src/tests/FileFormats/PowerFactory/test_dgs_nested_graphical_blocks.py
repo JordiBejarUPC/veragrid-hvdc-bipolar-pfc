@@ -12,8 +12,8 @@ import pytest
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkRef, BlkSig, BlkSlot, ElmComp, ElmDsl
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsRootBlockResult, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block,
-    parse_dgs_block_definitions_from_circuit,
+    DgsRootBlockResult, build_blkdef_statement_support_report, build_dgs_root_block_from_circuit,
+    build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
@@ -284,3 +284,141 @@ def test_dfig_dc_link_initial_condition_targets_its_executable_integrator() -> N
                                 for variable in block.state_vars)
     assert all(variable.uid in owned_uids for block in model.get_all_blocks()
                for variable in block.init_eqs if variable.name.endswith('__x'))
+
+
+def free_name_source(equation: str, host_input: str = 'x', host_params: tuple[str, ...] = ('K',),
+                     is_macro: int = 1) -> DgsCircuit:
+    """Let the formula leaf read names it does not declare, as PowerFactory macros do.
+
+    :param equation: Equation of the leaf, which declares only v and z.
+    :param host_input: Name of the calling block's input.
+    :param host_params: Parameters of the calling block.
+    :param is_macro: isMacro flag of the leaf definition.
+    :return: Complete source with two occurrences of the calling block.
+    """
+    source: DgsCircuit = nested_source()
+    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions['nested'].inputs = list((host_input,))
+    definitions['nested'].params = list(host_params)
+    definitions['gain'].params = list()
+    definitions['gain'].equations_raw = list((equation,))
+    definitions['gain'].isMacro = is_macro
+    next(reference for reference in source.blkrefs if reference.ID == 'leaf').params = list()
+    return source
+
+
+@pytest.mark.parametrize("host_input", ('x', 'Vdp'))
+def test_macro_free_names_bind_to_each_calling_block(host_input: str) -> None:
+    """A macro name it does not declare reads the input or parameter of its calling block (User Manual 30.4.10.1).
+
+    :param host_input: Name of the calling block's input, also used by the leaf.
+    :return: None.
+    """
+    block: Block = materialize(free_name_source(f'z=v+K*{host_input}', host_input))
+    nested: Block
+    gain: float
+    for nested, gain in zip(block.children, (2.0, 3.0)):
+        leaf: Block = nested.get_all_blocks()[-1]
+        variables: list[Var] = leaf.algebraic_eqs[0].get_vars()
+        assert not any('__host__' in variable.name for variable in variables)
+        assert any(variable is nested.in_vars[0] for variable in variables)
+        bindings: dict[int, float] = dict(((block.in_vars[0].uid, 4.0), (nested.in_vars[0].uid, 4.0)))
+        owner: Block
+        variable: Var
+        expression: Expr
+        for owner in nested.get_all_blocks():
+            for variable, expression in owner.event_dict.items():
+                bindings[variable.uid] = expression.eval_uid(bindings)
+        bindings[nested.out_vars[0].uid] = 4.0 + gain * 4.0
+        assert leaf.algebraic_eqs[0].eval_uid(bindings) == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize(("equation", "host_params"), (
+        ('z=v+Q', ('K',)),
+        ('z=v+K*x', ('K', 'x')),
+        # The caller's output is produced by its children, resolved only after they are built.
+        ('z=v+y', ('K',)),
+))
+def test_macro_free_name_without_a_unique_host_symbol_fails_closed(equation: str, host_params: tuple[str, ...]) -> None:
+    """An unknown name, a caller output, or a name that is both input and parameter of the caller, is rejected.
+
+    :param equation: Equation of the leaf.
+    :param host_params: Parameters of the calling block.
+    :return: None.
+    """
+    with pytest.raises(Exception, match="which is neither declared by the macro nor a unique input or parameter"):
+        materialize(free_name_source(equation, host_params=host_params))
+
+
+@pytest.mark.parametrize(("is_macro", "status"), ((1, 'supported'), (0, 'unsupported')))
+def test_free_name_outside_a_macro_stays_unsupported(is_macro: int, status: str) -> None:
+    """Only macro code is substituted into its caller; other definitions keep their own namespace.
+
+    The statement support report follows the parser.
+
+    :param is_macro: isMacro flag of the leaf definition.
+    :param status: Expected report status of the leaf statement.
+    :return: None.
+    """
+    source: DgsCircuit = free_name_source('z=v+K*x', is_macro=is_macro)
+    parsed = parse_dgs_block_definitions_from_circuit(source)['gain']
+    assert parsed.unsupported_lines == (list() if is_macro else list(('z=v+K*x',)))
+    assert sorted(parsed.host_scope_symbols) == (list(('K', 'x')) if is_macro else list())
+    definition: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'gain')
+    assert [entry.status for entry in build_blkdef_statement_support_report(definition)] == list((status,))
+
+
+@pytest.mark.parametrize("equation, sibling_signal", (('inc(held)=a+b', False), ('inc(held)=2*w', True)))
+def test_held_slot_setpoint_reads_the_executable_variables_of_its_macro(equation: str, sibling_signal: bool) -> None:
+    """A slot-omitted input initialized from wired signals keeps its held role with executable operands.
+
+    AVR shape: ``inc(VREF)=VTDA+EFD/G`` reads outputs of nested children. GOV shape: ``inc(speed_ref)=...a2``
+    reads a signal named by a cable between two children. Template duplication allocates variables by their
+    stable identity, so a provisional operand with the same effective UID would lose its value.
+
+    :param equation: Initialization of the held input.
+    :param sibling_signal: Whether the operand is the named cable from the first child to the second one.
+    :return: None.
+    """
+    source: DgsCircuit = nested_source()
+    outer: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'outer')
+    outer.inputs = list(('u', 'held'))
+    outer.equations_raw = list((equation,))
+    outer.internals = list(('w',)) if sibling_signal else list()
+    signal: BlkSig
+    for signal in source.blksigs:
+        if sibling_signal and signal.ID == 'in_second':
+            signal.pnodfrom = 'first'
+            signal.iconfrom = 2
+            signal.loc_name = 'w'
+        else:
+            pass
+    model: Block = materialize(source)
+    held: Var = next(variable for variable in model.event_dict if variable.name == 'held')
+    executable: dict[int, Var] = dict((variable.uid, variable) for block in model.get_all_blocks()
+                                      for variable in block.algebraic_vars + block.out_vars)
+    operands: list[Var] = model.event_dict[held].get_vars()
+    assert held not in model.in_vars
+    assert len(operands) == (1 if sibling_signal else 2)
+    assert all(executable.get(operand.uid, None) is operand for operand in operands), [o.name for o in operands]
+
+
+def test_initialized_parameter_keeps_its_value_while_held_setpoints_are_resolved() -> None:
+    """Only slot-omitted inputs are held from their initialization; an ``inc()`` on a parameter is not.
+
+    :return: None.
+    """
+    source: DgsCircuit = nested_source()
+    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions['outer'].inputs = list(('u', 'held'))
+    definitions['outer'].equations_raw = list(('inc(held)=a+b',))
+    definitions['gain'].equations_raw = list(('z=g*v', 'inc(g)=v'))
+    model: Block = materialize(source)
+    signal: Var = model.in_vars[0]
+    block: Block
+    for block in model.get_all_blocks():
+        parameter: Var
+        for parameter in block.event_dict:
+            # The parameter keeps its caller binding; its initialization never replaces it.
+            assert all(operand.uid != signal.uid for operand in block.event_dict[parameter].get_vars()), parameter.name
+    assert any(variable.name == 'held' for variable in model.event_dict)

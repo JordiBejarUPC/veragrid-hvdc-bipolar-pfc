@@ -2388,6 +2388,55 @@ class ElmShnt(DGSElement):
         self.cgnd: int = 0
 
 
+class ElmStactrl(DGSElement):
+    """Station controller. Read only: only the sources it drives and its control mode are imported, and
+    its sources are not written back to DGS. Without an exported control mode it controls nothing (-1)."""
+    __slots__ = (
+        "ID",
+        "loc_name",
+        "fold_id",
+        "outserv",
+        "i_ctrl",
+        "psym",
+    )
+    element_type = 'ElmStactrl'
+    properties_list = [
+        DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('i_ctrl', 'i', 'Control mode: 0 voltage control', py_name='i_ctrl'),
+    ]
+
+    def __init__(self) -> None:
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.outserv: int = 0
+        self.i_ctrl: int = -1
+        self.psym: List[str] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "ElmStactrl":
+        """Read the controller and the reactive power sources it acts on.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed station controller.
+        """
+        obj: ElmStactrl = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        n_sources: int = _parse_dgs_size(_dgs_get(parts, header_map, 'psym:SIZEROW'))
+        i: int
+        for i in range(n_sources):
+            raw_ptr: str | None = _dgs_get(parts, header_map, f'psym:{i}')
+            if raw_ptr is None or raw_ptr.strip() in {'', '*'}:
+                pass
+            else:
+                obj.psym.append(raw_ptr.strip())
+        return obj
+
+
 class ElmSvs(DGSElement):
     __slots__ = (
         "ID",
@@ -5106,6 +5155,11 @@ class TypTr2(DGSElement):
         "for_name",
         "nt2ph",
         "itapch",
+        "itapzdep",
+        "uktmn",
+        "uktmx",
+        "pcutmn",
+        "pcutmx",
     )
     element_type = 'TypTr2'
     properties_list = [
@@ -5168,6 +5222,30 @@ class TypTr2(DGSElement):
         self.for_name: str = ""
         self.nt2ph: int = 3  # 3-phase
         self.itapch: int = 0
+        self.itapzdep: int = 0
+        self.uktmn: float = 0.0
+        self.uktmx: float = 0.0
+        self.pcutmn: float = 0.0
+        self.pcutmx: float = 0.0
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "TypTr2":
+        """Read the type, plus its tap-dependent impedance, which is read only and not written back to DGS.
+
+        :param line: Raw DGS line.
+        :param header_map: Column index by header name.
+        :return: Parsed transformer type.
+        """
+        obj: TypTr2 = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        integer: DgsProperty = DgsProperty('itapzdep', 'i', 'Tap dependent impedance', py_name='itapzdep')
+        real: DgsProperty = DgsProperty('uktmn', 'r', 'Tap dependent uk or copper losses', py_name='uktmn')
+        obj.itapzdep = int(integer.parse(_dgs_get(parts, header_map, 'itapzdep')))
+        obj.uktmn = float(real.parse(_dgs_get(parts, header_map, 'uktmn')))
+        obj.uktmx = float(real.parse(_dgs_get(parts, header_map, 'uktmx')))
+        obj.pcutmn = float(real.parse(_dgs_get(parts, header_map, 'pcutmn')))
+        obj.pcutmx = float(real.parse(_dgs_get(parts, header_map, 'pcutmx')))
+        return obj
 
 
 class TypTr3(DGSElement):

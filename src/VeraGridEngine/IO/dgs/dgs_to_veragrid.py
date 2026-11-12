@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import numpy as np
+from scipy.interpolate import CubicSpline
 from typing import Set, Tuple, TypeVar
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -94,6 +95,29 @@ def _is_element_closed_by_cubicle_switches(
             return False
     # if no StaSwitch rows for those cubicles, keep backward-compatible behavior
     return True if not found_switch else True
+
+
+def _apply_cubicle_switch_state(device: dev.DynamicDevice,
+                                element_id: str,
+                                cubics_by_objid: Dict[str, List[StaCubic]],
+                                switch_by_cubic_id: Dict[str, StaSwitch] | None) -> None:
+    """
+    Take an injection out of service when an open breaker sits in its cubicle, as for branches.
+
+    :param device: Imported device of the source element.
+    :param element_id: Source element identifier.
+    :param cubics_by_objid: Cubicles by connected object identifier.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier, None when not available.
+    :return: None.
+    """
+    if switch_by_cubic_id is None:
+        pass
+    elif _is_element_closed_by_cubicle_switches(element_id=element_id,
+                                                cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id):
+        pass
+    else:
+        device.active = False
 
 
 def _get_tr3_winding_closed_states(
@@ -1446,6 +1470,49 @@ def _convert_pf_tr2_connection(code: str) -> WindingType | None:
         return None
 
 
+def get_tap_dependent_impedance_factors(typtr2: TypTr2, total_positions: int) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Get the resistance and reactance multipliers of every tap position of a two-winding transformer type.
+
+    PowerFactory interpolates uk and the copper losses between the minimum, neutral and maximum positions with
+    splines (TechRef 2-W Transformer 2.2.1.4); the natural cubic spline through those three points reproduces its
+    load-flow results. Without tap-dependent impedance every factor is 1.
+
+    :param typtr2: Transformer type.
+    :param total_positions: Number of positions of the tap changer, the first one being ntpmn.
+    :return: Resistance and reactance factors by position, relative to the neutral impedance.
+    """
+    correction_real: np.ndarray = np.ones(total_positions)
+    correction_imag: np.ndarray = np.ones(total_positions)
+    positions: List[float] = [float(typtr2.ntpmn), float(typtr2.nntap0), float(typtr2.ntpmx)]
+    uk_values: List[float] = [float(typtr2.uktmn), float(typtr2.uktr), float(typtr2.uktmx)]
+    pcu_values: List[float] = [float(typtr2.pcutmn), float(typtr2.pcutr), float(typtr2.pcutmx)]
+    data_is_valid: bool = (int(typtr2.itapzdep) == 1 and float(typtr2.strn) > 0.0
+                           and positions[0] < positions[1] < positions[2]
+                           and min(uk_values) > 0.0 and min(pcu_values) >= 0.0)
+    if data_is_valid:
+        tap: np.ndarray = float(typtr2.ntpmn) + np.arange(total_positions, dtype=float)
+        uk: np.ndarray = CubicSpline(positions, uk_values, bc_type="natural")(tap)
+        # the spline may undershoot between two points; copper losses cannot be negative
+        pcu: np.ndarray = np.maximum(CubicSpline(positions, pcu_values, bc_type="natural")(tap), 0.0)
+        # r in percent of the rated impedance: pcu [kW] / (10 * strn [MVA])
+        r_neutral: float = float(typtr2.pcutr) / (10.0 * float(typtr2.strn))
+        r_tap: np.ndarray = pcu / (10.0 * float(typtr2.strn))
+        x_neutral: float = float(np.sqrt(max(float(typtr2.uktr) ** 2 - r_neutral ** 2, 0.0)))
+        x_tap: np.ndarray = np.sqrt(np.maximum(uk * uk - r_tap * r_tap, 0.0))
+        if r_neutral > 0.0:
+            correction_real = r_tap / r_neutral
+        else:
+            pass
+        if x_neutral > 0.0:
+            correction_imag = x_tap / x_neutral
+        else:
+            pass
+    else:
+        pass
+    return correction_real, correction_imag
+
+
 def convert_dgs_to_transformer_type(typtr2: TypTr2) -> dev.TransformerType:
     """
     Convert dgs to transformer type.
@@ -2325,6 +2392,17 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
             pass
 
         trafo.tap_changer.tap_position = tap_position
+
+        correction_real: np.ndarray
+        correction_imag: np.ndarray
+        correction_real, correction_imag = get_tap_dependent_impedance_factors(
+            typtr2=typtr2_raw, total_positions=trafo.tap_changer.total_positions)
+        if trafo.tap_changer.set_impedance_correction_values(correction_real=correction_real,
+                                                             correction_imag=correction_imag):
+            pass
+        else:
+            logger.add_warning(msg="Tap-dependent impedance not applied, the neutral impedance stays",
+                               device=trafo.name, value=typtr2_raw.loc_name)
 
         fallback_tap: float = trafo.tap_changer.get_tap_module()
         fallback_tap_min: float = trafo.tap_changer.get_tap_module_min()
@@ -5739,7 +5817,8 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
                            baseMVA: float,
                            logger: Logger,
                            cubics_by_objid: Dict[str, List[StaCubic]],
-                           bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                           bus_by_term_id: Dict[str, dev.Bus],
+                           switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmsym generators.
 
@@ -5751,6 +5830,7 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     for elmsym in dgs_grid.elmsyms:
@@ -5768,6 +5848,8 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
                 parallel_index=parallel_index,
                 parallel_count=parallel_count
             )
+            _apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_generator(bus=bus, api_obj=gen)
 
 
@@ -5993,7 +6075,8 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
                       logger: Logger,
                       cubics_by_objid: Dict[str, List[StaCubic]],
                       bus_by_term_id: Dict[str, dev.Bus],
-                      phase_map: PhaseMap) -> None:
+                      phase_map: PhaseMap,
+                      switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmlod loads.
 
@@ -6004,6 +6087,7 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
     :param phase_map: Resolved terminal-conductor phase map.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     comldf = dgs_grid.comldfs[0] if len(dgs_grid.comldfs) > 0 else None
@@ -6028,6 +6112,8 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
             comldf=comldf,
             typlod=typlod,
         )
+        _apply_cubicle_switch_state(device=load, element_id=elmlod.ID, cubics_by_objid=cubics_by_objid,
+                                    switch_by_cubic_id=switch_by_cubic_id)
         grid.add_load(bus=bus, api_obj=load)
 
 
@@ -6793,6 +6879,25 @@ def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) 
         battery.freq = frequency
 
 
+def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit) -> Set[str]:
+    """
+    Get the sources driven by an in-service station controller in voltage control.
+
+    :param dgs_grid: Parsed DGS circuit.
+    :return: Identifiers of the reactive power sources those controllers act on.
+    """
+    controlled: Set[str] = set()
+    controller: ElmStactrl
+    for controller in dgs_grid.elmstactrls:
+        if bool(controller.outserv) or controller.i_ctrl != 0:
+            pass
+        else:
+            source_id: str
+            for source_id in controller.psym:
+                controlled.add(_ref_id(source_id))
+    return controlled
+
+
 def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             stacubic_dict: Dict[str, List[int]],
@@ -6802,7 +6907,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             bus_by_term_id: Dict[str, dev.Bus],
                             use_complete_models_for_injections: bool = False,
                             has_wecc_vdl_lookup: bool = False,
-                            complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
+                            complete_injection_hosts: List[dev.DynamicDevice] | None = None,
+                            switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmgenstat devices.
 
@@ -6813,16 +6919,22 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
+    station_controlled: Set[str] = _get_voltage_station_controlled_ids(dgs_grid=dgs_grid)
     for elmgenstat in dgs_grid.elmgenstats:
+        # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
+        # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
+        voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
+                                    or (not bool(elmgenstat.outserv) and _ref_id(elmgenstat.ID) in station_controlled))
         parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
         for parallel_index in range(parallel_count):
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
             if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
                     and (use_vsc_for_injections or use_complete_models_for_injections
                          or has_wecc_vdl_lookup
-                         or elmgenstat.av_mode != 'constv')):
+                         or not voltage_controlled)):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
@@ -6835,6 +6947,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count
                     )
                     grid.add_bus(dc_bus)
+                    _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_vsc(vsc)
                 else:
                     if use_complete_models_for_injections or has_wecc_vdl_lookup:
@@ -6854,6 +6968,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             host.k_droop = float(elmgenstat.ddroop)
                         else:
                             host.control_mode = GeneratorControlMode.Q
+                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                                                    cubics_by_objid=cubics_by_objid,
+                                                    switch_by_cubic_id=switch_by_cubic_id)
                         grid.add_generator(bus=bus, api_obj=host)
                     else:
                         bus, host = convert_dgs_to_static_gen(
@@ -6863,6 +6980,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             bus_by_term_id=bus_by_term_id,
                             parallel_index=parallel_index, parallel_count=parallel_count,
                             Sbase=grid.Sbase)
+                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                                                    cubics_by_objid=cubics_by_objid,
+                                                    switch_by_cubic_id=switch_by_cubic_id)
                         grid.add_static_generator(bus=bus, api_obj=host)
                     if use_complete_models_for_injections and complete_injection_hosts is not None:
                         complete_injection_hosts.append(host)
@@ -6878,6 +6998,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count,
                     Sbase=grid.Sbase
                 )
+                _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_generator(bus=bus, api_obj=gen)
 
             elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'constq':
@@ -6892,6 +7014,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count,
                     Sbase=grid.Sbase
                 )
+                _apply_cubicle_switch_state(device=battery, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_battery(bus=bus, api_obj=battery)
 
             elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
@@ -6907,6 +7031,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     host.Q = float(elmgenstat.qgini)
                     host.control_mode = GeneratorControlMode.QVDroop
                     host.k_droop = float(elmgenstat.ddroop)
+                    _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=host)
                     if complete_injection_hosts is not None:
                         complete_injection_hosts.append(host)
@@ -6922,9 +7048,11 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count
                 )
                 grid.add_bus(dc_bus)
+                _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_vsc(vsc)
 
-            elif elmgenstat.av_mode == 'constv':
+            elif voltage_controlled:
                 bus, gen = convert_dgs_staticgen_to_gen(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,
@@ -6936,6 +7064,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count,
                     Sbase=grid.Sbase
                 )
+                _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_generator(bus=bus, api_obj=gen)
             else:
                 bus, stagen = convert_dgs_to_static_gen(
@@ -6949,6 +7079,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count,
                     Sbase=grid.Sbase
                 )
+                _apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_static_generator(bus=bus, api_obj=stagen)
 
 
@@ -7001,7 +7133,8 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
                          cubics_by_objid: Dict[str, List[StaCubic]],
                          bus_by_term_id: Dict[str, dev.Bus],
                          phase_map: PhaseMap,
-                         frequency: float) -> None:
+                         frequency: float,
+                         switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmshnt devices.
 
@@ -7013,6 +7146,7 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param phase_map: Resolved terminal-conductor phase map.
     :param frequency: frequency parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     for elmshnt in dgs_grid.elmshnts:
@@ -7026,6 +7160,8 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id,
                 frequency=frequency
             )
+            _apply_cubicle_switch_state(device=cshunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
         else:
             bus, shunt = convert_dgs_to_shunt(
@@ -7038,6 +7174,8 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
                 phase_map=phase_map,
                 frequency=frequency
             )
+            _apply_cubicle_switch_state(device=shunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_shunt(bus=bus, api_obj=shunt)
 
 
@@ -7049,7 +7187,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         cubics_by_objid: Dict[str, List[StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
                         use_complete_models_for_injections: bool = False,
-                        complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
+                        complete_injection_hosts: List[dev.DynamicDevice] | None = None,
+                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmsvs devices.
 
@@ -7060,6 +7199,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
@@ -7074,6 +7214,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_bus(dc_bus)
+            _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_vsc(vsc)
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
@@ -7081,6 +7223,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                                              bus_by_term_id=bus_by_term_id)
             droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
                 elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
+            _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(droop_shunt)
@@ -7093,6 +7237,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 cubics_by_objid=cubics_by_objid,
                 bus_by_term_id=bus_by_term_id
             )
+            _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(cshunt)
@@ -8844,6 +8990,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     _add_elmasm_generators(
         dgs_grid=dgs_grid,
@@ -8870,6 +9017,7 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
         phase_map=phase_map,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     complete_injection_hosts: List[dev.DynamicDevice] = list()
     _add_elmgenstat_devices(
@@ -8883,6 +9031,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     # Alex review required: validate the bipolar VSC for balanced/three-phase load flow and short circuit.
     _add_elmvsc_devices(
@@ -8921,6 +9070,7 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         phase_map=phase_map,
         frequency=frequency,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     _add_elmsvs_devices(
         dgs_grid=dgs_grid,
@@ -8932,6 +9082,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
 
     # Loads (LV)

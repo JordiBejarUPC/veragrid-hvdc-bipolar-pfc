@@ -14,9 +14,13 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec, ElmSvs, ElmTerm, TypTr2
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _apply_elmtow_tower_coupling,
-                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line)
+from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
+                                               ElmStactrl, ElmSvs, ElmSym, ElmTerm, StaCubic, StaSwitch, TypTr2)
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
+                                                  _add_elmsvs_devices, _add_elmsym_generators,
+                                                  _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
+                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
+                                                  get_tap_dependent_impedance_factors)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
                                          StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
                                          TapModuleControl)
@@ -132,6 +136,253 @@ def test_dgs_static_generator_voltage_control_mapping(
                 assert device.control2_droop_val_max == source.usp_max
             else:
                 pass
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize(
+    "category,control_mode,controller_outserv,i_ctrl,source_outserv,option,expected_device,expected_mode",
+    (("Wind", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Solar", "constq", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Storage", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Wind", "vdroop", 1, 0, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 1, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 0, 1, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Storage", "constq", 0, 0, 0, "", DeviceType.BatteryDevice, GeneratorControlMode.Q),
+     ("Wind", "vdroop", 0, 0, 0, "vsc", DeviceType.VscDevice, None),
+     ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
+     ("Wind", "vdroop", 0, 0, 0, "wecc", DeviceType.GeneratorDevice, GeneratorControlMode.Q)),
+)
+def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
+        category: str, control_mode: str, controller_outserv: int, i_ctrl: int, source_outserv: int,
+        option: str, expected_device: DeviceType,
+        expected_mode: GeneratorControlMode | StaticGeneratorControlMode | None,
+        parallel_count: int,
+) -> None:
+    """A voltage station controller has priority over the local mode of a static PV path (TechRef Static
+    Generator, 3.3); dynamic hosts keep their own law and a source outside the controller is unaffected.
+
+    :param category: Technology label in the DGS element.
+    :param control_mode: Local PowerFactory voltage/reactive-power mode of the source.
+    :param controller_outserv: Station controller out of service.
+    :param i_ctrl: Station controller mode, 0 for voltage control.
+    :param source_outserv: Source element out of service.
+    :param option: Import option: "" static, "vsc", "complete" models or "wecc" lookup.
+    :param expected_device: Expected VeraGrid device category of the controlled source.
+    :param expected_mode: Expected control mode, None when not checked.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "controlled-source"
+    source.loc_name = "Controlled source"
+    source.cCategory = category
+    source.av_mode = control_mode
+    source.outserv = source_outserv
+    source.ngnum = parallel_count
+    source.pgini, source.qgini, source.sgn, source.usetp = 19.2, 0.0, 50.0, 1.02
+    dgs_grid.elmgenstats.append(source)
+    free: ElmGenstat = ElmGenstat()
+    free.ID = "free-source"
+    free.loc_name = "Free source"
+    free.cCategory = category
+    free.av_mode = control_mode
+    free.pgini, free.qgini, free.sgn, free.usetp = 10.0, 0.0, 20.0, 1.0
+    dgs_grid.elmgenstats.append(free)
+    controller: ElmStactrl = ElmStactrl()
+    controller.ID = "station-controller"
+    controller.outserv = controller_outserv
+    controller.i_ctrl = i_ctrl
+    controller.psym = list(("controlled-source",))
+    dgs_grid.elmstactrls.append(controller)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))), (free.ID, list((0,))))),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+
+    devices: list = list(device for device in grid.get_elements_by_type(device_type=expected_device)
+                         if str(device.idtag).startswith(source.ID))
+    assert len(devices) == parallel_count
+    device: dev.Generator | dev.StaticGenerator | dev.VSC
+    for device in devices:
+        if expected_mode is None:
+            pass
+        else:
+            assert device.control_mode == expected_mode
+        if expected_mode == GeneratorControlMode.V:
+            assert device.Vset == source.usetp
+        else:
+            pass
+
+    # The source outside the controller maps exactly as it does without any station controller.
+    reference: dev.MultiCircuit = dev.MultiCircuit()
+    reference.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    alone: DgsCircuit = DgsCircuit()
+    alone.elmgenstats.append(free)
+    _add_elmgenstat_devices(
+        dgs_grid=alone, grid=reference,
+        stacubic_dict=dict(((free.ID, list((0,))),)),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+    expected_free: list = list((type(d).__name__, str(d.control_mode)) for d in reference.get_injection_devices())
+    actual_free: list = list((type(d).__name__, str(d.control_mode)) for d in grid.get_injection_devices()
+                             if str(d.idtag).startswith(free.ID))
+    assert actual_free == expected_free
+
+
+def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
+    """Only the declared, non-empty source pointers of a station controller are kept.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0", header_map)
+    assert controller.ID == "4134" and controller.loc_name == "Zone 1"
+    assert controller.outserv == 0 and controller.i_ctrl == 0
+    assert controller.psym == ["3898"]
+
+
+@pytest.mark.parametrize(
+    "element_class,variant",
+    ((ElmSym, ""), (ElmSym, "parallel"), (ElmGenstat, ""), (ElmGenstat, "vsc"), (ElmGenstat, "battery"),
+     (ElmLod, ""), (ElmShnt, ""), (ElmShnt, "controllable"), (ElmSvs, ""), (ElmSvs, "droop")),
+)
+def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_class: type, variant: str) -> None:
+    """An open StaSwitch in the cubicle of an injection disconnects it, as it does for branches.
+
+    :param element_class: DGS injection class under test.
+    :param variant: Import path of the class: "" default, or parallel units, VSC, battery, controllable shunt, droop.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    sources: dict[str, DGSElement] = dict()
+    cubics_by_objid: dict[str, list[StaCubic]] = dict()
+    staswitches: list[StaSwitch] = list()
+    state: str
+    for state in ("open", "closed"):
+        source: DGSElement = element_class()
+        source.ID = f"{state}-source"
+        source.loc_name = f"{state} source"
+        sources[state] = source
+        cubicle: StaCubic = StaCubic()
+        cubicle.ID = f"{state}-cubicle"
+        cubicle.fold_id = "terminal"
+        cubicle.obj_id = source.ID
+        cubics_by_objid[source.ID] = list((cubicle,))
+        breaker: StaSwitch = StaSwitch()
+        breaker.fold_id = cubicle.ID
+        breaker.on_off = 0 if state == "open" else 1
+        staswitches.append(breaker)
+    for source in sources.values():
+        if element_class is ElmSym:
+            source.ngnum = 2 if variant == "parallel" else 1
+        elif element_class is ElmGenstat:
+            source.sgn = 10.0
+            if variant == "battery":
+                source.cCategory, source.av_mode = "Storage", "constq"
+            elif variant == "vsc":
+                source.cCategory, source.av_mode = "Wind", "constq"
+            else:
+                source.av_mode = "constv"
+        elif element_class is ElmShnt:
+            source.shtype, source.qtotn, source.ushnm, source.ncapa = 2, 10.0, 33.0, 1
+            source.ncapx = 2 if variant == "controllable" else 1
+        elif element_class is ElmSvs:
+            source.usetp = 1.0
+            if variant == "droop":
+                source.i_ctrl, source.i_droop, source.Srated, source.ddroop = 1, 1, 10.0, 4.0
+            else:
+                pass
+        else:
+            pass
+    dgs_grid.elmsyms = list(sources.values()) if element_class is ElmSym else list()
+    dgs_grid.elmgenstats = list(sources.values()) if element_class is ElmGenstat else list()
+    dgs_grid.elmlods = list(sources.values()) if element_class is ElmLod else list()
+    dgs_grid.elmshnts = list(sources.values()) if element_class is ElmShnt else list()
+    dgs_grid.elmsvss = list(sources.values()) if element_class is ElmSvs else list()
+    arguments: dict = dict(dgs_grid=dgs_grid, grid=grid, logger=Logger(),
+                           stacubic_dict=dict((source.ID, list((0,))) for source in sources.values()),
+                           cubics_by_objid=cubics_by_objid, bus_by_term_id=dict((("terminal", bus),)),
+                           switch_by_cubic_id=build_switch_by_cubic_id(staswitchs=staswitches))
+    if element_class is ElmSym:
+        _add_elmsym_generators(typsym_dict=dict(), baseMVA=100.0, **arguments)
+    elif element_class is ElmGenstat:
+        _add_elmgenstat_devices(use_vsc_for_injections=variant == "vsc", **arguments)
+    elif element_class is ElmLod:
+        _add_elmlod_loads(phase_map=dict(), **arguments)
+    elif element_class is ElmShnt:
+        _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
+    else:
+        _add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
+
+    devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
+                     + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))
+    opened: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("open"))
+    closed: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("closed"))
+    expected_units: int = 2 if variant == "parallel" else 1
+    assert len(opened) == len(closed) == expected_units
+    assert not any(opened) and all(closed)
+
+
+@pytest.mark.parametrize(
+    "strn,pcutr,pcutmn,pcutmx,position,impedance_factor",
+    ((1700.0, 665.6155, 672.9383, 802.5306, 2, 1.1659),  # GAS ZONE 13, fitted to its PF flows
+     (5550.0, 1129.979, 1142.412, 1362.415, 5, 1.0579)),  # GAS ZONE 16
+)
+def test_dgs_tap_dependent_impedance_reproduces_powerfactory(strn: float, pcutr: float, pcutmn: float,
+                                                             pcutmx: float, position: int,
+                                                             impedance_factor: float) -> None:
+    """The natural spline over min, neutral and max tap gives the impedance that reproduces PowerFactory flows.
+
+    :param strn: Rated power in MVA.
+    :param pcutr: Copper losses at the neutral tap in kW.
+    :param pcutmn: Copper losses at the minimum tap in kW.
+    :param pcutmx: Copper losses at the maximum tap in kW.
+    :param position: PowerFactory operating tap.
+    :param impedance_factor: |z| at that tap over |z| at the neutral tap, fitted to the GB PF results.
+    :return: None.
+    """
+    typtr2: TypTr2 = TypTr2()
+    typtr2.strn, typtr2.uktr, typtr2.pcutr = strn, 17.0, pcutr
+    typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx = 20.5118, 22.423, pcutmn, pcutmx
+    typtr2.ntpmn, typtr2.nntap0, typtr2.ntpmx, typtr2.itapzdep = 1, 8, 19, 1
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    r0: float = pcutr / (10.0 * strn)
+    x0: float = float(np.sqrt(17.0 ** 2 - r0 ** 2))
+    index: int = position - 1
+    z_factor: float = abs(complex(r0 * correction_real[index], x0 * correction_imag[index])) / 17.0
+    assert z_factor == pytest.approx(impedance_factor, abs=1e-4)
+    assert correction_real[7] == pytest.approx(1.0) and correction_imag[7] == pytest.approx(1.0)
+
+    typtr2.itapzdep = 0
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    assert np.all(correction_real == 1.0) and np.all(correction_imag == 1.0)
+
+
+def test_dgs_transformer_type_reads_its_tap_dependent_impedance() -> None:
+    """TypTr2 reads itapzdep and the min/max uk and copper losses, defaulting to no dependency when absent.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "uktr", "pcutr", "itapzdep", "uktmn", "uktmx", "pcutmn", "pcutmx"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    typtr2: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23;17;628.9542;1;20.5118;22.423;636.4;758.9", header_map)
+    assert typtr2.itapzdep == 1
+    assert (typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx) == (20.5118, 22.423, 636.4, 758.9)
+    legacy: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23", dict((("FID", 0), ("loc_name", 1))))
+    assert legacy.itapzdep == 0 and legacy.uktmn == 0.0
 
 
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))
