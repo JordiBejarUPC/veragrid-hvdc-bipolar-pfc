@@ -26,7 +26,6 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp, EditableDevic
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Profiles import AnyProfile
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, BlockParser, Block
-from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
 from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType,
@@ -2396,7 +2395,6 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     block_parser = BlockParser(
         var_factory=circuit.var_factory,
         logger=logger,
-        procedural_logic_codec=ProceduralLogicCodec(),
     )
     if symbolic_data is not None:
         if len(symbolic_data) > 0:

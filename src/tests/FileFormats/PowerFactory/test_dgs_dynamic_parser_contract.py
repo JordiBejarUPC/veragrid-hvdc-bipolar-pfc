@@ -165,7 +165,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedSwitchEventLogic,
-    ProceduralLogicCodec,
     SampledValueLogic,
 )
 from VeraGridEngine.Templates.basic_block_runtime import (
@@ -4659,7 +4658,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
         for entry in block.procedural_logic
         if isinstance(entry, ConditionalDiagnosticLogic)
     ]
-    rebuilt_block: Block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
+    rebuilt_block: Block = roundtrip_block(block)
     rebuilt_diagnostics: list[ConditionalDiagnosticLogic] = [
         entry
         for entry in rebuilt_block.procedural_logic

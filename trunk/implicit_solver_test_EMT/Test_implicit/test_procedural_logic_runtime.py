@@ -19,7 +19,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ifelse,
     lastvalue,
     picdro,
-    ProceduralLogicCodec,
+    procedural_logic_from_dict,
     reset,
     select,
 )
@@ -362,9 +362,8 @@ def _run_benchmark_simulation(
     solver: JitSymbolicSolver,
     logic_snapshot: list[dict[str, object]],
 ) -> dict[str, object]:
-    problem.sys_block.procedural_logic = Block.reconstruct_procedural_logic_entries(
-        data=logic_snapshot,
-        procedural_logic_codec=ProceduralLogicCodec(),
+    problem.sys_block.procedural_logic = procedural_logic_from_dict(
+        entries=logic_snapshot,
     )
     updater = build_boundary_updater_from_block(problem)
 
@@ -442,7 +441,6 @@ class TestProceduralLogicRuntime(unittest.TestCase):
 
         restored = roundtrip_block(
             block,
-            procedural_logic_codec=ProceduralLogicCodec(),
         )
 
         self.assertEqual(len(restored.procedural_logic), 1)

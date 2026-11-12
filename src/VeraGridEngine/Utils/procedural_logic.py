@@ -7019,30 +7019,6 @@ def clone_procedural_logic_entries(
         pass
     return remapped_entries
 
-
-class ProceduralLogicCodec:
-    """Reconstruct procedural state machines at an explicit parse boundary."""
-
-    __slots__ = ()
-
-    def parse_entries(
-            self,
-            entries: Iterable[ProceduralLogicData],
-            var_factory: VarFactory | None = None,
-    ) -> Iterable[ProceduralLogicBase]:
-        """Build typed state machines from declarative entry data.
-
-        :param entries: Declarative procedural entries.
-        :param var_factory: Optional factory required by entries holding live variables.
-        :return: Reconstructed procedural state machines.
-        """
-        entry_list: List[ProceduralLogicData] = list(entries)
-        return procedural_logic_from_dict(
-            entries=entry_list,
-            var_factory=var_factory,
-        )
-
-
 def build_boundary_updater_from_block(
         problem: ProceduralProblem,
         runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,

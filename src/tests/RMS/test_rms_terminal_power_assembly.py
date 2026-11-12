@@ -80,7 +80,6 @@ from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_r
 from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmBuild
 from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
 from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
-from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
@@ -2016,7 +2015,7 @@ def test_renewable_partial_chain_integrates_current_limits_on_polar_network() ->
         ),
     )
     assert len(template.block.procedural_logic) == 3
-    restored_logic: Block = roundtrip_block(template.block, procedural_logic_codec=ProceduralLogicCodec())
+    restored_logic: Block = roundtrip_block(template.block)
     assert len(restored_logic.procedural_logic) == 3
     assert len(template.block.state_vars) == 6
     limited_active: Var = next(

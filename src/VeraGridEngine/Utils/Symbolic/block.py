@@ -31,7 +31,7 @@ from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle import JMartiFitBundle
     from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import JMartiRuntimeData
-    from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
+    from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 else:
     pass
 
@@ -1392,33 +1392,6 @@ class Block:
         :return: Serialized procedural logic entries.
         """
         return list(entry.to_data() for entry in self.procedural_logic)
-
-    @staticmethod
-    def reconstruct_procedural_logic_entries(
-            data: List[ProceduralLogicData],
-            procedural_logic_codec: "ProceduralLogicCodec" | None,
-    ) -> List["ProceduralLogicBase"]:
-        """
-        Reconstruct typed block-attached procedural logic.
-
-        :param data: Persisted declarative logic-entry collection.
-        :param procedural_logic_codec: Explicit codec that reconstructs the
-            validated declarative entries.
-        :return: Reconstructed procedural logic entries in persisted order.
-        """
-        if len(data) == 0:
-            return list()
-        else:
-            pass
-
-        if procedural_logic_codec is None:
-            raise ValueError(
-                "Procedural logic data requires an explicit reconstruction codec"
-            )
-        else:
-            pass
-
-        return list(procedural_logic_codec.parse_entries(data))
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> "Block":
         """

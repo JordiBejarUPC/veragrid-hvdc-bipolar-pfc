@@ -23,7 +23,7 @@ from VeraGridEngine.Templates.Rms.renewable_controls.renewable_partial_chain imp
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.procedural_logic import (
-    BlockProceduralLogicUpdater, ProceduralLogicCodec,
+    BlockProceduralLogicUpdater,
     build_boundary_updater_from_block,
 )
 
@@ -107,7 +107,7 @@ def test_reeca1_thld2_retains_faulted_ipmax_until_timer_expiry() -> None:
         event_dict=block.event_dict, mode_dict=block.mode_dict,
         procedural_logic=block.procedural_logic,
     )
-    restored: Block = roundtrip_block(runtime_block, procedural_logic_codec=ProceduralLogicCodec())
+    restored: Block = roundtrip_block(runtime_block)
     problem: ActiveLimitProblem = ActiveLimitProblem(
         sys_block=restored, glob_time=vf.add_var('LimitTime'),
         static_parameter_values_mapping=dict(),

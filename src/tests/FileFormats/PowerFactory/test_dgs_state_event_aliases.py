@@ -17,7 +17,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProb
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.procedural_logic import (
-    BlockProceduralLogicUpdater, ProceduralLogicCodec, ResetOnRisingEdgeLogic,
+    BlockProceduralLogicUpdater, ResetOnRisingEdgeLogic,
     build_boundary_updater_from_block,
 )
 from tests.symbolic_block_roundtrip import roundtrip_block
@@ -112,7 +112,7 @@ def test_resolved_state_event_roundtrips_and_resets_only_its_timer() -> None:
     :return: None.
     """
     block: Block = _build_block_from_parsed(_parse_frt(), dict(), reference=_reference('634', list(('x1',))))
-    restored: Block = roundtrip_block(block, ProceduralLogicCodec())
+    restored: Block = roundtrip_block(block)
     problem: EmtProblemTemplate = EmtProblemTemplate(
         sys_block=restored, glob_time=Var('test_time'), static_parameter_values_mapping=dict())
     updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(problem)
