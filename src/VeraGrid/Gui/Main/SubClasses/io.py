@@ -1272,6 +1272,11 @@ class IoMain(ScenariosMain):
         :param file_name: Current GUI file path.
         :return: ``True`` only for native VeraGrid archive files.
         """
+        if file_name.lower().endswith(".block.veragrid"):
+            return False
+        else:
+            pass
+
         file_extension: str = pathlib.Path(file_name).suffix.lower()
         return file_extension in (".veragrid", ".gridcal")
 
@@ -1312,15 +1317,24 @@ class IoMain(ScenariosMain):
                     if file_extension == '':
                         filename = name + ".veragrid"
 
-                    # we were able to compose the file correctly, now save it
-                    self.file_name = filename
-                    options = self.get_file_save_options()
-                    options.file_type = FileType.VeraGrid
-                    self.save_file_now(
-                        filename=self.file_name,
-                        type_selected=type_selected,
-                        options=options,
-                    )
+                    if filename.lower().endswith(".block.veragrid"):
+                        error_msg(
+                            text=self.tr(
+                                "The .block.veragrid suffix is reserved for user-defined block archives."
+                            ),
+                            title=self.tr("Save file"),
+                        )
+                    else:
+                        # We were able to compose a project path that cannot be
+                        # confused with a symbolic-only user block archive.
+                        self.file_name = filename
+                        options = self.get_file_save_options()
+                        options.file_type = FileType.VeraGrid
+                        self.save_file_now(
+                            filename=self.file_name,
+                            type_selected=type_selected,
+                            options=options,
+                        )
             else:
                 # save directly
                 self.save_file_now(filename=self.file_name)
