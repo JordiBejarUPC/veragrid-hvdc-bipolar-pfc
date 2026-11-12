@@ -1377,8 +1377,11 @@ class GridMapWidget(BaseDiagramWidget):
                 vl_templates=dlg.get_voltage_levels()
             )
 
-            # create SE graphic
-            substation_graphics = self.add_api_substation(api_object=se_object, lat=lat, lon=lon)
+            # create SE graphic at the coordinates confirmed in the dialogue (the drop point
+            # is only the dialogue's initial suggestion), so the map matches the substation data
+            substation_graphics = self.add_api_substation(api_object=se_object,
+                                                          lat=dlg.get_latitude(),
+                                                          lon=dlg.get_longitude())
 
             # add voltage level graphics
             for vl in voltage_levels:
