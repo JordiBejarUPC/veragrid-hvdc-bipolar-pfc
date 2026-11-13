@@ -361,7 +361,7 @@ class Polygon(QGraphicsPolygonItem):
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
             self.update_nexus_fcn(value)
-        return super(QGraphicsPolygonItem, self).itemChange(change, value)
+        return super(Polygon, self).itemChange(change, value)
 
 
 class Square(QGraphicsRectItem):
@@ -399,7 +399,7 @@ class Square(QGraphicsRectItem):
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
             self.update_nexus_fcn(value)
-        return super(QGraphicsRectItem, self).itemChange(change, value)
+        return super(Square, self).itemChange(change, value)
 
 
 class Circle(QGraphicsEllipseItem):
@@ -433,7 +433,7 @@ class Circle(QGraphicsEllipseItem):
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
             self.update_nexus_fcn(value)
-        return super(QGraphicsEllipseItem, self).itemChange(change, value)
+        return super(Circle, self).itemChange(change, value)
 
 
 class Condenser(QGraphicsItemGroup):
@@ -479,7 +479,7 @@ class Condenser(QGraphicsItemGroup):
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
             self.update_nexus_fcn(value)
-        return super(QGraphicsItemGroup, self).itemChange(change, value)
+        return super(Condenser, self).itemChange(change, value)
 
 
 class InjectionSymbolBase(QGraphicsItemGroup):
@@ -977,4 +977,4 @@ class Line(QGraphicsLineItem):
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
             self.update_nexus_fcn(value)
-        return super(QGraphicsLineItem, self).itemChange(change, value)
+        return super(Line, self).itemChange(change, value)

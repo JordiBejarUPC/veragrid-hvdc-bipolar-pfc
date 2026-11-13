@@ -347,7 +347,7 @@ class ReliabilityStudyDriver(DriverTemplate):
                         LOLF_arr[sim_idx] += 1
             self.report_progress2(current=sim_idx, total=self.n_sim)
 
-        # TODO: Check if the +1 is correct we should divide at the end by N-1
+        # Running sample counts 1..n_sim for the cumulative Monte Carlo mean.
         sim_array = np.arange(self.n_sim) + 1
         self.results.LOLE_evolution = np.cumsum(LOLE_arr) / sim_array
         self.results.ENS_evolution = np.cumsum(ENS_arr) / sim_array

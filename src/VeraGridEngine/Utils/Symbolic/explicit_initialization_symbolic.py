@@ -230,6 +230,39 @@ Works for both RMS and EMT simulations since the symbolic block is the same.
 
 
 
+def _collect_zero_over_zero(
+        candidate: Expr,
+        uid_bindings: Dict[int, float],
+        indeterminate_divisions: Dict[Expr, Expr],
+) -> None:
+    """
+    Collect evaluable nested ``0/0`` binary divisions into ``indeterminate_divisions``.
+
+    :param candidate: Symbolic sub-expression to inspect.
+    :param uid_bindings: Variable UID bindings for numeric evaluation.
+    :param indeterminate_divisions: Output mapping from ``0/0`` division nodes to ``Const(0.0)``.
+    :return: None.
+    """
+    if isinstance(candidate, BinOp):
+        _collect_zero_over_zero(candidate.left, uid_bindings, indeterminate_divisions)
+        _collect_zero_over_zero(candidate.right, uid_bindings, indeterminate_divisions)
+        if candidate.op == "/":
+            try:
+                numerator_value = candidate.left.eval_uid(uid_bindings)
+                denominator_value = candidate.right.eval_uid(uid_bindings)
+            except (ValueError, ZeroDivisionError):
+                pass
+            else:
+                if numerator_value == 0.0 and denominator_value == 0.0:
+                    indeterminate_divisions[candidate] = Const(0.0)
+                else:
+                    pass
+        else:
+            pass
+    else:
+        pass
+
+
 def evaluate_explicit_init_equation(
         eq: Union[Expr, Const],
         event_params_array: np.ndarray,
@@ -299,32 +332,7 @@ def evaluate_explicit_init_equation(
             ) from exc
         except ZeroDivisionError as exc:
             indeterminate_divisions: Dict[Expr, Expr] = dict()
-
-            def collect_zero_over_zero(candidate: Expr) -> None:
-                """Collect evaluable nested ``0/0`` binary divisions."""
-                if isinstance(candidate, BinOp):
-                    collect_zero_over_zero(candidate.left)
-                    collect_zero_over_zero(candidate.right)
-                    if candidate.op == "/":
-                        try:
-                            numerator_value = candidate.left.eval_uid(
-                                uid_bindings
-                            )
-                            denominator_value = candidate.right.eval_uid(
-                                uid_bindings
-                            )
-                        except (ValueError, ZeroDivisionError):
-                            pass
-                        else:
-                            if (
-                                    numerator_value == 0.0
-                                    and denominator_value == 0.0
-                            ):
-                                indeterminate_divisions[candidate] = Const(0.0)
-                            else:
-                                pass
-
-            collect_zero_over_zero(eq)
+            _collect_zero_over_zero(eq, uid_bindings, indeterminate_divisions)
             if len(indeterminate_divisions) > 0:
                 try:
                     return eq.subs(indeterminate_divisions).eval_uid(uid_bindings)

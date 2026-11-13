@@ -174,15 +174,30 @@ def solve_periodic_initialization(
                             / np.sqrt(3.0) * np.sin(phases)
                         )
 
-    compiler_options = dict(
-        compiler_names_dict=problem.get_compiler_names_dict().copy(),
-        alias_names_dict=problem.get_alias_names_dict().copy(),
-        VARS_NAME=problem.VARS_NAME, DIFF_NAME=problem.DIFF_NAME,
-        EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME, PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+    compiler_names_dict = problem.get_compiler_names_dict().copy()
+    alias_names_dict = problem.get_alias_names_dict().copy()
+    residual_fn = SymbolicVector(
+        eqs=equations,
+        compiler_names_dict=compiler_names_dict,
+        alias_names_dict=alias_names_dict,
+        VARS_NAME=problem.VARS_NAME,
+        DIFF_NAME=problem.DIFF_NAME,
+        EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
+        PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
         use_jit=False,
     )
-    residual_fn = SymbolicVector(eqs=equations, **compiler_options)
-    jacobian_fn = SymbolicJacobian(eqs=equations, variables=variables, static=True, **compiler_options)
+    jacobian_fn = SymbolicJacobian(
+        eqs=equations,
+        variables=variables,
+        static=True,
+        compiler_names_dict=compiler_names_dict,
+        alias_names_dict=alias_names_dict,
+        VARS_NAME=problem.VARS_NAME,
+        DIFF_NAME=problem.DIFF_NAME,
+        EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
+        PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+        use_jit=False,
+    )
     # Electrical state derivatives have units per second; scale their rows to
     # the same order as the algebraic equations for the linear solve only.
     row_scale = np.r_[np.full(state_count, 1.0 / omega), np.ones(variable_count - state_count)]

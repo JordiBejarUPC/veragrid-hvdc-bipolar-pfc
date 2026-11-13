@@ -1289,8 +1289,7 @@ def fill_generator_parent(
 
     data.p[k] = elm.get_P_at(t_idx, scn_idx=scn_idx)
     data.active[k] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-    if hasattr(data, 'is_static_generator'):
-        data.is_static_generator[k] = elm.is_static_generator
+    data.is_static_generator[k] = elm.is_static_generator
 
     if elm.facility is not None and elm.use_facility_control:
         data.v[k] = elm.facility.get_Vset_at(t_idx, scn_idx=scn_idx)
@@ -2233,6 +2232,10 @@ def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> No
         # Use the existing earth-wire reduction. A guard wire is not a load neutral.
         # Select active circuits before inversion: absent circuits carry no series current.
         # Self blocks retain each circuit's length; mutual blocks span the shorter circuit.
+        if tower.z_abc is None or tower.y_abc is None:
+            raise ValueError(f"Line coupling {name}: tower '{tower.name}' has uncomputed z_abc/y_abc matrices")
+        else:
+            pass
         section_lengths: np.ndarray = np.minimum.outer(lengths, lengths)
         ys: np.ndarray = np.linalg.inv(tower.z_abc[np.ix_(phases, phases)] * section_lengths)
         yh: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
@@ -2393,7 +2396,6 @@ def set_control_dev(k: int,
                                       logger=logger)
 
         else:
-            # control_branch_idx[k] = len(branch_dict) + k  # TODO: why?
             control_branch_idx[k] = k
 
 
@@ -3198,7 +3200,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                     nc.generator_data.capex[idx] = investment.CAPEX
 
                 nc.generator_data.is_candidate[idx] = True
-                nc.generator_data.discount_rate[idx] = investment.group.discount_rate
+                nc.generator_data.discount_rate[idx] = (
+                    investment.group.discount_rate if investment.group is not None else 0.0
+                )
             else:
 
                 # search in batteries
@@ -3210,7 +3214,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                         nc.battery_data.capex[idx] = investment.CAPEX
 
                     nc.battery_data.is_candidate[idx] = True
-                    nc.battery_data.discount_rate[idx] = investment.group.discount_rate
+                    nc.battery_data.discount_rate[idx] = (
+                        investment.group.discount_rate if investment.group is not None else 0.0
+                    )
                 else:
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 

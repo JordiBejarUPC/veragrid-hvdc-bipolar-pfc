@@ -200,7 +200,7 @@ class Branch(BranchParent):
                  design_rate: float = 9999.0,
                  rate=9999.0,
                  tap=1.0,
-                 shift_angle=0,
+                 shift_angle=0.0,
                  active=True,
                  tolerance=0.0,
                  cost=0.0,
@@ -397,24 +397,22 @@ class Branch(BranchParent):
         """
         return self.conv[val_string.lower()]
 
-    def copy(self, bus_dict=None):
+    def copy(self, forced_new_idtag: bool = False):
         """
         Returns a copy of the branch
-        @return: A new  with the same content as this
+        :param forced_new_idtag: Generate a new idtag instead of preserving the existing one.
+        :return: A new Branch with the same content as this
         """
 
-        if bus_dict is None:
-            f = self.bus_from
-            t = self.bus_to
-        else:
-            f = bus_dict[self.bus_from]
-            t = bus_dict[self.bus_to]
+        f = self.bus_from
+        t = self.bus_to
 
         # z_series = complex(self.R, self.X)
         # y_shunt = complex(self.G, self.B)
         b = Branch(bus_from=f,
                    bus_to=t,
                    name=self.name,
+                   idtag=None if forced_new_idtag else self.idtag,
                    r=self.R,
                    x=self.X,
                    g=self.G,

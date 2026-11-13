@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from PySide6 import QtWidgets
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 from VeraGrid.Gui.DeviceEditors.ControllableShuntEditor.controllable_shunt_device_editor import (
     ControllableShuntDeviceEditorDialog,
 )
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 def build_device_editor_dialog(api_object: ALL_DEV_TYPES,
                                circuit: MultiCircuit,
-                               main_gui: VeraGridMainGUI) -> QtWidgets.QDialog:
+                               main_gui: Optional[VeraGridMainGUI] = None) -> QtWidgets.QDialog:
     """
     Build the best editor dialog for one editable device.
 

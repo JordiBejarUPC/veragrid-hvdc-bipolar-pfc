@@ -894,7 +894,7 @@ class Panda2VeraGrid:
                                 name=name)
                             )
                         elif m_tpe == 'i':
-                            vnom = api_object.Vnom if hasattr(api_object, 'Vnom') else 1.0
+                            vnom = api_object.Vnom if isinstance(api_object, dev.Bus) else 1.0
                             ibase = grid.Sbase / (vnom * math.sqrt(3))
                             value = val / ibase  # Convert kA to pu
                             grid.add_if_measurement(
@@ -935,7 +935,7 @@ class Panda2VeraGrid:
                                 name=name)
                             )
                         elif m_tpe == 'i':
-                            vnom = api_object.bus.Vnom if hasattr(api_object.bus, 'Vnom') else 1.0
+                            vnom = api_object.bus.Vnom if api_object.bus is not None else 1.0
                             ibase = grid.Sbase / (vnom * math.sqrt(3))
                             value = val / ibase  # Convert kA to pu
                             grid.add_if_measurement(
@@ -1030,7 +1030,7 @@ class Panda2VeraGrid:
                         elif m_tpe == "i":
                             if elm_tpe == 'trafo':
                                 if side == 1 or side == "hv" or side == 'from':
-                                    vnom = api_object.bus_from.Vnom if hasattr(api_object.bus_from, 'Vnom') else 1.0
+                                    vnom = api_object.bus_from.Vnom if api_object.bus_from is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_if_measurement(
@@ -1041,7 +1041,7 @@ class Panda2VeraGrid:
                                             name=name
                                         ))
                                 if side == 2 or side == "lv" or side == 'to':
-                                    vnom = api_object.bus_to.Vnom if hasattr(api_object.bus_to, 'Vnom') else 1.0
+                                    vnom = api_object.bus_to.Vnom if api_object.bus_to is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_it_measurement(
@@ -1053,7 +1053,7 @@ class Panda2VeraGrid:
                                         ))
                             elif elm_tpe == 'trafo3w':
                                 if side == 1 or side == "hv":
-                                    vnom = api_object.bus1.Vnom if hasattr(api_object.bus1, 'Vnom') else 1.0
+                                    vnom = api_object.bus1.Vnom if api_object.bus1 is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_if_measurement(
@@ -1064,7 +1064,7 @@ class Panda2VeraGrid:
                                             name=name
                                         ))
                                 if side == 2 or side == "mv":
-                                    vnom = api_object.bus2.Vnom if hasattr(api_object.bus2, 'Vnom') else 1.0
+                                    vnom = api_object.bus2.Vnom if api_object.bus2 is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_it_measurement(
@@ -1075,7 +1075,7 @@ class Panda2VeraGrid:
                                             name=name
                                         ))
                                 if side == 3 or side == "lv":
-                                    vnom = api_object.bus3.Vnom if hasattr(api_object.bus3, 'Vnom') else 1.0
+                                    vnom = api_object.bus3.Vnom if api_object.bus3 is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_it_measurement(
@@ -1087,7 +1087,7 @@ class Panda2VeraGrid:
                                         ))
                             else:
                                 if side == 1 or side == 'from':
-                                    vnom = api_object.bus_from.Vnom if hasattr(api_object.bus_from, 'Vnom') else 1.0
+                                    vnom = api_object.bus_from.Vnom if api_object.bus_from is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_if_measurement(
@@ -1098,7 +1098,7 @@ class Panda2VeraGrid:
                                             name=name
                                         ))
                                 if side == 2 or side == "to":
-                                    vnom = api_object.bus_from.Vnom if hasattr(api_object.bus_to, 'Vnom') else 1.0
+                                    vnom = api_object.bus_to.Vnom if api_object.bus_to is not None else 1.0
                                     ibase = grid.Sbase / (vnom * math.sqrt(3))
                                     value = val / ibase  # Convert kA to pu
                                     grid.add_it_measurement(

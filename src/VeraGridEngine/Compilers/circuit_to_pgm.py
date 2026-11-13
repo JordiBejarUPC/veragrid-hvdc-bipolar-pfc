@@ -723,14 +723,14 @@ def translate_pgm_results(grid: MultiCircuit, pf_res, scn_idx: int) -> PowerFlow
                                n_gen=nc.ngen,
                                n_batt=nc.nbatt,
                                n_sh=nc.nshunt,
-                               bus_names=nc.bus_names,
-                               branch_names=nc.branch_names,
-                               hvdc_names=nc.hvdc_names,
+                               bus_names=nc.bus_data.names,
+                               branch_names=nc.passive_branch_data.names,
+                               hvdc_names=nc.hvdc_data.names,
                                vsc_names=nc.vsc_data.names,
-                               gen_names=nc.generator_names,
-                               batt_names=nc.battery_names,
-                               sh_names=nc.shunt_names,
-                               bus_types=nc.bus_types)
+                               gen_names=nc.generator_data.names,
+                               batt_names=nc.battery_data.names,
+                               sh_names=nc.shunt_data.names,
+                               bus_types=nc.bus_data.bus_types)
 
     if pf_res is None:
         return results
@@ -754,7 +754,7 @@ def translate_pgm_results(grid: MultiCircuit, pf_res, scn_idx: int) -> PowerFlow
     # results.Sbus = res.S[0, :]
     results.Sf = Pf + 1j * Qf
     results.St = Pt + 1j * Qt
-    results.loading = Pf / (nc.branch_rates + 1e-20)
+    results.loading = Pf / (nc.passive_branch_data.rates + 1e-20)
     results.losses = losses
     # results.Vbranch = res.Vbranch[0, :]
     # results.If = res.If[0, :]
@@ -829,7 +829,7 @@ def translate_pgm_pf_results2d(grid: MultiCircuit, pf_res, scn_idx: int) -> Powe
     results.Sbus = P + 1j * Q
     results.Sf = Pf + 1j * Qf
     results.St = Pt + 1j * Qt
-    results.loading = Pf / (nc.branch_rates + 1e-20)
+    results.loading = Pf / (nc.passive_branch_data.rates + 1e-20)
     results.losses = losses
     # results.Vbranch = res.Vbranch[0, :]
     # results.If = res.If[0, :]

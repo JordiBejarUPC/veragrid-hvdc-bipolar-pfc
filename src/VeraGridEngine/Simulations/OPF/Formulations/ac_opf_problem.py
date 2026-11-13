@@ -388,9 +388,14 @@ class NonLinearOptimalPfProblem:
         # Since controllable shunts will be treated as generators, we deactivate them to avoid its computation in the
         # Admittance matrix. Then, the admittance elements are stored.
 
-        # TODO: this modifies the original data, better to make a copy of Y for shunts
-        nc.shunt_data.Y[self.id_sh] = 0 + 0j
-        self.admittances = nc.get_admittance_matrices()
+        # Temporarily zero controllable shunt admittances while building Ybus so nc.shunt_data.Y is preserved.
+        if self.nsh > 0:
+            orig_shunt_y = nc.shunt_data.Y[self.id_sh].copy()
+            nc.shunt_data.Y[self.id_sh] = 0 + 0j
+            self.admittances = nc.get_admittance_matrices()
+            nc.shunt_data.Y[self.id_sh] = orig_shunt_y
+        else:
+            self.admittances = nc.get_admittance_matrices()
 
         self.Qsh_max = nc.shunt_data.qmax[self.id_sh] / self.Sbase
         self.Qsh_min = nc.shunt_data.qmin[self.id_sh] / self.Sbase
@@ -567,7 +572,7 @@ class NonLinearOptimalPfProblem:
             # Slack relaxations for constraints
 
             # Cost squared since the slack is also squared
-            self.c_s = np.power(nc.passive_branch_data.overload_cost[self.br_mon_idx] + 0.1, 1.0)  # TODO power of 1???
+            self.c_s = nc.passive_branch_data.overload_cost[self.br_mon_idx] + 0.1
             self.c_v = nc.bus_data.cost_v[self.pq] + 0.1
 
         else:
@@ -1241,8 +1246,8 @@ class NonLinearOptimalPfProblem:
 
         GSpfdc = lil_matrix((self.nbus, self.n_disp_hvdc), dtype=complex)
         for k_link in range(self.n_disp_hvdc):
-            GSpfdc[self.f_disp_hvdc[k_link], k_link] = 1.0  # TODO: check that this is correct
-            GSpfdc[self.t_disp_hvdc[k_link], k_link] = -1.0  # TODO: check that this is correct
+            GSpfdc[self.f_disp_hvdc[k_link], k_link] = 1.0
+            GSpfdc[self.t_disp_hvdc[k_link], k_link] = -1.0
 
         Gslack = csc((self.nbus, self.nsl), dtype=complex)
 
@@ -1829,24 +1834,13 @@ class NonLinearOptimalPfProblem:
             Sfvmvm = vm_inv @ Ff @ vm_inv
 
             if self.options.ips_control_q_limits:  # using reactive power control
+                q_start: int = len(mu) - self.n_gen_disp - 2 * self.n_disp_hvdc
+                mu_q: Vec = mu[q_start: q_start + self.n_gen_disp]
+                q_diag: Vec = 2.0 * mu_q
 
-                # TODO: Avoid negative slicing
-
-                b = None  # This allows proper slicing of the mu vector when n_disp_hvdc is 0.
-                if self.n_disp_hvdc != 0:
-                    b = - 2 * self.n_disp_hvdc
-
-                Hqpgpg = diags(
-                    np.r_[np.array([2] * self.n_gen_disp) * mu[- self.n_gen_disp - 2 * self.n_disp_hvdc:b],
-                    np.zeros(self.nsh)]
-                )
-
-                Hqqgqg = diags(
-                    np.r_[np.array([2] * self.n_gen_disp) * mu[- self.n_gen_disp - 2 * self.n_disp_hvdc:b],
-                    np.zeros(self.nsh)]
-                )
-
-                Hqvmvm = (self.Cdispgen @ diags(mu[- self.n_gen_disp - 2 * self.n_disp_hvdc: b])
+                Hqpgpg = diags(np.r_[q_diag, np.zeros(self.nsh)])
+                Hqqgqg = diags(np.r_[q_diag, np.zeros(self.nsh)])
+                Hqvmvm = (self.Cdispgen @ diags(mu_q)
                           @ (- 2 * diags(np.power(self.Inom, 2.0)) * self.Cdispgen_t))
             else:
                 Hqpgpg = lil_matrix((self.n_gen_disp_sh, self.n_gen_disp_sh))
@@ -2344,20 +2338,22 @@ class NonLinearOptimalPfProblem:
             #         axis=0))
 
         if plot_error:
-            ips_results.plot_error()
+            self.logger.add_warning("plot_error is not available on IpsSolution")
+        else:
+            pass
 
         if not ips_results.converged or ips_results.converged:
 
             for i in range(self.nbus):
                 if abs(ips_results.dlam[i]) >= 1e-3:
-                    self.logger.add_warning('Nodal Power Balance convergence tolerance not achieved',
+                    self.logger.add_warning('Nodal Active Power Balance convergence tolerance not achieved',
                                             device_property="dlam",
                                             device=str(i),
                                             value=str(ips_results.dlam[i]),
                                             expected_value='< 1e-3')
 
-                if abs(ips_results.dlam[self.nbus + i]) >= 1e-3:  # TODO: What is the difference with the previous?
-                    self.logger.add_warning('Nodal Power Balance convergence tolerance not achieved',
+                if abs(ips_results.dlam[self.nbus + i]) >= 1e-3:
+                    self.logger.add_warning('Nodal Reactive Power Balance convergence tolerance not achieved',
                                             device_property="dlam",
                                             device=str(i),
                                             value=str(ips_results.dlam[i + self.nbus]),

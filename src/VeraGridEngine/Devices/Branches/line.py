@@ -1092,32 +1092,55 @@ class Line(BranchParent):
 
     def get_tau(self, w: float) -> float:
         """
-        get EMT delay parameter (tau) in seconds
-        :param w: 2 * pi * freq
-        :return: tau value
+        Get EMT propagation delay parameter (tau) in seconds from line ys and ysh matrices.
+
+        :param w: Angular frequency (2 * pi * freq) in rad/s
+        :return: Propagation delay tau in seconds
         """
-        if self.template is None:
+        if w <= 0.0:
             return 0.0
         else:
-            # TODO: consider using line.ys and line.ysh instead
-            # Physical parameters per unit length
-            Z = self.template.z_nabc  # Ohm/km
-            Y = self.template.y_nabc  # S/km
+            pass
 
-            Z_phys_m = Z / 1e3  # ohm/m
-            Y_phys_m = Y / 1e3  # S/m
+        ys_mat: AdmittanceMatrix = self.ys
+        ysh_mat: AdmittanceMatrix = self.ysh
+        if ys_mat.size <= 0 or ysh_mat.size <= 0:
+            return 0.0
+        else:
+            pass
 
-            # line parameters / meter
-            l_ = np.imag(Z_phys_m) / w  # H/m
-            c_ = np.imag(Y_phys_m) / w  # F/m
+        active_idx: list[int] = [
+            idx
+            for idx, is_present in enumerate((ys_mat.phN, ys_mat.phA, ys_mat.phB, ys_mat.phC))
+            if is_present and np.any(ys_mat.values[idx, :] != 0.0)
+        ]
+        if len(active_idx) == 0:
+            return 0.0
+        else:
+            pass
 
-            # v_wave and tau from the travelling wave are taken only from the diagonal components
-            L_w = l_[0, 0]
-            C_w = c_[0, 0]
-            v_wave = 1 / np.sqrt(L_w * C_w)
+        # self.ys stores total series admittance (Y_s,pu = inv(length * Z_km / Z_base)).
+        # self.ysh stores total shunt admittance scaled by 1e6 (Y_sh,pu = length * Y_km * Z_base).
+        ys_active: np.ndarray = ys_mat.values[np.ix_(active_idx, active_idx)]
+        ysh_active: np.ndarray = ysh_mat.values[np.ix_(active_idx, active_idx)] * 1e-6
 
-            # line time delay (tau) (only relevant for Bergeron and JMartí)
-            return self.length * 1e3 / v_wave  # s
+        try:
+            # Invert total series admittance to recover total series impedance Z_pu = length * Z_km / Z_base.
+            z_pu: np.ndarray = np.linalg.inv(ys_active)
+        except np.linalg.LinAlgError:
+            return 0.0
+
+        # Prefer phase A (index 1 in NABC) when available, matching the physical phase diagonal.
+        phase_pos: int = active_idx.index(1) if 1 in active_idx else 0
+        # Compute total inductance (Im(Z_pu) / w) and capacitance (Im(Y_sh,pu) / w);
+        # Z_base cancels out in the product l_total * c_total = (length * L_km) * (length * C_km).
+        l_total: float = float(np.imag(z_pu[phase_pos, phase_pos]) / w)
+        c_total: float = float(np.imag(ysh_active[phase_pos, phase_pos]) / w)
+        if l_total <= 0.0 or c_total <= 0.0:
+            return 0.0
+        else:
+            # tau = length / v_wave = length * sqrt(L_km * C_km) = sqrt(l_total * c_total).
+            return float(np.sqrt(l_total * c_total))
 
     def fill_3_phase_from_sequence(self) -> None:
         """

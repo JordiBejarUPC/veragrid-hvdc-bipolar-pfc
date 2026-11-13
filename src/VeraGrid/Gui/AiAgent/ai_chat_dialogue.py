@@ -2810,22 +2810,19 @@ class MainThreadSimulationRunner(QtCore.QObject):
             else:
                 if (not bool(status_payload.get("driver_exists", False))) and (elapsed_s < startup_grace_s):
                     time.sleep(0.25)
-                    continue
                 else:
-                    pass
-
-                if bool(status_payload.get("has_results", False)):
-                    return build_simulation_completion_tool_result(
-                        definition=definition,
-                        status_payload=status_payload,
-                        timed_out=False,
-                    )
-                else:
-                    return build_simulation_completion_tool_result(
-                        definition=definition,
-                        status_payload=status_payload,
-                        timed_out=False,
-                    )
+                    if bool(status_payload.get("has_results", False)):
+                        return build_simulation_completion_tool_result(
+                            definition=definition,
+                            status_payload=status_payload,
+                            timed_out=False,
+                        )
+                    else:
+                        return build_simulation_completion_tool_result(
+                            definition=definition,
+                            status_payload=status_payload,
+                            timed_out=False,
+                        )
 
         status_payload = self.get_simulation_status(command)
         return build_simulation_completion_tool_result(
@@ -6809,27 +6806,33 @@ class AiChatDialogue(QtWidgets.QDialog):
             re.DOTALL,
         )
 
-        def replace_block(match: re.Match[str]) -> str:
-            block_html: str = match.group(0)
-            code_text_doc: QtGui.QTextDocument = QtGui.QTextDocument()
-            code_text_doc.setHtml(block_html)
-            snippet_text: str = code_text_doc.toPlainText()
-            snippet_id: str = f"s{self._next_code_snippet_id}"
-            self._next_code_snippet_id += 1
-            self._code_snippets_by_id[snippet_id] = snippet_text
-            language_label: str = self._infer_code_language_label(block_html)
+        return block_pattern.sub(self._replace_code_block, html_fragment)
 
-            return (
-                "<div class='code-block-wrap'>"
-                "<div class='code-toolbar'>"
-                f"<span class='code-lang'>{html.escape(language_label)}</span>"
-                f"<a class='copy-link' href='copy-code://{snippet_id}'>Copy</a>"
-                "</div>"
-                f"{block_html}"
-                "</div>"
-            )
+    def _replace_code_block(self, match: re.Match[str]) -> str:
+        """
+        Wrap one rendered ``<pre><code>...</code></pre>`` block with a copy toolbar.
 
-        return block_pattern.sub(replace_block, html_fragment)
+        :param match: Regex match for the code block.
+        :returns: Decorated HTML fragment.
+        """
+        block_html: str = match.group(0)
+        code_text_doc: QtGui.QTextDocument = QtGui.QTextDocument()
+        code_text_doc.setHtml(block_html)
+        snippet_text: str = code_text_doc.toPlainText()
+        snippet_id: str = f"s{self._next_code_snippet_id}"
+        self._next_code_snippet_id += 1
+        self._code_snippets_by_id[snippet_id] = snippet_text
+        language_label: str = self._infer_code_language_label(block_html)
+
+        return (
+            "<div class='code-block-wrap'>"
+            "<div class='code-toolbar'>"
+            f"<span class='code-lang'>{html.escape(language_label)}</span>"
+            f"<a class='copy-link' href='copy-code://{snippet_id}'>Copy</a>"
+            "</div>"
+            f"{block_html}"
+            "</div>"
+        )
 
     def _format_message_html(self, message: ChatMessage, index: int, animate: bool) -> str:
         """

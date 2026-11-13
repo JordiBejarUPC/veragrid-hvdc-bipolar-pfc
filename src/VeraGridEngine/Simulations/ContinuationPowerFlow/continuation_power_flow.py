@@ -705,6 +705,8 @@ def continuation_nr(Ybus, Cf, Ct, Yf, Yt,
                 # also, initialize with the last voltage
                 V, success, i, lam, normF, Scalc = corrector(Ybus=Ybus,
                                                              S0=Sbus_base + delta,
+                                                             I0=I0,
+                                                             Y0=Y0,
                                                              V0=V,
                                                              idx_dtheta=idx_dtheta,
                                                              idx_dVm=idx_dVm,

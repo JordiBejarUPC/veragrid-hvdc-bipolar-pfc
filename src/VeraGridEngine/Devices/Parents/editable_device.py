@@ -1387,13 +1387,14 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         return "#{:02x}{:02x}{:02x}".format(r, g, b)
 
     @staticmethod
-    def hex2rgb(hexcode: int) -> Tuple[int, ...]:
+    def hex2rgb(hexcode: str) -> Tuple[int, int, int]:
         """
         Convert hexadecimal string to rgb tuple
-        :param hexcode: hexadecimal string
+        :param hexcode: hexadecimal string (e.g. '#rrggbb' or 'rrggbb')
         :return: (R, G, B)
         """
-        return tuple(map(ord, hexcode[1:].decode('hex')))
+        stripped: str = hexcode.lstrip("#")
+        return (int(stripped[0:2], 16), int(stripped[2:4], 16), int(stripped[4:6], 16))
 
     def rnd_color(self) -> str:
         """

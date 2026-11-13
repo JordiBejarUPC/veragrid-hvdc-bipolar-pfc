@@ -238,29 +238,38 @@ class RmsSimulationDriver(DriverTemplate):
                                                        DynamicIntegrationMethod.DaeAdaptiveBdf15):
                     if self.options.problem_type not in RMS_POWER_BALANCE_DAE_TYPES:
                         raise ValueError("Adaptive BDF requires a PowerBalance RMS problem")
-                    bdf15 = self.options.integration_method == DynamicIntegrationMethod.DaeAdaptiveBdf15
-                    solver_class = AdaptiveBdf15Integration if bdf15 else AdaptiveBdf12Integration
-                    self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/{5 if bdf15 else 2}")
-                    bdf_controls = dict(
-                        initial_step=self.options.bdf_initial_step or None,
-                        minimum_step=self.options.bdf_min_step,
-                        maximum_step=self.options.bdf_max_step,
-                        maximum_order=self.options.bdf_max_order,
-                        maximum_steps=self.options.bdf_max_steps,
-                        maximum_failures=self.options.bdf_max_failures,
-                        suppress_algebraic=self.options.bdf_suppress_algebraic,
-                        linear_solver=self.options.bdf_linear_solver,
-                        sparse_solver_backend_provider=sparse_solver_backend_provider,
-                    ) if bdf15 else dict(sparse_solver_backend_provider=sparse_solver_backend_provider)
-                    solver = solver_class(
-                        problem=problem, t0=0, t_end=self.options.simulation_time,
-                        h=self.options.time_step, max_iter=self.options.max_iter,
-                        tolerance=self.options.tolerance,
-                        absolute_tolerance=self.options.bdf_absolute_tolerance,
-                        relative_tolerance=self.options.bdf_relative_tolerance,
-                        cancel_checker=self.is_cancel,
-                        **bdf_controls,
-                    )
+                    else:
+                        pass
+                    if self.options.integration_method == DynamicIntegrationMethod.DaeAdaptiveBdf15:
+                        self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/5")
+                        solver = AdaptiveBdf15Integration(
+                            problem=problem, t0=0, t_end=self.options.simulation_time,
+                            h=self.options.time_step, max_iter=self.options.max_iter,
+                            tolerance=self.options.tolerance,
+                            absolute_tolerance=self.options.bdf_absolute_tolerance,
+                            relative_tolerance=self.options.bdf_relative_tolerance,
+                            cancel_checker=self.is_cancel,
+                            initial_step=self.options.bdf_initial_step or None,
+                            minimum_step=self.options.bdf_min_step,
+                            maximum_step=self.options.bdf_max_step,
+                            maximum_order=self.options.bdf_max_order,
+                            maximum_steps=self.options.bdf_max_steps,
+                            maximum_failures=self.options.bdf_max_failures,
+                            suppress_algebraic=self.options.bdf_suppress_algebraic,
+                            linear_solver=self.options.bdf_linear_solver,
+                            sparse_solver_backend_provider=sparse_solver_backend_provider,
+                        )
+                    else:
+                        self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/2")
+                        solver = AdaptiveBdf12Integration(
+                            problem=problem, t0=0, t_end=self.options.simulation_time,
+                            h=self.options.time_step, max_iter=self.options.max_iter,
+                            tolerance=self.options.tolerance,
+                            absolute_tolerance=self.options.bdf_absolute_tolerance,
+                            relative_tolerance=self.options.bdf_relative_tolerance,
+                            cancel_checker=self.is_cancel,
+                            sparse_solver_backend_provider=sparse_solver_backend_provider,
+                        )
                 elif self.options.integration_method == DynamicIntegrationMethod.DaeBackEuler:
 
                     self.report_text(

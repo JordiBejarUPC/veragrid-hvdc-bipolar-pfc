@@ -1365,7 +1365,7 @@ def create_cim_object_item(class_tag,
     item.setData(device, CIM_OBJECT_ROLE)
     item.setData(False, CIM_LOADED_ROLE)
 
-    if lazy and getattr(device, 'declared_properties', None):
+    if lazy and isinstance(device, CgmesBase) and device.declared_properties:
         # Placeholder child to show expand arrow; removed on load.
         item.appendRow(QtGui.QStandardItem(""))
 
@@ -1730,9 +1730,9 @@ class WaveformPoint:
 
 
 class SequenceEditorDialog(QtWidgets.QDialog):
-    def __init__(self, parent, sequence_type: WaveformSequenceType | V_I_CurveSequenceType | X_Y_SequenceType ):
+    def __init__(self, parent, sequence_type: type[WaveformSequenceType] | type[V_I_CurveSequenceType] | type[X_Y_SequenceType]):
         super().__init__(parent)
-        self.sequence_type = sequence_type
+        self.sequence_type: type[WaveformSequenceType] | type[V_I_CurveSequenceType] | type[X_Y_SequenceType] = sequence_type
         self._plot_dialogue: PlotDialogue | None = None
         self.setWindowTitle(self.tr("Sequence editor"))
         self.setMinimumSize(600, 500)
@@ -1757,12 +1757,14 @@ class SequenceEditorDialog(QtWidgets.QDialog):
         layout.addLayout(button_layout)
 
         self.table = QtWidgets.QTableWidget(0, 2)
-        if self.sequence_type is type[V_I_CurveSequenceType]:
+        if self.sequence_type is V_I_CurveSequenceType:
             self.table.setHorizontalHeaderLabels(["Voltage", "Current"])
-        elif self.sequence_type is type[WaveformSequenceType]:
+        elif self.sequence_type is WaveformSequenceType:
             self.table.setHorizontalHeaderLabels(["time", "value"])
-        elif self.sequence_type is type[X_Y_SequenceType]:
+        elif self.sequence_type is X_Y_SequenceType:
             self.table.setHorizontalHeaderLabels(["X", "Y"])
+        else:
+            pass
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setSelectionBehavior(QtWidgets.QTableWidget.SelectionBehavior.SelectRows)
         layout.addWidget(self.table)
@@ -1923,7 +1925,7 @@ class SequenceEditorDialog(QtWidgets.QDialog):
 
     def accept(self) -> None:
         # points count check
-        if self.sequence_type in [type[WaveformSequenceType], type[X_Y_SequenceType]]:
+        if self.sequence_type in (WaveformSequenceType, X_Y_SequenceType):
             row_count = self.table.rowCount()
             if row_count < 2:
                 QtWidgets.QMessageBox.warning(
@@ -1934,38 +1936,37 @@ class SequenceEditorDialog(QtWidgets.QDialog):
                 return
 
         # increasing values check
-        if self.sequence_type in [type[WaveformSequenceType], type[X_Y_SequenceType]]:
+        if self.sequence_type in (WaveformSequenceType, X_Y_SequenceType):
             row_count = self.table.rowCount()
             prev_x: float | None = None
             for row in range(row_count):
                 item = self.table.item(row, 0)
-                if item is None:
-                    continue
-                try:
-                    x = float(item.text())
-                except ValueError:
-                    QtWidgets.QMessageBox.warning(
-                        self,
-                        self.tr("Invalid values"),
-                        self.tr("Non-numeric value in column 0 at row {row_number}.").format(row_number=row + 1),
-                    )
-                    return
-                if prev_x is not None and x <= prev_x:
-                    if self.sequence_type is WaveformSequenceType:
+                if item is not None:
+                    try:
+                        x = float(item.text())
+                    except ValueError:
                         QtWidgets.QMessageBox.warning(
                             self,
-                            self.tr("Invalid waveform"),
-                            self.tr("Arbitrary source waveform times must be strictly increasing."),
+                            self.tr("Invalid values"),
+                            self.tr("Non-numeric value in column 0 at row {row_number}.").format(row_number=row + 1),
                         )
+                        return
+                    if prev_x is not None and x <= prev_x:
+                        if self.sequence_type is WaveformSequenceType:
+                            QtWidgets.QMessageBox.warning(
+                                self,
+                                self.tr("Invalid waveform"),
+                                self.tr("Arbitrary source waveform times must be strictly increasing."),
+                            )
 
-                    elif self.sequence_type is X_Y_SequenceType:
-                        QtWidgets.QMessageBox.warning(
-                            self,
-                            self.tr("Invalid points"),
-                            self.tr("y points must be strictly increasing."),
-                        )
-                    return
-                prev_x = x
+                        elif self.sequence_type is X_Y_SequenceType:
+                            QtWidgets.QMessageBox.warning(
+                                self,
+                                self.tr("Invalid points"),
+                                self.tr("y points must be strictly increasing."),
+                            )
+                        return
+                    prev_x = x
 
         super().accept()
 

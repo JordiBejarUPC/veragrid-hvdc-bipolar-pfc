@@ -220,7 +220,8 @@ class TimeSeriesOptimalPowerFlowThenPowerFlowInvestmentProblem(BlackBoxProblemTe
                 options=self.opf_options,
                 time_indices=self.time_indices,
                 clustering_results=self.clustering_results,
-                engine=self.engine)
+                engine=self.engine,
+                scn_idx=0)
             opf_driver.run()
 
             if np.all(opf_driver.results.converged):
@@ -236,6 +237,7 @@ class TimeSeriesOptimalPowerFlowThenPowerFlowInvestmentProblem(BlackBoxProblemTe
                                                                       vm_cost=self.vm_cost,
                                                                       vm_max=self.vm_max,
                                                                       vm_min=self.vm_min,
+                                                                      scn_idx=0,
                                                                       va_cost=self.va_cost,
                                                                       va_max=self.va_max,
                                                                       va_min=self.va_min)
