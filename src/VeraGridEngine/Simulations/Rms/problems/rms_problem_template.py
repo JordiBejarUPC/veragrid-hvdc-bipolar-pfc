@@ -11,6 +11,15 @@ import numpy as np
 import scipy.sparse as sp
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.enumerations import StaticGeneratorControlMode, ShuntControlMode, BusMode, GeneratorControlMode
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
+    voltage_q_droop, split_reactive_power_between_generators_and_batteries,
+)
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
@@ -56,6 +65,21 @@ def rectangular_current_from_power(
         current_real = 0.0
         current_imaginary = 0.0
     return current_real, current_imaginary
+
+
+
+def static_generator_droop_power(reference: complex, voltage: complex,
+                                 snom: float, droop: float, vset: float,
+                                 vmin: float, vmax: float, sbase: float) -> complex:
+    """Return the solved AC injection in system pu for one Q-V droop device.
+
+    ``reference`` is its saved P/Q setpoint in system pu. The underlying VSC
+    curve uses absorbed Q, while a static generator uses injected Q.
+    """
+    return complex(reference.real, -voltage_q_droop(
+        ut=voltage, u_setpoint_min=vmin, u_setpoint_max=vmax,
+        u_setpoint=vset, Q_setpoint=-reference.imag,
+        S_r=snom, droop=droop, Q_min=-np.inf, Q_max=np.inf, S_base=sbase))
 
 
 class CompiledScalarRmsProblem:
@@ -399,10 +423,18 @@ class RmsProblemTemplate(ABC):
         else:
             return complex(0.0, 0.0)
 
-    def get_static_generator_injection_data(self, elm: ALL_DEV_TYPES) -> complex:
+    def get_static_generator_injection_data(self, elm: StaticGenerator,
+                                            bus_dict: Dict[Bus, int]) -> complex:
         if elm.active:
             scale = 1000.0 if elm.use_kw else 1.0
-            return elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            reference = elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            if elm.control_mode == StaticGeneratorControlMode.QVDroop and elm.droop > 0.0:
+                voltage = self.power_flow_results.voltage[bus_dict[elm.bus]]
+                return static_generator_droop_power(
+                    reference=reference, voltage=voltage, snom=elm.Snom / scale,
+                    droop=elm.droop, vset=elm.Vset, vmin=elm.Vset_min,
+                    vmax=elm.Vset_max, sbase=self.grid.Sbase)
+            return reference
         else:
             return complex(0.0, 0.0)
 
@@ -418,8 +450,104 @@ class RmsProblemTemplate(ABC):
         else:
             return complex(0.0, 0.0)
 
-    def get_controllable_shunt_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        return self.get_shunt_injection_data(elm=elm, bus_dict=bus_dict)
+    def get_controllable_shunt_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int],
+                                             shunt_index: int | None = None) -> complex:
+        """Seed controlled shunts from their solved reactive-power allocation.
+
+        :param elm: Shunt whose fixed conductance remains an API property.
+        :param bus_dict: Physical bus indices in the solved circuit.
+        :param shunt_index: Combined fixed/controlled shunt result index, when already known.
+        :return: Injected complex power in system per unit.
+        """
+        injection: complex = self.get_shunt_injection_data(elm=elm, bus_dict=bus_dict)
+        if elm.active:
+            if shunt_index is None:
+                shunt_index = len(self.grid.shunts) + self.grid.controllable_shunts.index(elm)
+            else:
+                pass
+            # Power-flow shunt_q uses consumption convention, whereas the RMS
+            # network boundary uses positive injected reactive power.
+            return complex(injection.real, -self.power_flow_results.shunt_q[shunt_index] / self.grid.Sbase)
+        else:
+            return injection
+
+    def recover_continuous_shunt_operating_points(
+            self, injection_init_data: Dict[str, complex], bus_dict: Dict[Bus, int]) -> None:
+        """Recover missing continuous-shunt Q without changing power-flow results.
+
+        :param injection_init_data: Per-device RMS operating points to update.
+        :param bus_dict: Physical bus indices matching the solved voltages.
+        :return: None.
+        """
+        # Only continuous voltage control lacks an explicit per-shunt output.
+        # Fixed and droop devices retain their existing initialization paths.
+        selected: bool = any(elm.active and elm.control_mode == ShuntControlMode.Continuous
+                             and not elm.bus.is_slack for elm in self.grid.controllable_shunts)
+        if selected:
+            nc: NumericalCircuit = compile_numerical_circuit_at(
+                circuit=self.grid, bus_dict=bus_dict, logger=Logger())
+            indices: np.ndarray = np.flatnonzero(
+                nc.shunt_data.active
+                & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
+                & (nc.bus_data.bus_types[nc.shunt_data.bus_idx] != BusMode.Slack_tpe.value))
+            voltage: np.ndarray = self.power_flow_results.voltage
+            vm: Vec = np.abs(voltage)
+            shunt_bus: np.ndarray = nc.shunt_data.bus_idx[indices]
+            count: int = nc.generator_data.nelm
+            # Reuse the compiled ZIP decomposition and existing controller laws
+            # so other devices are removed from the solved bus residual once.
+            qfixed: Vec = nc.bus_data.q_fixed - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm) * vm
+            qfixed += (StaticGeneratorDroop(nc).delta_q_bus(voltage, include_generators=False)
+                       + ShuntDroop(nc).delta_q_bus(voltage)) * nc.Sbase
+            generator_q: Vec
+            battery_q: Vec
+            # Recover the actual solved balance, including beyond-limit points.
+            # This allocation is initialization, not a second constrained PF.
+            generator_q, battery_q = split_reactive_power_between_generators_and_batteries(
+                Qbus=self.power_flow_results.Sbus.imag, Qfixed_bus=qfixed,
+                gen_bus_idx=np.concatenate((nc.generator_data.bus_idx, shunt_bus)),
+                Qmin_gen=np.concatenate((nc.generator_data.qmin, -nc.shunt_data.qmax[indices] * vm[shunt_bus] ** 2)),
+                Qmax_gen=np.concatenate((nc.generator_data.qmax, -nc.shunt_data.qmin[indices] * vm[shunt_bus] ** 2)),
+                gen_status=np.concatenate((nc.generator_data.active, np.ones(len(indices), dtype=bool))),
+                control_mode_int_gen=np.concatenate((nc.generator_data.control_mode_int,
+                    np.full(len(indices), GeneratorControlMode.V.idx(), dtype=int))),
+                Q0_gen=np.concatenate((self.power_flow_results.gen_q, np.zeros(len(indices)))),
+                Vset_gen=np.concatenate((nc.generator_data.v, nc.shunt_data.vset[indices])),
+                k_droop_gen=np.concatenate((nc.generator_data.k_droop, np.zeros(len(indices)))),
+                dead_band_gen=np.concatenate((nc.generator_data.dead_band, np.zeros(len(indices)))),
+                batt_bus_idx=nc.battery_data.bus_idx, Qmin_batt=nc.battery_data.qmin,
+                Qmax_batt=nc.battery_data.qmax, batt_status=nc.battery_data.active,
+                control_mode_int_batt=nc.battery_data.control_mode_int,
+                Q0_batt=self.power_flow_results.battery_q,
+                v_ctrl_val_gen=GeneratorControlMode.V.idx(),
+                qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(), Vm=vm,
+                enforce_q_limits=False, atol=1e-12)
+            # Update only devices sharing an affected bus. Other buses retain
+            # the worker's slack and generator allocation without reinterpretation.
+            affected: np.ndarray = np.zeros(nc.nbus, dtype=bool)
+            affected[shunt_bus] = True
+            for i, elm in enumerate(self.grid.generators):
+                if affected[nc.generator_data.bus_idx[i]] and elm.active:
+                    initial: complex = injection_init_data[elm.idtag]
+                    injection_init_data[elm.idtag] = complex(initial.real, generator_q[i] / nc.Sbase)
+                else:
+                    pass
+            for i, elm in enumerate(self.grid.batteries):
+                if affected[nc.battery_data.bus_idx[i]] and elm.active:
+                    initial = injection_init_data[elm.idtag]
+                    injection_init_data[elm.idtag] = complex(initial.real, battery_q[i] / nc.Sbase)
+                else:
+                    pass
+            for offset, index in enumerate(indices):
+                identity: str = str(nc.shunt_data.idtag[index])
+                initial = injection_init_data[identity]
+                # The residual adds to any initially stamped susceptance.
+                base: complex = -voltage[shunt_bus[offset]] * np.conj(
+                    nc.shunt_data.Y[index] / nc.Sbase * voltage[shunt_bus[offset]])
+                injection_init_data[identity] = complex(
+                    initial.real, base.imag + generator_q[count + offset] / nc.Sbase)
+        else:
+            pass
 
     def get_current_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
         if elm.active:
@@ -450,21 +578,25 @@ class RmsProblemTemplate(ABC):
             injection_init_data[elm.idtag] = Sdev
 
         for elm in self.grid.get_static_generators():
-            Sdev = self.get_static_generator_injection_data(elm=elm)
+            Sdev = self.get_static_generator_injection_data(elm=elm, bus_dict=bus_dict)
             injection_init_data[elm.idtag] = Sdev
 
         for elm in self.grid.get_shunts():
             Sdev = self.get_shunt_injection_data(elm=elm, bus_dict=bus_dict)
             injection_init_data[elm.idtag] = Sdev
 
-        for elm in self.grid.get_controllable_shunts():
-            Sdev = self.get_controllable_shunt_injection_data(elm=elm, bus_dict=bus_dict)
+        for index, elm in enumerate(self.grid.get_controllable_shunts()):
+            Sdev = self.get_controllable_shunt_injection_data(
+                elm=elm, bus_dict=bus_dict, shunt_index=len(self.grid.shunts) + index)
             injection_init_data[elm.idtag] = Sdev
 
         for elm in self.grid.get_current_injections():
             Sdev = self.get_current_injection_data(elm=elm, bus_dict=bus_dict)
             injection_init_data[elm.idtag] = Sdev
 
+        # TODO: Report solved continuous controllable-shunt Q in power-flow
+        # shunt_q; then initialize directly instead of recovering this residual.
+        self.recover_continuous_shunt_operating_points(injection_init_data, bus_dict)
         return injection_init_data
 
     def report_progress(self, val: float) -> None:

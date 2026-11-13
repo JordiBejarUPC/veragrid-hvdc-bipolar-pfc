@@ -1,0 +1,179 @@
+{
+  "file": "nine_bus_avr_amplidyne.dgs",
+  "sha256": "5c4cd490bf2267b715beb96f7d898f92c77567e0adbcdc9d7f91b4d91b3ce909",
+  "mode": "mechanical_step",
+  "step_s": 0.001,
+  "passed": false,
+  "machines": [
+    {
+      "name": "G1",
+      "states": 5,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q"
+      ],
+      "controller_blocks": [],
+      "ownership_conflicts": 0
+    },
+    {
+      "name": "G2",
+      "states": 10,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q",
+        "psi2q",
+        "1/(1+sT)__x",
+        "1/(K+sT)__x",
+        "K/(1+sT)__x",
+        "sK/(1+sT)__x"
+      ],
+      "controller_blocks": [
+        "avr_IEEET1S"
+      ],
+      "ownership_conflicts": 0
+    },
+    {
+      "name": "G3",
+      "states": 6,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q",
+        "psi2q"
+      ],
+      "controller_blocks": [],
+      "ownership_conflicts": 0
+    }
+  ],
+  "native_contracts": [
+    {
+      "id": "111",
+      "type_id": "233",
+      "name": "G1",
+      "speed_reference": 1
+    },
+    {
+      "id": "112",
+      "type_id": "234",
+      "name": "G2",
+      "speed_reference": 0
+    },
+    {
+      "id": "113",
+      "type_id": "235",
+      "name": "G3",
+      "speed_reference": 0
+    }
+  ],
+  "native_types": [
+    {
+      "name": "G1",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.0
+    },
+    {
+      "name": "G2",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.121852
+    },
+    {
+      "name": "G3",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.119255
+    }
+  ],
+  "event": {
+    "device": "G2",
+    "parameter": "pt",
+    "time_s": 0.1,
+    "initial": 1.0028165365236295,
+    "value": 1.0128165365236295,
+    "increment_pu": 0.01
+  },
+  "initialized": true,
+  "converged": false,
+  "finite": true,
+  "samples": 102,
+  "final_time_s": 0.101,
+  "states": 21,
+  "trace": "nine_bus_avr_amplidyne_mechanical_step_0.001.csv",
+  "maximum_departure": {
+    "G1__p_mw": 0.00019707092143050886,
+    "G1__q_mvar": 0.00028416213600479523,
+    "G1__voltage_pu": 1.1448029990646091e-07,
+    "G1__speed": 4.16815471027121e-11,
+    "G1__phi": 0.0,
+    "G2__p_mw": 0.0002789596913146397,
+    "G2__q_mvar": 0.000344530526463771,
+    "G2__voltage_pu": 9.424762201781789e-07,
+    "G2__speed": 1.2747795767875658e-06,
+    "G2__phi": 4.805648647909777e-07,
+    "G3__p_mw": 7.875263979428837e-05,
+    "G3__q_mvar": 0.00018792926576871594,
+    "G3__voltage_pu": 3.039192200127161e-07,
+    "G3__speed": 1.3081802308079205e-10,
+    "G3__phi": 3.3603675397841926e-11
+  },
+  "diagnostics": [
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G1",
+      "value": "-80.0"
+    },
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G1",
+      "value": "80.0"
+    },
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G2",
+      "value": "-40.0"
+    },
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G2",
+      "value": "60.0"
+    },
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G3",
+      "value": "-40.0"
+    },
+    {
+      "severity": "Warning",
+      "message": "Interpreting set point as not in p.u.",
+      "device": "G3",
+      "value": "60.0"
+    },
+    {
+      "severity": "Error",
+      "message": "RMS Newton correction budget exhausted at 0.102 s (macro step 102); the failed step is omitted.",
+      "device": "BackEulerImplicitIntegration",
+      "value": "3.020860182819623e-08"
+    }
+  ],
+  "seconds": 4.468684588999167
+}

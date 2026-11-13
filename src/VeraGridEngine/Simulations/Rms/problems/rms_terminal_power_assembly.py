@@ -82,6 +82,7 @@ def resolve_rms_mapped_power_references(
         bus_index: int | None = None,
         bus_is_dc: bool | None = None,
         ignore_dc_from_reactive: bool = False,
+        bus_dc_negative_index: int | None = None,
 ) -> list[RmsMappedPowerEntry]:
     """Normalize canonical P/Q mappings against static-device topology."""
     p: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.P)
@@ -90,6 +91,18 @@ def resolve_rms_mapped_power_references(
     qf: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Qf)
     pt: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Pt)
     qt: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Qt)
+    positive_dc_power = _resolve_mapped_power(model,VarPowerFlowReferenceType.Pfp_vsc)
+    negative_dc_power = _resolve_mapped_power(model,VarPowerFlowReferenceType.Pfn_vsc)
+    bipolar = positive_dc_power is not None or negative_dc_power is not None
+    if bipolar:
+        if (positive_dc_power is None or negative_dc_power is None
+                or bus_from_index is None or not bus_from_is_dc
+                or bus_dc_negative_index is None
+                or bus_dc_negative_index in (bus_from_index,bus_to_index)):
+            raise ValueError('RMS bipolar converter requires both pole powers and three distinct terminals')
+        # Pf remains the aggregate converter probe; only the physical pole
+        # powers belong in the separate DC nodal balances.
+        pf = positive_dc_power
     has_bus_mapping = p is not None or q is not None
     has_branch_mapping = any(value is not None for value in (pf, qf, pt, qt))
     if has_bus_mapping and has_branch_mapping:
@@ -133,13 +146,18 @@ def resolve_rms_mapped_power_references(
         result.append(RmsMappedPowerEntry(
             bus_index=bus_from_index,
             sign=-1.0,
-            active_reference=VarPowerFlowReferenceType.Pf if pf is not None else None,
+            active_reference=(VarPowerFlowReferenceType.Pfp_vsc if bipolar else VarPowerFlowReferenceType.Pf) if pf is not None else None,
             reactive_reference=VarPowerFlowReferenceType.Qf if qf is not None else None,
             active_power=pf,
             reactive_power=qf,
         ))
     else:
         pass
+    if bipolar:
+        result.append(RmsMappedPowerEntry(
+            bus_index=bus_dc_negative_index,sign=-1.0,
+            active_reference=VarPowerFlowReferenceType.Pfn_vsc,reactive_reference=None,
+            active_power=negative_dc_power,reactive_power=None))
     if pt is not None or qt is not None:
         if bus_to_index is None or bus_to_is_dc is None:
             raise ValueError("RMS to terminal requires two-terminal device topology")
@@ -196,6 +214,7 @@ def assemble_rms_mapped_power_references(
         bus_index: int | None = None,
         bus_is_dc: bool | None = None,
         ignore_dc_from_reactive: bool = False,
+        bus_dc_negative_index: int | None = None,
 ) -> bool:
     """Assemble mapped RMS powers using topology supplied by the static device.
 
@@ -216,6 +235,7 @@ def assemble_rms_mapped_power_references(
         bus_index=bus_index,
         bus_is_dc=bus_is_dc,
         ignore_dc_from_reactive=ignore_dc_from_reactive,
+        bus_dc_negative_index=bus_dc_negative_index,
     )
     for entry in entries:
         if entry.active_power is not None:

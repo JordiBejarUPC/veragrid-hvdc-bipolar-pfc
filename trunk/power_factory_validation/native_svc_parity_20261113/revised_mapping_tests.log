@@ -1,0 +1,3 @@
+Command: .venv/bin/python -m pytest -q src/tests/PowerFlow/test_controlled_shunt_q_workflow.py src/tests/PowerFlow/test_shunt_qv_droop.py src/tests/RMS/test_rms_terminal_power_assembly.py trunk/power_factory_validation/native_svc_parity_20261113/test_svc_native_parity.py -k 'shunt or generator_and_voltage or native_svc'
+Result: 76 passed, 238 deselected, 2 warnings in 30.43s
+Warnings: existing Numba csc_add_ff cache warnings.

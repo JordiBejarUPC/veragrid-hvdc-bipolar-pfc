@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -127,10 +127,10 @@
     <span class="n">dense_lstsq_fallback</span><span class="p">,</span>
     <span class="n">maybe_apply_backtracking</span><span class="p">,</span>
     <span class="n">maybe_check_index1</span><span class="p">,</span>
-    <span class="n">sparse_lsqr_fallback</span><span class="p">,</span>
     <span class="n">with_newton_diagnostics</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.problems.emt_problem_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BoundaryUpdaterCapabilities</span><span class="p">,</span>
     <span class="n">EmtBoundaryUpdateProtocol</span><span class="p">,</span>
     <span class="n">EmtProblemTemplate</span><span class="p">,</span>
     <span class="n">get_solver_forced_event_time</span><span class="p">,</span>
@@ -142,11 +142,23 @@
     <span class="n">EagerEquationCompiler</span><span class="p">,</span> <span class="n">EquationCompiler</span><span class="p">,</span> <span class="n">MatrixVectorizedCompiler</span><span class="p">,</span>
     <span class="n">_compile_to_file</span><span class="p">,</span> <span class="n">_fingerprint_codegen_expr</span><span class="p">,</span> <span class="n">_StructuralExpressionContext</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver</span><span class="w"> </span><span class="kn">import</span> <span class="n">StructuralCompiledSparseFactorizationManager</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">StructuralCompiledSparseFactorizationManager</span><span class="p">,</span>
+    <span class="n">_all_finite</span><span class="p">,</span>
+    <span class="n">_reject_states_without_trapezoidal_history</span><span class="p">,</span>
+    <span class="n">_sparse_factor_manager_fallback</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">get_adaptive_recompute_threshold</span><span class="p">,</span>
+    <span class="n">confirms_with_fresh_factors</span><span class="p">,</span>
+    <span class="n">factorization_inputs_changed</span><span class="p">,</span>
+    <span class="n">needs_confirming_correction</span><span class="p">,</span>
+    <span class="n">needs_factor_refresh</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DummySignal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
 
 
 <span class="n">DenseFactorization</span> <span class="o">=</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
@@ -286,17 +298,6 @@
 <span class="sd">    :return: Solution vector.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">manager</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_sparse_factor_manager_fallback</span><span class="p">(</span><span class="n">manager</span><span class="p">:</span> <span class="n">StructuralCompiledSparseFactorizationManager</span><span class="p">,</span> <span class="n">rhs</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Solve one sparse fallback least-squares system.</span>
-
-<span class="sd">    :param manager: Sparse factorization manager.</span>
-<span class="sd">    :param rhs: Right-hand side vector.</span>
-<span class="sd">    :return: Fallback solution vector.</span>
-<span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">sparse_lsqr_fallback</span><span class="p">(</span><span class="n">manager</span><span class="o">.</span><span class="n">get_active_matrix</span><span class="p">(),</span> <span class="n">rhs</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_sparse_factor_manager_matrix</span><span class="p">(</span><span class="n">manager</span><span class="p">:</span> <span class="n">StructuralCompiledSparseFactorizationManager</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">csc_matrix</span><span class="p">:</span>
@@ -1050,7 +1051,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.solvers.html#VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver.SparseADJacobian">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SparseADJacobian</span><span class="p">:</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s1">'verbose'</span><span class="p">,</span> <span class="s1">'equations'</span><span class="p">,</span> <span class="s1">'variables'</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="s1">'diff_vars'</span><span class="p">,</span> <span class="s1">'method'</span><span class="p">,</span> <span class="s1">'dtype'</span><span class="p">,</span>
+        <span class="s1">'verbose'</span><span class="p">,</span> <span class="s1">'equations'</span><span class="p">,</span> <span class="s1">'variables'</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="s1">'method'</span><span class="p">,</span> <span class="s1">'dtype'</span><span class="p">,</span>
         <span class="s1">'n_rows'</span><span class="p">,</span> <span class="s1">'n_cols'</span><span class="p">,</span> <span class="s1">'var_map'</span><span class="p">,</span> <span class="s1">'col_rows'</span><span class="p">,</span> <span class="s1">'J'</span><span class="p">,</span> <span class="s1">'colors'</span><span class="p">,</span> <span class="s1">'n_colors'</span><span class="p">,</span>
         <span class="s1">'color_groups'</span><span class="p">,</span> <span class="s1">'color_ptr'</span><span class="p">,</span> <span class="s1">'color_cols'</span><span class="p">,</span> <span class="s1">'col_ptr'</span><span class="p">,</span> <span class="s1">'row_idx'</span><span class="p">,</span> <span class="s1">'data_idx'</span><span class="p">,</span>
         <span class="s1">'_compiler'</span><span class="p">,</span> <span class="s1">'_ad_kernel'</span><span class="p">,</span> <span class="s1">'_master_dispatcher'</span><span class="p">,</span> <span class="s1">'_seed_matrix'</span><span class="p">,</span> <span class="s1">'_jvp_work_buffer'</span><span class="p">,</span> <span class="s1">'_data_buffer'</span>
@@ -1060,7 +1061,6 @@
             <span class="n">equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span>
             <span class="n">variables</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span>
             <span class="n">parameters</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span>
-            <span class="n">diff_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span>
             <span class="n">method</span><span class="p">:</span> <span class="n">DynamicIntegrationMethod</span><span class="p">,</span>
             <span class="n">use_cse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
             <span class="n">dtype</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
@@ -1070,7 +1070,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">equations</span> <span class="o">=</span> <span class="n">equations</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">variables</span> <span class="o">=</span> <span class="n">variables</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">parameters</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">diff_vars</span> <span class="o">=</span> <span class="n">diff_vars</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">=</span> <span class="n">method</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span> <span class="o">=</span> <span class="n">dtype</span>
 
@@ -1178,7 +1177,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">col_ptr</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">row_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_idx</span> <span class="o">=</span> <span class="n">col_ptr</span><span class="p">,</span> <span class="n">row_idx</span><span class="p">,</span> <span class="n">data_idx</span>
 
         <span class="c1"># Compile the generic eager AD kernel once and reuse it across graph colors.</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span> <span class="o">=</span> <span class="n">EagerEquationCompiler</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">,</span> <span class="n">diff_vars</span><span class="o">=</span><span class="n">diff_vars</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="p">:</span> <span class="n">EagerEquationCompiler</span> <span class="o">=</span> <span class="n">EagerEquationCompiler</span><span class="p">(</span>
+            <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
         <span class="n">k_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"advec_step_generic_</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_cols</span><span class="si">}</span><span class="s2">"</span>
         <span class="n">py_ad</span><span class="p">,</span> <span class="n">signature_tpe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="o">.</span><span class="n">compile_ad_kernel</span><span class="p">(</span>
             <span class="n">equations</span><span class="p">,</span>
@@ -1307,7 +1307,9 @@
         <span class="s1">'_predictor'</span><span class="p">,</span> <span class="s1">'_runtime_param_count'</span><span class="p">,</span> <span class="s1">'_static_parameter_buffer'</span><span class="p">,</span> <span class="s1">'_full_parameter_buffer'</span><span class="p">,</span> <span class="s1">'_residual_buffer'</span><span class="p">,</span>
         <span class="s1">'_trial_state_buffer'</span><span class="p">,</span> <span class="s1">'_trial_residual_buffer'</span><span class="p">,</span> <span class="s1">'_trial_residual_evaluator'</span><span class="p">,</span>
         <span class="s1">'_backend_build_stats'</span><span class="p">,</span> <span class="s1">'_last_runtime_stats'</span><span class="p">,</span> <span class="s1">'_sparse_solver_backend_provider'</span><span class="p">,</span> <span class="s1">'_sparse_factorization_manager'</span><span class="p">,</span> <span class="s1">'_cancel_checker'</span><span class="p">,</span> <span class="s1">'_progress_signal'</span><span class="p">,</span>
-        <span class="s1">'_diff_base_var_indices'</span>
+        <span class="s1">'_diff_base_var_indices'</span><span class="p">,</span> <span class="s1">'_use_compiled_runtime_parameters'</span><span class="p">,</span>
+        <span class="s1">'_last_factorization_parameter_snapshot'</span><span class="p">,</span> <span class="s1">'_has_factorization_parameter_snapshot'</span><span class="p">,</span> <span class="s1">'_last_macro_newton_iterations'</span><span class="p">,</span>
+        <span class="s1">'_confirming_base_state'</span><span class="p">,</span> <span class="s1">'_last_factorization_step'</span>
     <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -1325,7 +1327,8 @@
                  <span class="n">newton_diag_config</span><span class="p">:</span> <span class="n">NewtonDiagnosticsConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">progress_signal</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">cancel_checker</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">newton_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">)</span><span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">newton_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
+                 <span class="n">use_compiled_runtime_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span><span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param problem: The DAE problem definition.</span>
 <span class="sd">        :param t0: Initial time.</span>
@@ -1335,14 +1338,18 @@
 <span class="sd">        :param pred_method: DynamicIntegrationMethod used in the predictor step if method is explicit.</span>
 <span class="sd">        :param dense_threshold: Threshold to switch between dense and sparse linear solvers.</span>
 <span class="sd">        :param verbose: Print compilation and simulation timings.</span>
-<span class="sd">        :param newton_max_iter: Maximum Newton iterations per local EMT substep.</span>
+<span class="sd">        :param newton_max_iter: Maximum Newton corrections per local EMT substep.</span>
+<span class="sd">            The final corrected candidate is checked without another correction.</span>
 <span class="sd">        :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.</span>
 <span class="sd">        :param sparse_solver_backend_provider: Sparse linear solver backend provider.</span>
 <span class="sd">        :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None</span>
 <span class="sd">        :param progress_signal: Optional progress signal updated during the simulation loop.</span>
 <span class="sd">        :type progress_signal: DummySignal | None</span>
+<span class="sd">        :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at</span>
+<span class="sd">            the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">problem</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_use_compiled_runtime_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">use_compiled_runtime_parameters</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t0</span> <span class="o">=</span> <span class="n">t0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t_end</span> <span class="o">=</span> <span class="n">t_end</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="n">h</span>
@@ -1381,11 +1388,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">uid2idx_vars</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">)}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">diff_idx</span><span class="p">,</span> <span class="n">diff_var</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">):</span>
-            <span class="n">base_var</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">diff_var</span><span class="p">,</span> <span class="s2">"base_var"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">base_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">[</span><span class="n">diff_idx</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid2idx_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">base_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_diff_base_var_indices</span><span class="p">()</span>
+        <span class="n">_reject_states_without_trapezoidal_history</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_variable_parameters</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_constant_parameters</span><span class="p">()</span>
@@ -1395,7 +1399,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">vectorized_ready</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_sim_loop_time</span> <span class="o">=</span> <span class="mf">0.0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_vectorized_warmup_done</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="n">algebraic_predictor_derivatives</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"algebraic_predictor_derivatives"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">algebraic_predictor_derivatives</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">algebraic_predictor_derivatives</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"algebraic_predictor_derivatives"</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
         <span class="n">algebraic_derivative_by_index</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">var_uid</span><span class="p">,</span> <span class="n">derivative</span> <span class="ow">in</span> <span class="n">algebraic_predictor_derivatives</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">var_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid2idx_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1414,8 +1418,16 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_param_count</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_buffer</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
             <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="c1"># Parameters of the retained sparse factorization, compared on aligned substeps.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_parameter_snapshot</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_full_parameter_buffer</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_has_factorization_parameter_snapshot</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># Substep size of the retained factorization, compared with the current one on every substep.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_macro_newton_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_residual_buffer</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trial_state_buffer</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="c1"># Passing iterate kept while its confirming correction runs.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_confirming_base_state</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_buffer</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_evaluator</span> <span class="o">=</span> <span class="n">VectorizedResidualTrialEvaluator</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_backend_build_stats</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -1539,7 +1551,7 @@
         <span class="n">all_params</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters</span><span class="p">)</span>
         <span class="n">all_params</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span><span class="p">)</span>
 
-        <span class="n">vec_compiler</span> <span class="o">=</span> <span class="n">EagerEquationCompiler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="n">diff_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
+        <span class="n">vec_compiler</span><span class="p">:</span> <span class="n">EagerEquationCompiler</span> <span class="o">=</span> <span class="n">EagerEquationCompiler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
 
         <span class="n">residual_compile_t0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
 
@@ -1601,7 +1613,7 @@
 
         <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span> <span class="o">=</span> <span class="n">SparseADJacobian</span><span class="p">(</span>
-                <span class="n">full_eq_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">verbose</span>
+                <span class="n">full_eq_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">verbose</span>
             <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span>
@@ -1610,6 +1622,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="o">.</span><span class="n">get_data_buffer</span><span class="p">(),</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_has_factorization_parameter_snapshot</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">vectorized_ready</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">jacobian_build_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">jacobian_build_t0</span>
 
@@ -1644,8 +1657,17 @@
 <span class="sd">        :param dx0: Initial derivative vector.</span>
 <span class="sd">        :param params0: Initial event parameters.</span>
 <span class="sd">        :param boundary_updater: Optional override for the problem boundary updater.</span>
-<span class="sd">        :return: Time vector and state trajectory matrix.</span>
+<span class="sd">        :return: Matching completed macro prefixes for time, state and derivative,</span>
+<span class="sd">                 followed by initialization and convergence flags.</span>
 <span class="sd">        """</span>
+
+        <span class="c1"># Problem construction, initialization and event-group selection are complete</span>
+        <span class="c1"># here. Activate the compiled runtime-parameter evaluator before the boundary</span>
+        <span class="c1"># updater reset evaluates the runtime parameters, as StructuralCompiledSolver does.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_use_compiled_runtime_parameters</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">enable_compiled_runtime_parameter_evaluator</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="n">x0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">x0</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_x0</span><span class="p">()</span>
@@ -1677,8 +1699,33 @@
                              <span class="n">boundary_updater</span><span class="p">:</span> <span class="n">EmtBoundaryUpdateProtocol</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
                              <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                              <span class="n">dense_threshold</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span><span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">vectorized_ready</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">auto_detect_vectorization</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
+<span class="w">        </span><span class="sd">"""Integrate accepted local steps and publish completed macro samples.</span>
+
+<span class="sd">        :param t0: Initial simulation time.</span>
+<span class="sd">        :param t_end: Requested simulation horizon.</span>
+<span class="sd">        :param h: Requested macro time step.</span>
+<span class="sd">        :param x0: Initial state and algebraic vector.</span>
+<span class="sd">        :param dx0: Initial differential vector.</span>
+<span class="sd">        :param params0: Initial runtime parameters.</span>
+<span class="sd">        :param method: Implicit integration scheme.</span>
+<span class="sd">        :param boundary_updater: Optional transactional boundary provider.</span>
+<span class="sd">        :param verbose: Whether to print integration progress.</span>
+<span class="sd">        :param dense_threshold: Largest system using dense factorization.</span>
+<span class="sd">        :return: Completed time/state/derivative prefixes and solver status flags.</span>
+<span class="sd">        """</span>
+        <span class="c1"># The public method may have changed since construction; check it again before the backend is built.</span>
+        <span class="n">_reject_states_without_trapezoidal_history</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">)</span>
+        <span class="n">bdf2_startup_pending</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBDF2</span>
+        <span class="n">prepared_method</span><span class="p">:</span> <span class="n">DynamicIntegrationMethod</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span> <span class="k">if</span> <span class="n">bdf2_startup_pending</span> <span class="k">else</span> <span class="n">method</span>
+        <span class="p">)</span>
+        <span class="n">method_transition_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="c1"># Rebuild the complete startup backend on every fresh BDF2 call, so no</span>
+        <span class="c1"># accepted history or factorization leaks from an earlier simulation.</span>
+        <span class="k">if</span> <span class="n">bdf2_startup_pending</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">vectorized_ready</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">auto_detect_vectorization</span><span class="p">(</span><span class="n">prepared_method</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="n">t_end</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span> <span class="o">/</span> <span class="n">h</span><span class="p">))</span>
         <span class="n">t</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">t0</span> <span class="o">+</span> <span class="n">h</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -1693,6 +1740,19 @@
         <span class="n">x_prev</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">dx_prev</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">dx0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">x_prev2</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="c1"># Kernel history is in runtime-variable order, public dy in diff UID order.</span>
+        <span class="n">base_slopes</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">x_prev</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="c1"># Differentials with a base variable and their base rows, so the history update needs no per-element loop.</span>
+        <span class="n">diff_rows_with_base</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">diff_base_rows</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">[</span><span class="n">diff_rows_with_base</span><span class="p">]</span>
+        <span class="n">kernel_derivatives</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">base_slopes</span>
+        <span class="k">if</span> <span class="n">bdf2_startup_pending</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># Without declared differentials the caller's vector already is the history in runtime-variable order.</span>
+            <span class="n">kernel_derivatives</span> <span class="o">=</span> <span class="n">dx_prev</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span> <span class="o">=</span> <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_rows_with_base</span><span class="p">]</span>
         <span class="n">x_iter</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">res_global</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_residual_buffer</span>
         <span class="n">trial_state</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trial_state_buffer</span>
@@ -1716,6 +1776,8 @@
             <span class="n">ev_params</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="n">ev_params</span><span class="p">)]</span>
 
         <span class="n">use_dense</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span> <span class="o">&lt;=</span> <span class="n">dense_threshold</span><span class="p">)</span>
+        <span class="c1"># Optional updater APIs are resolved once instead of on every substep.</span>
+        <span class="n">boundary_capabilities</span><span class="p">:</span> <span class="n">BoundaryUpdaterCapabilities</span> <span class="o">=</span> <span class="n">BoundaryUpdaterCapabilities</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
         <span class="n">trace_collector</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_newton_trace_collector</span><span class="p">()</span>
         <span class="n">diag_cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_newton_diag_config</span>
         <span class="n">diagnostics_enabled</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
@@ -1760,7 +1822,7 @@
             <span class="n">states</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
             <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
             <span class="n">history</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-            <span class="n">d_history</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
+            <span class="n">d_history</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
             <span class="n">h</span><span class="o">=</span><span class="n">h</span><span class="p">,</span>
             <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span><span class="p">,</span>
             <span class="n">residual_out</span><span class="o">=</span><span class="n">res_global</span><span class="p">,</span>
@@ -1769,16 +1831,27 @@
             <span class="n">states</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
             <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
             <span class="n">history</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-            <span class="n">d_history</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
+            <span class="n">d_history</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
             <span class="n">h</span><span class="o">=</span><span class="n">h</span><span class="p">,</span>
             <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span>
         <span class="p">)</span>
 
-        <span class="n">t_start_loop</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+        <span class="c1"># Only completed macro rows are published after a local rejection.</span>
+        <span class="n">completed_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">t_start_loop</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
         <span class="n">total_newton_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">jacobian_evaluation_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">factorization_reuse_hits</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">inherited_factor_retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">confirming_corrections_discarded</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">aligned_substep_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">sparse_factor_manager</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_factorization_manager</span>
+        <span class="c1"># Factors and the iteration count never carry over from an earlier simulation.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_macro_newton_iterations</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">has_factorization</span><span class="p">():</span>
+            <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"-&gt; Starting VECTORIZED Simulation (Integration loop)..."</span><span class="p">)</span>
@@ -1807,6 +1880,7 @@
                     <span class="n">boundary_updater</span><span class="p">,</span>
                     <span class="nb">float</span><span class="p">(</span><span class="n">t_local_prev</span><span class="p">),</span>
                     <span class="nb">float</span><span class="p">(</span><span class="n">t_step_target</span><span class="p">),</span>
+                    <span class="n">capabilities</span><span class="o">=</span><span class="n">boundary_capabilities</span><span class="p">,</span>
                 <span class="p">)</span>
 
                 <span class="k">if</span> <span class="n">forced_event_time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1835,6 +1909,21 @@
 
                 <span class="n">h_eff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_curr</span> <span class="o">-</span> <span class="n">t_local_prev</span><span class="p">)</span>
 
+                <span class="n">effective_method</span><span class="p">:</span> <span class="n">DynamicIntegrationMethod</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span> <span class="k">if</span> <span class="n">bdf2_startup_pending</span> <span class="k">else</span> <span class="n">method</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">prepared_method</span> <span class="o">!=</span> <span class="n">effective_method</span><span class="p">:</span>
+                    <span class="c1"># Switch all residual/Jacobian/layout/factor owners together;</span>
+                    <span class="c1"># a BE factorization cannot solve the BDF2 Jacobian.</span>
+                    <span class="n">transition_start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">auto_detect_vectorization</span><span class="p">(</span><span class="n">effective_method</span><span class="p">)</span>
+                    <span class="n">residual_evaluator</span> <span class="o">=</span> <span class="n">build_residual_evaluator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fused_residual</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">vec_flat_args</span><span class="p">)</span>
+                    <span class="n">sparse_factor_manager</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_factorization_manager</span>
+                    <span class="n">prepared_method</span> <span class="o">=</span> <span class="n">effective_method</span>
+                    <span class="n">method_transition_s</span> <span class="o">+=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">transition_start</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
                 <span class="c1"># Update params in-place for the local substep end</span>
                 <span class="n">runtime_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">def_event_params_fn</span><span class="p">(</span><span class="n">ev_params</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_curr</span><span class="p">))</span>
                 <span class="n">fill_full_parameter_buffer</span><span class="p">(</span><span class="n">runtime_params</span><span class="p">,</span> <span class="n">static_params</span><span class="p">,</span> <span class="n">full_params</span><span class="p">)</span>
@@ -1851,14 +1940,23 @@
                 <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
                 <span class="n">last_res_norm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
 
-                <span class="c1"># IMPORTANT:</span>
-                <span class="c1"># LU factors must be local to each substep, because x_prev, params and h_eff may change.</span>
+                <span class="c1"># Dense LU factors stay local to each substep. The sparse factorization is kept across</span>
+                <span class="c1"># substeps (chord Newton): the residual is always exact, so a stale Jacobian only slows the</span>
+                <span class="c1"># contraction, which the refresh rules below detect. A substep whose step size, or an aligned</span>
+                <span class="c1"># substep whose parameters, moved since the factorization starts from a fresh one.</span>
                 <span class="n">cached_lu_dense</span><span class="p">:</span> <span class="n">DenseSolveBundle</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="k">if</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">has_factorization</span><span class="p">():</span>
-                        <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+                        <span class="n">params_changed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">factorization_inputs_changed</span><span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_has_factorization_parameter_snapshot</span><span class="p">,</span> <span class="n">is_aligned_substep</span><span class="p">,</span> <span class="n">full_params</span><span class="p">,</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_parameter_snapshot</span><span class="p">,</span> <span class="n">h_eff</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_step</span><span class="p">)</span>
+
+                        <span class="k">if</span> <span class="n">params_changed</span><span class="p">:</span>
+                            <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="k">pass</span>
 
@@ -1871,139 +1969,215 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">_predictor</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span>
                         <span class="n">x_iter</span><span class="o">=</span><span class="n">x_iter</span><span class="p">,</span>
                         <span class="n">x_prev</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-                        <span class="n">dx_prev</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
+                        <span class="n">dx_prev</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
                         <span class="n">h</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
                         <span class="n">pred_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pred_method</span><span class="p">,</span>
                     <span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
 
-                <span class="n">substep_converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                <span class="n">newton_iteration_count</span><span class="p">:</span> <span class="nb">int</span>
-                <span class="k">if</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">newton_iteration_count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">newton_max_iter</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">newton_iteration_count</span> <span class="o">=</span> <span class="mi">0</span>
-                <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">newton_iteration_count</span><span class="p">):</span>
-                    <span class="n">total_newton_iterations</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="n">ctx</span><span class="p">:</span> <span class="n">NewtonSolveContext</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-                    <span class="n">res_norm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">evaluate_vectorized_residual</span><span class="p">(</span>
-                        <span class="n">residual_evaluator</span><span class="o">=</span><span class="n">residual_evaluator</span><span class="p">,</span>
-                        <span class="n">states</span><span class="o">=</span><span class="n">x_iter</span><span class="p">,</span>
-                        <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
-                        <span class="n">history</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-                        <span class="n">d_history</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
-                        <span class="n">h</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
-                        <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span><span class="p">,</span>
-                        <span class="n">residual_out</span><span class="o">=</span><span class="n">res_global</span><span class="p">,</span>
-                    <span class="p">)</span>
-
-                    <span class="k">if</span> <span class="n">res_norm</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_newton_tolerance</span><span class="p">:</span>
-                        <span class="n">substep_converged</span> <span class="o">=</span> <span class="kc">True</span>
-                        <span class="k">break</span>
+                <span class="c1"># A substep that fails on factors inherited from an earlier substep is retried once from the</span>
+                <span class="c1"># accepted history with fresh factors, as a per-substep factorization would have started it.</span>
+                <span class="n">inherited_factors</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">has_factorization</span><span class="p">()</span>
+                <span class="n">attempt</span><span class="p">:</span> <span class="nb">int</span>
+                <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+                    <span class="n">substep_converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="c1"># Whether the confirming correction of this substep already ran, whether its result is still</span>
+                    <span class="c1"># unchecked, and whether it refreshes the factors.</span>
+                    <span class="n">confirming_correction_done</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="n">confirming_correction_pending</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="n">confirming_with_fresh_factors</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="n">newton_iteration_count</span><span class="p">:</span> <span class="nb">int</span>
+                    <span class="k">if</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">newton_iteration_count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">newton_max_iter</span> <span class="o">+</span> <span class="mi">1</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="k">if</span> <span class="n">diagnostics_enabled</span><span class="p">:</span>
-                        <span class="n">ctx</span> <span class="o">=</span> <span class="n">NewtonSolveContext</span><span class="p">(</span>
-                            <span class="n">t</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t_curr</span><span class="p">),</span>
-                            <span class="n">step_idx</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">),</span>
-                            <span class="n">newton_iter</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">),</span>
-                            <span class="n">phase</span><span class="o">=</span><span class="s2">"jit_vec"</span><span class="p">,</span>
-                            <span class="n">method</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">method</span><span class="p">),</span>
-                        <span class="p">)</span>
-                        <span class="n">ctx</span><span class="o">.</span><span class="n">res_norm_inf</span> <span class="o">=</span> <span class="n">res_norm</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="n">recompute</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span><span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">has_factorization</span><span class="p">()))</span> <span class="ow">or</span> \
-                                      <span class="p">(</span><span class="n">k</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">res_norm</span> <span class="o">/</span> <span class="p">(</span><span class="n">last_res_norm</span> <span class="o">+</span> <span class="mf">1e-16</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span>
-
-                    <span class="k">if</span> <span class="n">recompute</span><span class="p">:</span>
-                        <span class="n">cached_J</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="p">(</span>
+                        <span class="n">newton_iteration_count</span> <span class="o">=</span> <span class="mi">0</span>
+                    <span class="n">k</span><span class="p">:</span> <span class="nb">int</span>
+                    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">newton_iteration_count</span><span class="p">):</span>
+                        <span class="c1"># Check outside fastmath before assembling a candidate.</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="n">_all_finite</span><span class="p">(</span><span class="n">x_iter</span><span class="p">):</span>
+                            <span class="k">if</span> <span class="n">confirming_correction_pending</span><span class="p">:</span>
+                                <span class="c1"># A non-finite confirming correction is discarded; the passing iterate is kept.</span>
+                                <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_confirming_base_state</span>
+                                <span class="n">confirming_corrections_discarded</span> <span class="o">+=</span> <span class="mi">1</span>
+                                <span class="n">substep_converged</span> <span class="o">=</span> <span class="kc">True</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">pass</span>
+                            <span class="k">break</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                        <span class="n">total_newton_iterations</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="n">ctx</span><span class="p">:</span> <span class="n">NewtonSolveContext</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+                        <span class="n">res_norm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">evaluate_vectorized_residual</span><span class="p">(</span>
+                            <span class="n">residual_evaluator</span><span class="o">=</span><span class="n">residual_evaluator</span><span class="p">,</span>
                             <span class="n">states</span><span class="o">=</span><span class="n">x_iter</span><span class="p">,</span>
                             <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
                             <span class="n">history</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-                            <span class="n">d_history</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
+                            <span class="n">d_history</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
                             <span class="n">h</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
-                            <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span>
+                            <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span><span class="p">,</span>
+                            <span class="n">residual_out</span><span class="o">=</span><span class="n">res_global</span><span class="p">,</span>
                         <span class="p">)</span>
-                        <span class="n">jacobian_evaluation_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                        <span class="c1"># The compiled norm may hide NaN entries; inspect the full buffer.</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="n">_all_finite</span><span class="p">(</span><span class="n">res_global</span><span class="p">):</span>
+                            <span class="k">if</span> <span class="n">confirming_correction_pending</span><span class="p">:</span>
+                                <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_confirming_base_state</span>
+                                <span class="n">confirming_corrections_discarded</span> <span class="o">+=</span> <span class="mi">1</span>
+                                <span class="n">substep_converged</span> <span class="o">=</span> <span class="kc">True</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">pass</span>
+                            <span class="k">break</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+
+                        <span class="k">if</span> <span class="n">res_norm</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_newton_tolerance</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="n">needs_confirming_correction</span><span class="p">(</span><span class="n">use_dense</span><span class="p">,</span> <span class="n">confirming_correction_done</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">newton_max_iter</span><span class="p">):</span>
+                                <span class="n">confirming_correction_done</span> <span class="o">=</span> <span class="kc">True</span>
+                                <span class="n">confirming_correction_pending</span> <span class="o">=</span> <span class="kc">True</span>
+                                <span class="n">confirming_with_fresh_factors</span> <span class="o">=</span> <span class="n">confirms_with_fresh_factors</span><span class="p">(</span><span class="n">res_norm</span><span class="p">,</span> <span class="n">last_res_norm</span><span class="p">)</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">_confirming_base_state</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_iter</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="n">substep_converged</span> <span class="o">=</span> <span class="kc">True</span>
+                                <span class="k">break</span>
+                        <span class="k">elif</span> <span class="n">confirming_correction_pending</span><span class="p">:</span>
+                            <span class="c1"># The confirming correction left the residual above the tolerance: keep the passing iterate.</span>
+                            <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_confirming_base_state</span>
+                            <span class="n">confirming_corrections_discarded</span> <span class="o">+=</span> <span class="mi">1</span>
+                            <span class="n">substep_converged</span> <span class="o">=</span> <span class="kc">True</span>
+                            <span class="k">break</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+
+                        <span class="c1"># Validate the last iterate even when the correction budget is exhausted.</span>
+                        <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">newton_max_iter</span><span class="p">:</span>
+                            <span class="k">break</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+
+                        <span class="k">if</span> <span class="n">diagnostics_enabled</span><span class="p">:</span>
+                            <span class="n">ctx</span> <span class="o">=</span> <span class="n">NewtonSolveContext</span><span class="p">(</span>
+                                <span class="n">t</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t_curr</span><span class="p">),</span>
+                                <span class="n">step_idx</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">),</span>
+                                <span class="n">newton_iter</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">),</span>
+                                <span class="n">phase</span><span class="o">=</span><span class="s2">"jit_vec"</span><span class="p">,</span>
+                                <span class="n">method</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">effective_method</span><span class="p">),</span>
+                                <span class="n">res_norm_inf</span><span class="o">=</span><span class="n">res_norm</span><span class="p">,</span>
+                            <span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+
+                        <span class="n">recompute_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">get_adaptive_recompute_threshold</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_last_macro_newton_iterations</span><span class="p">)</span>
+                        <span class="n">recompute</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span><span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">has_factorization</span><span class="p">()))</span> <span class="ow">or</span> \
+                                          <span class="n">needs_factor_refresh</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">res_norm</span><span class="p">,</span> <span class="n">last_res_norm</span><span class="p">,</span> <span class="n">recompute_threshold</span><span class="p">,</span>
+                                                               <span class="bp">self</span><span class="o">.</span><span class="n">_newton_tolerance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">newton_max_iter</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="ow">or</span> \
+                                          <span class="p">(</span><span class="n">confirming_correction_pending</span> <span class="ow">and</span> <span class="n">confirming_with_fresh_factors</span><span class="p">)</span>
+
+                        <span class="k">if</span> <span class="n">recompute</span><span class="p">:</span>
+                            <span class="n">cached_J</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="p">(</span>
+                                <span class="n">states</span><span class="o">=</span><span class="n">x_iter</span><span class="p">,</span>
+                                <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
+                                <span class="n">history</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
+                                <span class="n">d_history</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
+                                <span class="n">h</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
+                                <span class="n">history2</span><span class="o">=</span><span class="n">x_prev2</span>
+                            <span class="p">)</span>
+                            <span class="n">jacobian_evaluation_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                            <span class="k">if</span> <span class="n">use_dense</span><span class="p">:</span>
+                                <span class="n">dense_jacobian</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">cached_J</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
+
+                                <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                                    <span class="n">maybe_check_index1</span><span class="p">(</span><span class="n">dense_jacobian</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">,</span> <span class="n">ctx</span><span class="o">=</span><span class="n">ctx</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">)</span>
+                                <span class="k">else</span><span class="p">:</span>
+                                    <span class="k">pass</span>
+
+                                <span class="n">cached_lu_dense</span> <span class="o">=</span> <span class="p">(</span><span class="n">lu_factor</span><span class="p">(</span><span class="n">dense_jacobian</span><span class="p">),</span> <span class="n">dense_jacobian</span><span class="p">)</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                                    <span class="n">maybe_check_index1</span><span class="p">(</span><span class="n">cached_J</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">,</span> <span class="n">ctx</span><span class="o">=</span><span class="n">ctx</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">)</span>
+                                <span class="k">else</span><span class="p">:</span>
+                                    <span class="k">pass</span>
+
+                                <span class="k">if</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"StructuralVectorizedSolver sparse factorization manager is not initialized"</span><span class="p">)</span>
+                                <span class="k">else</span><span class="p">:</span>
+                                    <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span>
+                                        <span class="n">force_new</span><span class="o">=</span><span class="p">(</span><span class="n">confirming_correction_pending</span> <span class="ow">and</span> <span class="n">confirming_with_fresh_factors</span><span class="p">))</span>
+                                    <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_parameter_snapshot</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span>
+                                    <span class="bp">self</span><span class="o">.</span><span class="n">_last_factorization_step</span> <span class="o">=</span> <span class="n">h_eff</span>
+                                    <span class="bp">self</span><span class="o">.</span><span class="n">_has_factorization_parameter_snapshot</span> <span class="o">=</span> <span class="kc">True</span>
+                                <span class="n">cached_lu_dense</span> <span class="o">=</span> <span class="kc">None</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">factorization_reuse_hits</span> <span class="o">+=</span> <span class="mi">1</span>
 
                         <span class="k">if</span> <span class="n">use_dense</span><span class="p">:</span>
-                            <span class="n">dense_jacobian</span> <span class="o">=</span> <span class="n">cached_J</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
-
                             <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="n">maybe_check_index1</span><span class="p">(</span><span class="n">dense_jacobian</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">,</span> <span class="n">ctx</span><span class="o">=</span><span class="n">ctx</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">)</span>
+                                <span class="k">assert</span> <span class="n">dense_solve</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="k">assert</span> <span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">dense_solve</span><span class="p">(</span><span class="n">cached_lu_dense</span><span class="p">,</span> <span class="o">-</span><span class="n">res_global</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">assert</span> <span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="n">delta</span> <span class="o">=</span> <span class="n">lu_solve</span><span class="p">(</span><span class="n">cached_lu_dense</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="n">res_global</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                                <span class="k">assert</span> <span class="n">sparse_solve</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="k">assert</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="n">delta</span> <span class="o">=</span> <span class="n">sparse_solve</span><span class="p">(</span><span class="n">sparse_factor_manager</span><span class="p">,</span> <span class="o">-</span><span class="n">res_global</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">assert</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                                <span class="n">delta</span> <span class="o">=</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="o">-</span><span class="n">res_global</span><span class="p">)</span>
+
+                        <span class="n">max_step_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">diag_cfg</span><span class="o">.</span><span class="n">max_newton_step_inf</span>
+                        <span class="k">if</span> <span class="n">max_step_inf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">max_step_inf</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                            <span class="n">step_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">delta</span><span class="p">)))</span> <span class="k">if</span> <span class="n">delta</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+                            <span class="k">if</span> <span class="n">step_inf</span> <span class="o">&gt;</span> <span class="n">max_step_inf</span><span class="p">:</span>
+                                <span class="n">delta</span> <span class="o">*=</span> <span class="nb">float</span><span class="p">(</span><span class="n">max_step_inf</span><span class="p">)</span> <span class="o">/</span> <span class="n">step_inf</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">pass</span>
-
-                            <span class="n">cached_lu_dense</span> <span class="o">=</span> <span class="p">(</span><span class="n">lu_factor</span><span class="p">(</span><span class="n">dense_jacobian</span><span class="p">),</span> <span class="n">dense_jacobian</span><span class="p">)</span>
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="n">maybe_check_index1</span><span class="p">(</span><span class="n">cached_J</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">,</span> <span class="n">ctx</span><span class="o">=</span><span class="n">ctx</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">)</span>
-                            <span class="k">else</span><span class="p">:</span>
-                                <span class="k">pass</span>
+                            <span class="k">pass</span>
 
-                            <span class="k">if</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"StructuralVectorizedSolver sparse factorization manager is not initialized"</span><span class="p">)</span>
-                            <span class="k">else</span><span class="p">:</span>
-                                <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">factorize</span><span class="p">()</span>
-                            <span class="n">cached_lu_dense</span> <span class="o">=</span> <span class="kc">None</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
+                        <span class="k">if</span> <span class="n">diag_cfg</span><span class="o">.</span><span class="n">enable_backtracking</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_evaluator</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span>
+                                <span class="n">residual_evaluator</span><span class="o">=</span><span class="n">residual_evaluator</span><span class="p">,</span>
+                                <span class="n">full_params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
+                                <span class="n">x_prev</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
+                                <span class="n">dx_prev</span><span class="o">=</span><span class="n">kernel_derivatives</span><span class="p">,</span>
+                                <span class="n">h_eff</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
+                                <span class="n">x_prev2</span><span class="o">=</span><span class="n">x_prev2</span><span class="p">,</span>
+                            <span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">use_dense</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                            <span class="k">assert</span> <span class="n">dense_solve</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="k">assert</span> <span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="n">delta</span> <span class="o">=</span> <span class="n">dense_solve</span><span class="p">(</span><span class="n">cached_lu_dense</span><span class="p">,</span> <span class="o">-</span><span class="n">res_global</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+                            <span class="n">maybe_apply_backtracking</span><span class="p">(</span>
+                                <span class="n">x_iter</span><span class="p">,</span>
+                                <span class="n">delta</span><span class="p">,</span>
+                                <span class="n">res_norm</span><span class="p">,</span>
+                                <span class="n">trial_state</span><span class="p">,</span>
+                                <span class="n">trial_residual</span><span class="p">,</span>
+                                <span class="n">evaluate_residual</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_evaluator</span><span class="p">,</span>
+                                <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">,</span>
+                            <span class="p">)</span>
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="k">assert</span> <span class="n">cached_lu_dense</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="n">delta</span> <span class="o">=</span> <span class="n">lu_solve</span><span class="p">(</span><span class="n">cached_lu_dense</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="n">res_global</span><span class="p">)</span>
+                            <span class="n">x_iter</span> <span class="o">+=</span> <span class="n">delta</span>
+
+                        <span class="n">last_res_norm</span> <span class="o">=</span> <span class="n">res_norm</span>
+
+                    <span class="k">if</span> <span class="n">substep_converged</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">inherited_factors</span> <span class="ow">or</span> <span class="n">attempt</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="k">break</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">diagnostics_enabled</span> <span class="ow">and</span> <span class="n">ctx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                            <span class="k">assert</span> <span class="n">sparse_solve</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="k">assert</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="n">delta</span> <span class="o">=</span> <span class="n">sparse_solve</span><span class="p">(</span><span class="n">sparse_factor_manager</span><span class="p">,</span> <span class="o">-</span><span class="n">res_global</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="k">assert</span> <span class="n">sparse_factor_manager</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                            <span class="n">delta</span> <span class="o">=</span> <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="o">-</span><span class="n">res_global</span><span class="p">)</span>
-
-                    <span class="n">max_step_inf</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">diag_cfg</span><span class="p">,</span> <span class="s2">"max_newton_step_inf"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">max_step_inf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">max_step_inf</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
-                        <span class="n">step_inf</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">delta</span><span class="p">)))</span> <span class="k">if</span> <span class="n">delta</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
-                        <span class="k">if</span> <span class="n">step_inf</span> <span class="o">&gt;</span> <span class="n">max_step_inf</span><span class="p">:</span>
-                            <span class="n">delta</span> <span class="o">*=</span> <span class="nb">float</span><span class="p">(</span><span class="n">max_step_inf</span><span class="p">)</span> <span class="o">/</span> <span class="n">step_inf</span>
-
-                    <span class="k">if</span> <span class="n">diag_cfg</span><span class="o">.</span><span class="n">enable_backtracking</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_evaluator</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span>
-                            <span class="n">residual_evaluator</span><span class="o">=</span><span class="n">residual_evaluator</span><span class="p">,</span>
-                            <span class="n">full_params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
-                            <span class="n">x_prev</span><span class="o">=</span><span class="n">x_prev</span><span class="p">,</span>
-                            <span class="n">dx_prev</span><span class="o">=</span><span class="n">dx_prev</span><span class="p">,</span>
-                            <span class="n">h_eff</span><span class="o">=</span><span class="n">h_eff</span><span class="p">,</span>
-                            <span class="n">x_prev2</span><span class="o">=</span><span class="n">x_prev2</span><span class="p">,</span>
-                        <span class="p">)</span>
-
-                        <span class="n">maybe_apply_backtracking</span><span class="p">(</span>
-                            <span class="n">x_iter</span><span class="p">,</span>
-                            <span class="n">delta</span><span class="p">,</span>
-                            <span class="n">res_norm</span><span class="p">,</span>
-                            <span class="n">trial_state</span><span class="p">,</span>
-                            <span class="n">trial_residual</span><span class="p">,</span>
-                            <span class="n">evaluate_residual</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_trial_residual_evaluator</span><span class="p">,</span>
-                            <span class="n">config</span><span class="o">=</span><span class="n">diag_cfg</span><span class="p">,</span>
-                        <span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="n">x_iter</span> <span class="o">+=</span> <span class="n">delta</span>
-
-                    <span class="n">last_res_norm</span> <span class="o">=</span> <span class="n">res_norm</span>
+                        <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
+                        <span class="n">last_res_norm</span> <span class="o">=</span> <span class="mf">1.0</span>
+                        <span class="n">sparse_factor_manager</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+                        <span class="n">inherited_factor_retries</span> <span class="o">+=</span> <span class="mi">1</span>
 
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">substep_converged</span><span class="p">:</span>
                     <span class="n">converged</span> <span class="o">=</span> <span class="kc">False</span>
                     <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">is_first_local_step</span><span class="p">:</span>
                         <span class="n">well_initialized</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
 
                 <span class="k">if</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">state_event_retry_time</span> <span class="o">=</span> <span class="n">resolve_solver_boundary_step</span><span class="p">(</span>
@@ -2012,7 +2186,14 @@
                         <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
                         <span class="n">committed_time</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t_curr</span><span class="p">),</span>
                         <span class="n">committed_state</span><span class="o">=</span><span class="n">x_iter</span><span class="p">,</span>
+                        <span class="n">capabilities</span><span class="o">=</span><span class="n">boundary_capabilities</span><span class="p">,</span>
                     <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+                <span class="c1"># Resolve rejection once, then stop before any accepted history changes.</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">substep_converged</span><span class="p">:</span>
+                    <span class="k">break</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
 
@@ -2026,34 +2207,43 @@
                 <span class="k">if</span> <span class="n">state_event_retry_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">x_iter</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeTrapezoidal</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBDF2</span><span class="p">:</span>
+                        <span class="c1"># Keep runtime slopes separate from canonical derivative</span>
+                        <span class="c1"># slots, and calculate them before rotating state history.</span>
+                        <span class="k">if</span> <span class="n">bdf2_startup_pending</span><span class="p">:</span>
+                            <span class="n">base_slopes</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">(</span><span class="n">x_iter</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">)</span> <span class="o">/</span> <span class="n">h_eff</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">base_slopes</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.5</span> <span class="o">*</span> <span class="n">x_iter</span> <span class="o">-</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">x_prev</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x_prev2</span><span class="p">)</span> <span class="o">/</span> <span class="n">h_eff</span>
+                        <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_rows_with_base</span><span class="p">]</span> <span class="o">=</span> <span class="n">base_slopes</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span>
+                        <span class="n">bdf2_startup_pending</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeTrapezoidal</span><span class="p">:</span>
                         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                             <span class="n">dx_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
                                     <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">h_eff</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_iter</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">])</span>
                                     <span class="o">-</span> <span class="n">dx_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span>
                             <span class="p">)</span>
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="k">for</span> <span class="n">diff_idx</span><span class="p">,</span> <span class="n">base_idx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_base_var_indices</span><span class="p">):</span>
-                                <span class="k">if</span> <span class="n">base_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
-                                    <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">h_eff</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_iter</span><span class="p">[</span><span class="n">base_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">[</span><span class="n">base_idx</span><span class="p">])</span> <span class="o">-</span> <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_idx</span><span class="p">]</span>
-                                <span class="k">else</span><span class="p">:</span>
-                                    <span class="k">pass</span>
-                    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBDF2</span><span class="p">:</span>
-                        <span class="n">x_prev2</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
-                        <span class="n">dx_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                                                          <span class="mf">1.5</span> <span class="o">*</span> <span class="n">x_iter</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span>
-                                                          <span class="o">-</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">x_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span>
-                                                          <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x_prev2</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span>
-                                                  <span class="p">)</span> <span class="o">/</span> <span class="n">h_eff</span>
-                    <span class="k">else</span><span class="p">:</span>
+                            <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                                    <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">h_eff</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_iter</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">])</span>
+                                    <span class="o">-</span> <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span>
+                            <span class="p">)</span>
+                            <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_rows_with_base</span><span class="p">]</span> <span class="o">=</span> <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span>
+                    <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                         <span class="n">dx_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
                                                           <span class="n">x_iter</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">]</span>
                                                   <span class="p">)</span> <span class="o">/</span> <span class="n">h_eff</span>
-
-                    <span class="k">if</span> <span class="n">method</span> <span class="o">!=</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBDF2</span><span class="p">:</span>
-                        <span class="n">x_prev2</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
+                        <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                                                                     <span class="n">x_iter</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_prev</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span>
+                                                             <span class="p">)</span> <span class="o">/</span> <span class="n">h_eff</span>
+                        <span class="n">dx_prev</span><span class="p">[</span><span class="n">diff_rows_with_base</span><span class="p">]</span> <span class="o">=</span> <span class="n">kernel_derivatives</span><span class="p">[</span><span class="n">diff_base_rows</span><span class="p">]</span>
+
+                    <span class="c1"># The confirming correction does not count toward the adaptive refresh threshold.</span>
+                    <span class="k">if</span> <span class="n">confirming_correction_done</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_last_macro_newton_iterations</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_last_macro_newton_iterations</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+                    <span class="n">x_prev2</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_prev</span>
 
                     <span class="n">x_prev</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">x_iter</span>
                     <span class="n">t_local_prev</span> <span class="o">=</span> <span class="n">t_curr</span>
@@ -2061,16 +2251,27 @@
 
 
 
+            <span class="c1"># A partially accepted macro interval is not an output sample.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
             <span class="n">y</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">x_prev</span>
             <span class="n">dy</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">dx_prev</span>
+            <span class="n">completed_samples</span> <span class="o">+=</span> <span class="mi">1</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_last_sim_loop_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t_start_loop</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_sim_loop_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t_start_loop</span> <span class="o">-</span> <span class="n">method_transition_s</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_runtime_stats</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
             <span class="n">sim_loop_s</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_last_sim_loop_time</span><span class="p">,</span>
+            <span class="n">method_transition_s</span><span class="o">=</span><span class="n">method_transition_s</span><span class="p">,</span>
             <span class="n">total_newton_iterations</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">total_newton_iterations</span><span class="p">),</span>
             <span class="n">jacobian_evaluations</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">jacobian_evaluation_count</span><span class="p">),</span>
+            <span class="n">factorization_reuse_hits</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">factorization_reuse_hits</span><span class="p">),</span>
+            <span class="n">inherited_factor_retries</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">inherited_factor_retries</span><span class="p">),</span>
+            <span class="n">confirming_corrections_discarded</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">confirming_corrections_discarded</span><span class="p">),</span>
             <span class="n">aligned_substeps</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">aligned_substep_count</span><span class="p">),</span>
-            <span class="n">macro_steps</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">steps</span><span class="p">),</span>
+            <span class="n">macro_steps</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">completed_samples</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span>
         <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
@@ -2078,7 +2279,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-        <span class="k">return</span> <span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">dy</span><span class="p">,</span> <span class="n">well_initialized</span><span class="p">,</span> <span class="n">converged</span>
+        <span class="k">return</span> <span class="n">t</span><span class="p">[:</span><span class="n">completed_samples</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">y</span><span class="p">[:</span><span class="n">completed_samples</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">dy</span><span class="p">[:</span><span class="n">completed_samples</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">well_initialized</span><span class="p">,</span> <span class="n">converged</span>
 
 <div class="viewcode-block" id="StructuralVectorizedSolver.get_backend_build_stats">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.solvers.html#VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver.StructuralVectorizedSolver.get_backend_build_stats">[docs]</a>

@@ -1,0 +1,29 @@
+{
+  "repository_head": "e3e1087db2fb219b15059614ba41bb054696d54c",
+  "worktree": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid",
+  "model": "PowerFactory built-in ElmSvs, synthetic network",
+  "private_bess_used": false,
+  "discovery_job": "2ce31d7ef5e9496d946b388d98574ffd",
+  "incomplete_export_attempt": "4035d9d760d24e5fa0d3393f262b7617",
+  "validated_native_export_job": "81b2b97622184998a4b21a1e82aae649",
+  "powerfactory_version": "24.0.2.0",
+  "dgs_version": "7.0 ASCII",
+  "step_s": 0.001,
+  "stop_s": 0.4,
+  "fault_x_ohm": 50.0,
+  "fault_on_s": 0.1,
+  "fault_off_s": 0.2,
+  "native_control_inputs": "Held initialized susceptance; no DSL controller",
+  "production_code_modified": true,
+  "refined_droop_reference_job": "dcc9055d7235467bbfaf9047cd2931b8",
+  "refined_droop_tolerances": {
+    "errlf": 1e-10,
+    "erreq": 1e-10
+  },
+  "svc_mapping": "fixed Shunt; voltage/droop ControllableShunt; constant-Q StaticGenerator; held-admittance RMS fallback",
+  "generic_compiler_and_shunt_data_modified": false,
+  "constant_q_susceptance_limits": "TODO at DGS static-grid connection; not enforced",
+  "power_flow_worker_modified": false,
+  "continuous_shunt_recovery": "RMS-only bus residual allocation; PF results unchanged",
+  "shunt_data_changes": "TODO comments only"
+}

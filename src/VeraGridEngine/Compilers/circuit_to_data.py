@@ -783,7 +783,7 @@ def get_load_data(data: LoadData,
             data.original_idx[ii] = ii
 
             # change stuff depending on the modes
-            if elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -799,7 +799,7 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.mode == ExternalGridMode.PV:
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
 
                 set_bus_control_voltage(i=i,
                                         j=-1,
@@ -2947,6 +2947,67 @@ def get_fluid_path_data(data: FluidPathData,
     return data
 
 
+def _initialize_bus_angles_from_branch_shifts(
+        bus_data: BusData,
+        branch_data: PassiveBranchData,
+        tap_data: ActiveBranchData,
+        vsc_data: VscData,
+) -> None:
+    """Seed positive-sequence AC angles from an active branch spanning forest.
+
+    Slack buses and angle-controlled VSC buses retain their reference angles.
+    Other buses inherit the accumulated mechanical and clock displacement along
+    the forest. Mesh chords remain for the power-flow solver to reconcile.
+    Only the voltage guess is changed; compiled tap and clock data stay separate.
+
+    :param bus_data: Compiled bus voltages and control classifications.
+    :param branch_data: Physical endpoints, activity and oriented clock numbers.
+    :param tap_data: Mechanical tap phase angles.
+    :param vsc_data: Compiled converter controls for the selected time/scenario.
+    :return: None.
+    """
+    shifts = tap_data.tap_angle + np.pi / 6.0 * branch_data.vector_group_number
+    active_ac = branch_data.active.astype(bool) & ~branch_data.dc.astype(bool)
+    if not np.any(shifts[active_ac] != 0.0):
+        return
+
+    adjacency: list[list[tuple[int, float]]] = [[] for _ in range(bus_data.nbus)]
+    for k in np.flatnonzero(active_ac):
+        source, target = int(branch_data.F[k]), int(branch_data.T[k])
+        shift = float(shifts[k])
+        adjacency[source].append((target, -shift))
+        adjacency[target].append((source, shift))
+
+    roots = list(np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value))
+    references = {index: float(np.angle(bus_data.Vbus[index])) for index in roots}
+    for k in np.flatnonzero(vsc_data.active):
+        controls = (
+            (vsc_data.control1_int[k], vsc_data.control1_bus_idx[k], vsc_data.control1_val[k]),
+            (vsc_data.control2_int[k], vsc_data.control2_bus_idx[k], vsc_data.control2_val[k]),
+        )
+        for control, controlled_bus, angle in controls:
+            if control == ConverterControlType.Va_ac.idx():
+                index = int(controlled_bus) if controlled_bus >= 0 else int(vsc_data.T[k])
+                if index not in references:
+                    references[index] = float(angle)
+                    bus_data.Vbus[index] = abs(bus_data.Vbus[index]) * np.exp(1j * angle)
+                    roots.append(index)
+
+    roots.extend(index for index in range(bus_data.nbus) if index not in references)
+    visited: set[int] = set()
+    for root in roots:
+        if root in visited or bus_data.is_dc[root]:
+            continue
+        visited.add(root)
+        pending = [(root, float(np.angle(bus_data.Vbus[root])))]
+        for node, angle in pending:
+            bus_data.Vbus[node] = abs(bus_data.Vbus[node]) * np.exp(1j * angle)
+            for neighbor, shift in adjacency[node]:
+                if neighbor not in visited and neighbor not in references:
+                    visited.add(neighbor)
+                    pending.append((neighbor, angle + shift))
+
+
 def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  t_idx: Union[int, None] = None,
                                  scn_idx: int = 0,
@@ -3131,6 +3192,10 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         use_stored_guess=use_stored_guess,
         logger=logger
     )
+
+    if not fill_three_phase and not use_stored_guess:
+        _initialize_bus_angles_from_branch_shifts(
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
 
     if len(circuit.fluid_nodes) > 0:
         plant_dict = get_fluid_node_data(

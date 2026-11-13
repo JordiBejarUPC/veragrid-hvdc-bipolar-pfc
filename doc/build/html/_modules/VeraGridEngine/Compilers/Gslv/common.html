@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Compilers.Gslv.common &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Compilers.Gslv.common &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -121,13 +121,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
 
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">pg</span><span class="p">,</span> <span class="n">generator_control_mode_dict</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">pg</span><span class="p">,</span> <span class="n">generator_control_mode_dict</span><span class="p">,</span> <span class="n">battery_dispatch_mode_dict</span><span class="p">,</span>
                                                            <span class="n">tap_module_control_mode_dict</span><span class="p">,</span>
                                                            <span class="n">tap_phase_control_mode_dict</span><span class="p">,</span> <span class="n">shunt_connection_type_dict</span><span class="p">,</span>
                                                            <span class="n">GSLV_AVAILABLE</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyProfile</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">GeneratorControlMode</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">BatteryDispatchMode</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>  <span class="c1"># Only imports the below statements during type checking</span>
     <span class="k">pass</span>
@@ -192,17 +192,20 @@
 
 <div class="viewcode-block" id="fill_profile">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Compilers.Gslv.html#VeraGridEngine.Compilers.Gslv.common.fill_profile">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">fill_profile</span><span class="p">(</span><span class="n">gslv_profile</span><span class="p">:</span> <span class="s2">"pg.Profiledouble|pg.Profilebool|pg.Profileint|pg.Profileuint"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fill_profile</span><span class="p">(</span><span class="n">gslv_profile</span><span class="p">:</span> <span class="s2">"pg.Profiledouble|pg.Profilebool|pg.Profileint|pg.Profileuint|pg.ProfileBatteryDispatchMode"</span><span class="p">,</span>
                  <span class="n">gc_profile</span><span class="p">:</span> <span class="n">AnyProfile</span><span class="p">,</span>
                  <span class="n">use_time_series</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                  <span class="n">time_indices</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
                  <span class="n">n_time</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-                 <span class="n">default_val</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="n">TapPhaseControl</span> <span class="o">|</span> <span class="n">TapModuleControl</span> <span class="o">=</span> <span class="mi">0</span>
-                 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pg.Profiledouble|pg.Profilebool|pg.Profileint|pg.Profileuint"</span><span class="p">:</span>
+                 <span class="n">default_val</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="n">TapPhaseControl</span> <span class="o">|</span> <span class="n">TapModuleControl</span> <span class="o">|</span> <span class="n">BatteryDispatchMode</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pg.Profiledouble|pg.Profilebool|pg.Profileint|pg.Profileuint|pg.ProfileBatteryDispatchMode"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Generates a default time series</span>
 <span class="sd">    :param gslv_profile: Profile from gslv to fill in</span>
 <span class="sd">    :param gc_profile: Profile from veragrid to convert</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to export.</span>
 <span class="sd">    :param use_time_series: use time series?</span>
 <span class="sd">    :param time_indices: time series indices if any (optional)</span>
 <span class="sd">    :param n_time: number of time steps</span>
@@ -210,33 +213,52 @@
 <span class="sd">    :return: Filled GSLV profile.</span>
 <span class="sd">    """</span>
 
+    <span class="k">if</span> <span class="n">scn_idx</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">scn_idx</span> <span class="o">&gt;=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">n_cols</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="s2">"Scenario index out of bounds"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">is_sparse</span><span class="p">:</span>
+        <span class="n">selected_sparse_array</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_arrays</span><span class="p">[</span><span class="n">scn_idx</span><span class="p">]</span>
+        <span class="n">selected_dense_array</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">dense_values</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
+        <span class="n">selected_sparse_array</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">n_cols</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">selected_dense_array</span> <span class="o">=</span> <span class="n">dense_values</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">selected_dense_array</span> <span class="o">=</span> <span class="n">dense_values</span><span class="p">[:,</span> <span class="n">scn_idx</span><span class="p">]</span>
+
     <span class="k">if</span> <span class="n">use_time_series</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">is_sparse</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">time_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 
-                <span class="n">default_val</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">default_value</span>
+                <span class="n">default_val</span> <span class="o">=</span> <span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">default_value</span>
 
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
 
                     <span class="c1"># we pick all the profile</span>
                     <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span><span class="n">default_value</span><span class="o">=</span><span class="n">tap_phase_control_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span>
                                              <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
 
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
 
                     <span class="c1"># we pick all the profile</span>
                     <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span><span class="n">default_value</span><span class="o">=</span><span class="n">tap_module_control_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span>
                                              <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
 
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">):</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
+                            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+                    <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span>
+                        <span class="n">default_value</span><span class="o">=</span><span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span> <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
+
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">):</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
-                            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+                            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
                     <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span><span class="n">default_value</span><span class="o">=</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span>
                                              <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span>
 
                     <span class="c1"># we pick all the profile</span>
                     <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span><span class="n">default_value</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
@@ -245,7 +267,7 @@
                 <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_indices</span><span class="p">)</span> <span class="o">==</span> <span class="n">n_time</span>
 
                 <span class="c1"># we need a sliced version</span>
-                <span class="n">sp_arr2</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">sparse_array</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">time_indices</span><span class="p">)</span>
+                <span class="n">sp_arr2</span> <span class="o">=</span> <span class="n">selected_sparse_array</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">time_indices</span><span class="p">)</span>
 
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">):</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">sp_arr2</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
@@ -256,6 +278,11 @@
                     <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">sp_arr2</span><span class="o">.</span><span class="n">get_map</span><span class="p">())</span>
                     <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span><span class="n">default_value</span><span class="o">=</span><span class="n">tap_module_control_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span>
                                              <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
+
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">):</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">sp_arr2</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+                    <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_sparse</span><span class="p">(</span>
+                        <span class="n">default_value</span><span class="o">=</span><span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">default_value</span><span class="p">],</span> <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
 
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">):</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">sp_arr2</span><span class="o">.</span><span class="n">get_map</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -272,13 +299,15 @@
                 <span class="c1"># we pick all the profile</span>
 
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_lst</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">)</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_lst</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_dense_array</span><span class="p">)</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">)</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_dense_array</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">):</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_dense_array</span><span class="p">]</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">]</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_dense_array</span><span class="p">]</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">selected_dense_array</span>
 
                 <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_dense</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 
@@ -286,13 +315,16 @@
                 <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_indices</span><span class="p">)</span> <span class="o">==</span> <span class="n">n_time</span>
                 <span class="c1"># we need a sliced version</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_lst</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">])</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_phase_control_mode_lst</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">])</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">])</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">convert_tap_module_control_mode_dict</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">selected_dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">])</span>
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">):</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
+                            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">]]</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">]]</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">selected_dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">]]</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">gc_profile</span><span class="o">.</span><span class="n">dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">]</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">selected_dense_array</span><span class="p">[</span><span class="n">time_indices</span><span class="p">]</span>
 
                 <span class="n">gslv_profile</span><span class="o">.</span><span class="n">init_dense</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 
@@ -302,6 +334,9 @@
 
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">):</span>
             <span class="n">gslv_profile</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="n">tap_module_control_mode_dict</span><span class="p">[</span><span class="n">default_val</span><span class="p">])</span>
+
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">):</span>
+            <span class="n">gslv_profile</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="n">battery_dispatch_mode_dict</span><span class="p">[</span><span class="n">default_val</span><span class="p">])</span>
 
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default_val</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">):</span>
             <span class="n">gslv_profile</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="n">generator_control_mode_dict</span><span class="p">[</span><span class="n">default_val</span><span class="p">])</span>
@@ -450,13 +485,18 @@
 
 <div class="viewcode-block" id="apply_three_phase_load_data">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Compilers.Gslv.html#VeraGridEngine.Compilers.Gslv.common.apply_three_phase_load_data">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">apply_three_phase_load_data</span><span class="p">(</span><span class="n">gslv_load</span><span class="p">:</span> <span class="s2">"pg.Load"</span><span class="p">,</span> <span class="n">elm</span><span class="p">:</span> <span class="n">Load</span><span class="p">,</span> <span class="n">time_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_three_phase_load_data</span><span class="p">(</span><span class="n">gslv_load</span><span class="p">:</span> <span class="s2">"pg.Load"</span><span class="p">,</span>
+                                <span class="n">elm</span><span class="p">:</span> <span class="n">Load</span><span class="p">,</span>
+                                <span class="n">time_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                                <span class="o">*</span><span class="p">,</span>
+                                <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Copy explicit three-phase load data into one GSLV load object.</span>
 
 <span class="sd">    :param gslv_load: Target GSLV load.</span>
 <span class="sd">    :param elm: Source VeraGrid load.</span>
 <span class="sd">    :param time_index: Source time index when exporting one time slice.</span>
+<span class="sd">    :param scn_idx: Source stochastic scenario column.</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
     <span class="n">pa</span><span class="p">:</span> <span class="nb">float</span>
@@ -500,24 +540,24 @@
         <span class="n">ii2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Ii2</span><span class="p">)</span>
         <span class="n">ii3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Ii3</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">pa</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pa_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">pb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">pc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">qa</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qa_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">qb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">qc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">g1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">g2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">g3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">b1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">b2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">b3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ir1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ir2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ir3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ii1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ii2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ii3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
+        <span class="n">pa</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pa_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">pb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">pc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Pc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">qa</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qa_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">qb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">qc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Qc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">g1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">g2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">g3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_G3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">b1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">b2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">b3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_B3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ir1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ir2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ir3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ir3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ii1</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii1_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ii2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii2_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ii3</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ii3_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
 
     <span class="c1"># The connection enum changes how the solver maps the phase injections.</span>
     <span class="n">gslv_load</span><span class="o">.</span><span class="n">conn</span> <span class="o">=</span> <span class="n">shunt_connection_type_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">conn</span><span class="p">]</span>
@@ -546,13 +586,16 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">apply_three_phase_shunt_data</span><span class="p">(</span>
         <span class="n">gslv_shunt</span><span class="p">:</span> <span class="s2">"pg.Shunt | pg.ControllableShunt"</span><span class="p">,</span>
         <span class="n">elm</span><span class="p">:</span> <span class="n">ShuntParent</span><span class="p">,</span>
-        <span class="n">time_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">time_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Copy explicit three-phase shunt data into one GSLV shunt-like object.</span>
 
 <span class="sd">    :param gslv_shunt: Target GSLV shunt-like object.</span>
 <span class="sd">    :param elm: Source VeraGrid shunt-like object.</span>
 <span class="sd">    :param time_index: Source time index when exporting one time slice.</span>
+<span class="sd">    :param scn_idx: Source stochastic scenario column.</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
     <span class="n">ga</span><span class="p">:</span> <span class="nb">float</span>
@@ -571,12 +614,12 @@
         <span class="n">bb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Bb</span><span class="p">)</span>
         <span class="n">bc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Bc</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">ga</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ga_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">gb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Gb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">gc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Gc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">ba</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ba_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">bb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Bb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
-        <span class="n">bc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Bc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">))</span>
+        <span class="n">ga</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ga_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">gb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Gb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">gc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Gc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">ba</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Ba_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">bb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Bb_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+        <span class="n">bc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Bc_at</span><span class="p">(</span><span class="n">time_index</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
 
     <span class="n">gslv_shunt</span><span class="o">.</span><span class="n">conn</span> <span class="o">=</span> <span class="n">shunt_connection_type_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">conn</span><span class="p">]</span>
     <span class="n">gslv_shunt</span><span class="o">.</span><span class="n">set_Ga_val</span><span class="p">(</span><span class="n">ga</span><span class="p">)</span>

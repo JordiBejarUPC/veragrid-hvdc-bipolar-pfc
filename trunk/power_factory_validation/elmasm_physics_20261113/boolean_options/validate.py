@@ -1,0 +1,127 @@
+"""Exercise native exports through the production import, power-flow and RMS paths."""
+import csv
+import hashlib
+import json
+import sys
+import traceback
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import VeraGridEngine.api as gce
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Events.rms_event import RmsEvent
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.enumerations import DynamicSimulationMode, RmsInitializationMethod
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
+from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
+
+
+def validate_export(path: Path, output: Path, simulate: bool, disturbed: bool) -> dict[str, Any]:
+    """Retain failures and physical device evidence rather than counting parsing as support.
+
+    :param path: Unmodified native DGS input.
+    :param output: Evidence directory.
+    :param disturbed: Whether to apply a 50 ohm fault at the machine bus.
+    :param simulate: Whether to execute a 0.4 second baseline trajectory.
+    :return: JSON-compatible validation evidence.
+    """
+    row: dict[str, Any] = dict(file=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    logger: Logger = Logger()
+    try:
+        # Parse and convert independently to expose equipment lost during conversion.
+        source: DgsCircuit = DgsCircuit()
+        source.parse_dgs(str(path))
+        row['source_asm'] = len(source.elmasms)
+        grid: gce.MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+            dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+        row['imported'] = True
+        row['devices'] = list(dict(name=device.name, active=device.active,
+            rms_model=device.rms_model is not None) for device in grid.get_injection_devices_iter())
+        group: RmsEventsGroup = RmsEventsGroup(name='Native comparison')
+        grid.add_rms_events_group(group)
+        if disturbed:
+            bus: Any = next(bus for bus in grid.buses if bus.name == 'Generator bus')
+            fault: Any = gce.Shunt(name='Comparison fault', G=0., B=0.)
+            grid.add_shunt(bus, fault)
+            fault.rms_template = get_shunt_template(grid.var_factory, name='Comparison fault', phasor=False)
+            parameter: Any = next(variable for block in fault.rms_model.get_all_blocks() for variable in block.event_dict if variable.name == 'b')
+            for instant, susceptance in ((.1, -bus.Vnom ** 2 / grid.Sbase / 50.), (.2, 0.)):
+                grid.add_rms_event(RmsEvent(device=fault, parameter=parameter, time=instant, value=susceptance, group=group, force_step_alignment=True))
+        else:
+            pass
+        # A converged power flow is required before evaluating RMS initialization.
+        pf: Any = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9, max_iter=100, use_stored_guess=False))
+        row['power_flow_converged'] = bool(pf.converged)
+        row['bus_voltage_pu'] = np.abs(pf.voltage).tolist()
+        if simulate and pf.converged:
+            options: RmsOptions = RmsOptions(time_step=.000125, simulation_time=.4, max_iter=100,
+                tolerance=1e-8, initialization_method=RmsInitializationMethod.Explicit, verbose=0)
+            problem: RmsProblemDae = RmsProblemDae(grid=grid, options=options, pf_results=pf, logger=logger)
+            problem.set_events_group(group)
+            solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+                problem=problem, t0=0., t_end=.4, h=.000125, max_iter=100, tolerance=1e-8)
+            times: np.ndarray
+            values: np.ndarray
+            initialized: bool
+            converged: bool
+            times, values, initialized, converged = solver.simulate()
+            row['initialized'] = bool(initialized)
+            row['rms_converged'] = bool(converged)
+            row['finite'] = bool(np.isfinite(values).all())
+            row['samples'] = len(times)
+            row['final_time_s'] = float(times[-1])
+            row['states'] = problem.get_states_number()
+            columns: dict[str, np.ndarray] = dict(time_s=times)
+            # Read physical mappings directly; missing mappings remain missing evidence.
+            for device in grid.get_injection_devices_iter():
+                if device.rms_model is not None:
+                    for reference, scale in ((Ref.P, grid.Sbase), (Ref.Q, grid.Sbase), (Ref.Vm, 1.)):
+                        variable: Any = device.rms_model.external_mapping.get(reference, None)
+                        if variable is not None and variable.uid in problem.uid2idx_vars:
+                            columns[device.name + '_' + reference.name] = values[:, problem.uid2idx_vars[variable.uid]] * scale
+                        else:
+                            pass
+                else:
+                    pass
+            trace: Path = output / (path.stem + '_' + row['sha256'][:12] + '_veragrid.csv')
+            with trace.open('w', newline='') as stream:
+                writer: Any = csv.writer(stream)
+                writer.writerow(columns)
+                writer.writerows(zip(*columns.values()))
+            row['trace'] = str(trace)
+        else:
+            row['simulation_requested'] = simulate
+    except Exception as error:
+        row['error'] = str(error)
+        row['traceback'] = traceback.format_exc()
+    row['diagnostics'] = list(dict(message=entry.msg, device=str(entry.device), value=str(entry.value)) for entry in logger.entries)
+    return row
+
+
+def main() -> None:
+    """Write incremental evidence so failed runs cannot erase earlier results.
+
+    :return: None.
+    """
+    output: Path = Path(sys.argv[2])
+    output.mkdir(parents=True, exist_ok=True)
+    target: Path = Path(sys.argv[1])
+    paths: list[Path] = sorted(target.rglob('*.dgs')) if target.is_dir() else list((target,))
+    rows: list[dict[str, Any]] = list()
+    for path in paths:
+        row: dict[str, Any] = validate_export(path, output, len(sys.argv) > 3, len(sys.argv) > 4)
+        rows.append(row)
+        (output / 'validation.json').write_text(json.dumps(rows, indent=2) + '\n')
+        print(path.name, 'PF', row.get('power_flow_converged', None), 'RMS', row.get('rms_converged', None), 'ERROR', row.get('error', None), flush=True)
+
+
+if __name__ == '__main__':
+    main()
+else:
+    pass

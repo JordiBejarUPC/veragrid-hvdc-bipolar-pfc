@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Injections.current_injection &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Injections.current_injection &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -294,12 +294,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ir_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ir_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -321,12 +322,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ir1_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ir1_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -348,12 +350,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ir2_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ir2_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -375,12 +378,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ir3_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ir3_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ir3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir3</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir3_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ir3</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ir3_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -402,12 +406,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ii_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ii_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -429,12 +434,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ii1_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ii1_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -456,12 +462,13 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ii2_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ii2_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -483,52 +490,57 @@
 
 <div class="viewcode-block" id="CurrentInjection.get_Ii3_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_Ii3_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Ii3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii3</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii3_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ii3</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ii3_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CurrentInjection.get_I_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_I_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_I_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_I_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir_at</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii_at</span><span class="p">(</span><span class="n">t</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="CurrentInjection.get_I1_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_I1_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_I1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_I1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir1_at</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii1_at</span><span class="p">(</span><span class="n">t</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir1_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii1_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="CurrentInjection.get_I2_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_I2_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_I2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_I2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir2_at</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii2_at</span><span class="p">(</span><span class="n">t</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir2_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii2_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="CurrentInjection.get_I3_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Injections.html#VeraGridEngine.Devices.Injections.current_injection.CurrentInjection.get_I3_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_I3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_I3_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir3_at</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii3_at</span><span class="p">(</span><span class="n">t</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_Ir3_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Ii3_at</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span></div>
 
 
 

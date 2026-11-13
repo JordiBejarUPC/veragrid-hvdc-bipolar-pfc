@@ -1,0 +1,463 @@
+{
+  "project": "VeraGrid New SVC Benchmark 20261113",
+  "attributes": {
+    "GPSlat": {
+      "value": 0.0,
+      "description": "Geographical Position: Latitude / Northing",
+      "unit": "deg"
+    },
+    "GPSlon": {
+      "value": 0.0,
+      "description": "Geographical Position: Longitude / Easting",
+      "unit": "deg"
+    },
+    "Inom": {
+      "value": 0.0,
+      "description": "Nominal Current",
+      "unit": "kA"
+    },
+    "Irated": {
+      "value": 0.0,
+      "description": "Harmonic Current Injections: Rated Current",
+      "unit": "kA"
+    },
+    "Qdroop": {
+      "value": 10.0,
+      "description": "Enable droop: Droop",
+      "unit": "Mvar/p.u."
+    },
+    "Qfixcap": {
+      "value": 0.0,
+      "description": "MSC: Q per capacitor (<0)",
+      "unit": "Mvar"
+    },
+    "Qmax_a": {
+      "value": -0.0,
+      "description": "Qmax(C)",
+      "unit": "Mvar"
+    },
+    "Qmin_a": {
+      "value": -0.0,
+      "description": "Qmin(L)",
+      "unit": "Mvar"
+    },
+    "QtargetBase": {
+      "value": 0,
+      "description": "Base:Reactive power limits:Rated apparent power",
+      "unit": " "
+    },
+    "QtargetRPR": {
+      "value": 50.0,
+      "description": "Q target value",
+      "unit": "%"
+    },
+    "R0": {
+      "value": 0.0,
+      "description": "Resistance, R0",
+      "unit": "Ohm"
+    },
+    "Re": {
+      "value": 0.0,
+      "description": "Resistance, Re",
+      "unit": "Ohm"
+    },
+    "Srated": {
+      "value": 0.0,
+      "description": "Enable droop: Rated reactive power",
+      "unit": "Mvar"
+    },
+    "Uctrl": {
+      "value": 110.0,
+      "description": "Target voltage",
+      "unit": "kV"
+    },
+    "X0": {
+      "value": 0.0,
+      "description": "Reactance, X0",
+      "unit": "Ohm"
+    },
+    "Xe": {
+      "value": 0.0,
+      "description": "Reactance, Xe",
+      "unit": "Ohm"
+    },
+    "appr_modby": {
+      "value": "",
+      "description": "Approval Information: Modified by",
+      "unit": " "
+    },
+    "appr_modif": {
+      "value": 1794573037,
+      "description": "Approval Information: Modified",
+      "unit": " "
+    },
+    "appr_status": {
+      "value": 0,
+      "description": "Approval Information: Status",
+      "unit": " "
+    },
+    "availFactor": {
+      "value": 100.0,
+      "description": "Availability Factor",
+      "unit": "%"
+    },
+    "cDisplayName": {
+      "value": "Native SVC",
+      "description": "Display Name",
+      "unit": " "
+    },
+    "cTypHmc": {
+      "value": "",
+      "description": "Harmonic Current Injections: Type of Harmonic Sources",
+      "unit": " "
+    },
+    "cUserDefIndex": {
+      "value": 0,
+      "description": "User defined Index",
+      "unit": " "
+    },
+    "chr_name": {
+      "value": "",
+      "description": "Characteristic Name",
+      "unit": " "
+    },
+    "ciDist": {
+      "value": 0,
+      "description": "Distance from infeed in number of buses",
+      "unit": " "
+    },
+    "ciDistAll": {
+      "value": 0,
+      "description": "Distance from infeed in number of buses including switches",
+      "unit": " "
+    },
+    "ciDistAllRoot": {
+      "value": 0,
+      "description": "Distance from first infeed in number of buses including switches",
+      "unit": " "
+    },
+    "ciDistRoot": {
+      "value": 0,
+      "description": "Distance from first infeed in number of buses",
+      "unit": " "
+    },
+    "ciEarthed": {
+      "value": 0,
+      "description": "Earthed",
+      "unit": " "
+    },
+    "ciEnergized": {
+      "value": 1,
+      "description": "Energized",
+      "unit": " "
+    },
+    "ciLater": {
+      "value": 0,
+      "description": "Lateral Index",
+      "unit": " "
+    },
+    "ciOutaged": {
+      "value": 0,
+      "description": "Planned Outage",
+      "unit": " "
+    },
+    "commissionDate": {
+      "value": "1970-01-01T00:00:00Z",
+      "description": "Commissioning Date",
+      "unit": " "
+    },
+    "constr": {
+      "value": 0,
+      "description": "Year of Construction",
+      "unit": " "
+    },
+    "copfQmax1": {
+      "value": -0.0,
+      "description": "Reactive power limits: Max. react. power limit at 0.9 p.u.",
+      "unit": "Mvar"
+    },
+    "copfQmax2": {
+      "value": -0.0,
+      "description": "Reactive power limits: Max. react. power limit at 1 p.u.",
+      "unit": "Mvar"
+    },
+    "copfQmax3": {
+      "value": -0.0,
+      "description": "Reactive power limits: Max. react. power limit at 1.1 p.u.",
+      "unit": "Mvar"
+    },
+    "copfQmin1": {
+      "value": -0.0,
+      "description": "Reactive power limits: Min. react. power limit at 0.9 p.u.",
+      "unit": "Mvar"
+    },
+    "copfQmin2": {
+      "value": -0.0,
+      "description": "Reactive power limits: Min. react. power limit at 1 p.u.",
+      "unit": "Mvar"
+    },
+    "copfQmin3": {
+      "value": -0.0,
+      "description": "Reactive power limits: Min. react. power limit at 1.1 p.u.",
+      "unit": "Mvar"
+    },
+    "copfVolt1": {
+      "value": 0.8999999761581421,
+      "description": "Reactive power limits: Voltage: 0.9 p.u.",
+      "unit": "p.u."
+    },
+    "copfVolt2": {
+      "value": 1.0,
+      "description": "Reactive power limits: Voltage: 1 p.u.",
+      "unit": "p.u."
+    },
+    "copfVolt3": {
+      "value": 1.100000023841858,
+      "description": "Reactive power limits: Voltage: 1.1 p.u.",
+      "unit": "p.u."
+    },
+    "dat_src": {
+      "value": "MAN",
+      "description": "Data source",
+      "unit": " "
+    },
+    "ddroop": {
+      "value": 0.0,
+      "description": "Enable droop: Droop",
+      "unit": "%"
+    },
+    "for_name": {
+      "value": "",
+      "description": "Foreign Key",
+      "unit": " "
+    },
+    "gnrl_modby": {
+      "value": "",
+      "description": "Object modified by",
+      "unit": " "
+    },
+    "gnrl_modif": {
+      "value": 1794573037,
+      "description": "Object modified",
+      "unit": " "
+    },
+    "iAstabint": {
+      "value": 0,
+      "description": "A-stable integration algorithm",
+      "unit": " "
+    },
+    "iComDate": {
+      "value": 0,
+      "description": "Commissioning Date",
+      "unit": " "
+    },
+    "iOPFCQmax": {
+      "value": 0,
+      "description": "Reactive power limits: Max. react. power limit",
+      "unit": " "
+    },
+    "iOPFCQmin": {
+      "value": 0,
+      "description": "Reactive power limits: Min. react. power limit",
+      "unit": " "
+    },
+    "iSchemeStatus": {
+      "value": 0,
+      "description": "Scheme Status",
+      "unit": " "
+    },
+    "i_ctrl": {
+      "value": 1,
+      "description": "Control mode",
+      "unit": " "
+    },
+    "i_det": {
+      "value": 0,
+      "description": "TCR model",
+      "unit": " "
+    },
+    "i_droop": {
+      "value": 0,
+      "description": "Enable droop",
+      "unit": " "
+    },
+    "i_int": {
+      "value": 0,
+      "description": "Ideal SVS",
+      "unit": " "
+    },
+    "i_qini": {
+      "value": 0,
+      "description": "State Estimation: Estimate reactive power",
+      "unit": " "
+    },
+    "i_rem": {
+      "value": 0,
+      "description": "Remote control",
+      "unit": " "
+    },
+    "i_sctrl": {
+      "value": 0,
+      "description": "Balanced/Unbalanced control",
+      "unit": " "
+    },
+    "i_udeadb": {
+      "value": 0,
+      "description": "Voltage dead band",
+      "unit": " "
+    },
+    "iconn": {
+      "value": 0,
+      "description": "Connection mode of capacitors:Y:D:YN",
+      "unit": " "
+    },
+    "ictsv": {
+      "value": 0,
+      "description": "Reactive power as control",
+      "unit": " "
+    },
+    "icurref": {
+      "value": 0,
+      "description": "Harmonic Current Injections: Harmonic currents referred to",
+      "unit": " "
+    },
+    "isRPR": {
+      "value": 0,
+      "description": "Optimisation of reactive power reserve",
+      "unit": " "
+    },
+    "ivcop": {
+      "value": 4,
+      "description": "Phase:a-b:b-c:c-a:Average:Pos.seq.",
+      "unit": " "
+    },
+    "loc_name": {
+      "value": "Native SVC",
+      "description": "Name",
+      "unit": " "
+    },
+    "manuf": {
+      "value": "",
+      "description": "Manufacturer",
+      "unit": " "
+    },
+    "maxorder": {
+      "value": 50,
+      "description": "Maximum harmonic order",
+      "unit": " "
+    },
+    "nfixcap": {
+      "value": 0,
+      "description": "MSC: Number of capacitors",
+      "unit": " "
+    },
+    "nncap": {
+      "value": 0,
+      "description": "Actual values: Act. number of capacitors",
+      "unit": " "
+    },
+    "nxcap": {
+      "value": 0,
+      "description": "TSC: Max. number of capacitors",
+      "unit": " "
+    },
+    "oid_": {
+      "value": 11105071,
+      "description": "ObjectID",
+      "unit": " "
+    },
+    "outserv": {
+      "value": 0,
+      "description": "Out of Service",
+      "unit": " "
+    },
+    "pcu": {
+      "value": 0.0,
+      "description": "Maximum copper losses",
+      "unit": "kW"
+    },
+    "pid_": {
+      "value": 11105001,
+      "description": "ProjectID",
+      "unit": " "
+    },
+    "q0": {
+      "value": 0.0,
+      "description": "Reactive power",
+      "unit": "Mvar"
+    },
+    "qmax": {
+      "value": 0.0,
+      "description": "TCR: Q of reactance (>0)",
+      "unit": "Mvar"
+    },
+    "qmin": {
+      "value": 0.0,
+      "description": "TSC: Q per capacitor (<0)",
+      "unit": "Mvar"
+    },
+    "qsetp": {
+      "value": 0.0,
+      "description": "Q Setpoint",
+      "unit": "Mvar"
+    },
+    "sernum": {
+      "value": "",
+      "description": "Serial Number",
+      "unit": " "
+    },
+    "tcrmax": {
+      "value": 0.0,
+      "description": "TCR: Max. limit",
+      "unit": "Mvar"
+    },
+    "tcrqact": {
+      "value": 0.0,
+      "description": "Actual values: Act. value of TCR",
+      "unit": "Mvar"
+    },
+    "tid_": {
+      "value": 4294967294,
+      "description": "TimeID",
+      "unit": " "
+    },
+    "udeadblow": {
+      "value": 0.0,
+      "description": "Voltage dead band: Lower voltage limit",
+      "unit": "%"
+    },
+    "udeadbup": {
+      "value": 5.0,
+      "description": "Voltage dead band: Upper voltage limit",
+      "unit": "%"
+    },
+    "uset_mode": {
+      "value": 0,
+      "description": "Setpoint:local:bus target voltage",
+      "unit": " "
+    },
+    "usetp": {
+      "value": 1.0,
+      "description": "Voltage setpoint",
+      "unit": "p.u."
+    }
+  },
+  "load_flow_code": 0,
+  "initialization_code": 0,
+  "messages": [
+    "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+    "info - Calculating load flow...",
+    "info - -------------------------------------------------------------------------------------",
+    "info - Start Newton-Raphson Algorithm...",
+    "info - Load flow iteration: 0",
+    "info - Load flow iteration: 1",
+    "info - Load flow iteration: 2",
+    "info - Newton-Raphson converged with 2 iterations.",
+    "info - Load flow calculation successful.",
+    "info - -------------------------------------------------------------------------------------\n            Report of Control Condition for Relevant Controllers\n       -------------------------------------------------------------------------------------",
+    "warn - Bench\\Native SVC.ElmSvs:\n       'Native SVC' Capacitors: Maximum reactive power limit exceeded ( Q = 36.31 Mvar > Qmax = 0.00 Mvar )\n       -------------------------------------------------------------------------------------",
+    "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+    "info - Element 'Voltage source' is reference in 50.0 Hz-system",
+    "info - (t=000:000 ms) Initial conditions calculated."
+  ]
+}

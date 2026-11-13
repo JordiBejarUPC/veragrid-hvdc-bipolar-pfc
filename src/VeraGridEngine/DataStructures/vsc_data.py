@@ -138,9 +138,15 @@ class VscData(BranchParentData):
         data.control1_bus_idx = self.control1_bus_idx[elm_idx]
         data.control2_bus_idx = self.control2_bus_idx[elm_idx]
 
-        # TODO: think about how to re-map this stuff
-        data.control1_branch_idx = self.control1_branch_idx[elm_idx]
-        data.control2_branch_idx = self.control2_branch_idx[elm_idx]
+        # Converter controls address this VSC array, not the parent's island
+        # numbering. A surviving converter can have a different local ordinal.
+        converter_map = np.full(self.nelm, -1, dtype=int)
+        converter_map[elm_idx] = np.arange(data.nelm)
+        data.control1_branch_idx = self.control1_branch_idx[elm_idx].copy()
+        data.control2_branch_idx = self.control2_branch_idx[elm_idx].copy()
+        for indices in (data.control1_branch_idx, data.control2_branch_idx):
+            mask = indices >= 0
+            indices[mask] = converter_map[indices[mask]]
         data.remote_q_branch_original_idx = self.remote_q_branch_original_idx[elm_idx]
 
         data.min_ac_voltage = self.min_ac_voltage[elm_idx]

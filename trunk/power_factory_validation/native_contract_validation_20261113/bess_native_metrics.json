@@ -1,0 +1,36 @@
+[
+  {
+    "case": "bess_source_1",
+    "native_network_mode": "rst",
+    "local_trajectory_available": false,
+    "p_mw": {
+      "baseline_peak_to_peak": 1.6305042633841302,
+      "fault_minus_baseline_max_abs": 0.02452721508571115
+    },
+    "q_mvar": {
+      "baseline_peak_to_peak": 1.505445484118547,
+      "fault_minus_baseline_max_abs": 0.022955044675894265
+    },
+    "voltage_pu": {
+      "baseline_peak_to_peak": 0.1950147337207886,
+      "fault_minus_baseline_max_abs": 0.0028725332176249285
+    }
+  },
+  {
+    "case": "bess_source_0",
+    "native_network_mode": "rst",
+    "local_trajectory_available": false,
+    "p_mw": {
+      "baseline_peak_to_peak": 5.581581467055512e-06,
+      "fault_minus_baseline_max_abs": 3.919467982379808e-05
+    },
+    "q_mvar": {
+      "baseline_peak_to_peak": 0.00019447395975794035,
+      "fault_minus_baseline_max_abs": 0.0019195194720207642
+    },
+    "voltage_pu": {
+      "baseline_peak_to_peak": 2.570236289278771e-05,
+      "fault_minus_baseline_max_abs": 0.00021724688474988874
+    }
+  }
+]

@@ -1,0 +1,105 @@
+{
+  "native_job_id": "0531e7289afa43e7ae851123d186de38",
+  "samples": {
+    "0.101": {
+      "powerfactory": {
+        "meter_q_pu": -10.83024102497159,
+        "plant_q_pu": 0.4045421112343645,
+        "generator_q_mvar": 1.0692141188360686,
+        "q_integral_state_pu": 0.04982565835859343
+      },
+      "veragrid_imported": {
+        "meter_q_pu": 0.13422850122419105,
+        "plant_q_pu": 0.04861690929480361,
+        "generator_q_mvar": 1.062716555499994,
+        "q_integral_state_pu": 0.049354252911717696
+      },
+      "veragrid_meter_diagnostic": {
+        "meter_q_pu": -10.830715845690676,
+        "plant_q_pu": 0.348159252590069,
+        "generator_q_mvar": 1.067318390106487,
+        "q_integral_state_pu": 0.0498526594729411
+      }
+    },
+    "0.11": {
+      "powerfactory": {
+        "meter_q_pu": -10.811316601095546,
+        "plant_q_pu": 0.45,
+        "generator_q_mvar": 1.4325901666457832,
+        "q_integral_state_pu": 0.0700814163793159
+      },
+      "veragrid_imported": {
+        "meter_q_pu": 0.13200659340953605,
+        "plant_q_pu": 0.04459749683868079,
+        "generator_q_mvar": 1.0659586862322565,
+        "q_integral_state_pu": 0.049305359492261565
+      },
+      "veragrid_meter_diagnostic": {
+        "meter_q_pu": -10.811637173025078,
+        "plant_q_pu": 0.45,
+        "generator_q_mvar": 1.4304216328769945,
+        "q_integral_state_pu": 0.07043250684083281
+      }
+    },
+    "0.199": {
+      "powerfactory": {
+        "meter_q_pu": -10.546563943228152,
+        "plant_q_pu": 0.45,
+        "generator_q_mvar": 5.731310460852529,
+        "q_integral_state_pu": 0.45
+      },
+      "veragrid_imported": {
+        "meter_q_pu": 0.3882693407139123,
+        "plant_q_pu": -0.04574712583332265,
+        "generator_q_mvar": 3.5124708238806304,
+        "q_integral_state_pu": 0.04026502090861203
+      },
+      "veragrid_meter_diagnostic": {
+        "meter_q_pu": -10.548635272592882,
+        "plant_q_pu": 0.44999999999999973,
+        "generator_q_mvar": 5.695108482439661,
+        "q_integral_state_pu": 0.5277259444916296
+      }
+    },
+    "0.3": {
+      "powerfactory": {
+        "meter_q_pu": 0.4634859782045581,
+        "plant_q_pu": 0.33187905576967147,
+        "generator_q_mvar": 3.883140388244053,
+        "q_integral_state_pu": 0.4381114901064556
+      },
+      "veragrid_imported": {
+        "meter_q_pu": 0.0838579423992125,
+        "plant_q_pu": 0.04712257722850809,
+        "generator_q_mvar": 0.3941086710179936,
+        "q_integral_state_pu": 0.03973428050112093
+      },
+      "veragrid_meter_diagnostic": {
+        "meter_q_pu": 0.469180691065017,
+        "plant_q_pu": 0.3417871085056025,
+        "generator_q_mvar": 3.948341107156679,
+        "q_integral_state_pu": 0.5661306656758159
+      }
+    },
+    "1.0": {
+      "powerfactory": {
+        "meter_q_pu": 0.37551886020932335,
+        "plant_q_pu": 0.24690038459423724,
+        "generator_q_mvar": 3.0579322497167656,
+        "q_integral_state_pu": 0.3273142042590621
+      },
+      "veragrid_imported": {
+        "meter_q_pu": 0.10161130473412587,
+        "plant_q_pu": 0.04433871065277182,
+        "generator_q_mvar": 0.55490246302478,
+        "q_integral_state_pu": 0.04266658313601669
+      },
+      "veragrid_meter_diagnostic": {
+        "meter_q_pu": 0.47488195365992925,
+        "plant_q_pu": 0.32262495800065594,
+        "generator_q_mvar": 3.9957063358298996,
+        "q_integral_state_pu": 0.4334686898214395
+      }
+    }
+  }
+}

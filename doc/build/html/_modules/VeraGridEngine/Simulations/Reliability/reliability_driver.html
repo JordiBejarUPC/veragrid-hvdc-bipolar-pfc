@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Reliability.reliability_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Reliability.reliability_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -190,6 +190,7 @@
         <span class="s2">"pf_options"</span><span class="p">,</span>
         <span class="s2">"reliability_mode"</span><span class="p">,</span>
         <span class="s2">"n_sim"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"time_indices"</span><span class="p">,</span>
         <span class="s2">"greedy_dispatch_inputs"</span><span class="p">,</span>
         <span class="s2">"__cancel__"</span><span class="p">,</span>
@@ -203,7 +204,9 @@
                  <span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
                  <span class="n">reliability_mode</span><span class="p">:</span> <span class="n">ReliabilityMode</span> <span class="o">=</span> <span class="n">ReliabilityMode</span><span class="o">.</span><span class="n">GenerationAdequacy</span><span class="p">,</span>
                  <span class="n">time_indices</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                 <span class="n">n_sim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000000</span><span class="p">):</span>
+                 <span class="n">n_sim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000000</span><span class="p">,</span>
+                 <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        ContinuationPowerFlowDriver constructor</span>
 <span class="sd">        :param grid: NumericalCircuit instance</span>
@@ -211,6 +214,7 @@
 <span class="sd">        :param reliability_mode: ReliabilityMode</span>
 <span class="sd">        :param time_indices:</span>
 <span class="sd">        :param n_sim: Number of Monte-Carlo simulations</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to simulate.</span>
 <span class="sd">        """</span>
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 
@@ -220,6 +224,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">reliability_mode</span> <span class="o">=</span> <span class="n">reliability_mode</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">n_sim</span> <span class="o">=</span> <span class="n">n_sim</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="k">if</span> <span class="n">time_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">get_all_time_indices</span><span class="p">()</span>
@@ -230,7 +235,8 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">greedy_dispatch_inputs</span> <span class="o">=</span> <span class="n">GreedyDispatchInputs</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
                                                            <span class="n">time_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">,</span>
-                                                           <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                                                           <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                                           <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">__cancel__</span> <span class="o">=</span> <span class="kc">False</span>
 
@@ -333,7 +339,7 @@
 
         <span class="n">horizon</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">get_time_number</span><span class="p">()</span>
 
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">)</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="n">nc2</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
@@ -465,7 +471,7 @@
                         <span class="n">LOLF_arr</span><span class="p">[</span><span class="n">sim_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">report_progress2</span><span class="p">(</span><span class="n">current</span><span class="o">=</span><span class="n">sim_idx</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_sim</span><span class="p">)</span>
 
-        <span class="c1"># TODO: Check if the +1 is correct we should divide at the end by N-1</span>
+        <span class="c1"># Running sample counts 1..n_sim for the cumulative Monte Carlo mean.</span>
         <span class="n">sim_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_sim</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">LOLE_evolution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">LOLE_arr</span><span class="p">)</span> <span class="o">/</span> <span class="n">sim_array</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">ENS_evolution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">ENS_arr</span><span class="p">)</span> <span class="o">/</span> <span class="n">sim_array</span>

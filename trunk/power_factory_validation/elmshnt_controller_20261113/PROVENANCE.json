@@ -1,0 +1,20 @@
+{
+  "base_revision": "e3e1087db2fb219b15059614ba41bb054696d54c",
+  "branch": "codex/dgs-elmshnt-contracts",
+  "native_job": "e6c2dcef63a047d1a58f08154484957d",
+  "date": "2026-11-13",
+  "native_version": "24.0.2.0",
+  "native_cases": 9,
+  "native_runs": 18,
+  "local_workflows": 22,
+  "primary_suite_passed": 71,
+  "legacy_suite_passed": 5,
+  "solver": "BackEulerImplicitIntegration",
+  "initialization": "Explicit",
+  "local_step_sizes_s": [
+    0.001,
+    0.0005,
+    0.00025
+  ],
+  "production_changes_in_main_checkout": false
+}

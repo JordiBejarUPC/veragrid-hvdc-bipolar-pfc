@@ -2963,6 +2963,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 bus_from_is_dc=elm.bus_from.is_dc,
                 bus_to_is_dc=elm.bus_to.is_dc,
                 ignore_dc_from_reactive=elm in self.grid.get_vsc(),
+                bus_dc_negative_index=(self.bus_dict[elm.bus_dc_n]
+                                       if elm in self.grid.get_vsc() and elm.bus_dc_n is not None else None),
             )
         bus_indices = [entry.bus_index for entry in entries]
         active_expressions = [

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.Symbolic.variable_alignment_engine &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Utils.Symbolic.variable_alignment_engine &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -117,17 +117,13 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Var</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">,</span> <span class="n">Func</span><span class="p">,</span> <span class="n">Func2</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.compare_expressions_structure</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">canonical</span><span class="p">,</span>
     <span class="n">structural_hash</span><span class="p">,</span>
-    <span class="n">expand_and_canonicalize</span><span class="p">,</span>
 <span class="p">)</span>
-
-
-<span class="n">PLACEHOLDER_NAME</span> <span class="o">=</span> <span class="s2">"_"</span>
 
 
 <div class="viewcode-block" id="VariableSignature">
@@ -159,7 +155,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">path_signature</span><span class="p">,</span>
         <span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"VariableSignature"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">VariableSignature</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="p">(</span>
@@ -431,191 +427,169 @@
     <span class="k">return</span> <span class="n">expr</span>
 
 
+<div class="viewcode-block" id="VariableAlignmentData">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.variable_alignment_engine.VariableAlignmentData">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">VariableAlignmentData</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Own reusable signature keys for one read-only equation snapshot."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_keys"</span><span class="p">,</span> <span class="s2">"_candidate_index"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Extract each variable signature once, retaining legacy tie ordering.</span>
+
+<span class="sd">        :param equations: Equations in the original model traversal order.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">signatures</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">equation</span><span class="p">:</span> <span class="n">Expr</span>
+        <span class="k">for</span> <span class="n">equation</span> <span class="ow">in</span> <span class="n">equations</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_extract_equation_signatures</span><span class="p">(</span><span class="n">equation</span><span class="p">,</span> <span class="n">signatures</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]],</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_index</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]],</span> <span class="o">...</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">occurrences</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]</span>
+        <span class="n">signature</span><span class="p">:</span> <span class="n">VariableSignature</span>
+        <span class="n">index</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">sort_occurrence_index</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">sort_context_hash</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">occurrences</span> <span class="ow">in</span> <span class="n">signatures</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="c1"># Original-position ties reproduce Python's previous stable sort.</span>
+            <span class="n">order</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">signature</span><span class="o">.</span><span class="n">occurrence_idx</span><span class="p">,</span> <span class="n">signature</span><span class="o">.</span><span class="n">context_hash</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">signature</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">occurrences</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">order</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+            <span class="n">key</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">occurrences</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">occurrence_idx</span><span class="p">,</span> <span class="n">occurrences</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">context_hash</span><span class="p">,</span>
+                 <span class="n">occurrences</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">depth</span><span class="p">,</span> <span class="n">occurrences</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">path_signature</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">sort_occurrence_index</span><span class="p">,</span> <span class="n">sort_context_hash</span><span class="p">,</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">order</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">key</span>
+            <span class="n">candidates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_index</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_index</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">uid</span><span class="p">,))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_equation_signatures</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">equation</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
+                                     <span class="n">signatures</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Retain the existing context and occurrence semantics for one equation.</span>
+
+<span class="sd">        :param equation: Original equation, without expansion or mutation.</span>
+<span class="sd">        :param signatures: Construction-time variable occurrence lookup.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">occurrences</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">_get_all_var_occurrences</span><span class="p">(</span><span class="n">equation</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">occurrences</span><span class="p">:</span>
+            <span class="c1"># Names distinguish otherwise identical terminal equations such as Pf/Pt.</span>
+            <span class="n">placeholder_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">_replace_all_vars_with_name_placeholder</span><span class="p">(</span><span class="n">equation</span><span class="p">)</span>
+            <span class="n">context_hash</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">structural_hash</span><span class="p">(</span><span class="n">canonical</span><span class="p">(</span><span class="n">placeholder_expression</span><span class="p">))</span>
+            <span class="n">paths</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="n">_compute_all_path_signatures</span><span class="p">(</span><span class="n">equation</span><span class="p">,</span> <span class="n">occurrences</span><span class="p">)</span>
+            <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="n">indices</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+            <span class="n">occurrence_index</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">indices</span> <span class="ow">in</span> <span class="n">occurrences</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">for</span> <span class="n">occurrence_index</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">:</span>
+                    <span class="n">path</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">paths</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">uid</span><span class="p">,</span> <span class="n">occurrence_index</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">signature</span><span class="p">:</span> <span class="n">VariableSignature</span> <span class="o">=</span> <span class="n">VariableSignature</span><span class="p">(</span>
+                            <span class="n">var_uid</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">occurrence_idx</span><span class="o">=</span><span class="n">occurrence_index</span><span class="p">,</span>
+                            <span class="n">context_hash</span><span class="o">=</span><span class="n">context_hash</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">path_signature</span><span class="o">=</span><span class="n">path</span><span class="p">,</span>
+                        <span class="p">)</span>
+                        <span class="n">variable_signatures</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">signatures</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="n">variable_signatures</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">signatures</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">signature</span><span class="p">,))</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">variable_signatures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">signature</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+<div class="viewcode-block" id="VariableAlignmentData.build_candidate_map">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.variable_alignment_engine.VariableAlignmentData.build_candidate_map">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_candidate_map</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"VariableAlignmentData"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Find signature-equal variables without comparing every variable pair.</span>
+
+<span class="sd">        :param other: Prepared signatures of the candidate model.</span>
+<span class="sd">        :return: Candidates in the same source-variable order as the legacy path.</span>
+<span class="sd">        """</span>
+        <span class="n">result</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">key</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">candidates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_candidate_index</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Preserve the existing treatment of variables without candidates.</span>
+                <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">result</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="VariableAlignmentEngine">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.variable_alignment_engine.VariableAlignmentEngine">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">VariableAlignmentEngine</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Computes exact 1-to-1 mapping between variables of equivalent systems."""</span>
+<span class="w">    </span><span class="sd">"""Compute the existing deterministic mapping from reusable signatures."""</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'sys1'</span><span class="p">,</span>
-        <span class="s1">'sys2'</span><span class="p">,</span>
-        <span class="s1">'sys1_hashes'</span><span class="p">,</span>
-        <span class="s1">'sys2_hashes'</span><span class="p">,</span>
-        <span class="s1">'_var_signatures_sys1'</span><span class="p">,</span>
-        <span class="s1">'_var_signatures_sys2'</span><span class="p">,</span>
-        <span class="s1">'_candidate_map'</span><span class="p">,</span>
-        <span class="s1">'_mapping'</span><span class="p">,</span>
-        <span class="s1">'_norm_sys1'</span><span class="p">,</span>
-        <span class="s1">'_norm_sys2'</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"sys1"</span><span class="p">,</span> <span class="s2">"sys2"</span><span class="p">,</span> <span class="s2">"_candidate_map"</span><span class="p">,</span> <span class="s2">"_mapping"</span><span class="p">,</span> <span class="s2">"_prepared_sys1"</span><span class="p">,</span> <span class="s2">"_prepared_sys2"</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys1</span> <span class="o">=</span> <span class="n">sys1</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys2</span> <span class="o">=</span> <span class="n">sys2</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys1_hashes</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys2_hashes</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys1</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys2</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span>
+                 <span class="n">prepared_sys1</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">prepared_sys2</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Accept optional snapshots owned by the current classification run.</span>
+
+<span class="sd">        :param sys1: Source equations.</span>
+<span class="sd">        :param sys2: Candidate equations.</span>
+<span class="sd">        :param prepared_sys1: Reusable source signatures, or None to rebuild.</span>
+<span class="sd">        :param prepared_sys2: Reusable candidate signatures, or None to rebuild.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">sys1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">sys2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys1</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">prepared_sys1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys2</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">prepared_sys2</span>
 
 <div class="viewcode-block" id="VariableAlignmentEngine.compute_mapping">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.variable_alignment_engine.VariableAlignmentEngine.compute_mapping">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">compute_mapping</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Main entry point. Computes the variable mapping."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys1</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys2</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+<span class="w">        </span><span class="sd">"""Match prepared signatures without the unused expanded normalization.</span>
+
+<span class="sd">        :return: The legacy UID mapping, or an empty lookup when matching fails.</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">_normalize_and_check_equivalence</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_extract_signatures</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_build_candidate_map</span><span class="p">()</span>
-
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backtrack_match</span><span class="p">():</span>
-            <span class="k">return</span> <span class="p">{}</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_mapping</span><span class="p">():</span>
+        <span class="n">first</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">VariableAlignmentData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sys1</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys1</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys1</span>
+        <span class="p">)</span>
+        <span class="n">second</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">VariableAlignmentData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sys2</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys2</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepared_sys2</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">build_candidate_map</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backtrack_match</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_mapping</span><span class="p">():</span>
             <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">{}</span></div>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">dict</span><span class="p">()</span></div>
 
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_normalize_and_check_equivalence</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Normalize systems."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys1</span> <span class="o">=</span> <span class="p">[</span><span class="n">expand_and_canonicalize</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span> <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys1</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys2</span> <span class="o">=</span> <span class="p">[</span><span class="n">expand_and_canonicalize</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span> <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys2</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys1_hashes</span> <span class="o">=</span> <span class="p">{</span><span class="n">structural_hash</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span> <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys1</span><span class="p">}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sys2_hashes</span> <span class="o">=</span> <span class="p">{</span><span class="n">structural_hash</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span> <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_norm_sys2</span><span class="p">}</span>
-        <span class="k">return</span> <span class="kc">True</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_signatures</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Extract signatures for all variables in both systems."""</span>
-        <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys1</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_extract_signatures_from_equation</span><span class="p">(</span><span class="n">eq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys1</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">eq</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys2</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_extract_signatures_from_equation</span><span class="p">(</span><span class="n">eq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys2</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_signatures_from_equation</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">eq</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-        <span class="n">signature_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">]],</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Extract signatures for all Var nodes in an equation."""</span>
-        <span class="n">all_occurrences</span> <span class="o">=</span> <span class="n">_get_all_var_occurrences</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">all_occurrences</span><span class="p">:</span>
-            <span class="k">return</span>
-
-        <span class="c1"># Use name-based placeholders so equations with differently-named variables</span>
-        <span class="c1"># (e.g. Pf vs Pt) produce different context hashes, even if they are</span>
-        <span class="c1"># structurally identical after blanket placeholder replacement.</span>
-        <span class="n">placeholder</span> <span class="o">=</span> <span class="n">Var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">PLACEHOLDER_NAME</span><span class="p">)</span>
-        <span class="n">all_name_placeholder_expr</span> <span class="o">=</span> <span class="n">_replace_all_vars_with_name_placeholder</span><span class="p">(</span><span class="n">eq</span><span class="p">)</span>
-        <span class="n">all_placeholder_hash</span> <span class="o">=</span> <span class="n">structural_hash</span><span class="p">(</span><span class="n">canonical</span><span class="p">(</span><span class="n">all_name_placeholder_expr</span><span class="p">))</span>
-        
-        <span class="n">all_paths</span> <span class="o">=</span> <span class="n">_compute_all_path_signatures</span><span class="p">(</span><span class="n">eq</span><span class="p">,</span> <span class="n">all_occurrences</span><span class="p">)</span>
-        
-        <span class="k">for</span> <span class="n">var_uid</span><span class="p">,</span> <span class="n">occurrences</span> <span class="ow">in</span> <span class="n">all_occurrences</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">for</span> <span class="n">occ_idx</span> <span class="ow">in</span> <span class="n">occurrences</span><span class="p">:</span>
-                <span class="n">path_sig</span> <span class="o">=</span> <span class="n">all_paths</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">var_uid</span><span class="p">,</span> <span class="n">occ_idx</span><span class="p">))</span>
-                <span class="k">if</span> <span class="n">path_sig</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">continue</span>
-
-                <span class="n">depth</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">path_sig</span><span class="p">)</span>
-                <span class="n">sig</span> <span class="o">=</span> <span class="n">VariableSignature</span><span class="p">(</span>
-                    <span class="n">var_uid</span><span class="o">=</span><span class="n">var_uid</span><span class="p">,</span>
-                    <span class="n">occurrence_idx</span><span class="o">=</span><span class="n">occ_idx</span><span class="p">,</span>
-                    <span class="n">context_hash</span><span class="o">=</span><span class="n">all_placeholder_hash</span><span class="p">,</span>
-                    <span class="n">depth</span><span class="o">=</span><span class="n">depth</span><span class="p">,</span>
-                    <span class="n">path_signature</span><span class="o">=</span><span class="n">path_sig</span><span class="p">,</span>
-                <span class="p">)</span>
-
-                <span class="k">if</span> <span class="n">var_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">signature_dict</span><span class="p">:</span>
-                    <span class="n">signature_dict</span><span class="p">[</span><span class="n">var_uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-                <span class="n">signature_dict</span><span class="p">[</span><span class="n">var_uid</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sig</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_context_hash</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">eq</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-        <span class="n">var_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-        <span class="n">occurrence_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-        <span class="n">placeholder</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Compute context hash by replacing var with placeholder and hashing."""</span>
-        <span class="n">modified_expr</span> <span class="o">=</span> <span class="n">_replace_all_vars_same_placeholder</span><span class="p">(</span><span class="n">eq</span><span class="p">,</span> <span class="n">placeholder</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">structural_hash</span><span class="p">(</span><span class="n">canonical</span><span class="p">(</span><span class="n">modified_expr</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_collect_vars_in_expr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Collect all variable uids in an expression."""</span>
-        <span class="n">vars_set</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">vars_set</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">vars_set</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_collect_vars_recursive</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Recursively collect variable uids."""</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
-            <span class="k">return</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="k">return</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="k">return</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="k">return</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func2</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg1</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_collect_vars_recursive</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg2</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-            <span class="k">return</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_build_candidate_map</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Build bipartite matching candidates based on signature equality."""</span>
-        <span class="k">for</span> <span class="n">uid1</span><span class="p">,</span> <span class="n">sigs1</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys1</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">candidates</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-            <span class="k">for</span> <span class="n">uid2</span><span class="p">,</span> <span class="n">sigs2</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_signatures_sys2</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_signatures_match</span><span class="p">(</span><span class="n">sigs1</span><span class="p">,</span> <span class="n">sigs2</span><span class="p">):</span>
-                    <span class="n">candidates</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">uid2</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">candidates</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="p">[</span><span class="n">uid1</span><span class="p">]</span> <span class="o">=</span> <span class="n">candidates</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_signatures_match</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">sigs1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">],</span>
-        <span class="n">sigs2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VariableSignature</span><span class="p">],</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Check if two sets of signatures represent the same variable positions."""</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sigs1</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sigs2</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">False</span>
-
-        <span class="n">sigs1_norm</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sigs1</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">occurrence_idx</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">context_hash</span><span class="p">))</span>
-        <span class="n">sigs2_norm</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sigs2</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">occurrence_idx</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">context_hash</span><span class="p">))</span>
-
-        <span class="k">for</span> <span class="n">s1</span><span class="p">,</span> <span class="n">s2</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sigs1_norm</span><span class="p">,</span> <span class="n">sigs2_norm</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">s1</span> <span class="o">!=</span> <span class="n">s2</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">False</span>
-
-        <span class="k">return</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_backtrack_match</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Perform backtracking to find valid 1-to-1 mapping."""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span>
 
-        <span class="n">sorted_vars</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span>
-            <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">u</span><span class="p">:</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="p">[</span><span class="n">u</span><span class="p">]),</span> <span class="n">u</span><span class="p">),</span>
-        <span class="p">)</span>
+        <span class="n">sorted_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">uid</span>
+            <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">uid</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">),</span> <span class="n">uid</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">candidates</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_candidate_map</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
 
-        <span class="n">assigned</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">assigned</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="n">used_sys2</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recursive_match</span><span class="p">(</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">assigned</span><span class="p">,</span> <span class="n">used_sys2</span><span class="p">)</span>
@@ -662,24 +636,25 @@
 
 <div class="viewcode-block" id="align_variables">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.variable_alignment_engine.align_variables">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">align_variables</span><span class="p">(</span><span class="n">sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">align_variables</span><span class="p">(</span><span class="n">sys1</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">sys2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span>
+                    <span class="n">prepared_sys1</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="n">prepared_sys2</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute exact 1-to-1 variable mapping between two equivalent systems.</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        sys1: First system of equations</span>
-<span class="sd">        sys2: Second system of equations</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        Dict[int, int]: Mapping from sys1 variable uids to sys2 variable uids.</span>
-<span class="sd">                        Empty dict if mapping fails.</span>
+<span class="sd">    :param sys1: First system of equations.</span>
+<span class="sd">    :param sys2: Second system of equations.</span>
+<span class="sd">    :param prepared_sys1: Optional source signatures for this classification run.</span>
+<span class="sd">    :param prepared_sys2: Optional candidate signatures for this classification run.</span>
+<span class="sd">    :return: Source-to-candidate UID mapping, or an empty lookup on failure.</span>
 <span class="sd">    """</span>
-    <span class="n">engine</span> <span class="o">=</span> <span class="n">VariableAlignmentEngine</span><span class="p">(</span><span class="n">sys1</span><span class="p">,</span> <span class="n">sys2</span><span class="p">)</span>
+    <span class="n">engine</span><span class="p">:</span> <span class="n">VariableAlignmentEngine</span> <span class="o">=</span> <span class="n">VariableAlignmentEngine</span><span class="p">(</span><span class="n">sys1</span><span class="p">,</span> <span class="n">sys2</span><span class="p">,</span> <span class="n">prepared_sys1</span><span class="p">,</span> <span class="n">prepared_sys2</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">engine</span><span class="o">.</span><span class="n">compute_mapping</span><span class="p">()</span></div>
 
 
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"VariableAlignmentData"</span><span class="p">,</span>
     <span class="s2">"VariableAlignmentEngine"</span><span class="p">,</span>
     <span class="s2">"VariableSignature"</span><span class="p">,</span>
     <span class="s2">"align_variables"</span><span class="p">,</span>

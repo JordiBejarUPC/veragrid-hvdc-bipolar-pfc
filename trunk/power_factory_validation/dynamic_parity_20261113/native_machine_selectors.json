@@ -1,0 +1,916 @@
+{
+  "cases": [
+    {
+      "label": "classical",
+      "machines": [
+        {
+          "name": "G2",
+          "type_name": "G2_Classical",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 1,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G2_Classical",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "cls",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109048,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        },
+        {
+          "name": "G3",
+          "type_name": "G3_Classical",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 1,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G3_Classical",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "cls",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109050,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        },
+        {
+          "name": "G1",
+          "type_name": "G1_Classical",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 0,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G1_Classical",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "cls",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109046,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "label": "standard",
+      "machines": [
+        {
+          "name": "G2",
+          "type_name": "G2",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 1,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G2",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "det",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109047,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        },
+        {
+          "name": "G3",
+          "type_name": "G3",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 1,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G3",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "det",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109049,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        },
+        {
+          "name": "G1",
+          "type_name": "G1",
+          "attributes": {
+            "appr_modby": {
+              "value": "",
+              "description": "Approval Information: Modified by"
+            },
+            "appr_modif": {
+              "value": 0,
+              "description": "Approval Information: Modified"
+            },
+            "appr_status": {
+              "value": 0,
+              "description": "Approval Information: Status"
+            },
+            "bname": {
+              "value": "",
+              "description": "bus name (only for compatib.)"
+            },
+            "chr_name": {
+              "value": "",
+              "description": "Characteristic Name"
+            },
+            "dat_src": {
+              "value": "MAN",
+              "description": "Data source"
+            },
+            "for_name": {
+              "value": "",
+              "description": "Foreign Key"
+            },
+            "gnrl_modby": {
+              "value": "",
+              "description": "Object modified by"
+            },
+            "gnrl_modif": {
+              "value": 1580120947,
+              "description": "Object modified"
+            },
+            "iSchemeStatus": {
+              "value": 0,
+              "description": "Scheme Status"
+            },
+            "iTdcManual": {
+              "value": 0,
+              "description": "Time constants: Enter Tdc manually"
+            },
+            "i_exactConv": {
+              "value": 0,
+              "description": "Exact conversion of time constants"
+            },
+            "i_extModel": {
+              "value": 0,
+              "description": "Model"
+            },
+            "i_speedD": {
+              "value": 0,
+              "description": "Speed deviation based on"
+            },
+            "i_speedVar": {
+              "value": 1,
+              "description": "Effect of speed variation"
+            },
+            "i_trans": {
+              "value": 0,
+              "description": "Use frequency transfer functions"
+            },
+            "i_xl": {
+              "value": 0,
+              "description": "Stator parameters: xl is current dependent"
+            },
+            "i_xme2": {
+              "value": 0,
+              "description": "Consider negative sequence torque"
+            },
+            "iamort": {
+              "value": 1,
+              "description": "with amortisseur windings"
+            },
+            "iner_inp": {
+              "value": "DEF",
+              "description": "Inertia: Input mode"
+            },
+            "iopt_data": {
+              "value": 1,
+              "description": "Input parameters"
+            },
+            "isat": {
+              "value": 1,
+              "description": "Main flux saturation:&0&No saturation:&1&Quadratic (SG10/SG12):&3&Exponential (SG10/SG12):&2&Tabular input"
+            },
+            "isatSalient": {
+              "value": 0,
+              "description": "Saturation:&0&d- and q-axis (flux magnitude):&4&d- and q-axis equal (flux magnitude):&1&d-axis only (flux magnitude):&2&d- and q-axis (flux components):&3&d-axis only (d-axis flux component)"
+            },
+            "iturbo": {
+              "value": 0,
+              "description": "Rotor type"
+            },
+            "iuseXdk": {
+              "value": 0,
+              "description": "Steady-state shc. current: Ik instead of reactances"
+            },
+            "iusesat": {
+              "value": 0,
+              "description": "Subtransient reactances: Use saturated value"
+            },
+            "loc_name": {
+              "value": "G1",
+              "description": "Name"
+            },
+            "manuf": {
+              "value": "",
+              "description": "Manufacturer"
+            },
+            "model_inp": {
+              "value": "det",
+              "description": "Model"
+            },
+            "nphase": {
+              "value": 3,
+              "description": "No. of phases:1:3"
+            },
+            "nslty": {
+              "value": 2,
+              "description": "Connection:D:Y:YN"
+            },
+            "oid_": {
+              "value": 11109045,
+              "description": "ObjectID"
+            },
+            "pid_": {
+              "value": 11109001,
+              "description": "ProjectID"
+            },
+            "polepairs": {
+              "value": 1,
+              "description": "Inertia: No. of pole pairs"
+            },
+            "satur": {
+              "value": 0,
+              "description": "For single fed short-circuit: Machine type IEC909/IEC60909"
+            },
+            "tid_": {
+              "value": 4294967294,
+              "description": "TimeID"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "step_s": 0.001,
+  "stop_s": 0.4
+}

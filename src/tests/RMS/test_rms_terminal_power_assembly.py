@@ -1021,13 +1021,15 @@ def test_rms_shunts_use_network_injection_sign() -> None:
         elm=fixed_shunt,
         bus_dict=bus_dict,
     )
+    # The controller solved a different Q than the device's fixed API B.
+    power_flow_results.shunt_q[1] = 10.0
     controllable_power: complex = problem.get_controllable_shunt_injection_data(
         elm=controllable_shunt,
         bus_dict=bus_dict,
     )
 
     assert fixed_power == pytest.approx(complex(-0.10, 0.20))
-    assert controllable_power == pytest.approx(complex(-0.05, -0.15))
+    assert controllable_power == pytest.approx(complex(-0.05, -0.10))
 
 
 def test_mapped_power_assembly_uses_physical_topology() -> None:

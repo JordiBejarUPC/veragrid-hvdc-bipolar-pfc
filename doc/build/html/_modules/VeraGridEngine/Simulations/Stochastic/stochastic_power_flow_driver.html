@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Stochastic.stochastic_power_flow_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Stochastic.stochastic_power_flow_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -142,6 +142,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">StochasticPowerFlowDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"options"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"opf_time_series_results"</span><span class="p">,</span>
         <span class="s2">"mc_tol"</span><span class="p">,</span>
         <span class="s2">"batch_size"</span><span class="p">,</span>
@@ -157,7 +158,9 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span> <span class="n">mc_tol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
                  <span class="n">sampling_points</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span>
                  <span class="n">opf_time_series_results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                 <span class="n">simulation_type</span><span class="p">:</span> <span class="n">StochasticPowerFlowType</span> <span class="o">=</span> <span class="n">StochasticPowerFlowType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">):</span>
+                 <span class="n">simulation_type</span><span class="p">:</span> <span class="n">StochasticPowerFlowType</span> <span class="o">=</span> <span class="n">StochasticPowerFlowType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">,</span>
+                 <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Monte Carlo simulation constructor</span>
 <span class="sd">        :param grid: MultiGrid instance</span>
@@ -166,10 +169,12 @@
 <span class="sd">        :param batch_size: size of the batch</span>
 <span class="sd">        :param sampling_points: maximum monte carlo iterations in case of not reach the precission</span>
 <span class="sd">        :param simulation_type: Type of sampling method</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to sample and compile.</span>
 <span class="sd">        """</span>
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">opf_time_series_results</span> <span class="o">=</span> <span class="n">opf_time_series_results</span>
 
@@ -239,7 +244,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Running Monte Carlo Sampling...'</span><span class="p">)</span>
 
         <span class="c1"># compile the multi-circuit, we'll hack it later</span>
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
                                           <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                                           <span class="n">apply_temperature</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                                           <span class="n">branch_tolerance_mode</span><span class="o">=</span><span class="n">BranchImpedanceMode</span><span class="o">.</span><span class="n">Specified</span><span class="p">,</span>
@@ -259,7 +264,8 @@
         <span class="c1"># The stochastic input object validates whether the grid has enough</span>
         <span class="c1"># profile data to generate Monte Carlo samples before the expensive</span>
         <span class="c1"># power-flow loop starts.</span>
-        <span class="n">monte_carlo_input</span><span class="p">:</span> <span class="n">StochasticPowerFlowInput</span> <span class="o">=</span> <span class="n">StochasticPowerFlowInput</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">)</span>
+        <span class="n">monte_carlo_input</span><span class="p">:</span> <span class="n">StochasticPowerFlowInput</span> <span class="o">=</span> <span class="n">StochasticPowerFlowInput</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">monte_carlo_input</span><span class="o">.</span><span class="n">has_profile_samples</span><span class="p">():</span>
             <span class="k">pass</span>

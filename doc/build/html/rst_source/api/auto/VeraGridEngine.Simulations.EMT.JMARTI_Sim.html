@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim package &mdash; VeraGrid 6.7.13 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim package &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=16fbabd8"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -2127,6 +2127,16 @@ only phase-domain Norton history current injections back to the EMT solver.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.coupling_block">
+<span class="sig-name descname"><span class="pre">coupling_block</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block" title="VeraGridEngine.Utils.Symbolic.block.Block"><span class="pre">Block</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.coupling_block" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.coupling_var_factory">
+<span class="sig-name descname"><span class="pre">coupling_var_factory</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory" title="VeraGridEngine.Devices.Dynamic.var_factory.VarFactory"><span class="pre">VarFactory</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.coupling_var_factory" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_yc_modal">
 <span class="sig-name descname"><span class="pre">direct_yc_modal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_yc_modal" title="Link to this definition"></a></dt>
 <dd></dd></dl>
@@ -2134,11 +2144,6 @@ only phase-domain Norton history current injections back to the EMT solver.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_yc_phase">
 <span class="sig-name descname"><span class="pre">direct_yc_phase</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_yc_phase" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_zc_modal">
-<span class="sig-name descname"><span class="pre">direct_zc_modal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.direct_zc_modal" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -2194,6 +2199,26 @@ only phase-domain Norton history current injections back to the EMT solver.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_f_im">
+<span class="sig-name descname"><span class="pre">idx_q_f_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_f_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_f_re">
+<span class="sig-name descname"><span class="pre">idx_q_f_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_f_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_t_im">
+<span class="sig-name descname"><span class="pre">idx_q_t_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_t_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_t_re">
+<span class="sig-name descname"><span class="pre">idx_q_t_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_q_t_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_vf">
 <span class="sig-name descname"><span class="pre">idx_vf</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_vf" title="Link to this definition"></a></dt>
 <dd></dd></dl>
@@ -2203,27 +2228,95 @@ only phase-domain Norton history current injections back to the EMT solver.</p>
 <span class="sig-name descname"><span class="pre">idx_vt</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_vt" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_f_im">
+<span class="sig-name descname"><span class="pre">idx_wave_f_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_f_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_f_re">
+<span class="sig-name descname"><span class="pre">idx_wave_f_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_f_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_t_im">
+<span class="sig-name descname"><span class="pre">idx_wave_t_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_t_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_t_re">
+<span class="sig-name descname"><span class="pre">idx_wave_t_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.idx_wave_t_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_f_im">
+<span class="sig-name descname"><span class="pre">incoming_voltage_f_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_f_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_f_re">
+<span class="sig-name descname"><span class="pre">incoming_voltage_f_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_f_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_t_im">
+<span class="sig-name descname"><span class="pre">incoming_voltage_t_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_t_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_t_re">
+<span class="sig-name descname"><span class="pre">incoming_voltage_t_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.incoming_voltage_t_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_phase_waves">
+<span class="sig-name descname"><span class="pre">initial_phase_waves</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_phase_waves" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_available">
+<span class="sig-name descname"><span class="pre">initial_source_available</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_available" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_frequency_hz">
+<span class="sig-name descname"><span class="pre">initial_source_frequency_hz</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_frequency_hz" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_phasors">
+<span class="sig-name descname"><span class="pre">initial_source_phasors</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_source_phasors" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_voltage_offsets">
+<span class="sig-name descname"><span class="pre">initial_voltage_offsets</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initial_voltage_offsets" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initialize_from_fundamental_phasors">
 <span class="sig-name descname"><span class="pre">initialize_from_fundamental_phasors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v_f0_phasor_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_t0_phasor_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i_f0_phasor_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i_t0_phasor_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">system_frequency_hz</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime.html#JMartiHistoryRuntime.initialize_from_fundamental_phasors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initialize_from_fundamental_phasors" title="Link to this definition"></a></dt>
-<dd><p>Initialize one JMARTI runtime from one sinusoidal fundamental operating point.</p>
-<p>The runtime states represent first-order discrete filters, so their
-consistent steady state under a balanced sinusoidal operating point is not
-the constant-input equilibrium. This initializer seeds the internal modal
-states with the periodic discrete-time solution at the requested
-fundamental frequency.</p>
+<dd><p>Initialize real periodic excitation without losing conjugate pole states.</p>
+<p>The regular boundary determines outgoing waves from terminal voltages and
+the full delayed propagation response. A numerically singular compatible
+boundary uses the supplied currents and full discrete admittance to
+determine its otherwise unobservable wave difference. Every sign/mode
+is checked before any retained buffer or filter state is modified.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>v_f0_phasor_red</strong> – From-side phase phasors in RMS complex form.</p></li>
-<li><p><strong>v_t0_phasor_red</strong> – To-side phase phasors in RMS complex form.</p></li>
-<li><p><strong>i_f0_phasor_red</strong> – From-side branch-current phasors in RMS complex form.</p></li>
-<li><p><strong>i_t0_phasor_red</strong> – To-side branch-current phasors in RMS complex form.</p></li>
-<li><p><strong>system_frequency_hz</strong> – Fundamental system frequency in Hz.</p></li>
+<li><p><strong>v_f0_phasor_red</strong> – From-side active-phase RMS voltage phasors.</p></li>
+<li><p><strong>v_t0_phasor_red</strong> – To-side active-phase RMS voltage phasors.</p></li>
+<li><p><strong>i_f0_phasor_red</strong> – From-side active-phase RMS current phasors.</p></li>
+<li><p><strong>i_t0_phasor_red</strong> – To-side active-phase RMS current phasors.</p></li>
+<li><p><strong>system_frequency_hz</strong> – Excitation frequency in Hz, including DC.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Tuple <code class="docutils literal notranslate"><span class="pre">(ih_f_phase,</span> <span class="pre">ih_t_phase)</span></code> used to seed event parameters.</p>
+<dd class="field-even"><p>Norton histories preserving supplied physical currents at t0.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If a singular boundary cannot be resolved compatibly.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2231,21 +2324,26 @@ fundamental frequency.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initialize_from_initial_point">
 <span class="sig-name descname"><span class="pre">initialize_from_initial_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v_f0_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_t0_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i_f0_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i_t0_red</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime.html#JMartiHistoryRuntime.initialize_from_initial_point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.initialize_from_initial_point" title="Link to this definition"></a></dt>
-<dd><p>Initialize buffers and history parameters from one steady-state point.</p>
+<dd><p>Initialize a constant point through the full discrete Yc/H owner.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>v_f0_red</strong> – From-side active-phase voltages in phase coordinates.</p></li>
-<li><p><strong>v_t0_red</strong> – To-side active-phase voltages in phase coordinates.</p></li>
-<li><p><strong>i_f0_red</strong> – From-side active-phase currents in phase coordinates.</p></li>
-<li><p><strong>i_t0_red</strong> – To-side active-phase currents in phase coordinates.</p></li>
+<li><p><strong>v_f0_red</strong> – From-side constant active-phase voltages.</p></li>
+<li><p><strong>v_t0_red</strong> – To-side constant active-phase voltages.</p></li>
+<li><p><strong>i_f0_red</strong> – From-side constant active-phase currents.</p></li>
+<li><p><strong>i_t0_red</strong> – To-side constant active-phase currents.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Tuple <code class="docutils literal notranslate"><span class="pre">(ih_f_phase,</span> <span class="pre">ih_t_phase)</span></code> used to seed event parameters.</p>
+<dd class="field-even"><p>Real Norton offsets including instantaneous wave feedback.</p>
 </dd>
 </dl>
 </dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.instantaneous_h_modal">
+<span class="sig-name descname"><span class="pre">instantaneous_h_modal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.instantaneous_h_modal" title="Link to this definition"></a></dt>
+<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.line">
@@ -2263,6 +2361,26 @@ fundamental frequency.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_f_im">
+<span class="sig-name descname"><span class="pre">outgoing_wave_f_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_f_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_f_re">
+<span class="sig-name descname"><span class="pre">outgoing_wave_f_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_f_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_t_im">
+<span class="sig-name descname"><span class="pre">outgoing_wave_t_im</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_t_im" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_t_re">
+<span class="sig-name descname"><span class="pre">outgoing_wave_t_re</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.outgoing_wave_t_re" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.ph_labels">
 <span class="sig-name descname"><span class="pre">ph_labels</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.ph_labels" title="Link to this definition"></a></dt>
 <dd></dd></dl>
@@ -2273,9 +2391,35 @@ fundamental frequency.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_coupling">
+<span class="sig-name descname"><span class="pre">phase_coupling</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_coupling" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_current_coupling">
+<span class="sig-name descname"><span class="pre">phase_current_coupling</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_current_coupling" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_idx">
 <span class="sig-name descname"><span class="pre">phase_idx</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_idx" title="Link to this definition"></a></dt>
 <dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_real_kernel">
+<span class="sig-name descname"><span class="pre">phase_real_kernel</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.phase_real_kernel" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.restore_initial_history">
+<span class="sig-name descname"><span class="pre">restore_initial_history</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime.html#JMartiHistoryRuntime.restore_initial_history"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.restore_initial_history" title="Link to this definition"></a></dt>
+<dd><p>Restore private coupled history before a new fixed-h run starts.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None; the existing problem owner republishes retained seeds.</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.runtime_data">
@@ -2411,6 +2555,23 @@ fundamental frequency.</p>
 <section id="module-VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data">
 <span id="veragridengine-simulations-emt-jmarti-sim-jmarti-runtime-data-module"></span><h2>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data module<a class="headerlink" href="#module-VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data" title="Link to this heading"></a></h2>
 <dl class="py class">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">JMartiDiscretization</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiDiscretization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Enum</span></code></p>
+<p>Convention used by stored modal coefficients and direct terms.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization.Trapezoidal">
+<span class="sig-name descname"><span class="pre">Trapezoidal</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Trapezoidal'</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization.Trapezoidal" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization.ZeroOrderHold">
+<span class="sig-name descname"><span class="pre">ZeroOrderHold</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Zero-order</span> <span class="pre">hold'</span></span><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization.ZeroOrderHold" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">JMartiModeRuntimeData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mode_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tau_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delay_step_count</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_delay_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_poles_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_residues</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_constant_term</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">complex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_proportional_term</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">complex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_poles_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_residues</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_constant_term</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">complex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_proportional_term</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">complex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">yc_beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hres_beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiModeRuntimeData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -2432,7 +2593,7 @@ lean as possible.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_alpha">
 <span class="sig-name descname"><span class="pre">get_hres_alpha</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiModeRuntimeData.get_hres_alpha"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_alpha" title="Link to this definition"></a></dt>
-<dd><p>Return the exact discrete state-transition multipliers of <code class="docutils literal notranslate"><span class="pre">Hres</span></code>.</p>
+<dd><p>Return the stored discrete state-transition multipliers of <code class="docutils literal notranslate"><span class="pre">Hres</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Complex transition multipliers.</p>
@@ -2443,7 +2604,7 @@ lean as possible.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_beta">
 <span class="sig-name descname"><span class="pre">get_hres_beta</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiModeRuntimeData.get_hres_beta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_beta" title="Link to this definition"></a></dt>
-<dd><p>Return the exact discrete input gains of <code class="docutils literal notranslate"><span class="pre">Hres</span></code>.</p>
+<dd><p>Return the stored discrete input gains of <code class="docutils literal notranslate"><span class="pre">Hres</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Complex input gains.</p>
@@ -2531,7 +2692,7 @@ lean as possible.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_alpha">
 <span class="sig-name descname"><span class="pre">get_yc_alpha</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiModeRuntimeData.get_yc_alpha"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_alpha" title="Link to this definition"></a></dt>
-<dd><p>Return the exact discrete state-transition multipliers of <code class="docutils literal notranslate"><span class="pre">Yc</span></code>.</p>
+<dd><p>Return the stored discrete state-transition multipliers of <code class="docutils literal notranslate"><span class="pre">Yc</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Complex transition multipliers.</p>
@@ -2542,7 +2703,7 @@ lean as possible.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_beta">
 <span class="sig-name descname"><span class="pre">get_yc_beta</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiModeRuntimeData.get_yc_beta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_beta" title="Link to this definition"></a></dt>
-<dd><p>Return the exact discrete input gains of <code class="docutils literal notranslate"><span class="pre">Yc</span></code>.</p>
+<dd><p>Return the stored discrete input gains of <code class="docutils literal notranslate"><span class="pre">Yc</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Complex input gains.</p>
@@ -2598,9 +2759,20 @@ lean as possible.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">JMartiRuntimeData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_length_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">phase_labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modal_transform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modal_transform_inv</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_frequency_hz</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData"><span class="pre">JMartiModeRuntimeData</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiRuntimeData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">JMartiRuntimeData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_length_m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">phase_labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modal_transform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modal_transform_inv</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_frequency_hz</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData"><span class="pre">JMartiModeRuntimeData</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discretization</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization"><span class="pre">JMartiDiscretization</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">JMartiDiscretization.ZeroOrderHold</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiRuntimeData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Runtime-ready discrete JMARTI data built from one offline fit bundle.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_discretization">
+<span class="sig-name descname"><span class="pre">get_discretization</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization"><span class="pre">JMartiDiscretization</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiRuntimeData.get_discretization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_discretization" title="Link to this definition"></a></dt>
+<dd><p>Return the stored coefficient convention.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Discretization used for the modal coefficients and direct terms.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_line_length_m">
 <span class="sig-name descname"><span class="pre">get_line_length_m</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#JMartiRuntimeData.get_line_length_m"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_line_length_m" title="Link to this definition"></a></dt>
@@ -2693,20 +2865,46 @@ lean as possible.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.build_jmarti_runtime_data">
-<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">build_jmarti_runtime_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fit_bundle</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle.JMartiFitBundle" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle.JMartiFitBundle"><span class="pre">JMartiFitBundle</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_step_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData"><span class="pre">JMartiRuntimeData</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#build_jmarti_runtime_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.build_jmarti_runtime_data" title="Link to this definition"></a></dt>
-<dd><p>Build runtime-ready discrete JMARTI coefficients from one offline fit bundle.</p>
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">build_jmarti_runtime_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fit_bundle</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle.JMartiFitBundle" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle.JMartiFitBundle"><span class="pre">JMartiFitBundle</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData"><span class="pre">JMartiRuntimeData</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_step_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData"><span class="pre">JMartiRuntimeData</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#build_jmarti_runtime_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.build_jmarti_runtime_data" title="Link to this definition"></a></dt>
+<dd><p>Build a private timestep-specific record from declared continuous data.</p>
+<p>New records use trapezoidal coefficients. Data overrides retain their
+physical coefficients when retimed; their declared method determines how
+to recover the continuous direct term. Their
+original discrete arrays must agree with their continuous metadata within
+componentwise floating-point operation bounds; no fit fallback is inferred.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>fit_bundle</strong> – Offline JMARTI fit bundle.</p></li>
-<li><p><strong>time_step_s</strong> – EMT time step in seconds.</p></li>
+<li><p><strong>fit_bundle</strong> – Declared offline fit or authoritative discrete source.</p></li>
+<li><p><strong>time_step_s</strong> – Positive finite target EMT timestep in seconds.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Runtime-ready JMARTI dataset.</p>
+<dd class="field-even"><p>New runtime data; the supplied source is never modified.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – If the time step is not strictly positive.</p>
+<dd class="field-odd"><p><strong>ValueError</strong> – If mandatory source metadata is inconsistent or invalid.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.is_jmarti_phase_real_runtime_data">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.</span></span><span class="sig-name descname"><span class="pre">is_jmarti_phase_real_runtime_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData" title="VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData"><span class="pre">JMartiRuntimeData</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Simulations/EMT/JMARTI_Sim/jmarti_runtime_data.html#is_jmarti_phase_real_runtime_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.is_jmarti_phase_real_runtime_data" title="Link to this definition"></a></dt>
+<dd><p>Prove a sufficient exact real-convolution invariant in phase space.</p>
+<p>A failed structural proof preserves general complex coordinates. An invalid
+declared inverse cannot support either coordinate representation and fails
+before the companion is registered. Intentional imaginary coefficients are
+never compared with a roundoff tolerance to authorize dimension reduction.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>data</strong> – Fixed typed coefficients and declared modal basis.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True only for an exactly recognized real phase convolution.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If the mandatory basis is invalid or unbounded.</p>
 </dd>
 </dl>
 </dd></dl>

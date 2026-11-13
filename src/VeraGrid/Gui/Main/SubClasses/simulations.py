@@ -282,7 +282,8 @@ class SimulationsMain(TimeEventsMain):
             gf.ComboModel(enum_values=[DynamicIntegrationMethod.DaeBackEuler,
                                        DynamicIntegrationMethod.DaeTrapezoidal,
                                        DynamicIntegrationMethod.DaeBDF2,
-                                       DynamicIntegrationMethod.OdeEuler],
+                                       DynamicIntegrationMethod.OdeEuler,
+                                       DynamicIntegrationMethod.DaeAdaptiveBdf15],
                           translate=self.tr)
         )
 

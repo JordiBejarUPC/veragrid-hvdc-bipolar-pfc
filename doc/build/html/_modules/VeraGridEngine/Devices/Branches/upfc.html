@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.upfc &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.upfc &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -114,7 +114,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">PrpCat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">PrpCat</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">,</span> <span class="n">TapPhaseControl</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.branch_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">BranchParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">GCProp</span>
 
@@ -704,7 +704,152 @@
 <span class="sd">        :param val: Value to assign.</span>
 <span class="sd">        :return: None</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_Qfset</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_Qfset</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">regulation_bus</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the controlled bus for compiler compatibility.</span>
+
+<span class="sd">        :return: From-side bus.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">vset</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the shunt voltage set point for compiler compatibility.</span>
+
+<span class="sd">        :return: Shunt voltage set point in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Vsh</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tap_module_min</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get minimum tap module for compiler compatibility.</span>
+
+<span class="sd">        :return: Minimum tap module in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">1.0</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tap_module_max</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get maximum tap module for compiler compatibility.</span>
+
+<span class="sd">        :return: Maximum tap module in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">1.0</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tap_phase_min</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get minimum tap phase angle for compiler compatibility.</span>
+
+<span class="sd">        :return: Minimum tap phase angle in rad.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tap_phase_max</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get maximum tap phase angle for compiler compatibility.</span>
+
+<span class="sd">        :return: Maximum tap phase angle in rad.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+
+<div class="viewcode-block" id="UPFC.get_tap_phase_control_mode_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_tap_phase_control_mode_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tap_phase_control_mode_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TapPhaseControl</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get tap phase control mode at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Fixed tap phase control mode.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">TapPhaseControl</span><span class="o">.</span><span class="n">fixed</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_tap_module_control_mode_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_tap_module_control_mode_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tap_module_control_mode_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TapModuleControl</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get tap module control mode at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Fixed tap module control mode.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">fixed</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_Pset_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_Pset_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Pset_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get active power set point at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Active power set point in MW.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Pfset</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_Qset_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_Qset_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Qset_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get reactive power set point at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Reactive power set point in MVAr.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Qfset</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_vset_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_vset_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_vset_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get shunt voltage set point at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Shunt voltage set point in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_Vsh</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_tap_module_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_tap_module_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tap_module_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get tap module at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Nominal tap module (1.0 p.u.).</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">1.0</span></div>
+
+
+<div class="viewcode-block" id="UPFC.get_tap_phase_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.upfc.UPFC.get_tap_phase_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tap_phase_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get tap phase angle at time ``t`` and scenario ``scn_idx``.</span>
+
+<span class="sd">        :param t: Time index (unused for UPFC).</span>
+<span class="sd">        :param scn_idx: Scenario index (unused for UPFC).</span>
+<span class="sd">        :return: Nominal tap phase angle (0.0 rad).</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="mf">0.0</span></div>
+</div>
 
 </pre></div>
 

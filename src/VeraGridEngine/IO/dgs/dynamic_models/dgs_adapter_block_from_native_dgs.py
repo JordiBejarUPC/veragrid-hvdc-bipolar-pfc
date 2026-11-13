@@ -22,7 +22,13 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     SynchronousMachineSpeedVariationMode,
+    SynchronousMachineModelType,
     VarPowerFlowReferenceType,
+)
+
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import (
+    GenclsRmsParameters, configure_gencls_block, get_gencls_rms_template,
 )
 
 
@@ -167,12 +173,14 @@ def build_dgs_elmgenstat_block(
         equipment_base_mva: float,
         angle_delay_seconds: float = 0.0,
         name: str = "ElmGenstat",
+        external_reference: bool = False,
 ) -> Block:
     """Build an equipment-base current injection on the system power base.
 
     :param system_base_mva: Circuit apparent-power base in MVA.
     :param equipment_base_mva: Generator apparent-power base in MVA.
-    :param angle_delay_seconds: Optional lag on terminal-frame sine/cosine.
+    :param angle_delay_seconds: Optional lag on internally derived terminal-frame sine/cosine.
+    :param external_reference: Use connected cosref/sinref directly, bypassing the internal angle delay.
     :param name: Block display name.
     :return: Inputs (Vm, Va, id_ref, iq_ref), outputs (Pg, Qg, Pe, Qgen,
         Vt_r, Vt_i, It_r, It_i). Positive Pg/Qg inject into the network.
@@ -193,22 +201,36 @@ def build_dgs_elmgenstat_block(
     gain: float = equipment_base_mva / system_base_mva
     cosine: Expr = sym.cos(angle)
     sine: Expr = sym.sin(angle)
+    reference_inputs: list[Var] = []
+    if external_reference:
+        reference_cos = Var('cosref')
+        reference_sin = Var('sinref')
+        reference_inputs = [reference_cos, reference_sin]
+        initial_reference = {reference_cos: cosine, reference_sin: sine}
+        reference_angle_cosine, reference_angle_sine = reference_cos, reference_sin
+    else:
+        initial_reference = {}
+        reference_angle_cosine, reference_angle_sine = cosine, sine
     states: list[Var] = list()
     derivatives: list[Expr] = list()
-    initial: dict[Var, Expr] = dict()
-    if angle_delay_seconds > 0.0:
+    initial: dict[Var, Expr] = dict(initial_reference)
+    # The native internal-reference delay is bypassed when the equipment
+    # receives an external angle reference. Native PPC mode/delay pairs have
+    # identical trajectories in this configuration; lagging cosref/sinref
+    # introduces dynamics that are absent from the exported device contract.
+    if angle_delay_seconds > 0.0 and not external_reference:
         delayed_cosine: Var = Var("dq_angle_cosine_delayed")
         delayed_sine: Var = Var("dq_angle_sine_delayed")
         states = list((delayed_cosine, delayed_sine))
-        derivatives = list(((cosine - delayed_cosine) / angle_delay_seconds,
-                            (sine - delayed_sine) / angle_delay_seconds))
-        initial[delayed_cosine] = cosine
-        initial[delayed_sine] = sine
+        derivatives = list(((reference_angle_cosine - delayed_cosine) / angle_delay_seconds,
+                            (reference_angle_sine - delayed_sine) / angle_delay_seconds))
+        initial[delayed_cosine] = reference_angle_cosine
+        initial[delayed_sine] = reference_angle_sine
         reference_cosine: Expr = delayed_cosine
         reference_sine: Expr = delayed_sine
     else:
-        reference_cosine = cosine
-        reference_sine = sine
+        reference_cosine = reference_angle_cosine
+        reference_sine = reference_angle_sine
     # Current commands and terminal-current outputs stay on the equipment base.
     current_real: Expr = id_ref * reference_cosine - iq_ref * reference_sine
     current_imaginary: Expr = id_ref * reference_sine + iq_ref * reference_cosine
@@ -230,7 +252,7 @@ def build_dgs_elmgenstat_block(
     initial[id_ref] = pg / (gain * voltage)
     initial[iq_ref] = -qg / (gain * voltage)
     return Block(
-        name=name, in_vars=list((voltage, angle, id_ref, iq_ref)), out_vars=outputs,
+        name=name, in_vars=list((voltage, angle, id_ref, iq_ref)) + reference_inputs, out_vars=outputs,
         state_vars=states, state_eqs=derivatives,
         algebraic_vars=list(outputs), algebraic_eqs=equations,
         init_eqs=initial, post_init_seed_eqs=dict(initial),
@@ -393,6 +415,7 @@ def build_dgs_elmvscmono_block(
         reactance_pu: float,
         dc_capacitance_uf: float = 0.0,
         name: str = "ElmVscmono",
+        modulation_factor: float = math.sqrt(3.0/8.0),
 ) -> Block:
     """Build a monopolar bridge with equipment-base dq modulation inputs.
 
@@ -405,12 +428,13 @@ def build_dgs_elmvscmono_block(
     :param reactance_pu: Physical reactor reactance on the converter base.
     :param dc_capacitance_uf: DC terminal capacitance in microfarads; zero disables it.
     :param name: Block display name.
+    :param modulation_factor: Fundamental AC line voltage / DC voltage gain at unit modulation.
     :return: Inputs (Vdc, Vm, Va, Pmd, Pmq, cosref, sinref), outputs
         (id, iq, uDC, Pdc, Pac, Qac, Iac, Idc_network, Pdc_conversion).
         Positive terminal power is injected into the respective network.
     """
     _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
-                                 dc_bus_base_kv, dc_converter_base_kv, reactance_pu),
+                                 dc_bus_base_kv, dc_converter_base_kv, reactance_pu, modulation_factor),
                                 (resistance_pu, dc_capacitance_uf))
     vdc: Var = Var("Vdc", reference=VarPowerFlowReferenceType.Vf_dc)
     vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vmt)
@@ -433,7 +457,7 @@ def build_dgs_elmvscmono_block(
     voltage_d: Expr = voltage_real * cosref + voltage_imaginary * sinref
     voltage_q: Expr = -voltage_real * sinref + voltage_imaginary * cosref
     gain: float = equipment_base_mva / system_base_mva
-    modulation_gain: float = math.sqrt(3.0 / 8.0) * dc_converter_base_kv / ac_base_kv
+    modulation_gain: float = modulation_factor * dc_converter_base_kv / ac_base_kv
     dc_gain: float = dc_bus_base_kv / dc_converter_base_kv
     copper_loss: Expr = resistance_pu * (current_d * current_d + current_q * current_q) * gain
     # The bridge solves currents from modulation voltage and physical impedance;
@@ -500,6 +524,7 @@ def build_dgs_elmvsc_two_level_block(
         linear_loss_pu: float = 0.0,
         quadratic_loss_pu: float = 0.0,
         name: str = "ElmVsc two-level",
+        modulation_factor: float = math.sqrt(3.0/8.0),
 ) -> Block:
     """Build a two-level averaged PWM bridge between two DC poles and AC.
 
@@ -518,10 +543,11 @@ def build_dgs_elmvsc_two_level_block(
     :param linear_loss_pu: Linear AC-current loss coefficient.
     :param quadratic_loss_pu: Quadratic AC-current loss excluding the explicit series resistance.
     :param name: Physical block display name.
+    :param modulation_factor: Fundamental AC line voltage / DC voltage gain at unit modulation.
     :return: Algebraic bridge with Pmr/Pmi commands and physical terminal probes.
     """
     _validate_native_parameters((system_base_mva, equipment_base_mva, ac_base_kv,
-                                 dc_positive_base_kv, dc_negative_base_kv),
+                                 dc_positive_base_kv, dc_negative_base_kv, modulation_factor),
                                 (resistance_pu, reactance_pu, idle_loss_pu, linear_loss_pu, quadratic_loss_pu))
     positive: Var = Var("Vdc_positive", reference=VarPowerFlowReferenceType.Vf_dc)
     negative: Var = Var("Vdc_negative", reference=VarPowerFlowReferenceType.Vt_dc)
@@ -535,7 +561,7 @@ def build_dgs_elmvsc_two_level_block(
     iac: Var = Var("Iac", reference=VarPowerFlowReferenceType.Im)
     idc: Var = Var("Idc_network", reference=VarPowerFlowReferenceType.Idc)
     dc_span: Expr = positive * dc_positive_base_kv - negative * dc_negative_base_kv
-    dc_network_span: Expr = positive - negative
+    dc_network_span: Expr = positive - negative * (dc_negative_base_kv / dc_positive_base_kv)
     vr: Expr = vm * sym.cos(va)
     vi: Expr = vm * sym.sin(va)
     # AC current and terminal powers are positive into the converter, matching
@@ -546,7 +572,7 @@ def build_dgs_elmvsc_two_level_block(
     reactance: float = reactance_pu * system_base_mva / equipment_base_mva
     er: Expr = vr - resistance * ir + reactance * ii
     ei: Expr = vi - reactance * ir - resistance * ii
-    modulation_gain: float = math.sqrt(3.0 / 8.0) / ac_base_kv
+    modulation_gain: float = modulation_factor / ac_base_kv
     # Pcu is represented by the series impedance, not by an MMC arm capacitor.
     # Its dissipation must also appear in the bridge's steady energy balance.
     copper: Expr = resistance * (ir * ir + ii * ii)
@@ -636,7 +662,7 @@ def build_dgs_elmvsc_block(
     resistance: float = resistance_pu * base_ratio
     reactance: float = reactance_pu * base_ratio
     physical_span: Expr = positive_voltage * dc_positive_base_kv - negative_voltage * dc_negative_base_kv
-    network_span: Expr = positive_voltage - negative_voltage
+    network_span: Expr = positive_voltage - negative_voltage * (dc_negative_base_kv / dc_positive_base_kv)
     voltage_real: Expr = vm * sym.cos(va)
     voltage_imaginary: Expr = vm * sym.sin(va)
     current_real: Expr = (pac * voltage_real + qac * voltage_imaginary) / (vm * vm + 1e-9)
@@ -653,8 +679,8 @@ def build_dgs_elmvsc_block(
     initial: dict[Var, Expr] = dict((
         (cell_voltage, Const(nominal_cell_voltage_kv)),
         (mdc, physical_span / nominal_cell_voltage_kv),
-        (pmr, internal_real * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
-        (pmi, internal_imaginary * ac_base_kv / (math.sqrt(3.0 / 8.0) * nominal_cell_voltage_kv)),
+        (pmr, internal_real * ac_base_kv / (math.sqrt(3.0 / 8.0) * cell_voltage)),
+        (pmi, internal_imaginary * ac_base_kv / (math.sqrt(3.0 / 8.0) * cell_voltage)),
         (iac, current_magnitude), (pdc, loss - pac),
         (idc, pdc / (network_span + 1e-9)),
         (controller_current, -idc * current_gain), (observer, controller_current),
@@ -689,7 +715,7 @@ class DgsElmSymMachineParameters:
     saturation selectors retain their exported integer encoding.
     """
 
-    __slots__ = ('Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
+    __slots__ = ('model_type', 'classical_reactance', 'Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
 
     def __init__(
             self,
@@ -733,9 +759,13 @@ class DgsElmSymMachineParameters:
             rms_saturation_excitation_points: tuple[float, ...],
             rms_saturation_q_voltage_points: tuple[float, ...],
             rms_saturation_q_excitation_points: tuple[float, ...],
+            model_type: SynchronousMachineModelType = SynchronousMachineModelType.Detailed,
+            classical_reactance: float = 0.0,
     ) -> None:
         """Store one explicit native machine parameter contract.
 
+        :param model_type: Native electrical state representation.
+        :param classical_reactance: Native classical short-circuit reactance on machine base.
         :param Snom: Native machine Snom.
         :param rated_power_factor: Native machine rated power factor.
         :param Rs: Native machine Rs.
@@ -779,6 +809,8 @@ class DgsElmSymMachineParameters:
         :return: None.
         """
         # Keep source values typed and separate from symbolic runtime variables.
+        self.model_type: SynchronousMachineModelType = model_type
+        self.classical_reactance: float = classical_reactance
         self.Snom: float = Snom
         self.rated_power_factor: float = rated_power_factor
         self.Rs: float = Rs
@@ -1190,7 +1222,9 @@ def _build_analytic_saturation_coefficient(
     if valid_points and curve_type == 1:
         exponent: float = math.log(1.2 * sg12 / sg10) / math.log(1.2)
         coefficient: Expr = (
-            Const(sg10) * flux_magnitude ** Const(exponent)
+            # Equation 123 gives the saturation increment divided by flux;
+            # omitting this divisor changes SG12 even at its defining point.
+            Const(sg10) * flux_magnitude ** Const(exponent) / (flux_magnitude + epsilon)
         )
     else:
         if valid_points:
@@ -1614,6 +1648,67 @@ def _calculate_machine_active_base_factor(machine_parameters: DgsElmSymMachinePa
         return 1.0
 
 
+def _build_classical_elmsym_block(parameters: DgsElmSymMachineParameters,
+                                 system_base_mva: float, frequency_hz: float, name: str) -> Block:
+    """Adapt the existing two-state realization to native power/torque bases.
+
+    :param parameters: Native machine-base physical parameters.
+    :param system_base_mva: Network apparent-power base.
+    :param frequency_hz: Nominal electrical frequency.
+    :param name: Equipment display name.
+    :return: Two-state physical block with native pt and ve command ports.
+    """
+    # Reuse the existing constant-emf stator and rotor initialization instead
+    # of reconstructing the native classical selection as a flux model.
+    _validate_native_parameters((parameters.classical_reactance, parameters.Snom, system_base_mva, frequency_hz),
+                                finite=(parameters.rms_dpu, parameters.rms_dpe))
+    factory: VarFactory = VarFactory()
+    wrapper: Block = get_gencls_rms_template(factory, name=name).block
+    machine: Block = wrapper.children[0]
+    apparent_scale: float = parameters.Snom / system_base_mva
+    active_scale: float = apparent_scale * _calculate_machine_active_base_factor(parameters)
+    configure_gencls_block(machine, GenclsRmsParameters(
+        frequency_hz, parameters.rms_dkd * active_scale,
+        parameters.rms_acceleration_time_constant * active_scale,
+        parameters.Rs / apparent_scale, parameters.classical_reactance / apparent_scale), factory)
+    symbols: dict[str, Var] = dict()
+    registry: dict[Var, Expr]
+    variable: Var
+    for registry in (machine.event_dict, machine.parameters, machine.init_eqs):
+        for variable in registry:
+            symbols[variable.name] = variable
+    pt: Var = symbols['Tm_hold']
+    ve: Var = symbols['Vf_hold']
+    pt.set_name('pt')
+    ve.set_name('ve')
+    symbols['omega'].set_name('speed')
+    symbols['delta'].set_name('phi')
+    # PowerFactory pt is mechanical power on rated active-power base; GENCLS
+    # stator torque is on system MVA base. Convert at the explicit boundary.
+    # Keep commanded inputs on the right of defining equations; native
+    # assembly uses the left-hand variable to identify solved output owners.
+    machine.algebraic_eqs[-2] = symbols['Vf'] - ve
+    machine.algebraic_eqs[-1] = symbols['Tm'] - Const(active_scale) * pt / symbols['omega']
+    machine.init_eqs[pt] = (symbols['Te'] / Const(active_scale)
+                             + Const(parameters.rms_dpu) * symbols['omega']) * symbols['omega']
+    if parameters.rms_acceleration_time_constant > 0.0:
+        machine.state_eqs[1] = (symbols['Tm'] - symbols['Te']
+            - symbols['D'] * (symbols['omega'] - Const(1.0))
+            - Const(active_scale * parameters.rms_dpu) * symbols['omega']
+            - Const(active_scale * parameters.rms_dpe) * (symbols['omega'] - Const(1.0)) / symbols['omega']) / symbols['M']
+    else:
+        pass
+    machine.event_dict.pop(pt, None)
+    # RmsModelTemplate normalizes held startup equations into event_dict;
+    # restore that exact initializer before exposing the native command port.
+    machine.init_eqs[ve] = machine.event_dict.pop(ve)
+    machine.in_vars.extend((pt, ve))
+    # Native assembly expects the physical equation owner at the root: keeping
+    # the generic template shell would hide rotor states from slack handling.
+    machine.name = name
+    return machine
+
+
 def build_dgs_elmsym_block(
         machine_parameters: DgsElmSymMachineParameters,
         system_base_mva: float,
@@ -1631,6 +1726,10 @@ def build_dgs_elmsym_block(
         pt/RPOWER use the native rated active-power base, ve the excitation base.
     """
     _validate_native_parameters((system_base_mva, frequency_hz))
+    if machine_parameters.model_type == SynchronousMachineModelType.Classical:
+        return _build_classical_elmsym_block(machine_parameters, system_base_mva, frequency_hz, name)
+    else:
+        pass
     if _machine_parameter_contract_is_valid(machine_parameters):
         pass
     else:
@@ -1856,10 +1955,23 @@ def _build_native_synchronous_machine_equations(
         ) / (saturation_speed + epsilon)
         + leakage_reactance * quadrature_current
     )
+    # The magnitude is invariant under the rotor-coordinate rotation. Evaluate
+    # it in a terminal-voltage-aligned frame using I=(P-jQ)/V. This is exactly
+    # |(V+R*I)/n+j*Xl*I|, and avoids an artificial initialization cycle:
+    # saturation -> q reactance -> rotor angle -> dq currents -> saturation.
+    # Component-dependent saturation still uses the physical dq components.
+    terminal_flux_real: Expr = (
+        terminal_voltage / (saturation_speed + epsilon)
+        + (stator_resistance * active_power_machine / (saturation_speed + epsilon)
+           + leakage_reactance * reactive_power_machine) / (terminal_voltage + epsilon)
+    )
+    terminal_flux_imaginary: Expr = (
+        leakage_reactance * active_power_machine
+        - stator_resistance * reactive_power_machine / (saturation_speed + epsilon)
+    ) / (terminal_voltage + epsilon)
     magnetising_flux_magnitude: Expr = sym.sqrt(
-        direct_magnetising_flux * direct_magnetising_flux
-        + quadrature_magnetising_flux * quadrature_magnetising_flux
-        + epsilon
+        terminal_flux_real * terminal_flux_real
+        + terminal_flux_imaginary * terminal_flux_imaginary + epsilon
     )
     direct_flux_magnitude: Expr = sym.sqrt(
         direct_magnetising_flux * direct_magnetising_flux + epsilon

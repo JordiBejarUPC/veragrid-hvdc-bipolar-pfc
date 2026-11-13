@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.DataStructures.load_data &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.DataStructures.load_data &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -127,6 +127,8 @@
         <span class="s2">"names"</span><span class="p">,</span>
         <span class="s2">"idtag"</span><span class="p">,</span>
         <span class="s2">"active"</span><span class="p">,</span>
+        <span class="s2">"fixed_voltage"</span><span class="p">,</span>
+        <span class="s2">"grounds_neutral"</span><span class="p">,</span>
         <span class="s2">"is_static_generator"</span><span class="p">,</span>
         <span class="s2">"q_droop"</span><span class="p">,</span> <span class="s2">"q_droop_snom"</span><span class="p">,</span> <span class="s2">"q_droop_vset"</span><span class="p">,</span> <span class="s2">"q_droop_vmin"</span><span class="p">,</span> <span class="s2">"q_droop_vmax"</span><span class="p">,</span>
         <span class="s2">"S"</span><span class="p">,</span>
@@ -166,6 +168,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span><span class="p">:</span> <span class="n">StrVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="c1"># Only ABC compilation needs to distinguish ideal external voltage sources.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fixed_voltage</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grounds_neutral</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">is_static_generator</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
         <span class="c1"># Zero droop marks ordinary fixed-power devices; only controlled static injections populate these arrays.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">)</span>
@@ -235,6 +240,8 @@
         <span class="n">data</span><span class="o">.</span><span class="n">idtag</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">fixed_voltage</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_voltage</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_voltage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">grounds_neutral</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grounds_neutral</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">is_static_generator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_static_generator</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_droop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_droop_snom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop_snom</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
@@ -312,6 +319,8 @@
         <span class="n">data</span><span class="o">.</span><span class="n">idtag</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">fixed_voltage</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_voltage</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_voltage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">grounds_neutral</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grounds_neutral</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">is_static_generator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_static_generator</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_droop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_droop_snom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop_snom</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -488,6 +497,7 @@
 <span class="sd">        Compare load fields used by NumericalCircuit.compare().</span>
 <span class="sd">        """</span>
         <span class="n">compare_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="s1">'LoadData'</span><span class="p">,</span> <span class="s1">'active'</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+        <span class="n">compare_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grounds_neutral</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">grounds_neutral</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="s1">'LoadData'</span><span class="p">,</span> <span class="s1">'grounds_neutral'</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
         <span class="n">compare_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">S</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="s1">'LoadData'</span><span class="p">,</span> <span class="s1">'S'</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
         <span class="n">compare_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">I</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">I</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="s1">'LoadData'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
         <span class="n">compare_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="s1">'LoadData'</span><span class="p">,</span> <span class="s1">'Y'</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>

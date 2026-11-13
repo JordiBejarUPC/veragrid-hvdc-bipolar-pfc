@@ -1,0 +1,241 @@
+{
+  "converged": true,
+  "buses": [
+    {
+      "name": "AMD_LV_CT_EQ",
+      "Vm": 1.015308073290499,
+      "Va_deg": 1.476014238683966,
+      "Vnom": 0.8
+    },
+    {
+      "name": "AMD_MV_CT",
+      "Vm": 1.011623726681133,
+      "Va_deg": 0.6263882201075183,
+      "Vnom": 34.5
+    },
+    {
+      "name": "AMD_MV_EQ",
+      "Vm": 1.0120165801269714,
+      "Va_deg": 0.6371288742591338,
+      "Vnom": 34.5
+    },
+    {
+      "name": "Apoyo_Entroque",
+      "Vm": 1.011623632897417,
+      "Va_deg": 0.6263603195864017,
+      "Vnom": 34.5
+    },
+    {
+      "name": "PC_AMD_34.5",
+      "Vm": 1.0047437205908785,
+      "Va_deg": 0.39017552914729947,
+      "Vnom": 34.5
+    },
+    {
+      "name": "SE_proyecto",
+      "Vm": 1.0047437205908785,
+      "Va_deg": 0.39017552914729947,
+      "Vnom": 34.5
+    },
+    {
+      "name": "SDL internal voltage",
+      "Vm": 1.0,
+      "Va_deg": 0.0,
+      "Vnom": 34.5
+    }
+  ],
+  "branches": [
+    {
+      "name": "SDL source impedance",
+      "type": "Line",
+      "from": "SDL internal voltage",
+      "to": "SE_proyecto",
+      "Pf": -4.936505656318468,
+      "Qf": -0.9273776416582002,
+      "Pt": 4.9534628450671265,
+      "Qt": 0.9655313163426793,
+      "R": 0.06721277042638102,
+      "X": 0.15122873345935728,
+      "G": 0.0,
+      "B": 1e-20,
+      "rate": 9999.0
+    },
+    {
+      "name": "AMD_CT_EQ",
+      "type": "Line",
+      "from": "AMD_MV_EQ",
+      "to": "AMD_MV_CT",
+      "Pf": 4.985283566920215,
+      "Qf": 0.3478467253560264,
+      "Pt": -4.983421893056431,
+      "Qt": -0.4370482528814361,
+      "R": 0.0076244486452426,
+      "X": 0.0044507456416719,
+      "G": 0.0,
+      "B": 0.0008819108384146,
+      "rate": 17.80721435262717
+    },
+    {
+      "name": "LA_AMD",
+      "type": "Line",
+      "from": "Apoyo_Entroque",
+      "to": "PC_AMD_34.5",
+      "Pf": 4.983421893080308,
+      "Qf": 0.9487370205493126,
+      "Pt": -4.953462845056402,
+      "Qt": -0.9655313163515304,
+      "R": 0.11894187791313574,
+      "X": 0.1072468582445482,
+      "G": 1.8069753466729294e-19,
+      "B": 0.0004309879577346133,
+      "rate": 23.663278133006006
+    },
+    {
+      "name": "LS_AMD",
+      "type": "Line",
+      "from": "Apoyo_Entroque",
+      "to": "AMD_MV_CT",
+      "Pf": -4.983421893126609,
+      "Qf": -0.9487370208346609,
+      "Pt": 4.983421893126609,
+      "Qt": 0.9487395354954895,
+      "R": 1e-20,
+      "X": 1e-05,
+      "G": 0.0,
+      "B": 1e-20,
+      "rate": 9999.0
+    },
+    {
+      "name": "Trafo_AMD_EQ (1)",
+      "type": "Transformer2W",
+      "from": "AMD_MV_EQ",
+      "to": "AMD_LV_CT_EQ",
+      "Pf": -1.246320891756324,
+      "Qf": -0.08696168132171388,
+      "Pt": 1.2561263562513318,
+      "Qt": 0.11115018534103267,
+      "R": 0.17041420118343192,
+      "X": 1.2158073047986993,
+      "G": 7e-05,
+      "B": -5.398666502016959e-05,
+      "tap_module": 1.0,
+      "tap_phase": 0.0,
+      "tap_module_control_mode": "Fixed",
+      "rate": 6.5
+    },
+    {
+      "name": "Trafo_AMD_EQ (2)",
+      "type": "Transformer2W",
+      "from": "AMD_MV_EQ",
+      "to": "AMD_LV_CT_EQ",
+      "Pf": -1.246320891756324,
+      "Qf": -0.08696168132171388,
+      "Pt": 1.2561263562513318,
+      "Qt": 0.11115018534103267,
+      "R": 0.17041420118343192,
+      "X": 1.2158073047986993,
+      "G": 7e-05,
+      "B": -5.398666502016959e-05,
+      "tap_module": 1.0,
+      "tap_phase": 0.0,
+      "tap_module_control_mode": "Fixed",
+      "rate": 6.5
+    },
+    {
+      "name": "Trafo_AMD_EQ (3)",
+      "type": "Transformer2W",
+      "from": "AMD_MV_EQ",
+      "to": "AMD_LV_CT_EQ",
+      "Pf": -1.246320891756324,
+      "Qf": -0.08696168132171388,
+      "Pt": 1.2561263562513318,
+      "Qt": 0.11115018534103267,
+      "R": 0.17041420118343192,
+      "X": 1.2158073047986993,
+      "G": 7e-05,
+      "B": -5.398666502016959e-05,
+      "tap_module": 1.0,
+      "tap_phase": 0.0,
+      "tap_module_control_mode": "Fixed",
+      "rate": 6.5
+    },
+    {
+      "name": "Trafo_AMD_EQ (4)",
+      "type": "Transformer2W",
+      "from": "AMD_MV_EQ",
+      "to": "AMD_LV_CT_EQ",
+      "Pf": -1.246320891756324,
+      "Qf": -0.08696168132171388,
+      "Pt": 1.2561263562513318,
+      "Qt": 0.11115018534103267,
+      "R": 0.17041420118343192,
+      "X": 1.2158073047986993,
+      "G": 7e-05,
+      "B": -5.398666502016959e-05,
+      "tap_module": 1.0,
+      "tap_phase": 0.0,
+      "tap_module_control_mode": "Fixed",
+      "rate": 6.5
+    },
+    {
+      "name": "CB_AMD",
+      "type": "Switch",
+      "from": "PC_AMD_34.5",
+      "to": "SE_proyecto",
+      "Pf": 0.0,
+      "Qf": 0.0,
+      "Pt": 0.0,
+      "Qt": 0.0,
+      "R": 1e-20,
+      "X": 1e-20,
+      "rate": 9999.0
+    }
+  ],
+  "injections": [
+    {
+      "name": "AMD_SA_Planta",
+      "type": "Load",
+      "bus": "AMD_MV_CT",
+      "active": true,
+      "P": 0.0,
+      "Q": 0.0,
+      "G": 0.0,
+      "B": 0.0
+    },
+    {
+      "name": "Hueco_AMD",
+      "type": "ExternalGrid",
+      "bus": "SE_proyecto",
+      "active": false,
+      "P": 0.0,
+      "Q": 0.0
+    },
+    {
+      "name": "SDL",
+      "type": "ExternalGrid",
+      "bus": "SDL internal voltage",
+      "active": true,
+      "P": 0.0,
+      "Q": 0.0
+    },
+    {
+      "name": "AMD_PV_Converter_CT_EQ",
+      "type": "StaticGenerator",
+      "bus": "AMD_LV_CT_EQ",
+      "active": true,
+      "P": 5.02450542488847,
+      "Q": 0.44460074132418,
+      "Vset": 1.0,
+      "Snom": 12.254999999999999
+    },
+    {
+      "name": "AMD_C_34.5_Planta",
+      "type": "ControllableShunt",
+      "bus": "AMD_MV_CT",
+      "active": true,
+      "G": 0.0,
+      "B": 0.5000000000000001,
+      "Vset": 1.0
+    }
+  ]
+}

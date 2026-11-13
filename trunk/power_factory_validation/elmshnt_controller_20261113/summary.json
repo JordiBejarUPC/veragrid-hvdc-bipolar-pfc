@@ -1,0 +1,6 @@
+{
+  "runs": 22,
+  "maximum_switch_time_error_s": 0.0014978415901195363,
+  "maximum_voltage_error_pu": 2.8949468489081198e-08,
+  "maximum_q_error_mvar": 4.823305732593042e-07
+}

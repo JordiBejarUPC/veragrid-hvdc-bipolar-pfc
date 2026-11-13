@@ -67,6 +67,8 @@ def test_current_cartesian_aliases_keep_components_and_terminal(terminal: int) -
         (line.rms_model.external_mapping[VarPowerFlowReferenceType.Qf].uid, 0.4),
         (line.rms_model.external_mapping[VarPowerFlowReferenceType.Pt].uid, -0.2),
         (line.rms_model.external_mapping[VarPowerFlowReferenceType.Qt].uid, -0.1)))
-    expected: complex = complex(0.3, -0.4) if terminal == 0 else complex(-0.2, 0.1)
+    expected: complex = (complex(0.3, -0.4) if terminal == 0 else complex(-0.2, 0.1))
+    # i_mode=0 exports kA, rather than system-base per-unit current.
+    expected *= 100.0 / (3.0 ** 0.5 * bus.Vnom)
     assert aliases['xr_pos'].eval_uid(values) == pytest.approx(expected.real)
     assert aliases['xi_pos'].eval_uid(values) == pytest.approx(expected.imag)

@@ -32,6 +32,7 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (
     ConverterControlType,
+    GeneratorType,
     DeviceType,
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
@@ -48,7 +49,7 @@ from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import 
     get_voltage_dependent_power_rms_template,
 )
 from VeraGridEngine.enumerations import VoltageDependentPowerModel
-from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template, get_dc_shunt_template
 from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_ideal_transformer2w_rms,
     get_transformer2w_rms,
@@ -709,7 +710,8 @@ def build_dgs_elmgenstat_fallback(
         try:
             if model == 2:
                 block = build_dgs_elmgenstat_voltage_source_block(
-                    circuit.Sbase, source.sgn, source.uk, source.Pcu)
+                    circuit.Sbase, source.sgn * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1),
+                    source.uk, source.Pcu * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1))
                 # No executable controller: hold its voltage boundary at the
                 # load-flow initialized internal phasor, not the terminal phasor.
                 for command in list(block.in_vars[2:]):
@@ -1045,6 +1047,10 @@ def _build_dgs_default_rms_template(
                                         circuit=circuit,
                                         device_tpe=device.device_type,
                                     )
+                                elif isinstance(device, (Generator, Battery)) and device.tpe == GeneratorType.Asynchronous:
+                                    # Native induction equipment must retain its selected rotor
+                                    # circuit and source graph; a synchronous shell is not a fallback.
+                                    template = None
                                 elif isinstance(device, (Generator, Battery)):
                                     template = get_genrow_rms_template(
                                         vfactory=circuit.var_factory,
@@ -1081,11 +1087,15 @@ def _build_dgs_default_rms_template(
                                             )
                                         else:
                                             if isinstance(device, (Shunt, ControllableShunt)):
-                                                template = get_shunt_template(
-                                                    vfactory=circuit.var_factory,
-                                                    name="DGS shunt RMS shell",
-                                                    phasor=False,
-                                                )
+                                                if device.bus.is_dc:
+                                                    template = get_dc_shunt_template(
+                                                        vfactory=circuit.var_factory, name="DGS DC shunt RMS shell")
+                                                else:
+                                                    template = get_shunt_template(
+                                                        vfactory=circuit.var_factory,
+                                                        name="DGS shunt RMS shell",
+                                                        phasor=False,
+                                                    )
                                             else:
                                                 template = None
 
@@ -1301,6 +1311,14 @@ def _prepare_dgs_rms_device(
                 # The regular template setter duplicates and connects the model
                 # through the same path used by VeraGrid's Dynamic Editor.
                 assign_import_template(device, template)
+                if isinstance(device, (DcLine, Line, SeriesReactance, Switch, Transformer2W)):
+                    conduction_owner, conduction_parameter = _find_unique_rms_conduction_parameter(
+                        block=device.rms_model,
+                    )
+                    if conduction_owner is not None and conduction_parameter is not None:
+                        conduction_owner.event_dict[conduction_parameter] = Const(
+                            1.0 if device.active else 0.0
+                        )
                 # The device keeps a typed reference to its reusable template.
                 # Register that public object in the circuit so VeraGrid
                 # persistence writes the referenced declaration before devices
