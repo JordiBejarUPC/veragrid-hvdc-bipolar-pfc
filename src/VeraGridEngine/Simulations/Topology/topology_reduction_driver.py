@@ -6,12 +6,13 @@ import pandas as pd
 import networkx as nx
 from scipy.sparse import lil_matrix, csc_matrix
 
-from typing import List
+from typing import List, Sequence
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.Branches.branch import BranchType
+from VeraGridEngine.Devices.Branches.branch import Branch, BranchType
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.enumerations import SimulationTypes
+from VeraGridEngine.Devices.types import BRANCH_TYPES
+from VeraGridEngine.enumerations import DeviceType, SimulationTypes
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 
 pd.set_option('display.max_rows', 500)
@@ -29,43 +30,81 @@ def get_branches_of_bus(B, j):
     return [B.indices[k] for k in range(B.indptr[j], B.indptr[j + 1])]
 
 
-def select_branches_to_reduce(circuit: MultiCircuit, rx_criteria=True, rx_threshold=1e-5,
-                              selected_types=BranchType.Branch):
+def _get_branch_type(branch: BRANCH_TYPES) -> BranchType:
     """
-    Find Branches to delete
-    Args:
-        circuit: Circuit to modify in-place
-        rx_criteria: use the r+x threshold to select Branches?
-        rx_threshold: r+x threshold
-        selected_types: branch types to select
-    """
+    Resolve the BranchType corresponding to a branch device.
 
-    branches_to_remove_idx = list()
-    branches = circuit.get_branches()
+    :param branch: Branch device instance
+    :return: Matching BranchType enum member
+    """
+    if isinstance(branch, Branch):
+        return branch.branch_type
+    elif branch.device_type == DeviceType.LineDevice:
+        return BranchType.Line
+    elif branch.device_type == DeviceType.Transformer2WDevice:
+        return BranchType.Transformer
+    elif branch.device_type == DeviceType.SwitchDevice:
+        return BranchType.Switch
+    elif branch.device_type == DeviceType.DCLineDevice or branch.device_type == DeviceType.HVDCLineDevice:
+        return BranchType.DCLine
+    elif branch.device_type == DeviceType.VscDevice:
+        return BranchType.VSC
+    elif branch.device_type == DeviceType.UpfcDevice:
+        return BranchType.UPFC
+    elif branch.device_type == DeviceType.SeriesReactanceDevice:
+        return BranchType.Reactance
+    elif branch.device_type == DeviceType.WindingDevice:
+        return BranchType.Winding
+    else:
+        return BranchType.Branch
+
+
+def select_branches_to_reduce(
+    circuit: MultiCircuit,
+    rx_criteria: bool = True,
+    rx_threshold: float = 1e-5,
+    selected_types: BranchType | Sequence[BranchType] | set[BranchType] = BranchType.Branch,
+) -> list[int]:
+    """
+    Find branches eligible for topology reduction.
+
+    :param circuit: Circuit to inspect
+    :param rx_criteria: Use the R + X threshold to select branches
+    :param rx_threshold: Maximum R + X threshold
+    :param selected_types: BranchType or collection of BranchType values to select
+    :return: List of branch indices to remove
+    """
+    branches_to_remove_idx: list[int] = list()
+    branches: list[BRANCH_TYPES] = circuit.get_branches()
+    allowed_types: set[BranchType] = (
+        {selected_types} if isinstance(selected_types, BranchType) else set(selected_types)
+    )
+    impedance_types: tuple[BranchType, ...] = (
+        BranchType.Branch,
+        BranchType.Line,
+        BranchType.Transformer,
+        BranchType.Reactance,
+        BranchType.Winding,
+    )
+
     for i in range(len(branches)):
+        branch: BRANCH_TYPES = branches[i]
+        branch_type: BranchType = _get_branch_type(branch)
 
-        # is this branch of the selected type?
-        if branches[i].branch_type in selected_types:
-
-            # Am I filtering by r+x threshold?
-            if rx_criteria:
-
-                # compute the r+x ratio
-                rx = branches[i].R + branches[i].X
-
-                # if the r+x criteria is met, add it
+        # Check if this branch is of the selected type
+        if branch_type in allowed_types:
+            if rx_criteria and branch_type in impedance_types:
+                # Compute R + X and compare against threshold
+                rx: float = float(branch.R + branch.X)
                 if rx < rx_threshold:
-                    print(i, '->', rx, '<', rx_threshold)
                     branches_to_remove_idx.append(i)
-
-            elif branches[i].branch_type == BranchType.Switch:
-
-                # add switches
-                branches_to_remove_idx.append(i)
-
+                else:
+                    pass
             else:
-                # Add the branch because it was selected and there is no further criteria
+                # Switches or branches without R+X filtering are added directly
                 branches_to_remove_idx.append(i)
+        else:
+            pass
 
     return branches_to_remove_idx
 

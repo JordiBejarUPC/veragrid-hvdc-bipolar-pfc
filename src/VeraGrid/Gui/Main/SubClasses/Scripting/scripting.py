@@ -264,7 +264,7 @@ class ScriptingMain(IoMain):
         Show source code tree view context menu
         :param pos: Relative click position
         """
-        context_menu = QtWidgets.QMenu(parent=self.ui.diagramsListView)
+        context_menu = QtWidgets.QMenu(parent=self.ui.sourceCodeTreeView)
 
         gf.add_menu_entry(menu=context_menu,
                           text=self.tr("Delete"),

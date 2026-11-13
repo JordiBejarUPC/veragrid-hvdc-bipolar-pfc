@@ -192,7 +192,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
                                                islands[i].passive_branch_data.original_idx)
 
         if nc.topology_performed:
-            self.results.voltage = nc.propagate_bus_result_mat(self.results.voltage)
+            self.results.voltages = nc.propagate_bus_result_mat(self.results.voltages)
 
         self.toc()
         return self.results

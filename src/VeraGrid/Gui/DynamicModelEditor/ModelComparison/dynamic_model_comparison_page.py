@@ -587,11 +587,3 @@ class DynamicModelComparisonPage(QtWidgets.QWidget):
         """
         self.ui.comparisonTableView.viewport().update()
         self.ui.modelsTreeView.viewport().update()
-
-    def set_light_mode(self) -> None:
-        """Accept a workspace light-theme notification.
-
-        :return: None.
-        """
-        self.ui.comparisonTableView.viewport().update()
-        self.ui.modelsTreeView.viewport().update()

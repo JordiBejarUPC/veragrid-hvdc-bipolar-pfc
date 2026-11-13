@@ -160,7 +160,7 @@ def create_and_match_buses_for_switches(pandapower_net, powsybl_net) -> pd.DataF
     try:
         from pypowsybl import PyPowsyblError
     except ImportError:
-        return
+        return pd.DataFrame()
 
     new_columns = ["bus", "element", "et", IDENTIFIER_COLUMN_NAME]
     all_switches = pd.DataFrame(columns=new_columns)
@@ -280,16 +280,6 @@ def connect_elements_to_switches_bus_breaker(
 
     all_switches["et"] = "b"
 
-    def drop_irrelevant_columns(
-            element_table: pd.DataFrame, element_type: str
-    ) -> pd.DataFrame:
-        if element_type not in EXPECTED_COLUMNS:
-            # keep all columns if in doubt
-            return element_table
-        expected_columns = EXPECTED_COLUMNS[element_type]
-        columns_to_keep = list(set(element_table.columns).intersection(expected_columns))
-        return element_table.loc[:, columns_to_keep].reset_index(drop=True)
-
 
 def find_voltage_levels(
         element_table: pd.DataFrame, powsybl_net: "Network"
@@ -298,7 +288,7 @@ def find_voltage_levels(
     try:
         from pypowsybl import PyPowsyblError
     except ImportError:
-        return
+        return pd.DataFrame()
 
 
     if "voltage_level_id" not in element_table.columns:

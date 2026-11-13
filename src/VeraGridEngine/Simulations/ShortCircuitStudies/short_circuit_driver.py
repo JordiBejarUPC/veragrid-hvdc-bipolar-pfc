@@ -198,11 +198,11 @@ class ShortCircuitDriver(DriverTemplate):
             area_names=None
         )
 
-        results.Sbus[:, 0] = nc.get_power_injections_pu()
-        results.voltage[:, 0] = np.zeros(nbus, dtype=complex)
-        results.Sf[:, 0] = np.zeros(nbr, dtype=complex)
-        results.If[:, 0] = np.zeros(nbr, dtype=complex)
-        results.losses[:, 0] = np.zeros(nbr, dtype=complex)
+        results.Sbus1[:, 0] = nc.get_power_injections_pu()
+        results.voltage1[:, 0] = np.zeros(nbus, dtype=complex)
+        results.Sf1[:, 0] = np.zeros(nbr, dtype=complex)
+        results.If1[:, 0] = np.zeros(nbr, dtype=complex)
+        results.losses1[:, 0] = np.zeros(nbr, dtype=complex)
         results.SCpower[:, 0] = np.zeros(nbus, dtype=complex)
 
         return results

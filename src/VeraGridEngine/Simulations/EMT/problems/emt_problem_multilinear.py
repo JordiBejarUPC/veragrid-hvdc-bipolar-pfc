@@ -13,7 +13,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import (
     RmsProblemMultilinear,
 )
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, get_expr_factors
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, get_expr_factors
 
 
 class EmtProblemMultilinear(EmtProblemDae):

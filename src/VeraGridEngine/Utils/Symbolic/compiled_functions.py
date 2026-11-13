@@ -5,6 +5,7 @@
 
 from typing import Dict, List, Sequence, Callable, Any, Tuple, Set
 from collections import defaultdict
+from operator import itemgetter
 import numpy as np
 import numba as nb
 import scipy.sparse as sp
@@ -168,7 +169,7 @@ class SymbolicJacobian:
                 else:
                     pass
 
-        triplets.sort(key=lambda t: (t[0], t[1]))
+        triplets.sort(key=itemgetter(0, 1))
         cols_sorted, rows_sorted, equations_sorted = zip(*triplets) if triplets else ([], [], [])
 
         # --- Assemble sparse CSC Jacobian structure ---------------------------------

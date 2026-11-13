@@ -673,22 +673,30 @@ class FakeDiagramListView:
         """
         return self._current_index
 
+    def model(self) -> QtCore.QAbstractItemModel | None:
+        """
+        Return the model associated with the current index.
+
+        :return: Model or None.
+        """
+        return self._current_index.model()
+
 
 class FakeDiagramMainUi:
     """
-    Minimal UI facade exposing the diagrams list view.
+    Minimal UI facade exposing the diagrams tree view.
     """
 
-    __slots__ = ("diagramsListView",)
+    __slots__ = ("diagramsTreeView",)
 
-    def __init__(self, diagrams_list_view: FakeDiagramListView) -> None:
+    def __init__(self, diagrams_tree_view: FakeDiagramListView) -> None:
         """
-        Store the diagrams list view.
+        Store the diagrams tree view.
 
-        :param diagrams_list_view: Diagram list view facade.
+        :param diagrams_tree_view: Diagram tree view facade.
         :return: None.
         """
-        self.diagramsListView: FakeDiagramListView = diagrams_list_view
+        self.diagramsTreeView: FakeDiagramListView = diagrams_tree_view
 
 
 class FakeDiagramMain:
@@ -707,7 +715,7 @@ class FakeDiagramMain:
         """
         self.diagram_widgets_list: List[object] = [object()]
         self.ui: FakeDiagramMainUi = FakeDiagramMainUi(
-            diagrams_list_view=FakeDiagramListView(current_index=current_index)
+            diagrams_tree_view=FakeDiagramListView(current_index=current_index)
         )
 
     def _ensure_diagram_widget_at_index(self, index: int) -> object | None:

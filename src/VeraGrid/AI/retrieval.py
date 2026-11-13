@@ -300,27 +300,24 @@ class RuntimeKnowledgeSnapshot:
         while index < len(self._records):
             record: RuntimeKnowledgeRecord = self._records[index]
             if (category is None) or (record.category == category):
-                pass
-            else:
-                index += 1
-                continue
-
-            score: int = score_search_document(
-                title_text=record.title,
-                content_text=record.content,
-                keyword_tokens=list(),
-                normalized_query=normalized_query,
-                query_tokens=query_tokens,
-            )
-
-            if score > 0:
-                hits.append(
-                    RuntimeRetrievalHit(
-                        record=record,
-                        score=score,
-                        excerpt=build_excerpt_from_text(record.content, query_tokens, 240),
-                    )
+                score: int = score_search_document(
+                    title_text=record.title,
+                    content_text=record.content,
+                    keyword_tokens=list(),
+                    normalized_query=normalized_query,
+                    query_tokens=query_tokens,
                 )
+
+                if score > 0:
+                    hits.append(
+                        RuntimeRetrievalHit(
+                            record=record,
+                            score=score,
+                            excerpt=build_excerpt_from_text(record.content, query_tokens, 240),
+                        )
+                    )
+                else:
+                    pass
             else:
                 pass
             index += 1

@@ -10,7 +10,7 @@ import VeraGridEngine.Devices as gcdev
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
-from VeraGridEngine.IO.cim.cgmes.base import get_new_rdfid, form_rdfid
+from VeraGridEngine.IO.cim.cgmes.base import Base, get_new_rdfid, form_rdfid
 import VeraGridEngine.IO.cim.cgmes.cgmes_assets.cgmes_2_4_15_assets as cgmes24
 import VeraGridEngine.IO.cim.cgmes.cgmes_assets.cgmes_3_0_0_assets as cgmes30
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit
@@ -580,8 +580,8 @@ def find_terminals_by_conducting_equipment_uuid(cgmes_model: CgmesCircuit,
     """
     terminals = []
     for terminal in cgmes_model.cgmes_assets.Terminal_list:
-        cond_eq = getattr(terminal, "ConductingEquipment", None)
-        if cond_eq is not None and getattr(cond_eq, "uuid", None) == cond_eq_target_uuid:
+        cond_eq = terminal.ConductingEquipment
+        if isinstance(cond_eq, Base) and cond_eq.uuid == cond_eq_target_uuid:
             terminals.append(terminal)
     return terminals
 
@@ -909,10 +909,10 @@ def get_cgmes_sub_geographical_regions(multi_circuit_model: MultiCircuit,
             sub_geo_region.description = mc_elm.code
 
             region_id = ""
-            if hasattr(mc_elm, "country"):
+            if isinstance(mc_elm, gcdev.Community):
                 if mc_elm.country:
                     region_id = mc_elm.country.idtag
-            elif hasattr(mc_elm, "area"):
+            elif isinstance(mc_elm, gcdev.Zone):
                 if mc_elm.area:
                     region_id = mc_elm.area.idtag
 

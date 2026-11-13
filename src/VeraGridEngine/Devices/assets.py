@@ -757,7 +757,7 @@ class Assets:
         Get the unix time representation of the time
         :return:
         """
-        if self.has_time_series:
+        if self.has_time_series and self._time_profile is not None:
             # resolution-independent: time_profile may be datetime64[ns] or [us] depending on pandas
             return ((self._time_profile - pd.Timestamp("1970-01-01")) // pd.Timedelta("1s")).values.astype(np.int64)
         else:
@@ -5131,7 +5131,10 @@ class Assets:
         else:
             prp = investment.device.get_property_by_name(investment.prop)
             try:
-                val = prp.tpe(investment.value)
+                if callable(prp.tpe):
+                    val = prp.tpe(investment.value)
+                else:
+                    val = investment.value
                 investment.device.set_value(prop=prp, t_idx=None, scn_idx=0, value=val)
                 logger.add_info(msg="Activated",
                                 device_class="Investment",

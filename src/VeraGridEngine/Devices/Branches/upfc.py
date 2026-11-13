@@ -9,7 +9,7 @@ import pandas as pd
 import numpy as np
 
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.enumerations import BuildStatus, PrpCat
+from VeraGridEngine.enumerations import BuildStatus, PrpCat, TapModuleControl, TapPhaseControl
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.editable_device import DeviceType, GCProp
 
@@ -580,3 +580,127 @@ class UPFC(BranchParent):
         :return: None
         """
         self._Qfset = float(val)
+
+    @property
+    def regulation_bus(self) -> Bus | None:
+        """
+        Get the controlled bus for compiler compatibility.
+
+        :return: From-side bus.
+        """
+        return self.bus_from
+
+    @property
+    def vset(self) -> float:
+        """
+        Get the shunt voltage set point for compiler compatibility.
+
+        :return: Shunt voltage set point in p.u.
+        """
+        return self._Vsh
+
+    @property
+    def tap_module_min(self) -> float:
+        """
+        Get minimum tap module for compiler compatibility.
+
+        :return: Minimum tap module in p.u.
+        """
+        return 1.0
+
+    @property
+    def tap_module_max(self) -> float:
+        """
+        Get maximum tap module for compiler compatibility.
+
+        :return: Maximum tap module in p.u.
+        """
+        return 1.0
+
+    @property
+    def tap_phase_min(self) -> float:
+        """
+        Get minimum tap phase angle for compiler compatibility.
+
+        :return: Minimum tap phase angle in rad.
+        """
+        return 0.0
+
+    @property
+    def tap_phase_max(self) -> float:
+        """
+        Get maximum tap phase angle for compiler compatibility.
+
+        :return: Maximum tap phase angle in rad.
+        """
+        return 0.0
+
+    def get_tap_phase_control_mode_at(self, t: int | None = None, scn_idx: int = 0) -> TapPhaseControl:
+        """
+        Get tap phase control mode at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Fixed tap phase control mode.
+        """
+        return TapPhaseControl.fixed
+
+    def get_tap_module_control_mode_at(self, t: int | None = None, scn_idx: int = 0) -> TapModuleControl:
+        """
+        Get tap module control mode at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Fixed tap module control mode.
+        """
+        return TapModuleControl.fixed
+
+    def get_Pset_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """
+        Get active power set point at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Active power set point in MW.
+        """
+        return self._Pfset
+
+    def get_Qset_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """
+        Get reactive power set point at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Reactive power set point in MVAr.
+        """
+        return self._Qfset
+
+    def get_vset_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """
+        Get shunt voltage set point at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Shunt voltage set point in p.u.
+        """
+        return self._Vsh
+
+    def get_tap_module_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """
+        Get tap module at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Nominal tap module (1.0 p.u.).
+        """
+        return 1.0
+
+    def get_tap_phase_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """
+        Get tap phase angle at time ``t`` and scenario ``scn_idx``.
+
+        :param t: Time index (unused for UPFC).
+        :param scn_idx: Scenario index (unused for UPFC).
+        :return: Nominal tap phase angle (0.0 rad).
+        """
+        return 0.0

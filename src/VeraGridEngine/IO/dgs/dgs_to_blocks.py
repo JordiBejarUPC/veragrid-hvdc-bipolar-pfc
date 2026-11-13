@@ -35,6 +35,7 @@ from VeraGridEngine.IO.dgs.dgs_discrete_event import (
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
+    DgsDslInterface,
     BlkDiv,
     BlkFrom,
     BlkGoto,
@@ -1071,6 +1072,8 @@ class ElmCompInstanceEntry:
         "slot_reference_is_resolved",
         "element_reference_is_resolved",
         "lookup_tables",
+        "ignored_parameter_names",
+        "parameter_problems",
     )
 
     def __init__(
@@ -1095,6 +1098,8 @@ class ElmCompInstanceEntry:
         element_reference_is_resolved: bool = False,
         lookup_tables: Dict[str, DgsLookupTable] | None = None,
         definition: BlkDef | None = None,
+        ignored_parameter_names: Tuple[str, ...] = tuple(),
+        parameter_problems: Tuple[str, ...] = tuple(),
     ) -> None:
         """Store one exact composite slot relation.
 
@@ -1116,6 +1121,9 @@ class ElmCompInstanceEntry:
         :param slot_reference_is_resolved: Whether pblk resolves to a BlkSlot.
         :param element_reference_is_resolved: Whether pelm resolves to a DGS object.
         :param lookup_tables: Instance lookup characteristics by parameter name.
+        :param ignored_parameter_names: Instance parameter names its definition does not declare (PowerFactory
+            ignores them too).
+        :param parameter_problems: Reasons why the instance values cannot be bound; consumers fail closed.
         :return: None.
         """
         self.slot_id: str | None = slot_id
@@ -1161,6 +1169,19 @@ class ElmCompInstanceEntry:
         self.element_reference_is_resolved: bool = (
             element_reference_is_resolved
         )
+        self.ignored_parameter_names: Tuple[str, ...] = ignored_parameter_names
+        self.parameter_problems: Tuple[str, ...] = parameter_problems
+
+    def require_parameter_values(self) -> Dict[str, float | int | bool | str | complex | None]:
+        """Instance values bound by name, or a fail-closed error naming the instance.
+
+        :return: Values keyed by declared parameter name.
+        """
+        if len(self.parameter_problems) > 0:
+            raise ValueError(f"{self.element_kind} {self.element_name} ({self.element_id}) of {self.type_name}: "
+                             + "; ".join(self.parameter_problems))
+        else:
+            return self.parameter_values
 
     def accepts_element_kind(self, element_kind: str) -> bool:
         """Return whether this slot contract accepts one exact DGS class.
@@ -3473,7 +3494,9 @@ def _parse_blkdef(
     parameter_limits: List[Comparison] = list()
     variable_units: List[DgsVariableUnitMetadata] = list()
     event_declarations: List[DgsEventDeclaration] = list()
-    unsupported_lines: List[str] = list()
+    # An inconsistent parameter contract makes the definition unusable, like an unsupported statement.
+    unsupported_lines: List[str] = list(f"parameter contract: {problem}"
+                                        for problem in blkdef.get_dsl_interface().problems)
     signal_dependencies: Dict[str, Set[str]] = dict()
 
     for stmt in _split_equation_statements(blkdef.equations_raw):
@@ -3861,19 +3884,19 @@ def _validate_structural_root_definition(
         pass
 
 
-def _parameter_values_by_type_id(
+def _parameter_entries_by_type_id(
         entries: Iterable[ElmCompInstanceEntry],
-) -> Dict[str, Dict[str, float | int | bool | str | complex | None]]:
+) -> Dict[str, ElmCompInstanceEntry]:
     """
-    Build a unique parameter lookup keyed by block-definition identifier.
+    Build a unique instance lookup keyed by block-definition identifier.
+
+    The values are read (and validated) only by the block that uses them, so an unbindable instance fails its
+    consumer, not every block of the composite.
 
     :param entries: Direct instance entries extracted from one ElmComp.
-    :return: Parameter values keyed by BlkDef identifier when the type appears only once.
+    :return: The instance holding parameters, keyed by BlkDef identifier when the type appears only once.
     """
-    parameter_values_by_type: Dict[
-        str,
-        Dict[str, float | int | bool | str | complex | None],
-    ] = dict()
+    parameter_values_by_type: Dict[str, ElmCompInstanceEntry] = dict()
     duplicated_type_ids: Set[str] = set()
 
     unambiguous_entries: List[ElmCompInstanceEntry] = (
@@ -3882,13 +3905,13 @@ def _parameter_values_by_type_id(
     entry: ElmCompInstanceEntry
     for entry in unambiguous_entries:
         # We only propagate values when one block type appears once inside the parent ElmComp.
-        if entry.type_id is None or len(entry.parameter_values) == 0:
+        if entry.type_id is None or (len(entry.parameter_values) == 0 and len(entry.parameter_problems) == 0):
             pass
         else:
             if entry.type_id in parameter_values_by_type:
                 duplicated_type_ids.add(entry.type_id)
             else:
-                parameter_values_by_type[entry.type_id] = dict(entry.parameter_values)
+                parameter_values_by_type[entry.type_id] = entry
 
     for type_id in duplicated_type_ids:
         parameter_values_by_type.pop(type_id, None)
@@ -3973,6 +3996,43 @@ def _build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookup
         return None
     else:
         return DgsLookupTable(x_points=x_points, y_points=y_points)
+
+
+def bind_elmdsl_parameter_values(
+        element: ElmDsl,
+        blkdef: BlkDef | None,
+) -> Tuple[Dict[str, float | int | bool | str | complex | None], Tuple[str, ...], Tuple[str, ...]]:
+    """Bind a DSL Model's values by name: ``params:i`` belongs to ``parameterNames:i``.
+
+    The instance names its values; its definition (DgsDslInterface) says which scalars exist. A name the definition
+    does not declare is ignored, as PowerFactory ignores it; a declared scalar without a named value, names and
+    values of different length, or an inconsistent definition make the instance unbindable (consumers fail closed).
+
+    :param element: DSL Model instance.
+    :param blkdef: Its definition, when the export contains it.
+    :return: Values by name, ignored names, and the problems that prevent binding.
+    """
+    names: List[str] = list(element.parameter_names)
+    values: List[float | str | None] = list(element.params)
+    problems: List[str] = list()
+    ignored: Tuple[str, ...] = tuple()
+    bound: Dict[str, float | int | bool | str | complex | None] = dict()
+    if len(names) != len(values):
+        problems.append(f"{len(values)} parameter values but {len(names)} parameter names {names}")
+    elif blkdef is None:
+        bound = dict(zip(names, values))
+    else:
+        interface: DgsDslInterface = blkdef.get_dsl_interface()
+        problems.extend(f"BlkDef {blkdef.ID} ({blkdef.loc_name}): {problem}" for problem in interface.problems)
+        ignored = tuple(name for name in names if name not in interface.scalars)
+        missing: List[str] = sorted(interface.scalars - set(names))
+        if len(missing) > 0:
+            problems.append(f"no value named for the scalars {missing} declared by BlkDef {blkdef.ID} "
+                            f"({blkdef.loc_name}); named: {names}")
+        else:
+            pass
+        bound = dict((name, value) for name, value in zip(names, values) if name not in ignored)
+    return bound, ignored, tuple(problems)
 
 
 def get_elmdsl_lookup_tables(
@@ -4103,6 +4163,37 @@ def _expand_dgs_lookup_calls(
     return point_values
 
 
+def _reference_parameter_bindings(reference: BlkRef, parsed_child: ParsedDgsBlockDefinition) -> List[Tuple[str, str]]:
+    """Pair a Block Reference's bindings with its type's declared parameters, by position and in equal number.
+
+    PowerFactory 2025 User Manual, section 30.6.1.2, page 799: the Parameters, Upper Limitation and Lower Limitation
+    fields of a Block Reference must match the order and number of the declared parameters of the referenced DSL
+    Model Type. Any other count cannot be paired by position, so the root fails closed.
+
+    :param reference: Graphical child reference owning ``sParams``, ``sUpLimPar`` and ``sLowLimPar``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :return: Pairs of child parameter name and raw binding: parameters, then upper and lower limitation.
+    """
+    interface: DgsDslInterface = parsed_child.blkdef.get_dsl_interface()
+    pairs: List[Tuple[str, str]] = list()
+    field: str
+    names: Tuple[str, ...]
+    bindings: List[str]
+    for field, names, bindings in (("Parameters", interface.declared_parameters, reference.params),
+                                   ("Upper Limitation", interface.upper_limit_parameters,
+                                    reference.upper_limit_params),
+                                   ("Lower Limitation", interface.lower_limit_parameters,
+                                    reference.lower_limit_params)):
+        if len(bindings) == len(names):
+            pairs.extend(zip(names, bindings))
+        else:
+            raise ValueError(
+                f"BlkRef {reference.ID} ({reference.cdisName}) binds {len(bindings)} {field} values {bindings} but "
+                f"BlkDef {parsed_child.blkdef.ID} ({parsed_child.blkdef.loc_name}) declares {len(names)}: "
+                f"{list(names)}")
+    return pairs
+
+
 def _bind_graphical_reference_lookup_tables(
         reference: BlkRef,
         parsed_child: ParsedDgsBlockDefinition,
@@ -4118,18 +4209,10 @@ def _bind_graphical_reference_lookup_tables(
     :param root_lookup_tables: Characteristics of the enclosing instance.
     :return: Characteristics of the child keyed by its own parameter names.
     """
-    ordinary_parameter_names: List[str] = list(
-        parameter_name
-        for parameter_name in parsed_child.blkdef.params
-        if (
-            parameter_name not in parsed_child.blkdef.upper_limit_params
-            and parameter_name not in parsed_child.blkdef.lower_limit_params
-        )
-    )
     tables: Dict[str, DgsLookupTable] = dict()
     parameter_name: str
     raw_binding: str
-    for parameter_name, raw_binding in zip(ordinary_parameter_names, reference.params):
+    for parameter_name, raw_binding in _reference_parameter_bindings(reference, parsed_child):
         bound_table: DgsLookupTable | None = root_lookup_tables.get(raw_binding.strip(), None)
         if is_dgs_lookup_array_parameter(parameter_name) and bound_table is not None:
             tables[parameter_name] = bound_table
@@ -4244,26 +4327,7 @@ def _bind_graphical_reference_parameters(
         parameter_var.name.rsplit("__", 1)[-1]: parameter_var
         for parameter_var in child_block.event_dict.keys()
     }
-    declared_bindings: List[Tuple[str, str]] = list(zip(
-        parsed_child.blkdef.upper_limit_params,
-        reference.upper_limit_params,
-    ))
-    declared_bindings.extend(zip(
-        parsed_child.blkdef.lower_limit_params,
-        reference.lower_limit_params,
-    ))
-    ordinary_parameter_names: List[str] = list(
-        parameter_name
-        for parameter_name in parsed_child.blkdef.params
-        if (
-            parameter_name not in parsed_child.blkdef.upper_limit_params
-            and parameter_name not in parsed_child.blkdef.lower_limit_params
-        )
-    )
-    declared_bindings.extend(zip(
-        ordinary_parameter_names,
-        reference.params,
-    ))
+    declared_bindings: List[Tuple[str, str]] = _reference_parameter_bindings(reference, parsed_child)
 
     parameter_name: str
     raw_binding: str
@@ -5829,7 +5893,7 @@ def build_direct_root_elmcomp_block(
                     child_block: Block = _build_block_from_parsed(
                         parsed_block,
                         dict(shared_signals),
-                        parameter_values=entry.parameter_values,
+                        parameter_values=entry.require_parameter_values(),
                         event_targets_by_slot_name=event_targets_by_slot_name,
                         instance_dgs_id=entry.element_id,
                         lookup_tables=entry.lookup_tables,
@@ -6915,6 +6979,8 @@ def extract_elmcomp_direct_instances(
         slot_reference_is_resolved: bool
         element_reference_is_resolved: bool
         lookup_tables: Dict[str, DgsLookupTable] = dict()
+        ignored_parameter_names: Tuple[str, ...] = tuple()
+        parameter_problems: Tuple[str, ...] = tuple()
 
         if slot_id is not None:
             slot_obj: object | None = element_by_id.get(slot_id, None)
@@ -6958,7 +7024,8 @@ def extract_elmcomp_direct_instances(
                     type_id = element_obj.typ_id
                 else:
                     type_id = None
-                parameter_values = element_obj.get_parameter_map()
+                parameter_values, ignored_parameter_names, parameter_problems = bind_elmdsl_parameter_values(
+                    element=element_obj, blkdef=blkdef_by_id.get(element_obj.typ_id, None))
                 lookup_tables = get_elmdsl_lookup_tables(
                     element=element_obj,
                     blkdef=blkdef_by_id.get(element_obj.typ_id, None),
@@ -7034,6 +7101,8 @@ def extract_elmcomp_direct_instances(
             element_reference_is_resolved=element_reference_is_resolved,
             definition=blkdef_obj,
             lookup_tables=lookup_tables,
+            ignored_parameter_names=ignored_parameter_names,
+            parameter_problems=parameter_problems,
         )
 
         entries.append(entry)
@@ -7559,10 +7628,7 @@ def _extract_graphical_instance_tree(
         str,
         ElmCompInstanceEntry | None,
     ] = dict()
-    nested_parameter_values_by_type_id: Dict[
-        str,
-        Dict[str, float | int | bool | str | complex | None],
-    ] = dict()
+    nested_parameter_entries_by_type_id: Dict[str, ElmCompInstanceEntry] = dict()
     if isinstance(selected_element_obj, ElmComp):
         nested_entries: List[ElmCompInstanceEntry] = (
             get_unambiguous_elmcomp_direct_instances(
@@ -7574,14 +7640,14 @@ def _extract_graphical_instance_tree(
         )
         nested_entries_by_label = _build_instance_entry_lookup_by_slot_name(nested_entries)
         nested_entries_by_type_name = _build_instance_entry_lookup_by_type_name(nested_entries)
-        nested_parameter_values_by_type_id = _parameter_values_by_type_id(nested_entries)
+        nested_parameter_entries_by_type_id = _parameter_entries_by_type_id(nested_entries)
     else:
         pass
 
     selected_runtime_block = _build_block_from_parsed(
         selection.parsed_block,
         dict(),
-        parameter_values=selection.instance_entry.parameter_values,
+        parameter_values=selection.instance_entry.require_parameter_values(),
         reference=reference,
         instance_dgs_id=selection.instance_entry.element_id,
         initialization=initialization,
@@ -7713,9 +7779,11 @@ def _extract_graphical_instance_tree(
                     else:
                         pass
 
-                    parameter_values = nested_parameter_values_by_type_id.get(parsed.blkdef.ID, None)
-                    if instance_entry is not None and len(instance_entry.parameter_values) > 0:
-                        parameter_values = instance_entry.parameter_values
+                    type_entry: ElmCompInstanceEntry | None = nested_parameter_entries_by_type_id.get(
+                        parsed.blkdef.ID, None)
+                    parameter_values = None if type_entry is None else type_entry.require_parameter_values()
+                    if instance_entry is not None and len(instance_entry.require_parameter_values()) > 0:
+                        parameter_values = instance_entry.require_parameter_values()
                     else:
                         pass
 

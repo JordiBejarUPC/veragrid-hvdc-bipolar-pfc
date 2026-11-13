@@ -185,14 +185,14 @@ def _add_terminal_balance_value(
         balance_used: BoolVec,
         bus_index: int,
         value: Expr,
-) -> bool:
+) -> None:
     """Add one symbolic contribution to a preallocated nodal balance.
 
     :param balance: Preallocated symbolic balance array.
     :param balance_used: Flags identifying initialized balance entries.
     :param bus_index: Network bus index selected from device topology.
     :param value: Symbolic contribution to add.
-    :return: Whether at least one mapped power was assembled.
+    :return: None.
     """
     if balance_used[bus_index]:
         balance[bus_index] += value
