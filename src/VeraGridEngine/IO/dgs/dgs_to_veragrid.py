@@ -3754,20 +3754,33 @@ def convert_dgs_series_capacitor_to_reactance(
     name: str = element.loc_name
 
     if bus_from.is_dc and bus_to.is_dc:
-        # A configured DC capacitor carries no stationary current. Preserve
-        # the open topology instead of interpreting its zero xcap as a short.
-        if (element.ccap is None or not math.isfinite(element.ccap)
-                or element.ccap <= 0.0 or element.gcap != 0.0
-                or element.nphases != 1):
-            raise ValueError(f"{name}: DC capacitor requires positive C and explicitly zero conductance")
+        # A DC capacitor carries no stationary current: load flow sees only its
+        # conductance gcap, and its zero xcap is never interpreted as a short.
+        if element.ccap is not None and (not math.isfinite(element.ccap) or element.ccap <= 0.0):
+            raise ValueError(f"{name}: DC capacitor requires finite positive ccap, got {element.ccap}")
         else:
-            return dev.Switch(
-                bus_from=bus_from, bus_to=bus_to, name=name,
-                idtag=_ref_id(element.ID), code=element.for_name,
-                active=False, normal_open=True, r=0.0, x=0.0,
-                rated_current=element.Curn,
-                rate=element.ucn * element.Curn,
-            )
+            pass
+        if element.nphases is not None and element.nphases != 1:
+            raise ValueError(f"{name}: DC capacitor requires nphases 1, got {element.nphases}")
+        else:
+            pass
+        if element.gcap is None:
+            logger.add_warning('DC capacitor conductance missing: export ElmScap gcap '
+                               '(PowerFactory DC link capacitors read gcap = 0). Open circuit assumes gcap = 0.',
+                               device=name)
+        elif not math.isfinite(element.gcap) or element.gcap < 0.0:
+            raise ValueError(f"{name}: DC capacitor requires finite non-negative gcap, got {element.gcap}")
+        elif element.gcap > 0.0:
+            raise ValueError(f"{name}: DC capacitor leakage conductance gcap={element.gcap} S is not supported")
+        else:
+            pass
+        return dev.Switch(
+            bus_from=bus_from, bus_to=bus_to, name=name,
+            idtag=_ref_id(element.ID), code=element.for_name,
+            active=False, normal_open=True, r=0.0, x=0.0,
+            rated_current=element.Curn,
+            rate=element.ucn * element.Curn,
+        )
     elif bus_from.is_dc or bus_to.is_dc:
         raise ValueError(f"{name}: capacitor cannot connect AC and DC domains")
     else:
