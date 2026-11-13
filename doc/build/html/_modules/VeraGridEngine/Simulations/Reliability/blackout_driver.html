@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Reliability.blackout_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Reliability.blackout_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -209,6 +209,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">CascadingDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"options"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"triggering_idx"</span><span class="p">,</span>
         <span class="s2">"current_step"</span><span class="p">,</span>
         <span class="s2">"max_additional_islands"</span><span class="p">,</span>
@@ -222,7 +223,8 @@
     <span class="c1"># TODO: re-make this simulation class</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span> <span class="n">triggering_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_additional_islands</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-                 <span class="n">cascade_type_</span><span class="p">:</span> <span class="n">CascadeType</span> <span class="o">=</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">,</span> <span class="n">n_lhs_samples_</span><span class="o">=</span><span class="mi">1000</span><span class="p">):</span>
+                 <span class="n">cascade_type_</span><span class="p">:</span> <span class="n">CascadeType</span> <span class="o">=</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">,</span> <span class="n">n_lhs_samples_</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Constructor</span>
 <span class="sd">        Args:</span>
@@ -232,11 +234,13 @@
 <span class="sd">            max_additional_islands: number of islands that shall be formed to consider a blackout</span>
 <span class="sd">            cascade_type_: Cascade simulation kind</span>
 <span class="sd">            n_lhs_samples_: number of latin hypercube samples if using LHS cascade</span>
+<span class="sd">            scn_idx: Stochastic scenario column to simulate</span>
 <span class="sd">        """</span>
 
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">triggering_idx</span> <span class="o">=</span> <span class="n">triggering_idx</span>
 
@@ -340,15 +344,20 @@
 
         <span class="c1"># initialize the simulator</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cascade_type</span> <span class="ow">is</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">PowerFlow</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                              <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+<span class="p">)</span>
 
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">cascade_type</span> <span class="ow">is</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">StochasticPowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
-                                                        <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
-                                                        <span class="n">sampling_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_lhs_samples</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">StochasticPowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                                        <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+                                                        <span class="n">sampling_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_lhs_samples</span><span class="p">,</span>
+                                                        <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                              <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+<span class="p">)</span>
 
         <span class="c1"># For every circuit, run a power flow</span>
         <span class="c1"># for c in self.grid.circuits:</span>
@@ -388,22 +397,30 @@
 
         <span class="c1"># compile</span>
         <span class="c1"># print('Compiling...', end='')</span>
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                          <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                          <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                                          <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
         <span class="n">calculation_inputs</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">split_into_islands</span><span class="p">(</span><span class="n">ignore_single_node_islands</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">ignore_single_node_islands</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">CascadingResults</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cascade_type</span><span class="p">)</span>
 
         <span class="c1"># initialize the simulator</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cascade_type</span> <span class="ow">is</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">PowerFlow</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                              <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+<span class="p">)</span>
 
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">cascade_type</span> <span class="ow">is</span> <span class="n">CascadeType</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">StochasticPowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
-                                                        <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
-                                                        <span class="n">sampling_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_lhs_samples</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">StochasticPowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                                        <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+                                                        <span class="n">sampling_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_lhs_samples</span><span class="p">,</span>
+                                                        <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
+            <span class="n">model_simulator</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                              <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
+<span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">report_progress</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Running cascading failure...'</span><span class="p">)</span>

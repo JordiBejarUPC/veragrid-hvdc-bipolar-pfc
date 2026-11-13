@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Reliability.reliability_iterable &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Reliability.reliability_iterable &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -127,6 +127,7 @@
         <span class="s2">"grid"</span><span class="p">,</span>
         <span class="s2">"nt"</span><span class="p">,</span>
         <span class="s2">"t_idx"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"logger"</span><span class="p">,</span>
         <span class="s2">"pf_options"</span><span class="p">,</span>
         <span class="s2">"p_up_branches"</span><span class="p">,</span>
@@ -141,6 +142,8 @@
         <span class="n">forced_mttf</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">forced_mttr</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        ReliabilityIterable constructor.</span>
@@ -149,6 +152,7 @@
 <span class="sd">        :param forced_mttf: Override the branches MTTF with this value</span>
 <span class="sd">        :param forced_mttr: Override the branches MTTR with this value</span>
 <span class="sd">        :param logger: Logger instance</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to simulate.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
 
@@ -157,6 +161,7 @@
 
         <span class="c1"># time index</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">logger</span>
 
@@ -164,7 +169,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">()</span>
 
         <span class="c1"># compile the time step</span>
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                          <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                          <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                                          <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="c1"># compute the transition probabilities</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">p_up_branches</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">p_dwn_branches</span> <span class="o">=</span> <span class="n">compute_transition_probabilities</span><span class="p">(</span>
@@ -202,7 +210,10 @@
             <span class="k">pass</span>
 
         <span class="c1"># compile the time step</span>
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                          <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                          <span class="n">t_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">,</span>
+                                          <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="c1"># determine the Markov states</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbr</span><span class="p">)</span>

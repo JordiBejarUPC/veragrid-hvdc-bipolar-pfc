@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.AI.ai_trainer_iterable &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.AI.ai_trainer_iterable &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -129,6 +129,7 @@
 <span class="sd">    """</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"grid"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"logger"</span><span class="p">,</span>
         <span class="s2">"pf_options"</span><span class="p">,</span>
         <span class="s2">"modify_injections"</span><span class="p">,</span>
@@ -153,6 +154,8 @@
         <span class="n">opf_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">OptimalPowerFlowResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        AiIterable constructor.</span>
@@ -166,15 +169,17 @@
 <span class="sd">        :param opf_results: Optional OPF results for initialization</span>
 <span class="sd">        :param t_idx: Optional time step index</span>
 <span class="sd">        :param logger: Logger instance</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to sample.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">logger</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">=</span> <span class="n">pf_options</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">modify_injections</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">modify_injections</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">modify_branches_state</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">modify_branches_state</span>
 
         <span class="c1"># compile the time step</span>
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
                                           <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
                                           <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
                                           <span class="n">opf_results</span><span class="o">=</span><span class="n">opf_results</span><span class="p">)</span>
@@ -195,10 +200,13 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">mc_input</span> <span class="o">=</span> <span class="n">StochasticPowerFlowInput</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mc_input</span> <span class="o">=</span> <span class="n">StochasticPowerFlowInput</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
 
         <span class="c1"># compile the time step</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                               <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                               <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                                               <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">base_branch_active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"AiIterable"</span><span class="p">:</span>
@@ -235,7 +243,10 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Reset the iterable</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                               <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                               <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                                               <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">base_branch_active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
 </div>
 

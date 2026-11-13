@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.CatalogueOptimization.Problems.catalogue_problem &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.CatalogueOptimization.Problems.catalogue_problem &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -164,12 +164,14 @@
         <span class="s2">"branches_cost"</span><span class="p">,</span>
         <span class="s2">"Sbase"</span><span class="p">,</span>
         <span class="s2">"fBase"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                  <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                  <span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
                  <span class="n">selected_branches</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Branch</span><span class="p">],</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                  <span class="n">voltage_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Constructor.</span>
@@ -178,6 +180,7 @@
 <span class="sd">        :param pf_options: power flow options used to evaluate each candidate combination.</span>
 <span class="sd">        :param selected_branches: branches the user has pre-selected on the schematic. Only AC `Line`</span>
 <span class="sd">            and `Transformer2W` instances are considered; other branch types are ignored with a warning.</span>
+<span class="sd">        :param scn_idx: Scenario column used by every candidate power-flow evaluation.</span>
 <span class="sd">        :param voltage_tolerance: relative voltage tolerance used to match templates with branches</span>
 <span class="sd">            (e.g. 0.1 for 10%).</span>
 <span class="sd">        :raises ValueError: if no branch survives the categorization filter (every selection ends up</span>
@@ -230,6 +233,7 @@
 
         <span class="c1"># Power flow options (reused across every evaluation).</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">=</span> <span class="n">pf_options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="c1"># Pre-compute the cost / threshold arrays used by the score functions.</span>
         <span class="c1"># These do not change between evaluations, so we compute them once.</span>
@@ -369,7 +373,10 @@
 <span class="sd">        :return: techno-economic scores with the technical fields populated.</span>
 <span class="sd">        """</span>
         <span class="c1"># Run a fresh PF driver each time; reusing one across evaluations would risk stale state.</span>
-        <span class="n">driver</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">)</span>
+        <span class="n">driver</span> <span class="o">=</span> <span class="n">PowerFlowDriver</span><span class="p">(</span>
+            <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+            <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">,</span>
+<span class="p">)</span>
         <span class="n">driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
         <span class="n">scores</span> <span class="o">=</span> <span class="n">TechnoEconomicScores</span><span class="p">()</span>

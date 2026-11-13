@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.winding &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.winding &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -113,7 +113,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span><span class="p">,</span> <span class="n">Mat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">fortescue_012_to_abc</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">WindingsConnection</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">WindingType</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">,</span> <span class="n">TapModuleControl</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transformer2W</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span>
@@ -174,7 +174,8 @@
                  <span class="n">x2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
                  <span class="n">g2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
                  <span class="n">b2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
-                 <span class="n">conn</span><span class="p">:</span> <span class="n">WindingsConnection</span> <span class="o">=</span> <span class="n">WindingsConnection</span><span class="o">.</span><span class="n">GG</span><span class="p">,</span>
+                 <span class="n">conn_f</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span>
+                 <span class="n">conn_t</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span>
                  <span class="n">capex</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">opex</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">build_status</span><span class="p">:</span> <span class="n">BuildStatus</span> <span class="o">=</span> <span class="n">BuildStatus</span><span class="o">.</span><span class="n">Commissioned</span><span class="p">):</span>
@@ -228,7 +229,8 @@
 <span class="sd">        :param x2: negative-sequence reactance (p.u.)</span>
 <span class="sd">        :param g2: negative-sequence conductance (p.u.)</span>
 <span class="sd">        :param b2: negative-sequence susceptance (p.u.)</span>
-<span class="sd">        :param conn: transformer connection type</span>
+<span class="sd">        :param conn_f: From-side winding connection</span>
+<span class="sd">        :param conn_t: To-side winding connection</span>
 <span class="sd">        :param capex: Cost of investment (e/MW)</span>
 <span class="sd">        :param opex: Cost of operation (e/MWh)</span>
 <span class="sd">        :param build_status: build status (now time)</span>
@@ -284,7 +286,8 @@
                                <span class="n">x2</span><span class="o">=</span><span class="n">x2</span><span class="p">,</span>
                                <span class="n">g2</span><span class="o">=</span><span class="n">g2</span><span class="p">,</span>
                                <span class="n">b2</span><span class="o">=</span><span class="n">b2</span><span class="p">,</span>
-                               <span class="n">conn</span><span class="o">=</span><span class="n">conn</span><span class="p">,</span>
+                               <span class="n">conn_f</span><span class="o">=</span><span class="n">conn_f</span><span class="p">,</span>
+                               <span class="n">conn_t</span><span class="o">=</span><span class="n">conn_t</span><span class="p">,</span>
                                <span class="n">capex</span><span class="o">=</span><span class="n">capex</span><span class="p">,</span>
                                <span class="n">opex</span><span class="o">=</span><span class="n">opex</span><span class="p">,</span>
                                <span class="n">build_status</span><span class="o">=</span><span class="n">build_status</span><span class="p">)</span>
@@ -308,6 +311,20 @@
             <span class="k">return</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span></div>
+
+
+<div class="viewcode-block" id="Winding.get_clock_phase">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.winding.Winding.get_clock_phase">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_clock_phase</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the winding terminal lag relative to its internal reference.</span>
+
+<span class="sd">        :return: Oriented from-to clock angle in radians.</span>
+<span class="sd">        """</span>
+        <span class="n">internal_from</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">internal</span>
+        <span class="n">internal_to</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">internal</span>
+        <span class="k">if</span> <span class="n">internal_from</span> <span class="ow">or</span> <span class="n">internal_to</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vector_group_number</span> <span class="o">*</span> <span class="mf">30.0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">internal_from</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">get_clock_phase</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="Winding.transformer_admittance">
@@ -352,7 +369,7 @@
 
         <span class="c1"># A winding clock is its terminal lag relative to the common internal</span>
         <span class="c1"># reference, the opposite orientation to a conventional HV-to-LV branch.</span>
-        <span class="n">clock_phase</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vector_group_number</span> <span class="o">*</span> <span class="mf">30.0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">internal_from</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">clock_phase</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_clock_phase</span><span class="p">()</span>
         <span class="n">yff</span><span class="p">:</span> <span class="n">Mat</span>
         <span class="n">yft</span><span class="p">:</span> <span class="n">Mat</span>
         <span class="n">ytf</span><span class="p">:</span> <span class="n">Mat</span>

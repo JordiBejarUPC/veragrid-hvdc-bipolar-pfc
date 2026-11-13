@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.enumerations &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.enumerations &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -1241,6 +1241,7 @@
 <span class="w">    </span><span class="sd">"""Native compiler providers supported by VeraGrid build consumers."""</span>
 
     <span class="n">LOCAL_LLVM</span> <span class="o">=</span> <span class="s2">"local_llvm"</span>
+    <span class="n">PYGSLV</span> <span class="o">=</span> <span class="s2">"pygslv"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -1586,39 +1587,6 @@
 <span class="w">        </span><span class="sd">"""Parse an enum member by name, returning unknown input unchanged."""</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">FmuSourceKind</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
-        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">s</span></div>
-</div>
-
-
-
-<div class="viewcode-block" id="FmuBinaryInterface">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.FmuBinaryInterface">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">FmuBinaryInterface</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Native FMI binary entry-point family required by one FMU."""</span>
-
-    <span class="n">FMI_ONE_CO_SIMULATION</span> <span class="o">=</span> <span class="s2">"fmi_one_co_simulation"</span>
-    <span class="n">FMI_ONE_MODEL_EXCHANGE</span> <span class="o">=</span> <span class="s2">"fmi_one_model_exchange"</span>
-    <span class="n">FMI_TWO_CO_SIMULATION</span> <span class="o">=</span> <span class="s2">"fmi_two_co_simulation"</span>
-    <span class="n">FMI_TWO_MODEL_EXCHANGE</span> <span class="o">=</span> <span class="s2">"fmi_two_model_exchange"</span>
-    <span class="n">FMI_THREE_CO_SIMULATION</span> <span class="o">=</span> <span class="s2">"fmi_three_co_simulation"</span>
-    <span class="n">FMI_THREE_MODEL_EXCHANGE</span> <span class="o">=</span> <span class="s2">"fmi_three_model_exchange"</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-
-<div class="viewcode-block" id="FmuBinaryInterface.argparse">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.FmuBinaryInterface.argparse">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Enum</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Parse an enum member by name, returning unknown input unchanged."""</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">FmuBinaryInterface</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">s</span></div>
 </div>
@@ -3320,70 +3288,6 @@
 
 
 
-<div class="viewcode-block" id="WindingsConnection">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.WindingsConnection">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">WindingsConnection</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Transformer windings connection types</span>
-<span class="sd">    """</span>
-    <span class="c1"># G: grounded star</span>
-    <span class="c1"># S: ungrounded star</span>
-    <span class="c1"># D: delta</span>
-    <span class="n">GG</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'GG'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-    <span class="n">GS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'GS'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="n">GD</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'GD'</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-    <span class="n">SS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'SS'</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
-    <span class="n">SD</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'SD'</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-    <span class="n">DD</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'DD'</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
-        <span class="n">obj</span><span class="o">.</span><span class="n">code</span> <span class="o">=</span> <span class="n">code</span>
-        <span class="k">return</span> <span class="n">obj</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-
-<div class="viewcode-block" id="WindingsConnection.idx">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.WindingsConnection.idx">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">code</span></div>
-
-
-<div class="viewcode-block" id="WindingsConnection.argparse">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.WindingsConnection.argparse">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-
-<span class="sd">        :param s:</span>
-<span class="sd">        :return:</span>
-<span class="sd">        """</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">WindingsConnection</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
-        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">s</span></div>
-
-
-<div class="viewcode-block" id="WindingsConnection.list">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.WindingsConnection.list">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-
-<span class="sd">        :return:</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">enum_item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">enum_item</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">)</span></div>
-</div>
-
-
-
 <div class="viewcode-block" id="TerminalType">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.TerminalType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TerminalType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -3557,9 +3461,11 @@
     <span class="n">FloatingStar</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Y"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
     <span class="n">GroundedStar</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Yg"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
     <span class="n">Delta</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"D"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="c1"># Distinct codes must survive numerical-circuit compilation even though all</span>
+    <span class="c1"># zig-zag types share the present primitive transformer model.</span>
     <span class="n">NeutralZigZag</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Zn"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-    <span class="n">FloatingZigZag</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Z"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-    <span class="n">GroundedZigZag</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Zg"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="n">FloatingZigZag</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Z"</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+    <span class="n">GroundedZigZag</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Zg"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
@@ -3812,6 +3718,19 @@
 <span class="c1">#         return list(enum_item.value for enum_item in cls)</span>
 
 
+<div class="viewcode-block" id="DgsImportField">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DgsImportField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DgsImportField</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Name the string keys of import metadata without accepting arbitrary fields."""</span>
+
+    <span class="n">DGS_ELMSYM_RUNTIME_ADAPTER</span> <span class="o">=</span> <span class="s2">"dgs_elmsym_runtime_adapter"</span>
+    <span class="n">DGS_ELMSYM_ROTOR_ANGLE_VAR_UID</span> <span class="o">=</span> <span class="s2">"dgs_elmsym_rotor_angle_var_uid"</span>
+    <span class="n">DGS_ELMSYM_SPEED_VAR_UID</span> <span class="o">=</span> <span class="s2">"dgs_elmsym_speed_var_uid"</span>
+    <span class="n">DGS_LOGICAL_ACTUATOR_ROOT_ID</span> <span class="o">=</span> <span class="s2">"dgs_logical_actuator_root_id"</span>
+    <span class="n">DGS_OPEN_RESISTANCE_OHM</span> <span class="o">=</span> <span class="s2">"dgs_open_resistance_ohm"</span></div>
+
+
+
 <div class="viewcode-block" id="DgsDynamicAssociationRole">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DgsDynamicAssociationRole">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DgsDynamicAssociationRole</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -3860,6 +3779,7 @@
 
     <span class="n">TimeDevice</span> <span class="o">=</span> <span class="s1">'Time'</span>
     <span class="n">CircuitDevice</span> <span class="o">=</span> <span class="s1">'Circuit'</span>
+    <span class="n">ScenarioDevice</span> <span class="o">=</span> <span class="s1">'Scenario'</span>
     <span class="n">BusDevice</span> <span class="o">=</span> <span class="s1">'Bus'</span>
     <span class="n">BranchDevice</span> <span class="o">=</span> <span class="s1">'Branch'</span>
     <span class="n">BranchTypeDevice</span> <span class="o">=</span> <span class="s1">'Branch template'</span>
@@ -4407,6 +4327,7 @@
     <span class="n">PyPsa_h5</span> <span class="o">=</span> <span class="s2">"PyPSA H5"</span>
     <span class="n">PyPsa</span> <span class="o">=</span> <span class="s2">"PyPsa"</span>
     <span class="n">PandaPower</span> <span class="o">=</span> <span class="s2">"Pandapower"</span>
+    <span class="n">OpenDSS</span> <span class="o">=</span> <span class="s2">"OpenDSS"</span>
     <span class="n">Iidm</span> <span class="o">=</span> <span class="s2">"Iidm"</span>
     <span class="n">Eurostag</span> <span class="o">=</span> <span class="s2">"Eurostag"</span>
     <span class="n">PSSE_raw</span> <span class="o">=</span> <span class="s2">"PSS/e raw"</span>
@@ -4767,6 +4688,8 @@
 <span class="sd">    """</span>
     <span class="n">ILU</span> <span class="o">=</span> <span class="s1">'ILU'</span>
     <span class="n">KLU</span> <span class="o">=</span> <span class="s1">'KLU'</span>
+    <span class="n">CLU</span> <span class="o">=</span> <span class="s1">'CLU'</span>
+    <span class="n">CLU_Numba</span> <span class="o">=</span> <span class="s1">'CLU_Numba'</span>
     <span class="n">SuperLU</span> <span class="o">=</span> <span class="s1">'SuperLU'</span>
     <span class="n">Pardiso</span> <span class="o">=</span> <span class="s1">'Pardiso'</span>
     <span class="n">GMRES</span> <span class="o">=</span> <span class="s1">'GMRES'</span>
@@ -4977,6 +4900,7 @@
     <span class="c1"># PF</span>
     <span class="n">BusVoltageModule</span> <span class="o">=</span> <span class="s1">'V: Voltage module'</span>
 
+    <span class="n">BusVoltageModuleABC</span> <span class="o">=</span> <span class="s1">'VABC: Voltage module ABC'</span>
     <span class="n">BusVoltageModuleA</span> <span class="o">=</span> <span class="s1">'VA: Voltage module A'</span>
     <span class="n">BusVoltageModuleB</span> <span class="o">=</span> <span class="s1">'VB: Voltage module B'</span>
     <span class="n">BusVoltageModuleC</span> <span class="o">=</span> <span class="s1">'VC: Voltage module C'</span>
@@ -5838,6 +5762,8 @@
     <span class="c1"># Implicit time-stepping (DAE form)</span>
     <span class="n">DaeTrapezoidal</span> <span class="o">=</span> <span class="s2">"DAE_Trapezoidal"</span>
     <span class="n">DaeBackEuler</span> <span class="o">=</span> <span class="s2">"DAE_BackEuler"</span>
+    <span class="n">DaeAdaptiveBdf12</span> <span class="o">=</span> <span class="s2">"DAE_Adaptive_BDF_1_2"</span>
+    <span class="n">DaeAdaptiveBdf15</span> <span class="o">=</span> <span class="s2">"DAE_Adaptive_BDF_1_5"</span>
     <span class="n">DaeBDF2</span> <span class="o">=</span> <span class="s2">"DAE_bdf2"</span>
     <span class="n">DaeContinuous</span> <span class="o">=</span> <span class="s2">"DAE_Continuous"</span>
 
@@ -5953,6 +5879,90 @@
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">enum_item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">enum_item</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">)</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="ExpressionAffinity">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ExpressionAffinity">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExpressionAffinity</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Structural dependence of a symbolic expression on the unknowns of a solve.</span>
+
+<span class="sd">    The values are labels only; the ordering CONSTANT &lt; EXCITATION &lt; AFFINE &lt;</span>
+<span class="sd">    NONLINEAR used by the structural affinity analyzer is defined explicitly by</span>
+<span class="sd">    that analyzer and never derived from these values.</span>
+<span class="sd">    """</span>
+    <span class="n">CONSTANT</span> <span class="o">=</span> <span class="s2">"constant"</span>  <span class="c1"># Only epoch constants (numbers, constant parameters, step size)</span>
+    <span class="n">EXCITATION</span> <span class="o">=</span> <span class="s2">"excitation"</span>  <span class="c1"># Also time or runtime parameters, but no unknown</span>
+    <span class="n">AFFINE</span> <span class="o">=</span> <span class="s2">"affine"</span>  <span class="c1"># Affine in the unknowns with epoch-constant coefficients</span>
+    <span class="n">NONLINEAR</span> <span class="o">=</span> <span class="s2">"nonlinear"</span>  <span class="c1"># Anything else, including unsupported constructs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ResidualRowAffinityCode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ResidualRowAffinityCode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ResidualRowAffinityCode</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Versioned integer codes of ExpressionAffinity in exported residual row maps.</span>
+
+<span class="sd">    The values are part of the interchange schema veragrid-emt-residual-row-map-v1</span>
+<span class="sd">    and must never be renumbered.</span>
+<span class="sd">    """</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">()</span>
+
+    <span class="n">CONSTANT</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">EXCITATION</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">AFFINE</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">NONLINEAR</span> <span class="o">=</span> <span class="mi">3</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum name as text."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="EmtNativeOpcode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtNativeOpcode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">EmtNativeOpcode</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Closed opcode set of the native EMT program executed by external solvers.</span>
+
+<span class="sd">    The values reproduce the GSLV native EMT structural opcodes and are part of</span>
+<span class="sd">    the interchange schema veragrid-gslv-emt-program-v1; they must never be</span>
+<span class="sd">    renumbered.</span>
+<span class="sd">    """</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">()</span>
+
+    <span class="n">CONSTANT</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">RUNTIME</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">DIFFERENTIAL</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">PARAMETER</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="n">ADD</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="n">SUBTRACT</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="n">MULTIPLY</span> <span class="o">=</span> <span class="mi">6</span>
+    <span class="n">DIVIDE</span> <span class="o">=</span> <span class="mi">7</span>
+    <span class="n">POWER_CONSTANT</span> <span class="o">=</span> <span class="mi">8</span>
+    <span class="n">POWER</span> <span class="o">=</span> <span class="mi">9</span>
+    <span class="n">NEGATE</span> <span class="o">=</span> <span class="mi">10</span>
+    <span class="n">SIN</span> <span class="o">=</span> <span class="mi">11</span>
+    <span class="n">COS</span> <span class="o">=</span> <span class="mi">12</span>
+    <span class="n">EXP</span> <span class="o">=</span> <span class="mi">13</span>
+    <span class="n">LOG</span> <span class="o">=</span> <span class="mi">14</span>
+    <span class="n">SQRT</span> <span class="o">=</span> <span class="mi">15</span>
+    <span class="n">ABSOLUTE</span> <span class="o">=</span> <span class="mi">16</span>
+    <span class="n">HEAVISIDE</span> <span class="o">=</span> <span class="mi">17</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum name as text."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span></div>
 
 
 
@@ -6305,8 +6315,25 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    VarPowerFlowReferenceType</span>
 <span class="sd">    """</span>
+    <span class="n">switch_closed_mode</span> <span class="o">=</span> <span class="s2">"switch_closed_mode"</span>
+    <span class="n">switch_seed_from_pf</span> <span class="o">=</span> <span class="s2">"switch_seed_from_pf"</span>
+    <span class="c1"># Physical per-phase components exposed by passive EMT load models.</span>
+    <span class="c1"># Publishing any of these declares the model's complete R/L/C interface.</span>
+    <span class="n">R_A</span> <span class="o">=</span> <span class="s2">"R_A"</span>
+    <span class="n">R_B</span> <span class="o">=</span> <span class="s2">"R_B"</span>
+    <span class="n">R_C</span> <span class="o">=</span> <span class="s2">"R_C"</span>
+    <span class="n">L_A</span> <span class="o">=</span> <span class="s2">"L_A"</span>
+    <span class="n">L_B</span> <span class="o">=</span> <span class="s2">"L_B"</span>
+    <span class="n">L_C</span> <span class="o">=</span> <span class="s2">"L_C"</span>
+    <span class="n">C_A</span> <span class="o">=</span> <span class="s2">"C_A"</span>
+    <span class="n">C_B</span> <span class="o">=</span> <span class="s2">"C_B"</span>
+    <span class="n">C_C</span> <span class="o">=</span> <span class="s2">"C_C"</span>
     <span class="n">NOTHING</span> <span class="o">=</span> <span class="s2">"nothing"</span>
     <span class="n">Vm</span> <span class="o">=</span> <span class="s2">"Vm"</span>  <span class="c1"># Bus voltage module in p.u.</span>
+    <span class="n">Vm_A</span> <span class="o">=</span> <span class="s2">"Vm_A"</span>  <span class="c1"># Solved phase-A voltage magnitude in p.u.</span>
+    <span class="n">Vm_B</span> <span class="o">=</span> <span class="s2">"Vm_B"</span>  <span class="c1"># Solved phase-B voltage magnitude in p.u.</span>
+    <span class="n">Vm_C</span> <span class="o">=</span> <span class="s2">"Vm_C"</span>  <span class="c1"># Solved phase-C voltage magnitude in p.u.</span>
+    <span class="n">VmSizing</span> <span class="o">=</span> <span class="s2">"VmSizing"</span>  <span class="c1"># EMT component sizing: positive PF or declared nominal at zero; initialization only.</span>
     <span class="n">Va</span> <span class="o">=</span> <span class="s2">"Va"</span>  <span class="c1"># Bus voltage angle in rad</span>
     <span class="n">Vmf</span> <span class="o">=</span> <span class="s2">"Vmf"</span>  <span class="c1"># Bus voltage module in p.u.</span>
     <span class="n">Vaf</span> <span class="o">=</span> <span class="s2">"Vaf"</span>  <span class="c1"># Bus voltage angle in rad</span>
@@ -6314,6 +6341,8 @@
     <span class="n">Vat</span> <span class="o">=</span> <span class="s2">"Vat"</span>  <span class="c1"># Bus voltage angle in rad</span>
     <span class="n">P</span> <span class="o">=</span> <span class="s2">"P"</span>  <span class="c1"># Bus active power in p.u.</span>
     <span class="n">Q</span> <span class="o">=</span> <span class="s2">"Q"</span>  <span class="c1"># Bus reactive power in p.u.</span>
+    <span class="n">Pe</span> <span class="o">=</span> <span class="s2">"Pe"</span>  <span class="c1"># EMT converter measured active power in p.u.</span>
+    <span class="n">Qe</span> <span class="o">=</span> <span class="s2">"Qe"</span>  <span class="c1"># EMT converter measured reactive power in p.u.</span>
     <span class="n">Pf</span> <span class="o">=</span> <span class="s2">"Pf"</span>  <span class="c1"># Branch active power from in p.u.</span>
     <span class="n">Qf</span> <span class="o">=</span> <span class="s2">"Qf"</span>  <span class="c1"># Branch reactive power from in p.u.</span>
     <span class="n">Pt</span> <span class="o">=</span> <span class="s2">"Pt"</span>  <span class="c1"># Branch active power to in p.u.</span>
@@ -6514,6 +6543,8 @@
     <span class="n">ID</span> <span class="o">=</span> <span class="s2">"ID"</span>
     <span class="n">IQ</span> <span class="o">=</span> <span class="s2">"IQ"</span>
 
+    <span class="n">MODE_MARKER</span> <span class="o">=</span> <span class="s2">"Mode_Marker"</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -6536,6 +6567,18 @@
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">s</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="TheveninSourceVoltageMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.TheveninSourceVoltageMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TheveninSourceVoltageMode</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Internal voltage capability of a grounded passive ABC source."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
+
+    <span class="n">Balanced</span> <span class="o">=</span> <span class="s2">"Balanced internal voltage"</span>
+    <span class="n">Phase</span> <span class="o">=</span> <span class="s2">"Per-phase internal voltage"</span></div>
 
 
 
@@ -6752,6 +6795,8 @@
     <span class="n">R1</span> <span class="o">=</span> <span class="s2">"R1"</span>
     <span class="n">X1</span> <span class="o">=</span> <span class="s2">"X1"</span>
     <span class="n">X0</span> <span class="o">=</span> <span class="s2">"X0"</span>
+    <span class="n">thevenin_source_r0_pu</span> <span class="o">=</span> <span class="s2">"thevenin_source_r0_pu"</span>
+    <span class="n">thevenin_source_x0_pu</span> <span class="o">=</span> <span class="s2">"thevenin_source_x0_pu"</span>
     <span class="n">freq</span> <span class="o">=</span> <span class="s2">"freq"</span>  <span class="c1"># corresponds to Var("frequ")</span>
     <span class="n">vf</span> <span class="o">=</span> <span class="s2">"vf"</span>
     <span class="n">tm0</span> <span class="o">=</span> <span class="s2">"tm0"</span>
@@ -7346,7 +7391,6 @@
 
     <span class="n">DEVICE</span> <span class="o">=</span> <span class="s2">"device"</span>
     <span class="n">COMPONENT</span> <span class="o">=</span> <span class="s2">"component"</span>
-    <span class="n">MEASUREMENT</span> <span class="o">=</span> <span class="s2">"measurement"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -7470,6 +7514,7 @@
     <span class="n">ACTIVE_POWER</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">REACTIVE_POWER</span> <span class="o">=</span> <span class="mi">2</span>
     <span class="n">CAPACITIVE_DC_POWER</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="n">FIXED_VOLTAGE</span> <span class="o">=</span> <span class="mi">4</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -7553,68 +7598,6 @@
 
 
 
-<div class="viewcode-block" id="EmtTerminalSide">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtTerminalSide">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">EmtTerminalSide</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Identify one physical EMT network terminal of a device."""</span>
-
-    <span class="n">BUS</span> <span class="o">=</span> <span class="s2">"bus"</span>
-    <span class="n">FROM</span> <span class="o">=</span> <span class="s2">"from"</span>
-    <span class="n">TO</span> <span class="o">=</span> <span class="s2">"to"</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-
-<div class="viewcode-block" id="EmtTerminalSide.argparse">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtTerminalSide.argparse">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Enum</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Parse an enum member by name, returning unknown input unchanged."""</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">EmtTerminalSide</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
-        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">s</span></div>
-</div>
-
-
-
-<div class="viewcode-block" id="EmtTerminalConductor">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtTerminalConductor">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">EmtTerminalConductor</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Identify one instantaneous EMT terminal conductor."""</span>
-
-    <span class="n">DC</span> <span class="o">=</span> <span class="s2">"dc"</span>
-    <span class="n">NEUTRAL</span> <span class="o">=</span> <span class="s2">"neutral"</span>
-    <span class="n">PHASE_A</span> <span class="o">=</span> <span class="s2">"phase_a"</span>
-    <span class="n">PHASE_B</span> <span class="o">=</span> <span class="s2">"phase_b"</span>
-    <span class="n">PHASE_C</span> <span class="o">=</span> <span class="s2">"phase_c"</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-
-<div class="viewcode-block" id="EmtTerminalConductor.argparse">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtTerminalConductor.argparse">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Enum</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Parse an enum member by name, returning unknown input unchanged."""</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">EmtTerminalConductor</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
-        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">s</span></div>
-</div>
-
-
-
 <div class="viewcode-block" id="DynamicDeviceTemplateType">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DynamicDeviceTemplateType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DynamicDeviceTemplateType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -7638,6 +7621,22 @@
     <span class="n">RMS_VOLTAGE_SOURCE</span> <span class="o">=</span> <span class="s2">"rms:VoltageSourceBuild"</span>
     <span class="n">RMS_GFL_CONVERTER</span> <span class="o">=</span> <span class="s2">"rms:get_gfl_converter_rms"</span>
     <span class="n">RMS_HVDC_VSC_GFL</span> <span class="o">=</span> <span class="s2">"rms:build_hvdc_vsc_gfl_rms"</span>
+    <span class="n">RMS_CANTILEVER_TRANSFORMER</span> <span class="o">=</span> <span class="s2">"rms:get_cantilever_transformer_rms_template"</span>
+    <span class="n">RMS_EPRI_GFM</span> <span class="o">=</span> <span class="s2">"rms:get_epri_gfm_rms_template"</span>
+    <span class="n">RMS_UPC_GFM</span> <span class="o">=</span> <span class="s2">"rms:get_upc_gfm_rms_template"</span>
+    <span class="n">RMS_FLYWHEEL</span> <span class="o">=</span> <span class="s2">"rms:get_flywheel_rms_template"</span>
+    <span class="n">RMS_IEC_TYPE3_WIND_TURBINE</span> <span class="o">=</span> <span class="s2">"rms:get_iec_type3_wind_turbine_rms_template"</span>
+    <span class="n">RMS_L2EP_GFL</span> <span class="o">=</span> <span class="s2">"rms:get_l2ep_rms_gfl_template"</span>
+    <span class="n">RMS_PI_EQUIVALENT_LINE</span> <span class="o">=</span> <span class="s2">"rms:get_pi_equivalent_line_rms_template"</span>
+    <span class="n">RMS_RTE_AVERAGE_VSC_HVDC</span> <span class="o">=</span> <span class="s2">"rms:get_rte_average_vsc_hvdc_rms_template"</span>
+    <span class="n">RMS_SFRM_UFLS</span> <span class="o">=</span> <span class="s2">"rms:get_sfrm_ufls_rms_template"</span>
+    <span class="n">RMS_SINGLE_CAGE_INDUCTION_MOTOR</span> <span class="o">=</span> <span class="s2">"rms:get_single_cage_induction_motor_rms_template"</span>
+    <span class="n">RMS_STATIC_COMPENSATOR</span> <span class="o">=</span> <span class="s2">"rms:get_static_compensator_rms_template"</span>
+    <span class="n">RMS_UPC_FULL_PHASOR_GFL</span> <span class="o">=</span> <span class="s2">"rms:get_upc_full_phasor_gfl_rms_template"</span>
+    <span class="n">RMS_UPC_PHASOR_I0_GFL</span> <span class="o">=</span> <span class="s2">"rms:get_upc_phasor_i0_gfl_rms_template"</span>
+    <span class="n">RMS_UPC_PHASOR_I1_GFL</span> <span class="o">=</span> <span class="s2">"rms:get_upc_phasor_i1_gfl_rms_template"</span>
+    <span class="n">RMS_UPC_PHASOR_PQ1_GFL</span> <span class="o">=</span> <span class="s2">"rms:get_upc_phasor_pq1_gfl_rms_template"</span>
+    <span class="n">RMS_WECC_ROTOR_FLUX_INDUCTION_MOTOR</span> <span class="o">=</span> <span class="s2">"rms:get_wecc_rotor_flux_induction_motor_rms_template"</span>
 
     <span class="n">EMT_COMPLETE_GENERATOR</span> <span class="o">=</span> <span class="s2">"emt:get_complete_generator_template_emt"</span>
     <span class="n">EMT_THEVENIN_GENERATOR</span> <span class="o">=</span> <span class="s2">"emt:get_generator_thevenin_rl_emt_template_with_ref"</span>
@@ -7660,6 +7659,12 @@
     <span class="n">EMT_BESS</span> <span class="o">=</span> <span class="s2">"emt:get_bess_avm_grid_following_emt_template:abc"</span>
     <span class="n">EMT_PV_GRID_FOLLOWING</span> <span class="o">=</span> <span class="s2">"emt:get_pv_avm_grid_following_emt_template:abc"</span>
     <span class="n">EMT_GFM</span> <span class="o">=</span> <span class="s2">"emt:get_gfm_emt_template"</span>
+    <span class="n">EMT_CONSTANT_PARAMETER_LINE</span> <span class="o">=</span> <span class="s2">"emt:get_constant_parameter_line_emt_template"</span>
+    <span class="n">EMT_FREQUENCY_DEPENDENT_LINE</span> <span class="o">=</span> <span class="s2">"emt:get_frequency_dependent_line_emt_template"</span>
+    <span class="n">EMT_SM1</span> <span class="o">=</span> <span class="s2">"emt:get_sm1_emt_template"</span>
+    <span class="n">EMT_STATCOM_GFL</span> <span class="o">=</span> <span class="s2">"emt:get_statcom_gfl_emt_template"</span>
+    <span class="n">EMT_UPC_GFL</span> <span class="o">=</span> <span class="s2">"emt:get_upc_gfl_emt_template"</span>
+    <span class="n">EMT_UPC_POINT_TO_POINT_HVDC</span> <span class="o">=</span> <span class="s2">"emt:get_upc_point_to_point_hvdc_emt_template"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -7726,6 +7731,122 @@
 
 
 
+<div class="viewcode-block" id="IntegratorScalingMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorScalingMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorScalingMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select how an integrator scales its input before integration."""</span>
+
+    <span class="n">UNIT</span> <span class="o">=</span> <span class="s2">"Unit (1/s)"</span>
+    <span class="n">GAIN</span> <span class="o">=</span> <span class="s2">"Gain (K/s)"</span>
+    <span class="n">TIME_CONSTANT</span> <span class="o">=</span> <span class="s2">"Time constant (1/(sT))"</span></div>
+
+
+
+<div class="viewcode-block" id="IntegratorHoldMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorHoldMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorHoldMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select whether an integrator exposes an external hold signal."""</span>
+
+    <span class="n">NONE</span> <span class="o">=</span> <span class="s2">"No hold input"</span>
+    <span class="n">SIGNAL</span> <span class="o">=</span> <span class="s2">"Hold signal"</span></div>
+
+
+
+<div class="viewcode-block" id="IntegratorResetMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorResetMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorResetMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select the state value applied when an integrator reset rises."""</span>
+
+    <span class="n">NONE</span> <span class="o">=</span> <span class="s2">"No reset"</span>
+    <span class="n">INITIAL_STATE</span> <span class="o">=</span> <span class="s2">"Reset to initial state"</span>
+    <span class="n">SIGNAL</span> <span class="o">=</span> <span class="s2">"Reset to external signal"</span></div>
+
+
+
+<div class="viewcode-block" id="IntegratorSaturationMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorSaturationMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorSaturationMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select the optional output saturation applied to an integrator."""</span>
+
+    <span class="n">NONE</span> <span class="o">=</span> <span class="s2">"No output saturation"</span>
+    <span class="n">LOWER</span> <span class="o">=</span> <span class="s2">"Lower output bound"</span>
+    <span class="n">UPPER</span> <span class="o">=</span> <span class="s2">"Upper output bound"</span>
+    <span class="n">BOTH</span> <span class="o">=</span> <span class="s2">"Lower and upper output bounds"</span>
+    <span class="n">SYMMETRIC</span> <span class="o">=</span> <span class="s2">"Symmetric output bound"</span></div>
+
+
+
+<div class="viewcode-block" id="IntegratorBoundSource">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorBoundSource">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorBoundSource</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select whether integrator output bounds are parameters or signals."""</span>
+
+    <span class="n">PARAMETER</span> <span class="o">=</span> <span class="s2">"Parameter"</span>
+    <span class="n">SIGNAL</span> <span class="o">=</span> <span class="s2">"Signal input"</span></div>
+
+
+
+<div class="viewcode-block" id="IntegratorPortRole">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IntegratorPortRole">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IntegratorPortRole</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Identify one configurable-integrator port independently of its variable name."""</span>
+
+    <span class="n">INPUT</span> <span class="o">=</span> <span class="s2">"Input signal"</span>
+    <span class="n">HOLD</span> <span class="o">=</span> <span class="s2">"Hold signal"</span>
+    <span class="n">RESET_VALUE</span> <span class="o">=</span> <span class="s2">"Reset value signal"</span>
+    <span class="n">RESET</span> <span class="o">=</span> <span class="s2">"Reset trigger signal"</span>
+    <span class="n">LOWER_BOUND</span> <span class="o">=</span> <span class="s2">"Lower-bound signal"</span>
+    <span class="n">UPPER_BOUND</span> <span class="o">=</span> <span class="s2">"Upper-bound signal"</span>
+    <span class="n">SYMMETRIC_BOUND</span> <span class="o">=</span> <span class="s2">"Symmetric-bound signal"</span>
+    <span class="n">OUTPUT</span> <span class="o">=</span> <span class="s2">"Output signal"</span></div>
+
+
+
+<div class="viewcode-block" id="DerivativeOrder">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DerivativeOrder">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DerivativeOrder</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select the order of a configurable filtered derivative."""</span>
+
+    <span class="n">FIRST</span> <span class="o">=</span> <span class="s2">"First order"</span>
+    <span class="n">SECOND</span> <span class="o">=</span> <span class="s2">"Second order"</span></div>
+
+
+
+<div class="viewcode-block" id="DerivativeScalingMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DerivativeScalingMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DerivativeScalingMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select the numerator scaling of a configurable filtered derivative."""</span>
+
+    <span class="n">UNIT</span> <span class="o">=</span> <span class="s2">"Unit (s)"</span>
+    <span class="n">GAIN</span> <span class="o">=</span> <span class="s2">"Gain (K s)"</span>
+    <span class="n">TIME_CONSTANT</span> <span class="o">=</span> <span class="s2">"Washout (T s)"</span>
+    <span class="n">GAIN_TIME_CONSTANT</span> <span class="o">=</span> <span class="s2">"Gain washout (K T s)"</span>
+    <span class="n">GAIN_DERIVATIVE_TIME</span> <span class="o">=</span> <span class="s2">"Independent derivative time (K Td s)"</span></div>
+
+
+
+<div class="viewcode-block" id="DerivativeInactiveBehavior">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DerivativeInactiveBehavior">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DerivativeInactiveBehavior</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select how a filtered derivative handles a non-positive denominator time."""</span>
+
+    <span class="n">STRICT</span> <span class="o">=</span> <span class="s2">"Use T directly"</span>
+    <span class="n">ZERO_OUTPUT</span> <span class="o">=</span> <span class="s2">"Freeze state and output zero"</span>
+    <span class="n">BYPASS_INPUT</span> <span class="o">=</span> <span class="s2">"Freeze state and bypass input"</span>
+    <span class="n">FALLBACK_TIME</span> <span class="o">=</span> <span class="s2">"Use fallback time constant"</span></div>
+
+
+
+<div class="viewcode-block" id="DerivativePortRole">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DerivativePortRole">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DerivativePortRole</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Identify a configurable-derivative port independently of its variable name."""</span>
+
+    <span class="n">INPUT</span> <span class="o">=</span> <span class="s2">"Input signal"</span>
+    <span class="n">OUTPUT</span> <span class="o">=</span> <span class="s2">"Output signal"</span></div>
+
+
+
 <div class="viewcode-block" id="BlockType">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.BlockType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">BlockType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -7752,6 +7873,8 @@
     <span class="n">PRODUCT</span> <span class="o">=</span> <span class="s2">"PRODUCT"</span>
     <span class="n">ABS</span> <span class="o">=</span> <span class="s2">"Abs"</span>
     <span class="n">INTEGRATOR</span> <span class="o">=</span> <span class="s2">"Integrator"</span>
+    <span class="n">STARTUP_FREEZE_INTEGRATOR</span> <span class="o">=</span> <span class="s2">"Integrator with startup freeze"</span>
+    <span class="n">DERIVATIVE</span> <span class="o">=</span> <span class="s2">"Derivative"</span>
     <span class="n">POWER</span> <span class="o">=</span> <span class="s2">"Power"</span>
     <span class="n">SIN</span> <span class="o">=</span> <span class="s2">"Sin"</span>
     <span class="n">COS</span> <span class="o">=</span> <span class="s2">"Cos"</span>
@@ -7828,8 +7951,11 @@
     <span class="c1"># RMS - International standards</span>
     <span class="n">AC1A</span> <span class="o">=</span> <span class="s1">'ac1a'</span>
     <span class="n">AC1C</span> <span class="o">=</span> <span class="s1">'ac1c'</span>
+    <span class="n">AC3C</span> <span class="o">=</span> <span class="s1">'ac3c'</span>
     <span class="n">AC6A</span> <span class="o">=</span> <span class="s1">'ac6a'</span>
+    <span class="n">ESAC6A</span> <span class="o">=</span> <span class="s1">'esac6a'</span>
     <span class="n">AC6C</span> <span class="o">=</span> <span class="s1">'ac6c'</span>
+    <span class="n">AC6C2</span> <span class="o">=</span> <span class="s1">'ac6c2'</span>
     <span class="n">AC7B</span> <span class="o">=</span> <span class="s1">'ac7b'</span>
     <span class="n">AC7C</span> <span class="o">=</span> <span class="s1">'ac7c'</span>
     <span class="n">AC8B</span> <span class="o">=</span> <span class="s1">'ac8b'</span>
@@ -7860,6 +7986,7 @@
     <span class="n">PSS3B</span> <span class="o">=</span> <span class="s1">'pss3b'</span>
     <span class="n">PSS3C</span> <span class="o">=</span> <span class="s1">'pss3c'</span>
     <span class="n">PSS6C</span> <span class="o">=</span> <span class="s1">'pss6c'</span>
+    <span class="n">PSS7C</span> <span class="o">=</span> <span class="s1">'pss7c'</span>
     <span class="n">PSSKUNDUR</span> <span class="o">=</span> <span class="s1">'psskundur'</span>
     <span class="n">PVCURRENTSOURCEBNOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">'pvcurrentsourcebnoplantcontrol'</span>
     <span class="n">PVVOLTAGESOURCEANOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">'pvvoltagesourceanoplantcontrol'</span>
@@ -7882,7 +8009,10 @@
     <span class="n">ST6C</span> <span class="o">=</span> <span class="s1">'st6c'</span>
     <span class="n">ST7B</span> <span class="o">=</span> <span class="s1">'st7b'</span>
     <span class="n">ST7C</span> <span class="o">=</span> <span class="s1">'st7c'</span>
+    <span class="n">ST8C</span> <span class="o">=</span> <span class="s1">'st8c'</span>
     <span class="n">ST9C</span> <span class="o">=</span> <span class="s1">'st9c'</span>
+    <span class="n">ST10C</span> <span class="o">=</span> <span class="s1">'st10c'</span>
+    <span class="n">TGOV2</span> <span class="o">=</span> <span class="s1">'tgov2'</span>
     <span class="n">TGOV3</span> <span class="o">=</span> <span class="s1">'tgov3'</span>
     <span class="n">UEL1</span> <span class="o">=</span> <span class="s1">'uel1'</span>
     <span class="n">UEL2C</span> <span class="o">=</span> <span class="s1">'uel2c'</span>
@@ -7968,6 +8098,7 @@
     <span class="n">MEASUREMENTS_CURRENT_FROM_PQ</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_CURRENT_FROM_PQ"</span>
     <span class="n">MEASUREMENTS_CURRENT_FROM_DC</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_CURRENT_FROM_DC"</span>
     <span class="n">MEASUREMENTS_CURRENT_PARK</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_CURRENT_PARK"</span>
+    <span class="n">INTERCONNECTION</span> <span class="o">=</span> <span class="s2">"INTERCONNECTION"</span>
     <span class="n">MEASUREMENTS_PLL</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_PLL"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -8255,6 +8386,7 @@
     <span class="n">SteinerAlone</span> <span class="o">=</span> <span class="s2">"Steiner tree"</span>
     <span class="n">SteinerAndOptimization</span> <span class="o">=</span> <span class="s2">"Steiner tree + optimization"</span>
     <span class="n">CatalogueOptimizationOnly</span> <span class="o">=</span> <span class="s2">"Catalogue optimization only"</span>
+    <span class="n">Pareto</span> <span class="o">=</span> <span class="s2">"Pareto"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -8290,13 +8422,18 @@
     <span class="n">Base</span> <span class="o">=</span> <span class="s2">"base"</span>
     <span class="n">FixedSample</span> <span class="o">=</span> <span class="s2">"fixed_sample"</span>
     <span class="n">SampledValue</span> <span class="o">=</span> <span class="s2">"sampled_value"</span>
+    <span class="n">PeriodicSample</span> <span class="o">=</span> <span class="s2">"periodic_sample"</span>
+    <span class="n">SampledPiLimiter</span> <span class="o">=</span> <span class="s2">"sampled_pi_limiter"</span>
+    <span class="n">PssPTIST3SampledOutput</span> <span class="o">=</span> <span class="s2">"pss_ptist3_sampled_output"</span>
     <span class="n">HardSaturation</span> <span class="o">=</span> <span class="s2">"hard_saturation"</span>
     <span class="n">FlipFlop</span> <span class="o">=</span> <span class="s2">"flipflop"</span>
     <span class="n">AnalogFlipFlop</span> <span class="o">=</span> <span class="s2">"analog_flipflop"</span>
     <span class="n">PickupDropoff</span> <span class="o">=</span> <span class="s2">"pickup_dropoff"</span>
+    <span class="n">TimedPulse</span> <span class="o">=</span> <span class="s2">"timed_pulse"</span>
     <span class="n">ResetOnRisingEdge</span> <span class="o">=</span> <span class="s2">"reset_on_rising_edge"</span>
     <span class="n">TimeDelay</span> <span class="o">=</span> <span class="s2">"time_delay"</span>
     <span class="n">MovingAverage</span> <span class="o">=</span> <span class="s2">"moving_average"</span>
+    <span class="n">WrappedDerivative</span> <span class="o">=</span> <span class="s2">"wrapped_derivative"</span>
     <span class="n">GradientLimiter</span> <span class="o">=</span> <span class="s2">"gradient_limiter"</span>
     <span class="n">ConditionalDiagnostic</span> <span class="o">=</span> <span class="s2">"conditional_diagnostic"</span>
     <span class="n">DelayedSwitchEvent</span> <span class="o">=</span> <span class="s2">"delayed_switch_event"</span>
@@ -8338,14 +8475,21 @@
 
     <span class="n">AC1A</span> <span class="o">=</span> <span class="s1">'ac1a'</span>
     <span class="n">AC1C</span> <span class="o">=</span> <span class="s1">'ac1c'</span>
+    <span class="n">AC3C</span> <span class="o">=</span> <span class="s1">'ac3c'</span>
     <span class="n">AC6A</span> <span class="o">=</span> <span class="s1">'ac6a'</span>
+    <span class="n">ESAC6A</span> <span class="o">=</span> <span class="s1">'esac6a'</span>
     <span class="n">AC6C</span> <span class="o">=</span> <span class="s1">'ac6c'</span>
+    <span class="n">AC6C2</span> <span class="o">=</span> <span class="s1">'ac6c2'</span>
     <span class="n">AC7B</span> <span class="o">=</span> <span class="s1">'ac7b'</span>
     <span class="n">AC7C</span> <span class="o">=</span> <span class="s1">'ac7c'</span>
     <span class="n">AC8B</span> <span class="o">=</span> <span class="s1">'ac8b'</span>
     <span class="n">AC8C</span> <span class="o">=</span> <span class="s1">'ac8c'</span>
+    <span class="n">AC9C</span> <span class="o">=</span> <span class="s1">'ac9c'</span>
+    <span class="n">AC11C</span> <span class="o">=</span> <span class="s1">'ac11c'</span>
     <span class="n">BBSEX1</span> <span class="o">=</span> <span class="s1">'bbsex1'</span>
+    <span class="n">BBGOV1</span> <span class="o">=</span> <span class="s1">'bbgov1'</span>
     <span class="n">BESSCBCURRENTSOURCENOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">'besscbcurrentsourcenoplantcontrol'</span>
+    <span class="n">WT12T1</span> <span class="o">=</span> <span class="s1">'wt12t1'</span>
     <span class="n">DC1A</span> <span class="o">=</span> <span class="s1">'dc1a'</span>
     <span class="n">DC1C</span> <span class="o">=</span> <span class="s1">'dc1c'</span>
     <span class="n">EXAC1</span> <span class="o">=</span> <span class="s1">'exac1'</span>
@@ -8353,6 +8497,11 @@
     <span class="n">GOVSTEAM1</span> <span class="o">=</span> <span class="s1">'govsteam1'</span>
     <span class="n">GOVSTEAMEU</span> <span class="o">=</span> <span class="s1">'govsteameu'</span>
     <span class="n">IEEEG1</span> <span class="o">=</span> <span class="s1">'ieeeg1'</span>
+    <span class="n">IEEEG1D</span> <span class="o">=</span> <span class="s1">'ieeeg1d'</span>
+    <span class="n">DEGOV</span> <span class="o">=</span> <span class="s1">'degov'</span>
+    <span class="n">DEGOV1</span> <span class="o">=</span> <span class="s1">'degov1'</span>
+    <span class="n">DEGOV1D</span> <span class="o">=</span> <span class="s1">'degov1d'</span>
+    <span class="n">LCFB1</span> <span class="o">=</span> <span class="s1">'lcfb1'</span>
     <span class="n">IEEEG2</span> <span class="o">=</span> <span class="s1">'ieeeg2'</span>
     <span class="n">IEEET1</span> <span class="o">=</span> <span class="s1">'ieeet1'</span>
     <span class="n">IEEEX2</span> <span class="o">=</span> <span class="s1">'ieeex2'</span>
@@ -8370,6 +8519,7 @@
     <span class="n">PSS3B</span> <span class="o">=</span> <span class="s1">'pss3b'</span>
     <span class="n">PSS3C</span> <span class="o">=</span> <span class="s1">'pss3c'</span>
     <span class="n">PSS6C</span> <span class="o">=</span> <span class="s1">'pss6c'</span>
+    <span class="n">PSS7C</span> <span class="o">=</span> <span class="s1">'pss7c'</span>
     <span class="n">PSSKUNDUR</span> <span class="o">=</span> <span class="s1">'psskundur'</span>
     <span class="n">PVCURRENTSOURCEBNOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">'pvcurrentsourcebnoplantcontrol'</span>
     <span class="n">PVVOLTAGESOURCEANOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">'pvvoltagesourceanoplantcontrol'</span>
@@ -8392,8 +8542,12 @@
     <span class="n">ST6C</span> <span class="o">=</span> <span class="s1">'st6c'</span>
     <span class="n">ST7B</span> <span class="o">=</span> <span class="s1">'st7b'</span>
     <span class="n">ST7C</span> <span class="o">=</span> <span class="s1">'st7c'</span>
+    <span class="n">ST8C</span> <span class="o">=</span> <span class="s1">'st8c'</span>
     <span class="n">ST9C</span> <span class="o">=</span> <span class="s1">'st9c'</span>
+    <span class="n">ST10C</span> <span class="o">=</span> <span class="s1">'st10c'</span>
+    <span class="n">TGOV2</span> <span class="o">=</span> <span class="s1">'tgov2'</span>
     <span class="n">TGOV3</span> <span class="o">=</span> <span class="s1">'tgov3'</span>
+    <span class="n">TGOV4</span> <span class="o">=</span> <span class="s1">'tgov4'</span>
     <span class="n">UEL1</span> <span class="o">=</span> <span class="s1">'uel1'</span>
     <span class="n">UEL2C</span> <span class="o">=</span> <span class="s1">'uel2c'</span>
     <span class="n">VRKUNDUR</span> <span class="o">=</span> <span class="s1">'vrkundur'</span>
@@ -8409,15 +8563,257 @@
     <span class="n">ESDC2A</span> <span class="o">=</span> <span class="s1">'esdc2a'</span>
     <span class="n">FRQTPA</span> <span class="o">=</span> <span class="s1">'frqtpa'</span>
     <span class="n">VTGTPA</span> <span class="o">=</span> <span class="s1">'vtgtpa'</span>
+    <span class="n">FRQTPAT</span> <span class="o">=</span> <span class="s1">'frqtpat'</span>
+    <span class="n">VTGTPAT</span> <span class="o">=</span> <span class="s1">'vtgtpat'</span>
     <span class="n">CIMTR1</span> <span class="o">=</span> <span class="s1">'cimtr1'</span>
+    <span class="n">CIMTR2</span> <span class="o">=</span> <span class="s1">'cimtr2'</span>
+    <span class="n">CIMTR3</span> <span class="o">=</span> <span class="s1">'cimtr3'</span>
+    <span class="n">CIMTR4</span> <span class="o">=</span> <span class="s1">'cimtr4'</span>
+    <span class="n">CIM5</span> <span class="o">=</span> <span class="s1">'cim5'</span>
+    <span class="n">CIM6</span> <span class="o">=</span> <span class="s1">'cim6'</span>
     <span class="n">CIMW</span> <span class="o">=</span> <span class="s1">'cimw'</span>
     <span class="n">GENSAL</span> <span class="o">=</span> <span class="s1">'gensal'</span>
     <span class="n">GENROU</span> <span class="o">=</span> <span class="s1">'genrou'</span>
+    <span class="n">GENTRA</span> <span class="o">=</span> <span class="s1">'gentra'</span>
+    <span class="n">GENROE</span> <span class="o">=</span> <span class="s1">'genroe'</span>
+    <span class="n">GENSAE</span> <span class="o">=</span> <span class="s1">'gensae'</span>
+    <span class="n">IEEET2</span> <span class="o">=</span> <span class="s1">'ieeet2'</span>
+    <span class="n">IEEEX1</span> <span class="o">=</span> <span class="s1">'ieeex1'</span>
+    <span class="n">ESDC1A</span> <span class="o">=</span> <span class="s1">'esdc1a'</span>
+    <span class="n">EXDC2</span> <span class="o">=</span> <span class="s1">'exdc2'</span>
+    <span class="n">ESAC5A</span> <span class="o">=</span> <span class="s1">'esac5a'</span>
+    <span class="n">ESAC8B</span> <span class="o">=</span> <span class="s1">'esac8b'</span>
+    <span class="n">DC2C</span> <span class="o">=</span> <span class="s1">'dc2c'</span>
+    <span class="n">IEEET3</span> <span class="o">=</span> <span class="s1">'ieeet3'</span>
+    <span class="n">IEEEX3</span> <span class="o">=</span> <span class="s1">'ieeex3'</span>
+    <span class="n">ESST1A</span> <span class="o">=</span> <span class="s1">'esst1a'</span>
+    <span class="n">BUDCZT</span> <span class="o">=</span> <span class="s1">'budczt'</span>
+    <span class="n">EXST2A</span> <span class="o">=</span> <span class="s1">'exst2a'</span>
+    <span class="n">ESST2A</span> <span class="o">=</span> <span class="s1">'esst2a'</span>
+    <span class="n">EXAC4</span> <span class="o">=</span> <span class="s1">'exac4'</span>
+    <span class="n">EXAC1A</span> <span class="o">=</span> <span class="s1">'exac1a'</span>
+    <span class="n">ESAC1A</span> <span class="o">=</span> <span class="s1">'esac1a'</span>
+    <span class="n">EXAC2</span> <span class="o">=</span> <span class="s1">'exac2'</span>
+    <span class="n">EXAC3</span> <span class="o">=</span> <span class="s1">'exac3'</span>
+    <span class="n">EXBAS</span> <span class="o">=</span> <span class="s1">'exbas'</span>
+    <span class="n">IEET1A</span> <span class="o">=</span> <span class="s1">'ieet1a'</span>
+    <span class="n">IEET1B</span> <span class="o">=</span> <span class="s1">'ieet1b'</span>
+    <span class="n">EXNI</span> <span class="o">=</span> <span class="s1">'exni'</span>
+    <span class="n">EXPIC1</span> <span class="o">=</span> <span class="s1">'expic1'</span>
+    <span class="n">IEEET4</span> <span class="o">=</span> <span class="s1">'ieeet4'</span>
+    <span class="n">IEEET5</span> <span class="o">=</span> <span class="s1">'ieeet5'</span>
+    <span class="n">IEEEX4</span> <span class="o">=</span> <span class="s1">'ieeex4'</span>
+    <span class="n">IEET5A</span> <span class="o">=</span> <span class="s1">'ieet5a'</span>
+    <span class="n">ESAC2A</span> <span class="o">=</span> <span class="s1">'esac2a'</span>
+    <span class="n">ESAC3A</span> <span class="o">=</span> <span class="s1">'esac3a'</span>
+    <span class="n">ESAC4A</span> <span class="o">=</span> <span class="s1">'esac4a'</span>
+    <span class="n">AC2C</span> <span class="o">=</span> <span class="s1">'ac2c'</span>
+    <span class="n">AC5C</span> <span class="o">=</span> <span class="s1">'ac5c'</span>
+    <span class="n">AC4C</span> <span class="o">=</span> <span class="s1">'ac4c'</span>
+    <span class="n">DC3A</span> <span class="o">=</span> <span class="s1">'dc3a'</span>
+    <span class="n">DC4B</span> <span class="o">=</span> <span class="s1">'dc4b'</span>
+    <span class="n">DC4C</span> <span class="o">=</span> <span class="s1">'dc4c'</span>
     <span class="n">GGOV1</span> <span class="o">=</span> <span class="s1">'ggov1'</span>
+    <span class="n">GGOV1D</span> <span class="o">=</span> <span class="s1">'ggov1d'</span>
     <span class="n">HYGOV</span> <span class="o">=</span> <span class="s1">'hygov'</span>
+    <span class="n">HYGOVD</span> <span class="o">=</span> <span class="s1">'hygovd'</span>
+    <span class="n">HYGOV2</span> <span class="o">=</span> <span class="s1">'hygov2'</span>
+    <span class="n">HYGOV2D</span> <span class="o">=</span> <span class="s1">'hygov2d'</span>
+    <span class="n">HYGOVR1</span> <span class="o">=</span> <span class="s1">'hygovr1'</span>
+    <span class="n">PIDGOV</span> <span class="o">=</span> <span class="s1">'pidgov'</span>
+    <span class="n">PIDGOVD</span> <span class="o">=</span> <span class="s1">'pidgovd'</span>
     <span class="n">IEEL</span> <span class="o">=</span> <span class="s1">'ieel'</span>
     <span class="n">TGOV1</span> <span class="o">=</span> <span class="s1">'tgov1'</span>
+    <span class="n">TGOV1D</span> <span class="o">=</span> <span class="s1">'tgov1d'</span>
+    <span class="n">GAST</span> <span class="o">=</span> <span class="s1">'gast'</span>
+    <span class="n">GAST2A</span> <span class="o">=</span> <span class="s1">'gast2a'</span>
+    <span class="n">GASTD</span> <span class="o">=</span> <span class="s1">'gastd'</span>
+    <span class="n">IEESGO</span> <span class="o">=</span> <span class="s1">'ieesgo'</span>
+    <span class="n">IEESGOD</span> <span class="o">=</span> <span class="s1">'ieesgod'</span>
+    <span class="n">IEEEG3</span> <span class="o">=</span> <span class="s1">'ieeeg3'</span>
+    <span class="n">IEEEG3D</span> <span class="o">=</span> <span class="s1">'ieeeg3d'</span>
+    <span class="n">STAB1</span> <span class="o">=</span> <span class="s1">'stab1'</span>
+    <span class="n">STAB2A</span> <span class="o">=</span> <span class="s1">'stab2a'</span>
+    <span class="n">STAB3</span> <span class="o">=</span> <span class="s1">'stab3'</span>
+    <span class="n">STAB4</span> <span class="o">=</span> <span class="s1">'stab4'</span>
+    <span class="n">STABNI</span> <span class="o">=</span> <span class="s1">'stabni'</span>
+    <span class="n">IVOST</span> <span class="o">=</span> <span class="s1">'ivost'</span>
+    <span class="n">IVOGO</span> <span class="o">=</span> <span class="s1">'ivogo'</span>
+    <span class="n">IEEEST</span> <span class="o">=</span> <span class="s1">'ieeest'</span>
+    <span class="n">BEPSST</span> <span class="o">=</span> <span class="s1">'bepsst'</span>
+    <span class="n">OSTB2T</span> <span class="o">=</span> <span class="s1">'ostb2t'</span>
+    <span class="n">OSTB5T</span> <span class="o">=</span> <span class="s1">'ostb5t'</span>
+    <span class="n">PSS1A</span> <span class="o">=</span> <span class="s1">'pss1a'</span>
+    <span class="n">PSS4B</span> <span class="o">=</span> <span class="s1">'pss4b'</span>
+    <span class="n">IEE2ST</span> <span class="o">=</span> <span class="s1">'iee2st'</span>
+    <span class="n">COMP</span> <span class="o">=</span> <span class="s1">'comp'</span>
+    <span class="n">COMPCC</span> <span class="o">=</span> <span class="s1">'compcc'</span>
+    <span class="n">CCOMP4A</span> <span class="o">=</span> <span class="s1">'ccomp4a'</span>
+    <span class="n">CPAAUT</span> <span class="o">=</span> <span class="s1">'cpaaut'</span>
+    <span class="n">REMCMP</span> <span class="o">=</span> <span class="s1">'remcmp'</span>
+    <span class="n">MNLEX1</span> <span class="o">=</span> <span class="s1">'mnlex1'</span>
+    <span class="n">MNLEX2</span> <span class="o">=</span> <span class="s1">'mnlex2'</span>
+    <span class="n">MNLEX3</span> <span class="o">=</span> <span class="s1">'mnlex3'</span>
+    <span class="n">EXST2</span> <span class="o">=</span> <span class="s1">'exst2'</span>
 
+    <span class="n">AsynchronousMachineTimeConstantReactance</span> <span class="o">=</span> <span class="s1">'international_asynchronousmachinetimeconstantreactance'</span>
+    <span class="n">DiscExcContIEEEDEC1A</span> <span class="o">=</span> <span class="s1">'international_discexccontieeedec1a'</span>
+    <span class="n">DiscExcContIEEEDEC2A</span> <span class="o">=</span> <span class="s1">'international_discexccontieeedec2a'</span>
+    <span class="n">DiscExcContIEEEDEC3A</span> <span class="o">=</span> <span class="s1">'international_discexccontieeedec3a'</span>
+    <span class="n">ExcAC1A</span> <span class="o">=</span> <span class="s1">'international_excac1a'</span>
+    <span class="n">ExcAC2A</span> <span class="o">=</span> <span class="s1">'international_excac2a'</span>
+    <span class="n">ExcAC3A</span> <span class="o">=</span> <span class="s1">'international_excac3a'</span>
+    <span class="n">ExcAC4A</span> <span class="o">=</span> <span class="s1">'international_excac4a'</span>
+    <span class="n">ExcAC5A</span> <span class="o">=</span> <span class="s1">'international_excac5a'</span>
+    <span class="n">ExcAC6A</span> <span class="o">=</span> <span class="s1">'international_excac6a'</span>
+    <span class="n">ExcAC8B</span> <span class="o">=</span> <span class="s1">'international_excac8b'</span>
+    <span class="n">ExcANS</span> <span class="o">=</span> <span class="s1">'international_excans'</span>
+    <span class="n">ExcAVR1</span> <span class="o">=</span> <span class="s1">'international_excavr1'</span>
+    <span class="n">ExcAVR2</span> <span class="o">=</span> <span class="s1">'international_excavr2'</span>
+    <span class="n">ExcAVR3</span> <span class="o">=</span> <span class="s1">'international_excavr3'</span>
+    <span class="n">ExcAVR4</span> <span class="o">=</span> <span class="s1">'international_excavr4'</span>
+    <span class="n">ExcAVR5</span> <span class="o">=</span> <span class="s1">'international_excavr5'</span>
+    <span class="n">ExcAVR7</span> <span class="o">=</span> <span class="s1">'international_excavr7'</span>
+    <span class="n">ExcBBC</span> <span class="o">=</span> <span class="s1">'international_excbbc'</span>
+    <span class="n">ExcCZ</span> <span class="o">=</span> <span class="s1">'international_exccz'</span>
+    <span class="n">ExcDC1A</span> <span class="o">=</span> <span class="s1">'international_excdc1a'</span>
+    <span class="n">ExcDC2A</span> <span class="o">=</span> <span class="s1">'international_excdc2a'</span>
+    <span class="n">ExcDC3A</span> <span class="o">=</span> <span class="s1">'international_excdc3a'</span>
+    <span class="n">ExcDC3A1</span> <span class="o">=</span> <span class="s1">'international_excdc3a1'</span>
+    <span class="n">ExcELIN1</span> <span class="o">=</span> <span class="s1">'international_excelin1'</span>
+    <span class="n">ExcELIN2</span> <span class="o">=</span> <span class="s1">'international_excelin2'</span>
+    <span class="n">ExcHU</span> <span class="o">=</span> <span class="s1">'international_exchu'</span>
+    <span class="n">ExcIEEEAC1A</span> <span class="o">=</span> <span class="s1">'international_excieeeac1a'</span>
+    <span class="n">ExcIEEEAC2A</span> <span class="o">=</span> <span class="s1">'international_excieeeac2a'</span>
+    <span class="n">ExcIEEEAC3A</span> <span class="o">=</span> <span class="s1">'international_excieeeac3a'</span>
+    <span class="n">ExcIEEEAC4A</span> <span class="o">=</span> <span class="s1">'international_excieeeac4a'</span>
+    <span class="n">ExcIEEEAC5A</span> <span class="o">=</span> <span class="s1">'international_excieeeac5a'</span>
+    <span class="n">ExcIEEEAC6A</span> <span class="o">=</span> <span class="s1">'international_excieeeac6a'</span>
+    <span class="n">ExcIEEEAC7B</span> <span class="o">=</span> <span class="s1">'international_excieeeac7b'</span>
+    <span class="n">ExcIEEEAC8B</span> <span class="o">=</span> <span class="s1">'international_excieeeac8b'</span>
+    <span class="n">ExcIEEEDC1A</span> <span class="o">=</span> <span class="s1">'international_excieeedc1a'</span>
+    <span class="n">ExcIEEEDC2A</span> <span class="o">=</span> <span class="s1">'international_excieeedc2a'</span>
+    <span class="n">ExcIEEEDC3A</span> <span class="o">=</span> <span class="s1">'international_excieeedc3a'</span>
+    <span class="n">ExcIEEEDC4B</span> <span class="o">=</span> <span class="s1">'international_excieeedc4b'</span>
+    <span class="n">ExcIEEEST1A</span> <span class="o">=</span> <span class="s1">'international_excieeest1a'</span>
+    <span class="n">ExcIEEEST2A</span> <span class="o">=</span> <span class="s1">'international_excieeest2a'</span>
+    <span class="n">ExcIEEEST3A</span> <span class="o">=</span> <span class="s1">'international_excieeest3a'</span>
+    <span class="n">ExcIEEEST4B</span> <span class="o">=</span> <span class="s1">'international_excieeest4b'</span>
+    <span class="n">ExcIEEEST5B</span> <span class="o">=</span> <span class="s1">'international_excieeest5b'</span>
+    <span class="n">ExcIEEEST6B</span> <span class="o">=</span> <span class="s1">'international_excieeest6b'</span>
+    <span class="n">ExcIEEEST7B</span> <span class="o">=</span> <span class="s1">'international_excieeest7b'</span>
+    <span class="n">ExcNI</span> <span class="o">=</span> <span class="s1">'international_excni'</span>
+    <span class="n">ExcOEX3T</span> <span class="o">=</span> <span class="s1">'international_excoex3t'</span>
+    <span class="n">ExcPIC</span> <span class="o">=</span> <span class="s1">'international_excpic'</span>
+    <span class="n">ExcREXS</span> <span class="o">=</span> <span class="s1">'international_excrexs'</span>
+    <span class="n">ExcRQB</span> <span class="o">=</span> <span class="s1">'international_excrqb'</span>
+    <span class="n">ExcSCRX</span> <span class="o">=</span> <span class="s1">'international_excscrx'</span>
+    <span class="n">ExcSEXS</span> <span class="o">=</span> <span class="s1">'international_excsexs'</span>
+    <span class="n">ExcSK</span> <span class="o">=</span> <span class="s1">'international_excsk'</span>
+    <span class="n">ExcST1A</span> <span class="o">=</span> <span class="s1">'international_excst1a'</span>
+    <span class="n">ExcST2A</span> <span class="o">=</span> <span class="s1">'international_excst2a'</span>
+    <span class="n">ExcST3A</span> <span class="o">=</span> <span class="s1">'international_excst3a'</span>
+    <span class="n">ExcST4B</span> <span class="o">=</span> <span class="s1">'international_excst4b'</span>
+    <span class="n">ExcST6B</span> <span class="o">=</span> <span class="s1">'international_excst6b'</span>
+    <span class="n">ExcST7B</span> <span class="o">=</span> <span class="s1">'international_excst7b'</span>
+    <span class="n">GovCT1</span> <span class="o">=</span> <span class="s1">'international_govct1'</span>
+    <span class="n">GovCT2</span> <span class="o">=</span> <span class="s1">'international_govct2'</span>
+    <span class="n">GovGAST</span> <span class="o">=</span> <span class="s1">'international_govgast'</span>
+    <span class="n">GovGAST1</span> <span class="o">=</span> <span class="s1">'international_govgast1'</span>
+    <span class="n">GovGAST2</span> <span class="o">=</span> <span class="s1">'international_govgast2'</span>
+    <span class="n">GovGAST3</span> <span class="o">=</span> <span class="s1">'international_govgast3'</span>
+    <span class="n">GovGAST4</span> <span class="o">=</span> <span class="s1">'international_govgast4'</span>
+    <span class="n">GovGASTWD</span> <span class="o">=</span> <span class="s1">'international_govgastwd'</span>
+    <span class="n">GovHydro1</span> <span class="o">=</span> <span class="s1">'international_govhydro1'</span>
+    <span class="n">GovHydro2</span> <span class="o">=</span> <span class="s1">'international_govhydro2'</span>
+    <span class="n">GovHydro3</span> <span class="o">=</span> <span class="s1">'international_govhydro3'</span>
+    <span class="n">GovHydro4</span> <span class="o">=</span> <span class="s1">'international_govhydro4'</span>
+    <span class="n">GovHydroDD</span> <span class="o">=</span> <span class="s1">'international_govhydrodd'</span>
+    <span class="n">GovHydroFrancis</span> <span class="o">=</span> <span class="s1">'international_govhydrofrancis'</span>
+    <span class="n">GovHydroIEEE0</span> <span class="o">=</span> <span class="s1">'international_govhydroieee0'</span>
+    <span class="n">GovHydroIEEE2</span> <span class="o">=</span> <span class="s1">'international_govhydroieee2'</span>
+    <span class="n">GovHydroPID</span> <span class="o">=</span> <span class="s1">'international_govhydropid'</span>
+    <span class="n">GovHydroPID2</span> <span class="o">=</span> <span class="s1">'international_govhydropid2'</span>
+    <span class="n">GovHydroPelton</span> <span class="o">=</span> <span class="s1">'international_govhydropelton'</span>
+    <span class="n">GovHydroR</span> <span class="o">=</span> <span class="s1">'international_govhydror'</span>
+    <span class="n">GovHydroWEH</span> <span class="o">=</span> <span class="s1">'international_govhydroweh'</span>
+    <span class="n">GovHydroWPID</span> <span class="o">=</span> <span class="s1">'international_govhydrowpid'</span>
+    <span class="n">GovSteam0</span> <span class="o">=</span> <span class="s1">'international_govsteam0'</span>
+    <span class="n">GovSteam1</span> <span class="o">=</span> <span class="s1">'international_govsteam1'</span>
+    <span class="n">GovSteam2</span> <span class="o">=</span> <span class="s1">'international_govsteam2'</span>
+    <span class="n">GovSteamBB</span> <span class="o">=</span> <span class="s1">'international_govsteambb'</span>
+    <span class="n">GovSteamCC</span> <span class="o">=</span> <span class="s1">'international_govsteamcc'</span>
+    <span class="n">GovSteamEU</span> <span class="o">=</span> <span class="s1">'international_govsteameu'</span>
+    <span class="n">GovSteamFV2</span> <span class="o">=</span> <span class="s1">'international_govsteamfv2'</span>
+    <span class="n">GovSteamFV3</span> <span class="o">=</span> <span class="s1">'international_govsteamfv3'</span>
+    <span class="n">GovSteamFV4</span> <span class="o">=</span> <span class="s1">'international_govsteamfv4'</span>
+    <span class="n">GovSteamIEEE1</span> <span class="o">=</span> <span class="s1">'international_govsteamieee1'</span>
+    <span class="n">GovSteamSGO</span> <span class="o">=</span> <span class="s1">'international_govsteamsgo'</span>
+    <span class="n">LoadComposite</span> <span class="o">=</span> <span class="s1">'international_loadcomposite'</span>
+    <span class="n">LoadGenericNonLinear</span> <span class="o">=</span> <span class="s1">'international_loadgenericnonlinear'</span>
+    <span class="n">LoadMotor</span> <span class="o">=</span> <span class="s1">'international_loadmotor'</span>
+    <span class="n">LoadStatic</span> <span class="o">=</span> <span class="s1">'international_loadstatic'</span>
+    <span class="n">MechLoad1</span> <span class="o">=</span> <span class="s1">'international_mechload1'</span>
+    <span class="n">OverexcLim2</span> <span class="o">=</span> <span class="s1">'international_overexclim2'</span>
+    <span class="n">OverexcLimIEEE</span> <span class="o">=</span> <span class="s1">'international_overexclimieee'</span>
+    <span class="n">OverexcLimX1</span> <span class="o">=</span> <span class="s1">'international_overexclimx1'</span>
+    <span class="n">OverexcLimX2</span> <span class="o">=</span> <span class="s1">'international_overexclimx2'</span>
+    <span class="n">PFVArType1IEEEPFController</span> <span class="o">=</span> <span class="s1">'international_pfvartype1ieeepfcontroller'</span>
+    <span class="n">PFVArType1IEEEVArController</span> <span class="o">=</span> <span class="s1">'international_pfvartype1ieeevarcontroller'</span>
+    <span class="n">PFVArType2Common1</span> <span class="o">=</span> <span class="s1">'international_pfvartype2common1'</span>
+    <span class="n">PFVArType2IEEEPFController</span> <span class="o">=</span> <span class="s1">'international_pfvartype2ieeepfcontroller'</span>
+    <span class="n">PFVArType2IEEEVArController</span> <span class="o">=</span> <span class="s1">'international_pfvartype2ieeevarcontroller'</span>
+    <span class="n">Pss1</span> <span class="o">=</span> <span class="s1">'international_pss1'</span>
+    <span class="n">Pss1A</span> <span class="o">=</span> <span class="s1">'international_pss1a'</span>
+    <span class="n">Pss2B</span> <span class="o">=</span> <span class="s1">'international_pss2b'</span>
+    <span class="n">Pss2ST</span> <span class="o">=</span> <span class="s1">'international_pss2st'</span>
+    <span class="n">Pss5</span> <span class="o">=</span> <span class="s1">'international_pss5'</span>
+    <span class="n">PssELIN2</span> <span class="o">=</span> <span class="s1">'international_psselin2'</span>
+    <span class="n">PssIEEE1A</span> <span class="o">=</span> <span class="s1">'international_pssieee1a'</span>
+    <span class="n">PssIEEE2B</span> <span class="o">=</span> <span class="s1">'international_pssieee2b'</span>
+    <span class="n">PssIEEE3B</span> <span class="o">=</span> <span class="s1">'international_pssieee3b'</span>
+    <span class="n">PssIEEE4B</span> <span class="o">=</span> <span class="s1">'international_pssieee4b'</span>
+    <span class="n">PssPTIST1</span> <span class="o">=</span> <span class="s1">'international_pssptist1'</span>
+    <span class="n">PssPTIST3</span> <span class="o">=</span> <span class="s1">'international_pssptist3'</span>
+    <span class="n">PssRQB</span> <span class="o">=</span> <span class="s1">'international_pssrqb'</span>
+    <span class="n">PssSB4</span> <span class="o">=</span> <span class="s1">'international_psssb4'</span>
+    <span class="n">PssSH</span> <span class="o">=</span> <span class="s1">'international_psssh'</span>
+    <span class="n">PssSK</span> <span class="o">=</span> <span class="s1">'international_psssk'</span>
+    <span class="n">PssSTAB2A</span> <span class="o">=</span> <span class="s1">'international_pssstab2a'</span>
+    <span class="n">PssWECC</span> <span class="o">=</span> <span class="s1">'international_psswecc'</span>
+    <span class="n">SynchronousMachineSimplified</span> <span class="o">=</span> <span class="s1">'international_synchronousmachinesimplified'</span>
+    <span class="n">SynchronousMachineTimeConstantReactance</span> <span class="o">=</span> <span class="s1">'international_synchronousmachinetimeconstantreactance'</span>
+    <span class="n">TurbLCFB1</span> <span class="o">=</span> <span class="s1">'international_turblcfb1'</span>
+    <span class="n">UnderexcLim2Simplified</span> <span class="o">=</span> <span class="s1">'international_underexclim2simplified'</span>
+    <span class="n">UnderexcLimIEEE1</span> <span class="o">=</span> <span class="s1">'international_underexclimieee1'</span>
+    <span class="n">UnderexcLimIEEE2</span> <span class="o">=</span> <span class="s1">'international_underexclimieee2'</span>
+    <span class="n">UnderexcLimX1</span> <span class="o">=</span> <span class="s1">'international_underexclimx1'</span>
+    <span class="n">UnderexcLimX2</span> <span class="o">=</span> <span class="s1">'international_underexclimx2'</span>
+    <span class="n">VAdjIEEE</span> <span class="o">=</span> <span class="s1">'international_vadjieee'</span>
+    <span class="n">VCompIEEEType1</span> <span class="o">=</span> <span class="s1">'international_vcompieeetype1'</span>
+    <span class="n">VCompIEEEType2</span> <span class="o">=</span> <span class="s1">'international_vcompieeetype2'</span>
+    <span class="n">WindAeroOneDimIEC</span> <span class="o">=</span> <span class="s1">'international_windaeroonedimiec'</span>
+    <span class="n">WindAeroLinearIEC</span> <span class="o">=</span> <span class="s1">'international_windaerolineariec'</span>
+    <span class="n">WindAeroTwoDimIEC</span> <span class="o">=</span> <span class="s1">'international_windaerotwodimiec'</span>
+    <span class="n">WindContCurrLimIEC</span> <span class="o">=</span> <span class="s1">'international_windcontcurrlimiec'</span>
+    <span class="n">WindContPType3IEC</span> <span class="o">=</span> <span class="s1">'international_windcontptype3iec'</span>
+    <span class="n">WindContPType4aIEC</span> <span class="o">=</span> <span class="s1">'international_windcontptype4aiec'</span>
+    <span class="n">WindContPType4bIEC</span> <span class="o">=</span> <span class="s1">'international_windcontptype4biec'</span>
+    <span class="n">WindContPitchAngleIEC</span> <span class="o">=</span> <span class="s1">'international_windcontpitchangleiec'</span>
+    <span class="n">WindContQIEC</span> <span class="o">=</span> <span class="s1">'international_windcontqiec'</span>
+    <span class="n">WindContQPQULimIEC</span> <span class="o">=</span> <span class="s1">'international_windcontqpqulimiec'</span>
+    <span class="n">WindContRotorRIEC</span> <span class="o">=</span> <span class="s1">'international_windcontrotorriec'</span>
+    <span class="n">WindGenType3aIEC</span> <span class="o">=</span> <span class="s1">'international_windgentype3aiec'</span>
+    <span class="n">WindGenType3bIEC</span> <span class="o">=</span> <span class="s1">'international_windgentype3biec'</span>
+    <span class="n">WindGenTurbineType3aIEC</span> <span class="o">=</span> <span class="s1">'international_windgenturbinetype3aiec'</span>
+    <span class="n">WindGenType4IEC</span> <span class="o">=</span> <span class="s1">'international_windgentype4iec'</span>
+    <span class="n">WindMechIEC</span> <span class="o">=</span> <span class="s1">'international_windmechiec'</span>
+    <span class="n">WindPitchContPowerIEC</span> <span class="o">=</span> <span class="s1">'international_windpitchcontpoweriec'</span>
+    <span class="n">WindPitchContEmulIEC</span> <span class="o">=</span> <span class="s1">'international_windpitchcontemuliec'</span>
+    <span class="n">WindPlantFreqPcontrolIEC</span> <span class="o">=</span> <span class="s1">'international_windplantfreqpcontroliec'</span>
+    <span class="n">WindPlantReactiveControlIEC</span> <span class="o">=</span> <span class="s1">'international_windplantreactivecontroliec'</span>
+    <span class="n">WindProtectionIEC</span> <span class="o">=</span> <span class="s1">'international_windprotectioniec'</span>
+    <span class="n">WindRefFrameRotIEC</span> <span class="o">=</span> <span class="s1">'international_windrefframerotiec'</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -8502,10 +8898,12 @@
 <div class="viewcode-block" id="BatteryDispatchMode">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.BatteryDispatchMode">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">BatteryDispatchMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Enumeration to define the battery dispatch behviour."""</span>
-    <span class="n">Grid</span> <span class="o">=</span> <span class="s2">"Grid charge and discharge"</span>
-    <span class="n">PlantChargeGridDischarge</span> <span class="o">=</span> <span class="s2">"Plant charge, grid discharge"</span>
-    <span class="n">PlantChargeAndDisCharge</span> <span class="o">=</span> <span class="s2">"Plant charge and discharge"</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Enumeration to define the battery dispatch behaviour.</span>
+<span class="sd">    """</span>
+    <span class="n">Grid</span> <span class="o">=</span> <span class="s2">"Grid charge and discharge"</span>  <span class="c1"># normal operation with free exchange with the grid</span>
+    <span class="n">PlantChargeGridDischarge</span> <span class="o">=</span> <span class="s2">"Plant charge, grid discharge"</span>  <span class="c1"># Can only charge from the generatos at the same plant</span>
+    <span class="n">PlantChargeAndDisCharge</span> <span class="o">=</span> <span class="s2">"Plant charge and discharge"</span>  <span class="c1"># Can only charge / discharge to the devices of the same plant</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>

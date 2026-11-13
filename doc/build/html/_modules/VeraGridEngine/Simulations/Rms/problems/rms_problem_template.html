@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_template &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_template &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -108,24 +108,23 @@
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALL_DEV_TYPES</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Var</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.initialization_rms</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">project_initial_algebraic_state</span><span class="p">,</span> <span class="n">solve_rms_newton_correction</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.jacobian_assembler</span><span class="w"> </span><span class="kn">import</span> <span class="n">JacobianAssembler</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseSolver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_sparse_lu_provider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DummySignal</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_bus_rms</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.genqec_phasor_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_complete_generator_template_phasor</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.line_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_line_rms_template</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.load_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_load_rms_template</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.shunt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_shunt_template</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.transformer_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_trafo_rms</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.vsc_gfl_dclinked</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_vsc_rms</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.templates_common_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_rms_model</span>
 
 
 <div class="viewcode-block" id="rectangular_current_from_power">
@@ -165,181 +164,17 @@
 
 
 
-<div class="viewcode-block" id="solve_rms_newton_correction">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.solve_rms_newton_correction">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">solve_rms_newton_correction</span><span class="p">(</span>
-        <span class="n">jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">,</span>
-        <span class="n">residual</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
-        <span class="n">reference_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Solve one RMS Newton system while fixing an explicit gauge coordinate.</span>
-
-<span class="sd">    AC RMS systems can retain one global voltage-angle coordinate while exposing</span>
-<span class="sd">    one fewer independent residual. Appending a zero-correction constraint for</span>
-<span class="sd">    the recorded reference angle makes that Newton system square without</span>
-<span class="sd">    discarding any physical equation or moving the accepted reference frame.</span>
-
-<span class="sd">    :param jacobian: Newton Jacobian for the current residual vector.</span>
-<span class="sd">    :param residual: Residual vector whose correction is required.</span>
-<span class="sd">    :param reference_column: Optional Jacobian column of the fixed gauge value.</span>
-<span class="sd">    :return: Finite direct correction when the system is square or has one known</span>
-<span class="sd">        gauge coordinate; otherwise the minimum-norm least-squares correction.</span>
-<span class="sd">    """</span>
-    <span class="n">row_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">jacobian</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="n">column_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">jacobian</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-    <span class="n">correction</span><span class="p">:</span> <span class="n">Vec</span>
-
-    <span class="k">if</span> <span class="n">row_count</span> <span class="o">==</span> <span class="n">column_count</span><span class="p">:</span>
-        <span class="n">correction</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">spsolve</span><span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="o">-</span><span class="n">residual</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">has_single_reference_coordinate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">row_count</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">==</span> <span class="n">column_count</span>
-            <span class="ow">and</span> <span class="n">reference_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">reference_column</span> <span class="o">&lt;</span> <span class="n">column_count</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">has_single_reference_coordinate</span><span class="p">:</span>
-            <span class="n">reference_row</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
-                    <span class="p">(</span>
-                        <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
-                        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">reference_column</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
-                    <span class="p">),</span>
-                <span class="p">),</span>
-                <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">column_count</span><span class="p">),</span>
-            <span class="p">)</span>
-            <span class="n">augmented_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="n">reference_row</span><span class="p">),</span>
-                <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">augmented_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
-            <span class="p">)</span>
-            <span class="c1"># Native controller equations mix gains, per-unit network balances,</span>
-            <span class="c1"># and time identities over several orders of magnitude. Symmetric</span>
-            <span class="c1"># row/column equilibration keeps the reference-augmented solve from</span>
-            <span class="c1"># losing the small time and controller residuals to pivot scaling.</span>
-            <span class="n">row_magnitudes</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">augmented_jacobian</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-            <span class="n">row_magnitudes</span><span class="p">[</span><span class="n">row_magnitudes</span> <span class="o">&lt;</span> <span class="mf">1.0e-14</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-            <span class="n">row_scaling</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">row_magnitudes</span>
-            <span class="n">row_scaled_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">row_scaling</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span> <span class="o">@</span> <span class="n">augmented_jacobian</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
-            <span class="n">column_magnitudes</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">row_scaled_jacobian</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-            <span class="n">column_magnitudes</span><span class="p">[</span><span class="n">column_magnitudes</span> <span class="o">&lt;</span> <span class="mf">1.0e-14</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
-            <span class="n">column_scaling</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">column_magnitudes</span>
-            <span class="n">equilibrated_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">row_scaled_jacobian</span> <span class="o">@</span> <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">column_scaling</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
-            <span class="n">equilibrated_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">augmented_residual</span> <span class="o">*</span> <span class="n">row_scaling</span>
-            <span class="n">equilibrated_correction</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">spsolve</span><span class="p">(</span>
-                <span class="n">equilibrated_jacobian</span><span class="p">,</span>
-                <span class="o">-</span><span class="n">equilibrated_residual</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">correction</span> <span class="o">=</span> <span class="n">column_scaling</span> <span class="o">*</span> <span class="n">equilibrated_correction</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">correction</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lsqr</span><span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="o">-</span><span class="n">residual</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-
-    <span class="k">return</span> <span class="n">correction</span></div>
+<div class="viewcode-block" id="CompiledScalarRmsProblem">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.CompiledScalarRmsProblem">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CompiledScalarRmsProblem</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Marker for the global compiled RMS residual and Jacobian evaluator."""</span></div>
 
 
 
-<div class="viewcode-block" id="project_initial_algebraic_state">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.project_initial_algebraic_state">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">project_initial_algebraic_state</span><span class="p">(</span>
-        <span class="n">problem</span><span class="p">:</span> <span class="s2">"RmsProblemTemplate"</span><span class="p">,</span>
-        <span class="n">initial_values</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
-        <span class="n">differential_values</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
-        <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-        <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Project an RMS initial vector onto its algebraic constraint manifold.</span>
-
-<span class="sd">    Explicit ``inc(...)`` equations seed controller states, while the remaining</span>
-<span class="sd">    algebraic variables still need a zero-time network solve. Performing that</span>
-<span class="sd">    solve before the first accepted sample prevents an artificial algebraic</span>
-<span class="sd">    jump from entering derivative history on the second integration step.</span>
-
-<span class="sd">    :param problem: Compiled RMS problem that owns the algebraic residual.</span>
-<span class="sd">    :param initial_values: Explicitly seeded state and algebraic vector.</span>
-<span class="sd">    :param differential_values: Initial differential-variable values.</span>
-<span class="sd">    :param tolerance: Required infinity norm of the algebraic residual.</span>
-<span class="sd">    :param max_iter: Maximum Newton projection iterations.</span>
-<span class="sd">    :return: Projected vector, convergence flag, and final residual norm.</span>
-<span class="sd">    """</span>
-    <span class="n">projected_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">initial_values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-    <span class="n">algebraic_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
-    <span class="n">residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span><span class="n">projected_values</span><span class="p">,</span> <span class="n">differential_values</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="mf">0.0</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">pass</span>
-
-    <span class="n">residual_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">))</span>
-    <span class="n">iteration</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-
-    <span class="k">while</span> <span class="n">residual_inf</span> <span class="o">&gt;</span> <span class="n">tolerance</span> <span class="ow">and</span> <span class="n">iteration</span> <span class="o">&lt;</span> <span class="n">max_iter</span><span class="p">:</span>
-        <span class="n">jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span>
-            <span class="n">projected_values</span><span class="p">,</span>
-            <span class="n">differential_values</span><span class="p">,</span>
-            <span class="mf">1.0</span><span class="p">,</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
-        <span class="n">reference_indices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">problem</span><span class="o">.</span><span class="n">get_small_signal_reference_indices</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="n">algebraic_reference_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">reference_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">algebraic_reference_column</span> <span class="o">=</span> <span class="n">reference_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">algebraic_offset</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">algebraic_reference_column</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_rms_newton_correction</span><span class="p">(</span>
-            <span class="n">jacobian</span><span class="o">=</span><span class="n">jacobian</span><span class="p">,</span>
-            <span class="n">residual</span><span class="o">=</span><span class="n">residual</span><span class="p">,</span>
-            <span class="n">reference_column</span><span class="o">=</span><span class="n">algebraic_reference_column</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
-            <span class="k">pass</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">delta</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lsqr</span><span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="o">-</span><span class="n">residual</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
-            <span class="k">pass</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">residual_inf</span>
-
-        <span class="n">step_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="n">accepted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">while</span> <span class="n">step_scale</span> <span class="o">&gt;=</span> <span class="mf">1.0e-4</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">accepted</span><span class="p">:</span>
-            <span class="n">trial_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">projected_values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">trial_values</span><span class="p">[</span><span class="n">algebraic_offset</span><span class="p">:]</span> <span class="o">+=</span> <span class="n">step_scale</span> <span class="o">*</span> <span class="n">delta</span>
-            <span class="n">trial_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span>
-                <span class="n">trial_values</span><span class="p">,</span>
-                <span class="n">differential_values</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">trial_residual_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">trial_residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
-            <span class="p">)</span>
-            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">trial_residual_inf</span><span class="p">)</span> <span class="ow">and</span> <span class="n">trial_residual_inf</span> <span class="o">&lt;</span> <span class="n">residual_inf</span><span class="p">:</span>
-                <span class="n">projected_values</span> <span class="o">=</span> <span class="n">trial_values</span>
-                <span class="n">residual</span> <span class="o">=</span> <span class="n">trial_residual</span>
-                <span class="n">residual_inf</span> <span class="o">=</span> <span class="n">trial_residual_inf</span>
-                <span class="n">accepted</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">step_scale</span> <span class="o">*=</span> <span class="mf">0.5</span>
-
-        <span class="k">if</span> <span class="n">accepted</span><span class="p">:</span>
-            <span class="n">iteration</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">residual_inf</span>
-
-    <span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residual_inf</span><span class="p">)</span> <span class="ow">and</span> <span class="n">residual_inf</span> <span class="o">&lt;=</span> <span class="n">tolerance</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="n">converged</span><span class="p">,</span> <span class="n">residual_inf</span></div>
+<div class="viewcode-block" id="CompiledFullVectorizedRmsProblem">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.CompiledFullVectorizedRmsProblem">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CompiledFullVectorizedRmsProblem</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Marker for the category compiled RMS residual and Jacobian evaluator."""</span></div>
 
 
 
@@ -348,22 +183,190 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">RmsProblemTemplate</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Abstract base class for RMS dynamic simulation problems.</span>
+
+<span class="sd">    Concrete problems also provide the attributes read directly by the RMS integrators:</span>
+<span class="sd">    _variable_parameters_values (runtime parameter vector), _constant_params (constant</span>
+<span class="sd">    parameter vector or None), and _fmu_me_adapters / _fmu_cs_adapters (lists of active</span>
+<span class="sd">    FMI adapters; non-empty lists keep the backward-Euler integrator on fresh Jacobians).</span>
 <span class="sd">    """</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"_is_initialized"</span><span class="p">,</span>
+        <span class="s2">"_sparse_solver_backend_provider"</span><span class="p">,</span>
+        <span class="s2">"_requested_sparse_solver"</span><span class="p">,</span>
         <span class="s2">"progress_signal"</span><span class="p">,</span>
         <span class="s2">"progress_text"</span><span class="p">,</span>
         <span class="s2">"grid"</span><span class="p">,</span>
         <span class="s2">"power_flow_results"</span><span class="p">,</span>
+        <span class="s2">"_jacobian_assembler"</span><span class="p">,</span>
+        <span class="s2">"_back_euler_gather_x"</span><span class="p">,</span>
+        <span class="s2">"_back_euler_gather_dx"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                  <span class="n">progress_signal</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">progress_text</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">progress_text</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Bind selection before a concrete constructor can initialize devices.</span>
 
+<span class="sd">        :param progress_signal: Existing numeric progress sink.</span>
+<span class="sd">        :param progress_text: Existing text progress sink.</span>
+<span class="sd">        :param sparse_solver: Selected LU enum, or None for an unconfigured generic problem.</span>
+<span class="sd">        :param logger: Existing owner of availability/fallback diagnostics.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sparse_solver</span>
+        <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span><span class="n">sparse_solver</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_initialized</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span> <span class="o">=</span>  <span class="n">DummySignal</span><span class="p">()</span> <span class="k">if</span> <span class="n">progress_signal</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">progress_signal</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">progress_text</span> <span class="o">=</span> <span class="n">DummySignal</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span> <span class="k">if</span> <span class="n">progress_text</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">progress_text</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_assembler</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_back_euler_gather_x</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_back_euler_gather_dx</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="RmsProblemTemplate.get_forced_event_times">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_forced_event_times">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_forced_event_times</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Scheduled hard boundaries exposed to adaptive integration."""</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_rhs">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_rhs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_rhs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return differential and algebraic equation values at ``(x, dx)``."""</span>
+        <span class="n">algebraic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rhs_state</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">state</span><span class="p">,</span> <span class="n">algebraic</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_equations">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_equations">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_equations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return raw differential and algebraic equations in solver row order."""</span>
+        <span class="n">state</span><span class="p">,</span> <span class="n">algebraic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">evaluate_rhs</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">algebraic</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">state</span><span class="p">,</span> <span class="n">algebraic</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_jacobian_blocks">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_jacobian_blocks">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_jacobian_blocks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the equation Jacobian blocks at ``(x, dx)``."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_j11</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_j12</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">get_j21</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_equation_jacobian">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_equation_jacobian">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_equation_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return d(f,g)/d(x,y), holding derivative inputs fixed."""</span>
+        <span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">evaluate_jacobian_partials</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">j22</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">sp</span><span class="o">.</span><span class="n">bmat</span><span class="p">(((</span><span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">),</span> <span class="p">(</span><span class="n">j21</span><span class="p">,</span> <span class="n">j22</span><span class="p">)),</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.has_fixed_equation_jacobian_pattern">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.has_fixed_equation_jacobian_pattern">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_fixed_equation_jacobian_pattern</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether each returned CSC object's structure is immutable.</span>
+
+<span class="sd">        Implementations opting in must return a new matrix object when the</span>
+<span class="sd">        pattern changes. Numerical data may be updated in place.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_jacobian_partials">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_jacobian_partials">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_jacobian_partials</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+                                   <span class="n">derivative_base_indices</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return J11/J12/J13/J21/J22/J23 for first-order derivative inputs.</span>
+
+<span class="sd">        Problems without derivative inputs need only one four-block evaluation.</span>
+<span class="sd">        Vectorized problems with derivative inputs override this method.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_diff_var_number</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Derivative-variable Jacobian partials are not available"</span><span class="p">)</span>
+        <span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">evaluate_jacobian_blocks</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">n_states</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
+        <span class="n">n_algebraic</span> <span class="o">=</span> <span class="n">j22</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">((</span><span class="n">n_states</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
+                <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span><span class="p">,</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">((</span><span class="n">n_algebraic</span><span class="p">,</span> <span class="mi">0</span><span class="p">)))</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.supports_derivative_jacobian_partials">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.supports_derivative_jacobian_partials">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">supports_derivative_jacobian_partials</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether this problem can separate first-order derivative inputs."""</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.get_jacobian">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_jacobian">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the implicit Newton matrix for the current candidate."""</span>
+        <span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">evaluate_jacobian_blocks</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+        <span class="n">n_states</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">n_states</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">j22</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_assembler</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_assembler</span> <span class="o">=</span> <span class="n">JacobianAssembler</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_assembler</span><span class="o">.</span><span class="n">assemble_jacobian_implicit</span><span class="p">(</span><span class="n">n_states</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.evaluate_backward_euler_residual">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.evaluate_backward_euler_residual">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_backward_euler_residual</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">xn</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the implicit residual for a Backward Euler candidate."""</span>
+        <span class="n">f_state</span><span class="p">,</span> <span class="n">f_algeb</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">evaluate_rhs</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
+        <span class="n">n_states</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">n_states</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">f_algeb</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">x</span><span class="p">[:</span><span class="n">n_states</span><span class="p">]</span> <span class="o">-</span> <span class="n">xn</span><span class="p">[:</span><span class="n">n_states</span><span class="p">]</span> <span class="o">-</span> <span class="n">h</span> <span class="o">*</span> <span class="n">f_state</span><span class="p">,</span> <span class="n">f_algeb</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.update_with_current_parameters">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.update_with_current_parameters">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_with_current_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Update the model using the problem's current parameter values."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.get_sparse_solver_backend_provider">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_sparse_solver_backend_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sparse_solver_backend_provider</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the problem's resolved selection without sharing numeric factors.</span>
+
+<span class="sd">        :param sparse_solver: Optional requested enum; a changed request requires resolution.</span>
+<span class="sd">        :return: Matching resolved provider, including its effective fallback, or None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">sparse_solver</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.set_sparse_solver_backend_provider">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.set_sparse_solver_backend_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_sparse_solver_backend_provider</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span><span class="p">,</span> <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Bind an explicitly resolved provider before starting a numerical phase.</span>
+
+<span class="sd">        :param provider: Available provider selected by the existing options policy.</span>
+<span class="sd">        :param sparse_solver: Original requested enum; defaults to the effective provider.</span>
+<span class="sd">        :return: None; provider state contains no phase factorization.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">provider</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span> <span class="o">=</span> <span class="n">provider</span><span class="o">.</span><span class="n">get_solver_type</span><span class="p">()</span> <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sparse_solver</span></div>
+
 
 <div class="viewcode-block" id="RmsProblemTemplate.set_initialize_flag">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.set_initialize_flag">[docs]</a>
@@ -375,6 +378,18 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.is_initialized">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_initialized</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_initialized</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.resolve_manufacturer_native_boundary">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.resolve_manufacturer_native_boundary">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve_manufacturer_native_boundary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Complete an accepted RMS step when no manufacturer controller is present.</span>
+
+<span class="sd">        :param t: Accepted solver time.</span>
+<span class="sd">        :param x: Accepted state vector.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="RmsProblemTemplate.get_vars_info">
@@ -393,6 +408,32 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_diff_var_number">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_diff_var_number</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="mi">0</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.get_diff_var_orders">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_diff_var_orders">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_diff_var_orders</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the time derivative order of each derivative input."""</span>
+        <span class="n">orders</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">derivative</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_diff_vars</span><span class="p">():</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">while</span> <span class="n">derivative</span><span class="o">.</span><span class="n">base_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">derivative</span> <span class="o">=</span> <span class="n">derivative</span><span class="o">.</span><span class="n">base_var</span>
+                <span class="n">order</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">orders</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">orders</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">intp</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemTemplate.get_diff_var_base_indices">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.get_diff_var_base_indices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_diff_var_base_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the trial-variable column underlying each derivative input."""</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">derivative</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_diff_vars</span><span class="p">():</span>
+            <span class="k">while</span> <span class="n">derivative</span><span class="o">.</span><span class="n">base_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">derivative</span> <span class="o">=</span> <span class="n">derivative</span><span class="o">.</span><span class="n">base_var</span>
+            <span class="n">indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">uid2idx_vars</span><span class="p">[</span><span class="n">derivative</span><span class="o">.</span><span class="n">uid</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">intp</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="RmsProblemTemplate.get_algebraic_var_number">
@@ -445,7 +486,10 @@
 
 <div class="viewcode-block" id="RmsProblemTemplate.update_variable_params">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_template.RmsProblemTemplate.update_variable_params">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">update_variable_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x_snapshot</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_variable_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                               <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                               <span class="n">x_snapshot</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                               <span class="n">scheduled_t</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"update_variable_params"</span><span class="p">)</span></div>
 
 
@@ -557,9 +601,9 @@
             <span class="n">bus_index</span> <span class="o">=</span> <span class="n">bus_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="p">]</span>
             <span class="n">Vm</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_index</span><span class="p">])</span>
             <span class="n">scale</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">use_kw</span> <span class="k">else</span> <span class="mf">1.0</span>
-            <span class="n">S0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
-            <span class="n">I0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_I_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
-            <span class="n">Y0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Y_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="n">S0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="n">I0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_I_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="n">Y0</span> <span class="o">=</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Y_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
             <span class="k">return</span> <span class="n">S0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">I0</span> <span class="o">+</span> <span class="n">Y0</span> <span class="o">*</span> <span class="n">Vm</span><span class="p">)</span> <span class="o">*</span> <span class="n">Vm</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
@@ -570,7 +614,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">get_external_grid_injection_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span><span class="p">:</span>
             <span class="n">scale</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">use_kw</span> <span class="k">else</span> <span class="mf">1.0</span>
-            <span class="k">return</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
 
@@ -580,7 +624,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">get_static_generator_injection_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span><span class="p">:</span>
             <span class="n">scale</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">use_kw</span> <span class="k">else</span> <span class="mf">1.0</span>
-            <span class="k">return</span> <span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="k">return</span> <span class="n">elm</span><span class="o">.</span><span class="n">get_S_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
 
@@ -595,7 +639,7 @@
             <span class="c1"># The RMS problem stores power injected into the bus. A shunt</span>
             <span class="c1"># admittance consumes ``V * conj(Y * V)``, so its network injection</span>
             <span class="c1"># is the negative of that consumed complex power.</span>
-            <span class="k">return</span> <span class="o">-</span><span class="n">Vbus</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">((</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Y_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span> <span class="o">*</span> <span class="n">Vbus</span><span class="p">)</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">Vbus</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">((</span><span class="n">elm</span><span class="o">.</span><span class="n">get_Y_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span> <span class="o">*</span> <span class="n">Vbus</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
 
@@ -613,7 +657,7 @@
             <span class="n">bus_index</span> <span class="o">=</span> <span class="n">bus_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="p">]</span>
             <span class="n">Vbus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_index</span><span class="p">]</span>
             <span class="n">scale</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">use_kw</span> <span class="k">else</span> <span class="mf">1.0</span>
-            <span class="k">return</span> <span class="o">-</span><span class="n">Vbus</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_I_at</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">Vbus</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">get_I_at</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
 

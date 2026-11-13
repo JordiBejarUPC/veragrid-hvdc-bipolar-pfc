@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Parents.dynamic_parent &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Parents.dynamic_parent &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -311,10 +311,15 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_rms_template</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clear_rms_fmu_config</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span><span class="p">:</span>
-            <span class="c1"># The template block is normalized before duplication so the device</span>
-            <span class="c1"># receives a self-contained shell with consistent symbolic wiring.</span>
-            <span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">rms_model</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># A standalone device retains the reusable source until its</span>
+                <span class="c1"># owning circuit injects the shared symbolic namespace.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># The template block is normalized before duplication so the device</span>
+                <span class="c1"># receives a self-contained shell with consistent symbolic wiring.</span>
+                <span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">rms_model</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -341,10 +346,16 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_emt_template</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clear_emt_fmu_config</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span><span class="p">:</span>
-            <span class="c1"># The template block is normalized before duplication so the device</span>
-            <span class="c1"># receives a self-contained shell with consistent symbolic wiring.</span>
-            <span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
+            <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span>
+            <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># A standalone device retains the reusable source until its</span>
+                <span class="c1"># owning circuit injects the shared symbolic namespace.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># The template block is normalized before duplication so the device</span>
+                <span class="c1"># receives a self-contained shell with consistent symbolic wiring.</span>
+                <span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -362,14 +373,50 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.dynamic_parent.DynamicDevice.set_var_factory">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_var_factory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Store the shared variable factory used by RMS and EMT symbolic blocks.</span>
+<span class="sd">        Attach the shared factory and complete standalone template assignments.</span>
 
 <span class="sd">        :param val: Shared variable factory.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">VarFactory</span><span class="p">):</span>
+            <span class="c1"># Only the first circuit attachment can complete a template assignment</span>
+            <span class="c1"># deferred while the device was standalone. Later rebinding operations</span>
+            <span class="c1"># must preserve the already materialized or persisted runtime blocks.</span>
+            <span class="n">materialize_templates</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span> <span class="o">=</span> <span class="n">val</span>
+
+            <span class="k">if</span> <span class="n">materialize_templates</span><span class="p">:</span>
+                <span class="c1"># Copies and loaded devices may already own a valid executable</span>
+                <span class="c1"># block even though their factory pointer is attached afterward.</span>
+                <span class="c1"># Only an empty shell identifies a deferred template assignment.</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rms_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+                    <span class="n">rms_template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rms_template</span>
+                    <span class="n">rms_fmu_template</span><span class="p">:</span> <span class="n">FmuTemplate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rms_fmu_template</span>
+                    <span class="k">if</span> <span class="n">rms_template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">rms_template</span> <span class="o">=</span> <span class="n">rms_template</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">rms_fmu_template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">rms_fmu_template</span> <span class="o">=</span> <span class="n">rms_fmu_template</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+                    <span class="n">emt_template</span><span class="p">:</span> <span class="n">EmtModelTemplate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emt_template</span>
+                    <span class="n">emt_fmu_template</span><span class="p">:</span> <span class="n">FmuTemplate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emt_fmu_template</span>
+                    <span class="k">if</span> <span class="n">emt_template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">=</span> <span class="n">emt_template</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">emt_fmu_template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">emt_fmu_template</span> <span class="o">=</span> <span class="n">emt_fmu_template</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VarFactory cannot accept </span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
@@ -431,6 +478,13 @@
 
     <span class="nd">@rms_template</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">rms_template</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Assign the template and instantiate the RMS model on network devices.</span>
+
+<span class="sd">        Cable Systems retain the template for their connected branches.</span>
+
+<span class="sd">        :param val: Reusable template, or None to clear its assignment.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">RmsModelTemplate</span><span class="p">):</span>
             <span class="c1"># Native template assignment clears any FMU assignment because the</span>
             <span class="c1"># device must derive its RMS model from exactly one template source.</span>
@@ -438,13 +492,22 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_rms_fmu_template</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_clear_rms_fmu_config</span><span class="p">()</span>
 
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span><span class="p">:</span>
-                <span class="c1"># Duplicating the template avoids mutating shared library blocks,</span>
-                <span class="c1"># and bus variables are rebound to this specific device instance.</span>
-                <span class="n">rms_mdl</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">val</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
-                <span class="n">rms_mdl</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">val</span><span class="o">.</span><span class="n">name</span>
-                <span class="n">connect_bus_variables_rms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rms_mdl</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">rms_model</span> <span class="o">=</span> <span class="n">rms_mdl</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">device_type</span> <span class="o">!=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">UnderGroundLineDevice</span><span class="p">:</span>
+                <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span>
+                <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="c1"># Materialization is deferred until the device joins a circuit.</span>
+                    <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Duplicating the template avoids mutating shared library blocks,</span>
+                    <span class="c1"># and bus variables are rebound to this specific device instance.</span>
+                    <span class="n">rms_mdl</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span>
+                        <span class="n">val</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">,</span> <span class="n">preserve_external_network_connections</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">rms_mdl</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">val</span><span class="o">.</span><span class="n">name</span>
+                    <span class="n">connect_bus_variables_rms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rms_mdl</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">rms_model</span> <span class="o">=</span> <span class="n">rms_mdl</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
         <span class="k">elif</span> <span class="n">val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># Clearing the native template removes the editor-facing assignment</span>
@@ -465,6 +528,13 @@
 
     <span class="nd">@emt_template</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">emt_template</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">:</span> <span class="n">EmtModelTemplate</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Assign the template and instantiate the EMT model on network devices.</span>
+
+<span class="sd">        Cable Systems retain the template for their connected branches.</span>
+
+<span class="sd">        :param val: Reusable template, or None to clear its assignment.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">EmtModelTemplate</span><span class="p">):</span>
             <span class="c1"># Native template assignment clears any FMU assignment because the</span>
             <span class="c1"># device must derive its EMT model from exactly one template source.</span>
@@ -472,19 +542,26 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_emt_fmu_template</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_clear_emt_fmu_config</span><span class="p">()</span>
 
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span><span class="p">:</span>
-                <span class="c1"># Duplicating the template avoids mutating shared library blocks,</span>
-                <span class="c1"># and bus variables are rebound to this specific device instance.</span>
-                <span class="c1"># The attachment normalizers read ``self.emt_model`` while they</span>
-                <span class="c1"># rebuild the saved root contract, so publish the new block</span>
-                <span class="c1"># before attaching it to the buses.</span>
-                <span class="n">emt_mdl</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">val</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
-                <span class="n">emt_mdl</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">val</span><span class="o">.</span><span class="n">name</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">emt_mdl</span>
-                <span class="n">connect_bus_variables_emt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                                          <span class="n">emt_mdl</span><span class="p">,</span>
-                                          <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">,</span>
-                                          <span class="n">allow_deferred_connection</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">device_type</span> <span class="o">!=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">UnderGroundLineDevice</span><span class="p">:</span>
+                <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span>
+                <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="c1"># Materialization is deferred until the device joins a circuit.</span>
+                    <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Duplicating the template avoids mutating shared library blocks,</span>
+                    <span class="c1"># and bus variables are rebound to this specific device instance.</span>
+                    <span class="c1"># The attachment normalizers read ``self.emt_model`` while they</span>
+                    <span class="c1"># rebuild the saved root contract, so publish the new block</span>
+                    <span class="c1"># before attaching it to the buses.</span>
+                    <span class="n">emt_mdl</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">duplicate_block</span><span class="p">(</span><span class="n">val</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
+                    <span class="n">emt_mdl</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">val</span><span class="o">.</span><span class="n">name</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">emt_mdl</span>
+                    <span class="n">connect_bus_variables_emt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                              <span class="n">emt_mdl</span><span class="p">,</span>
+                                              <span class="n">var_factory</span><span class="p">,</span>
+                                              <span class="n">allow_deferred_connection</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
         <span class="k">elif</span> <span class="n">val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># Clearing the template makes any previously registered bus endpoint</span>
             <span class="c1"># stale because the device no longer guarantees that its current EMT</span>

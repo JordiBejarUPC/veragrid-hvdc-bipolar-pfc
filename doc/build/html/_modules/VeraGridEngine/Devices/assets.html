@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.assets &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.assets &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -114,12 +114,11 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Generator</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Generator</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Optional</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dateslib</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">StrVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">ObjVec</span><span class="p">,</span> <span class="n">BoolVec</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dev</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tem</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span> <span class="n">BRANCH_TYPES</span><span class="p">,</span> <span class="n">INJECTION_DEVICE_TYPES</span><span class="p">,</span> <span class="n">FLUID_TYPES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">GCPROP_TYPES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.pointer_device_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">PointerDeviceParent</span>
@@ -203,6 +202,7 @@
 <span class="sd">    """</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s1">'_scenarios'</span><span class="p">,</span>
         <span class="s1">'_time_profile'</span><span class="p">,</span>
         <span class="s1">'_snapshot_time'</span><span class="p">,</span>
         <span class="s1">'_lines'</span><span class="p">,</span>
@@ -293,6 +293,11 @@
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+
+        <span class="c1"># Every circuit starts as one deterministic trajectory.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Deterministic"</span><span class="p">,</span> <span class="n">probability</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+                                                      <span class="n">idtag</span><span class="o">=</span><span class="s2">"deterministic"</span><span class="p">))</span>
 
         <span class="c1"># master time profile</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_time_profile</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -509,6 +514,7 @@
 
         <span class="c1"># objects with profiles</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">template_objects_dict</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"Scenarios"</span><span class="p">:</span> <span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">()],</span>
             <span class="s2">"Regions"</span><span class="p">:</span> <span class="p">[</span>
                 <span class="n">dev</span><span class="o">.</span><span class="n">Country</span><span class="p">(),</span>
                 <span class="n">dev</span><span class="o">.</span><span class="n">Community</span><span class="p">(),</span>
@@ -646,6 +652,138 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">profile_magnitudes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">profile_attr</span><span class="p">,</span> <span class="n">profile_types</span><span class="p">)</span>
 
     <span class="c1"># ------------------------------------------------------------------------------------------------------------------</span>
+    <span class="c1"># Scenarios</span>
+    <span class="c1"># ------------------------------------------------------------------------------------------------------------------</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scenarios</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Get the ordered stochastic scenarios.</span>
+
+<span class="sd">        :return: Copy of the ordered scenario list.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+    <span class="nd">@scenarios</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scenarios</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Replace the scenario collection and synchronize every profile.</span>
+
+<span class="sd">        :param value: Non-empty ordered scenario list.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_scenarios</span><span class="p">(</span><span class="n">scenarios</span><span class="o">=</span><span class="n">value</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Assets.get_scenarios">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_scenarios">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_scenarios</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Get the ordered stochastic scenarios.</span>
+
+<span class="sd">        :return: Scenario list.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Assets.get_scenarios_number">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_scenarios_number">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_scenarios_number</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Get the number of stochastic scenarios.</span>
+
+<span class="sd">        :return: Scenario count.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Assets.get_scenario_at">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_scenario_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_scenario_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Get one scenario by position.</span>
+
+<span class="sd">        :param index: Scenario position.</span>
+<span class="sd">        :return: Scenario object.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">[</span><span class="n">index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Assets.add_scenario">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.add_scenario">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_scenario</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scenario</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Append a scenario and add its profile column everywhere.</span>
+
+<span class="sd">        :param scenario: Scenario metadata to append.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scenario</span><span class="p">,</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"scenario must be a StochasticScenario"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">any</span><span class="p">(</span><span class="n">existing</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">scenario</span><span class="o">.</span><span class="n">idtag</span> <span class="k">for</span> <span class="n">existing</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Scenario idtag already exists in the circuit"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">target_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">element</span><span class="o">.</span><span class="n">set_n_cols</span><span class="p">(</span><span class="n">n_cols</span><span class="o">=</span><span class="n">target_count</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">scenario</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Assets.delete_scenario">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.delete_scenario">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete_scenario</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scenario</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Delete one stochastic scenario and its profile column.</span>
+
+<span class="sd">        :param scenario: Scenario object owned by this circuit.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_scenario</span><span class="p">(</span><span class="n">scenario_idtag</span><span class="o">=</span><span class="n">scenario</span><span class="o">.</span><span class="n">idtag</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Assets.remove_scenario">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.remove_scenario">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_scenario</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scenario_idtag</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove a scenario and its matching profile column everywhere.</span>
+
+<span class="sd">        :param scenario_idtag: Identifier of the scenario to remove.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A circuit must retain one deterministic scenario"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">scenario</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">scenario</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">scenario_idtag</span><span class="p">:</span>
+                    <span class="n">scn_idx</span> <span class="o">=</span> <span class="n">index</span>
+
+            <span class="k">if</span> <span class="n">scn_idx</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="s2">"Scenario idtag does not exist in the circuit"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="n">element</span><span class="o">.</span><span class="n">remove_profile_scenario</span><span class="p">(</span><span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+                <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">[</span><span class="n">scn_idx</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Assets.set_scenarios">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.set_scenarios">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_scenarios</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scenarios</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Replace scenario metadata while preserving profile-column alignment.</span>
+
+<span class="sd">        :param scenarios: Non-empty ordered scenario list with unique identifiers.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">scenarios</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A circuit must retain one deterministic scenario"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">identifiers</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">scenario</span> <span class="ow">in</span> <span class="n">scenarios</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scenario</span><span class="p">,</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"scenarios must contain StochasticScenario objects"</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">scenario</span><span class="o">.</span><span class="n">idtag</span> <span class="ow">in</span> <span class="n">identifiers</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Scenario idtags must be unique"</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">identifiers</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">scenario</span><span class="o">.</span><span class="n">idtag</span><span class="p">)</span>
+
+            <span class="n">target_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">scenarios</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">element</span><span class="o">.</span><span class="n">set_n_cols</span><span class="p">(</span><span class="n">n_cols</span><span class="o">=</span><span class="n">target_count</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span> <span class="o">=</span> <span class="n">scenarios</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------------------------------------------------------</span>
     <span class="c1"># Device iterators</span>
     <span class="c1"># ------------------------------------------------------------------------------------------------------------------</span>
 
@@ -770,7 +908,7 @@
 <span class="sd">        Get the unix time representation of the time</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_time_series</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_time_series</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_time_profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># resolution-independent: time_profile may be datetime64[ns] or [us] depending on pandas</span>
             <span class="k">return</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_time_profile</span> <span class="o">-</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="s2">"1970-01-01"</span><span class="p">))</span> <span class="o">//</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="s2">"1s"</span><span class="p">))</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1332,14 +1470,17 @@
 
 <div class="viewcode-block" id="Assets.get_hvdc_actives">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_hvdc_actives">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hvdc_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_hvdc_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        get a vector of actives</span>
-<span class="sd">        :return: Array of bus active</span>
+<span class="sd">        Get a vector of active states.</span>
+
+<span class="sd">        :param t_idx: Time-row index, or ``None`` for snapshots.</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
+<span class="sd">        :return: Array of active states.</span>
 <span class="sd">        """</span>
         <span class="n">data</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_hvdc_lines</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_hvdc_lines</span><span class="p">):</span>
-            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
@@ -1448,14 +1589,17 @@
 
 <div class="viewcode-block" id="Assets.get_vsc_actives">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_vsc_actives">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_vsc_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_vsc_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        get a vector of actives</span>
-<span class="sd">        :return: Array of bus active</span>
+<span class="sd">        Get a vector of active states.</span>
+
+<span class="sd">        :param t_idx: Time-row index, or ``None`` for snapshots.</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
+<span class="sd">        :return: Array of active states.</span>
 <span class="sd">        """</span>
         <span class="n">data</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_vsc_devices</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_vsc_devices</span><span class="p">):</span>
-            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
@@ -2173,14 +2317,17 @@
 
 <div class="viewcode-block" id="Assets.get_bus_actives">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_bus_actives">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_bus_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_bus_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        get a vector of actives</span>
-<span class="sd">        :return: Array of bus active</span>
+<span class="sd">        Get a vector of active states.</span>
+
+<span class="sd">        :param t_idx: Time-row index, or ``None`` for snapshots.</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
+<span class="sd">        :return: Array of active states.</span>
 <span class="sd">        """</span>
         <span class="n">data</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buses</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buses</span><span class="p">):</span>
-            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">active</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
@@ -6035,8 +6182,11 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">prp</span> <span class="o">=</span> <span class="n">investment</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">get_property_by_name</span><span class="p">(</span><span class="n">investment</span><span class="o">.</span><span class="n">prop</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">val</span> <span class="o">=</span> <span class="n">prp</span><span class="o">.</span><span class="n">tpe</span><span class="p">(</span><span class="n">investment</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-                <span class="n">investment</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">set_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prp</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">val</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">prp</span><span class="o">.</span><span class="n">tpe</span><span class="p">):</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">prp</span><span class="o">.</span><span class="n">tpe</span><span class="p">(</span><span class="n">investment</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">investment</span><span class="o">.</span><span class="n">value</span>
+                <span class="n">investment</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">set_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prp</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">val</span><span class="p">)</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Activated"</span><span class="p">,</span>
                                 <span class="n">device_class</span><span class="o">=</span><span class="s2">"Investment"</span><span class="p">,</span>
                                 <span class="n">device</span><span class="o">=</span><span class="n">investment</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
@@ -6108,10 +6258,11 @@
 
 <div class="viewcode-block" id="Assets.delete_rms_events_group">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.delete_rms_events_group">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">delete_rms_events_group</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">RmsEventsGroup</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Delete zone</span>
-<span class="sd">        :param obj: index</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete_rms_events_group</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">RmsEventsGroup</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Delete an RMS event group together with its events and plot entries.</span>
+
+<span class="sd">        :param obj: Group whose events and associated curves must be removed.</span>
+<span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_rms_events_groups</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
@@ -6120,7 +6271,22 @@
 
         <span class="n">to_del</span> <span class="o">=</span> <span class="p">[</span><span class="n">evt</span> <span class="k">for</span> <span class="n">evt</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rms_events</span> <span class="k">if</span> <span class="n">evt</span><span class="o">.</span><span class="n">group</span> <span class="o">==</span> <span class="n">obj</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">evt</span> <span class="ow">in</span> <span class="n">to_del</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">delete_rms_event</span><span class="p">(</span><span class="n">evt</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">delete_rms_event</span><span class="p">(</span><span class="n">evt</span><span class="p">)</span>
+
+        <span class="c1"># Curves may retain either a live group reference or only its persistent</span>
+        <span class="c1"># identity. Collect first because deleting entries changes this list.</span>
+        <span class="n">entries_to_delete</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">DynamicPlotEntry</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">entry</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">DynamicPlotEntry</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dynamic_plot_entries</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">group</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">obj</span><span class="o">.</span><span class="n">idtag</span><span class="p">:</span>
+                <span class="n">entries_to_delete</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">entry</span><span class="o">.</span><span class="n">event_group_idtag</span> <span class="o">==</span> <span class="n">obj</span><span class="o">.</span><span class="n">idtag</span><span class="p">:</span>
+                <span class="n">entries_to_delete</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries_to_delete</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">delete_dynamic_plot_entry</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Assets.get_rms_event_by_groups">
@@ -7119,12 +7285,13 @@
 
 <div class="viewcode-block" id="Assets.add_facility">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.add_facility">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_facility</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Facility</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_facility</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Facility</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">dev</span><span class="o">.</span><span class="n">Facility</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add facility</span>
 <span class="sd">        :param obj: Facility object</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_facilities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_facilities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">obj</span></div>
 
 
 <div class="viewcode-block" id="Assets.delete_facility">
@@ -8509,26 +8676,37 @@
 
 <div class="viewcode-block" id="Assets.delete_emt_model">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.delete_emt_model">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">delete_emt_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">EmtModelTemplate</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Delete EMT model from the collection</span>
-<span class="sd">        :param obj: DynamicModel object</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete_emt_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">EmtModelTemplate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove a library template and clear matching device references.</span>
+
+<span class="sd">        Injections and branches own template references through ``emt_template``.</span>
+<span class="sd">        Buses own independently constructed Blocks and have no such reference.</span>
+<span class="sd">        Existing setters retain materialized Blocks when the reference is cleared,</span>
+<span class="sd">        matching RMS deletion and explicit custom-model ownership.</span>
+
+<span class="sd">        :param obj: Library template whose matching references must be cleared.</span>
+<span class="sd">        :return: None; an absent library entry is handled without an exception.</span>
 <span class="sd">        """</span>
-        <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">buses</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">==</span> <span class="n">obj</span><span class="p">:</span>
-                <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Use the canonical reference setter rather than undeclared Block state.</span>
+        <span class="n">injection</span><span class="p">:</span> <span class="n">INJECTION_DEVICE_TYPES</span>
+        <span class="k">for</span> <span class="n">injection</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_injection_devices_iter</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">injection</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">==</span> <span class="n">obj</span><span class="p">:</span>
+                <span class="n">injection</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
-        <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_injection_devices_iter</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">==</span> <span class="n">obj</span><span class="p">:</span>
-                <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Apply the same ownership rule to every existing branch collection.</span>
+        <span class="n">branch</span><span class="p">:</span> <span class="n">BRANCH_TYPES</span>
+        <span class="k">for</span> <span class="n">branch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_branches_iter</span><span class="p">(</span><span class="n">add_vsc</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">add_hvdc</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">==</span> <span class="n">obj</span><span class="p">:</span>
+                <span class="n">branch</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
-        <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_branches_iter</span><span class="p">(</span><span class="n">add_vsc</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">add_hvdc</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">==</span> <span class="n">obj</span><span class="p">:</span>
-                <span class="n">elm</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="kc">None</span>
-
-        <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Idempotent removal preserves the established missing-entry behavior.</span>
+        <span class="k">if</span> <span class="n">obj</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emt_models</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_emt_models</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span></div>
 
 
@@ -9046,12 +9224,14 @@
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Devices.html#VeraGridEngine.Devices.assets.Assets.get_branch_actives">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_branch_actives</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                            <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                           <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                            <span class="n">add_vsc</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                            <span class="n">add_hvdc</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                            <span class="n">add_switch</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get array of all branch active states</span>
 <span class="sd">        :param t_idx: Index of time step</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        :param add_vsc: Include the list of VSC?</span>
 <span class="sd">        :param add_hvdc: Include the list of HvdcLine?</span>
 <span class="sd">        :param add_switch: Include the list of Switch?</span>
@@ -9061,7 +9241,7 @@
         <span class="n">data</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
         <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_branches_iter</span><span class="p">(</span><span class="n">add_vsc</span><span class="o">=</span><span class="n">add_vsc</span><span class="p">,</span> <span class="n">add_hvdc</span><span class="o">=</span><span class="n">add_hvdc</span><span class="p">,</span> <span class="n">add_switch</span><span class="o">=</span><span class="n">add_switch</span><span class="p">):</span>
-            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span> <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span>
             <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
@@ -9577,7 +9757,10 @@
 <span class="sd">        :return: List of elements, it raises an exception if the elements are unknown</span>
 <span class="sd">        """</span>
 
-        <span class="k">if</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ScenarioDevice</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span>
+
+        <span class="k">elif</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loads</span>
 
         <span class="k">elif</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">StaticGeneratorDevice</span><span class="p">:</span>
@@ -9861,7 +10044,16 @@
 <span class="sd">        :param devices: list of devices</span>
 <span class="sd">        :param logger: Logger</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ScenarioDevice</span><span class="p">:</span>
+            <span class="n">scenarios</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">):</span>
+                    <span class="n">scenarios</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"ScenarioDevice lists must contain StochasticScenario objects"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">set_scenarios</span><span class="p">(</span><span class="n">scenarios</span><span class="o">=</span><span class="n">scenarios</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
                 <span class="n">d</span><span class="o">.</span><span class="n">set_var_factory</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_var_factory</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_loads</span> <span class="o">=</span> <span class="n">devices</span>
@@ -10174,7 +10366,16 @@
 <span class="sd">        :return: Nothing</span>
 <span class="sd">        """</span>
 
-        <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">):</span>
+            <span class="n">deterministic_scenario</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scenarios</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">deterministic_scenario</span><span class="o">.</span><span class="n">idtag</span><span class="p">:</span>
+                <span class="c1"># Every circuit owns this baseline scenario already; generic circuit</span>
+                <span class="c1"># addition must not turn it into an explicit stochastic column.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">add_scenario</span><span class="p">(</span><span class="n">scenario</span><span class="o">=</span><span class="n">obj</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">api_obj</span><span class="o">=</span><span class="n">obj</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">bus</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">StaticGeneratorDevice</span><span class="p">:</span>
@@ -10410,6 +10611,9 @@
 
         <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">SwitchDevice</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">add_switch</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">obj</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ShortCircuitEvent</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_short_circuit_event</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">obj</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s1">'Element type not understood '</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">device_type</span><span class="p">))</span></div>
 
@@ -10431,7 +10635,10 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-        <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">delete_scenario</span><span class="p">(</span><span class="n">scenario</span><span class="o">=</span><span class="n">obj</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">delete_load</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">StaticGeneratorDevice</span><span class="p">:</span>
@@ -10719,8 +10926,8 @@
                     <span class="n">api_obj</span><span class="o">.</span><span class="n">rebind_device_references</span><span class="p">(</span><span class="n">objects_by_idtag</span><span class="o">=</span><span class="n">all_elms_base_dict</span><span class="p">,</span> <span class="n">props</span><span class="o">=</span><span class="n">changed_props</span><span class="p">)</span>
 
                     <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="n">changed_props</span><span class="p">:</span>
-                        <span class="n">val</span> <span class="o">=</span> <span class="n">api_obj</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-                        <span class="n">elm_from_base</span><span class="o">.</span><span class="n">set_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">val</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                        <span class="n">val</span> <span class="o">=</span> <span class="n">api_obj</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                        <span class="n">elm_from_base</span><span class="o">.</span><span class="n">set_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">val</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                         <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">has_profile</span><span class="p">():</span>
                             <span class="n">elm_from_base</span><span class="o">.</span><span class="n">set_profile</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span>
                                                       <span class="n">arr</span><span class="o">=</span><span class="n">api_obj</span><span class="o">.</span><span class="n">get_profile_by_prop</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
@@ -10890,7 +11097,10 @@
 <span class="sd">        """</span>
         <span class="n">dictionary_of_lists</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
-        <span class="k">if</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ScenarioDevice</span><span class="p">:</span>
+            <span class="n">elm</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">StochasticScenario</span><span class="p">()</span>
+
+        <span class="k">elif</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
             <span class="n">elm</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">()</span>
             <span class="n">dictionary_of_lists</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="n">DeviceType</span><span class="o">.</span><span class="n">AreaDevice</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">areas</span><span class="p">,</span>
@@ -11207,6 +11417,9 @@
 
         <span class="k">elif</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ShortCircuitEvent</span><span class="p">:</span>
             <span class="n">elm</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">ShortCircuitEvent</span><span class="p">()</span>
+
+        <span class="k">elif</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">ManufacturerNativeModelDevice</span><span class="p">:</span>
+            <span class="n">elm</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">ManufacturerNativeModel</span><span class="p">()</span>
 
         <span class="k">elif</span> <span class="n">elm_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">RemedialActionDevice</span><span class="p">:</span>
             <span class="n">elm</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">RemedialAction</span><span class="p">()</span>
@@ -11558,8 +11771,8 @@
                                <span class="n">all_elements_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ALL_DEV_TYPES</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Find the device types of pointer objects</span>
-<span class="sd">        :param logger:</span>
-<span class="sd">        :param all_elements_dict:</span>
+<span class="sd">        :param logger: Logger object</span>
+<span class="sd">        :param all_elements_dict: Dictionary of all devices by idtag to search references</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">all_elements_dict</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>

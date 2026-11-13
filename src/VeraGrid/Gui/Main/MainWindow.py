@@ -3663,6 +3663,7 @@ class Ui_mainWindow(object):
         self.rms_integration_method_comboBox.addItem("")
         self.rms_integration_method_comboBox.addItem("")
         self.rms_integration_method_comboBox.addItem("")
+        self.rms_integration_method_comboBox.addItem("")
         self.rms_integration_method_comboBox.setObjectName(u"rms_integration_method_comboBox")
         self.rms_integration_method_comboBox.setMinimumSize(QSize(200, 0))
         self.rms_integration_method_comboBox.setEditable(False)
@@ -6199,6 +6200,7 @@ class Ui_mainWindow(object):
         self.rms_integration_method_comboBox.setItemText(1, QCoreApplication.translate("mainWindow", u"trapezoid", None))
         self.rms_integration_method_comboBox.setItemText(2, QCoreApplication.translate("mainWindow", u"bdf2", None))
         self.rms_integration_method_comboBox.setItemText(3, QCoreApplication.translate("mainWindow", u"euler", None))
+        self.rms_integration_method_comboBox.setItemText(4, QCoreApplication.translate("mainWindow", u"adaptive bdf1-5", None))
 
         self.label_413.setText(QCoreApplication.translate("mainWindow", u"Initialization", None))
 #if QT_CONFIG(tooltip)
