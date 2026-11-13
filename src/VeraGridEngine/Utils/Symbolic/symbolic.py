@@ -696,7 +696,7 @@ class Var(Expr):
                 return Const(0)
         return Const(0)
 
-    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Optional[Const]) -> float:
+    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Const) -> NUMBER:
         """
 
         Populate the numeric lag state for the current derivative order.
@@ -713,7 +713,7 @@ class Var(Expr):
         if dt is None or dt.value is None:
             dt_value: float = 1.0
         else:
-            dt_value = float(dt.value)
+            dt_value = dt.value
 
         index: int
         for index in range(diff_order):
@@ -1293,7 +1293,7 @@ def _differentiate_unary_function(op: str, u: Expr, du: Expr) -> Expr:
         raise ValueError(f"No derivative defined for {op}")
 
 
-def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
+def _evaluate_binary_function(name: str, arg1: NUMBER | None, arg2: NUMBER | None) -> NUMBER:
     """
     Evaluate a binary symbolic function explicitly by function name.
 
@@ -1302,6 +1302,10 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
     :param arg2: Second numeric argument.
     :return: Numeric function result.
     """
+    if arg1 is None:
+        raise ValueError(f"Argument '{arg1}' cannot be None")
+    if arg2 is None:
+        raise ValueError(f"Argument '{arg2}' cannot be None")
     if name == "atan2":
         return np.arctan2(arg1, arg2)
     elif name == "min":
@@ -1514,14 +1518,14 @@ def sin_diff(u: Expr, du: Expr) -> Expr:
 
 
 def cos(x: Expr) -> Expr:
-    return Func(_to_expr(x), "cos")
+    return Func(x, "cos")
 
 
 def cos_diff(u: Expr, du: Expr) -> Expr:
     return -sin(u) * du
 
 
-def sec(x: Expr | NUMBER) -> Expr:
+def sec(x: Expr) -> Expr:
     return Const(1) / cos(x)
 
 
