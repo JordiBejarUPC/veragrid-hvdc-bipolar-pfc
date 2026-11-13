@@ -52,6 +52,8 @@ class RmsOptions(OptionsTemplate):
         "fmi_me_max_runtime_evaluations_per_step",
         "verbose",
         "rms_event_groups",
+        "use_block_string_cache",
+        "block_string_cache_path",
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -86,6 +88,8 @@ class RmsOptions(OptionsTemplate):
         GCProp(key="fmi_me_max_continuous_states", tpe=int),
         GCProp(key="fmi_me_max_runtime_evaluations_per_step", tpe=int),
         GCProp(key="rms_event_groups", tpe=SubObjectType.ObjectsList),
+        GCProp(key="use_block_string_cache", tpe=bool),
+        GCProp(key="block_string_cache_path", tpe=str),
     )
 
     def __init__(self,
@@ -119,7 +123,9 @@ class RmsOptions(OptionsTemplate):
                  bdf_max_steps: int = 100000,
                  bdf_max_failures: int = 10,
                  bdf_suppress_algebraic: bool = False,
-                 bdf_linear_solver: str = "sparse") -> None:
+                 bdf_linear_solver: str = "sparse",
+                 use_block_string_cache: bool = True,
+                 block_string_cache_path: str | None = None) -> None:
         """
         RmsOptions
         :param time_step: time step of the simulations (s)
@@ -199,6 +205,8 @@ class RmsOptions(OptionsTemplate):
         self.bdf_max_failures = bdf_max_failures
         self.bdf_suppress_algebraic = bdf_suppress_algebraic
         self.bdf_linear_solver = bdf_linear_solver
+        self.use_block_string_cache: bool = use_block_string_cache
+        self.block_string_cache_path: str | None = block_string_cache_path
         self.use_init_values: bool = use_init_values
         self.max_iter: int = max_iter
         self.init_fix_pf_bus_voltages: bool = init_fix_pf_bus_voltages

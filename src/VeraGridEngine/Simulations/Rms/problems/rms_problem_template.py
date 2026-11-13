@@ -6,6 +6,7 @@
 from __future__ import annotations
 from abc import ABC
 from typing import Dict, List, Tuple
+from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -20,6 +21,7 @@ from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
 from VeraGridEngine.Simulations.driver_template import DummySignal
+from VeraGridEngine.Utils.Symbolic.blocks_cache import BlockStringCache
 
 
 def rectangular_current_from_power(
@@ -84,13 +86,16 @@ class RmsProblemTemplate(ABC):
         "_jacobian_assembler",
         "_back_euler_gather_x",
         "_back_euler_gather_dx",
+        "_block_string_cache",
     )
 
     def __init__(self,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
                  sparse_solver: SparseSolver | None = None,
-                 logger: Logger | None = None) -> None:
+                 logger: Logger | None = None,
+                 use_block_string_cache: bool = True,
+                 block_string_cache_path: str | None = None) -> None:
         """Bind selection before a concrete constructor can initialize devices.
 
         :param progress_signal: Existing numeric progress sink.
@@ -111,6 +116,29 @@ class RmsProblemTemplate(ABC):
         self._jacobian_assembler = None
         self._back_euler_gather_x = None
         self._back_euler_gather_dx = None
+        # One cache connection spans every source renderer used by this problem.
+        if use_block_string_cache:
+            cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
+            self._block_string_cache: BlockStringCache | None = BlockStringCache(cache_path)
+        else:
+            self._block_string_cache = None
+
+    def get_block_string_cache(self) -> BlockStringCache | None:
+        """Return the source cache owned by this RMS problem.
+
+        :return: Cache shared by all compiler helpers for this problem lifecycle.
+        """
+        return self._block_string_cache
+
+    def flush_block_string_cache(self) -> None:
+        """Persist generated source accumulated during problem compilation.
+
+        :return: Nothing.
+        """
+        if self._block_string_cache is not None:
+            self._block_string_cache.flush()
+        else:
+            pass
 
     def get_forced_event_times(self) -> list[float]:
         """Scheduled hard boundaries exposed to adaptive integration."""

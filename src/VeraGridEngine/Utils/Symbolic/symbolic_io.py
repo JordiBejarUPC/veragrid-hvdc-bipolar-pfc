@@ -924,6 +924,10 @@ class BlockSaver:
         d = {
             "uid": blk.uid,
 
+            "content_hash_version": 2,
+
+            "content_hash": blk.content_hash,
+
             "vars_glob_name2uid": blk.vars_glob_name2uid,
 
             "state_vars": [v.non_mutable_uid for v in blk.state_vars],
@@ -2918,6 +2922,15 @@ class BlockParser:
         diagram_data: Dict[str, Any] | None = data.get("diagram", None)
         if diagram_data is not None:
             block.diagram.parse(diagram_data)
+
+        # Restore only the current fingerprint schema after all parser-side
+        # normalization has completed, avoiding a full structural rehash on load.
+        raw_hash_version: PersistedValue = data.get("content_hash_version", None)
+        raw_content_hash: PersistedValue = data.get("content_hash", None)
+        if raw_hash_version == 2 and isinstance(raw_content_hash, str):
+            block.restore_content_hash(raw_content_hash)
+        else:
+            pass
 
         self.block_dict[block.uid] = block
 
