@@ -38,6 +38,8 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType,
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_shunt_admittance import get_elmshnt_step_admittance
+from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
@@ -4761,10 +4763,28 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     :param logger: logger parameter.
     :return: Function result.
     """
+    # Explicit native circuit data avoid reconstructing lossy filters from Q ratings.
+    step_admittance: complex | None = get_elmshnt_step_admittance(element=elmshnt, frequency=f, logger=logger)
+    if step_admittance is not None:
+        connected: int = max(0, int(elmshnt.ncapa))
+        # Preserve a per-step value for an OFF controllable bank so its future steps remain usable.
+        multiplier: int = max(1, connected) if elmshnt.ncapx > 1 else connected
+        rated_power: complex = elmshnt.ushnm ** 2 * step_admittance * multiplier
+        return rated_power.real, rated_power.imag
+    else:
+        pass
     name = elmshnt.loc_name or _ref_id(elmshnt.ID) or "Shunt"
 
     shtype: int = elmshnt.shtype
-    Q: float = elmshnt.qtotn * 1e6  # Rated Reactive Power [Mvar] -> [var]
+    # Prefer individual C/L design ratings when legacy exports mix per-bank and per-step Q.
+    rating_mvar: float = elmshnt.qtotn
+    if shtype == 2 and elmshnt.qcapn != 0.0:
+        rating_mvar = elmshnt.qcapn
+    elif shtype == 1 and elmshnt.qrean != 0.0:
+        rating_mvar = abs(elmshnt.qrean)
+    else:
+        pass
+    Q: float = rating_mvar * 1e6  # Rated per-step reactive power [MVAr] -> [var]
     U: float = elmshnt.ushnm * 1e3  # Rated Voltage [kV] -> [V]
     fres: float = elmshnt.fres  # Resonance Frequency [Hz]
     h = fres / f  # Tuning Order
@@ -4882,7 +4902,9 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
         g_mw = 0.0
         b_mvar = 0.0
 
-    return g_mw, b_mvar
+    # Native design ratings are per step, just like the explicit component layout.
+    multiplier: int = max(1, int(elmshnt.ncapa))
+    return g_mw * multiplier, b_mvar * multiplier
 
 
 def convert_dgs_to_shunt(elmshnt: ElmShnt,
@@ -4915,6 +4937,9 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
                             bus_by_term_id=bus_by_term_id)
 
     g_mw, b_mvar = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
+    voltage_scale: float = (bus.Vnom / elmshnt.ushnm) ** 2 if elmshnt.ushnm > 0.0 else 1.0
+    g_mw *= voltage_scale
+    b_mvar *= voltage_scale
     phases = [phase for phase in _get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
 
     # Unbalanced
@@ -4950,6 +4975,7 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
             connection = ShuntConnectionType.GroundedStar
 
     shunt = dev.Shunt(name=name,
+                      idtag=_ref_id(elmshnt.ID),
                       G=g_mw,
                       G1=g_abc[0],
                       G2=g_abc[1],
@@ -4967,158 +4993,67 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
     return bus, shunt
 
 
-def _build_elmshnt_step_model(elmshnt: ElmShnt, logger: Logger) -> Tuple[np.ndarray, int, float, float]:
-    """
-    Build elmshnt step model.
-
-    :param elmshnt: elmshnt parameter.
-    :param logger: logger parameter.
-    :return: Function result.
-    """
-    name: str = elmshnt.loc_name or _ref_id(elmshnt.ID) or "ElmShnt"
-    ncapx: int = int(elmshnt.ncapx)
-    q_step: float = float(elmshnt.qcapn)
-    if q_step == 0.0:
-        q_step = -abs(float(elmshnt.qrean))
-    else:
-        pass
-
-    qtotn: float = float(elmshnt.qtotn)
-    if q_step == 0.0 and qtotn != 0.0:
-        q_step = qtotn / float(ncapx)
-        if int(elmshnt.shtype) == 1:
-            q_step = -abs(q_step)
-        else:
-            pass
-
-        logger.add_warning(
-            f"using q_step=qtotn/ncapx.",
-            device=name,
-            device_class="ElmShnt",
-            value=q_step
-        )
-    else:
-        pass
-
-    # Step increments: [0.0, q_step, q_step, ..., q_step] with length ncapx+1
-    b_steps: np.ndarray = np.concatenate((np.array([0.0], dtype=float), np.full(ncapx, q_step, dtype=float)))
-
-    # Initial step index equals the number of connected steps (ncapa) because b_steps[0] is OFF (0 MVAr).
-    initial_step: int = int(elmshnt.ncapa)
-    if initial_step < 0:
-        initial_step = 0
-    else:
-        pass
-    if initial_step > ncapx:
-        initial_step = ncapx
-    else:
-        pass
-
-    # Bounds (MVAr @ v=1 p.u.) inferred from the step size sign
-    total: float = q_step * float(ncapx)
-    if total >= 0.0:
-        bmin: float = 0.0
-        bmax: float = total
-    else:
-        bmin = total
-        bmax = 0.0
-
-    return b_steps, initial_step, bmin, bmax
-
-
 def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
                                                    stacubic_dict: Dict[str, List[int]],
                                                    buses: List[dev.Bus],
                                                    logger: Logger,
                                                    cubics_by_objid: Dict[str, List[StaCubic]],
                                                    bus_by_term_id: Dict[str, dev.Bus],
-                                                   frequency: float) -> Tuple[
-    dev.Bus, dev.ControllableShunt]:
-    """
-    Convert dgs to controllable shunt from elmshnt.
+                                                   frequency: float) -> Tuple[dev.Bus, dev.ControllableShunt]:
+    """Preserve one bank's component losses, connected units and control selector.
 
-    :param elmshnt: elmshnt parameter.
-    :param stacubic_dict: stacubic_dict parameter.
-    :param buses: buses parameter.
-    :param logger: logger parameter.
-    :param cubics_by_objid: cubics_by_objid parameter.
-    :param bus_by_term_id: bus_by_term_id parameter.
-    :param frequency: frequency parameter.
-    :return: Function result.
+    :param elmshnt: Native shunt source record.
+    :param stacubic_dict: Terminal indices by equipment identifier.
+    :param buses: Imported network buses.
+    :param logger: Import diagnostics.
+    :param cubics_by_objid: Source cubicles grouped by equipment.
+    :param bus_by_term_id: Imported bus lookup by native terminal.
+    :param frequency: Network frequency in hertz.
+    :return: Connected bus and initialized shunt bank.
     """
     name: str = elmshnt.loc_name or f"ElmShnt_{_ref_id(elmshnt.ID)}"
-
     bus: dev.Bus = get_injection_bus(elm_id=elmshnt.ID,
-                                     stacubic_dict=stacubic_dict,
-                                     buses=buses,
-                                     cubics_by_objid=cubics_by_objid,
-                                     bus_by_term_id=bus_by_term_id)
-
-    if elmshnt.i_cont == 1:  # Continuous
-
-        b_steps, initial_step, bmin, bmax = _build_elmshnt_step_model(elmshnt=elmshnt, logger=logger)
-
-        if int(elmshnt.iswitch) != 0:
-            control_mode = ShuntControlMode.Discrete
+                                    stacubic_dict=stacubic_dict,
+                                    buses=buses,
+                                    cubics_by_objid=cubics_by_objid,
+                                    bus_by_term_id=bus_by_term_id)
+    # OFF is an explicit zero step; each following entry adds one physical unit.
+    count: int = max(1, int(elmshnt.ncapx))
+    connected: int = min(count, max(0, int(elmshnt.ncapa)))
+    conductance: float
+    susceptance: float
+    conductance, susceptance = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
+    voltage_scale: float = (bus.Vnom / elmshnt.ushnm) ** 2 if elmshnt.ushnm > 0.0 else 1.0
+    denominator: int = max(1, connected)
+    g_step: float = conductance * voltage_scale / denominator
+    b_step: float = susceptance * voltage_scale / denominator
+    mode: ShuntControlMode = ShuntControlMode.Locked
+    if int(elmshnt.iswitch) != 0:
+        if elmshnt.i_cont == 1:
+            mode = ShuntControlMode.Continuous
         else:
-            control_mode = ShuntControlMode.Locked
-
-        vset: float = float(elmshnt.usetp)
-
-        cshunt: dev.ControllableShunt = dev.ControllableShunt(
-            name=name,
-            idtag=_ref_id(elmshnt.ID),
-            number_of_steps=int(len(b_steps)),
-            step=int(initial_step),
-            g_per_step=0.0,
-            b_per_step=0.0,
-            Bmin=bmin,
-            Bmax=bmax,
-            Gmin=0.0,
-            Gmax=0.0,
-            active=(elmshnt.outserv == 0),
-            vset=vset,
-            control_mode=control_mode,
-            control_bus=bus,
-        )
-
-        # Override step arrays to match the DGS stepped-bank model (OFF + ncapx identical increments).
-        cshunt.b_steps = b_steps
-        cshunt.g_steps = np.zeros(len(b_steps), dtype=float)
-        cshunt.active_steps = np.ones(len(b_steps), dtype=int)
-
-        # Ensure B/G are coherent with the initial step after overriding arrays
-        cshunt.step = int(initial_step)
-
-    elif elmshnt.i_cont == 0:  # Discrete
-        # Native ncapa counts connected units; VeraGrid step is a zero-based
-        # cumulative index. Include OFF explicitly and initialize B/G after
-        # installing the arrays so RMS and load flow use the same bank.
-        count = max(1, int(elmshnt.ncapx))
-        connected = min(count, max(0, int(elmshnt.ncapa)))
-        rated_source = elmshnt
-        if connected == 0 and float(elmshnt.qtotn) == 0.0:
-            rated_source = copy.copy(elmshnt)
-            rated_source.qtotn = abs(float(elmshnt.qcapn)) or abs(float(elmshnt.qrean))
-        g_mw, b_mvar = _extract_shunt_gb(elmshnt=rated_source, f=frequency, logger=logger)
-        # _extract_shunt_gb uses the total rating of the currently connected bank.
-        denominator = max(1, connected)
-        g_step, b_step = g_mw / denominator, b_mvar / denominator
-        cshunt = dev.ControllableShunt(
-            name=name, idtag=_ref_id(elmshnt.ID), number_of_steps=count + 1,
-            step=connected, active=(elmshnt.outserv == 0),
-            vmax=elmshnt.usetp_mx, vmin=elmshnt.usetp_mn,
-            Gmin=min(0., count*g_step), Gmax=max(0., count*g_step),
-            Bmin=min(0., count*b_step), Bmax=max(0., count*b_step),
-            control_mode=ShuntControlMode.Discrete if int(elmshnt.iswitch) != 0 else ShuntControlMode.Locked,
-        )
-        cshunt.g_steps = np.r_[0., np.full(count, g_step)]
-        cshunt.b_steps = np.r_[0., np.full(count, b_step)]
-        cshunt.active_steps = np.ones(count + 1, dtype=int)
-        cshunt.step = connected
-
-    return bus, cshunt
-
+            mode = ShuntControlMode.Discrete
+    else:
+        pass
+    # Shared electrical conversion prevents continuous banks losing reactor sign or losses.
+    shunt: dev.ControllableShunt = dev.ControllableShunt(
+        name=name, idtag=_ref_id(elmshnt.ID), number_of_steps=count + 1,
+        step=connected, active=elmshnt.outserv == 0,
+        vset=0.5 * (elmshnt.usetp_mn + elmshnt.usetp_mx), vmin=elmshnt.usetp_mn, vmax=elmshnt.usetp_mx,
+        Gmin=min(0.0, count * g_step), Gmax=max(0.0, count * g_step),
+        Bmin=min(0.0, count * b_step), Bmax=max(0.0, count * b_step),
+        control_mode=mode, control_bus=bus,
+    )
+    # Allocate the final arrays once, then set the initial index after installation.
+    g_steps: np.ndarray = np.full(count + 1, g_step, dtype=float)
+    b_steps: np.ndarray = np.full(count + 1, b_step, dtype=float)
+    g_steps[0] = 0.0
+    b_steps[0] = 0.0
+    shunt.g_steps = g_steps
+    shunt.b_steps = b_steps
+    shunt.active_steps = np.ones(count + 1, dtype=int)
+    shunt.step = connected
+    return bus, shunt
 
 def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
                            stacubic_dict: Dict[str, List[int]],
@@ -9309,6 +9244,10 @@ def dgs_to_circuit(path: str,
             dgs_dyn_parser.prepare_dgs_circuit_for_rms()
             if not dgs_dyn_parser.dynamic_model_import.finalize_partitioned_roots():
                 dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+            else:
+                pass
+            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
+                install_dgs_shunt_controllers(circuit=grid, source=dgs_grid, logger=logger)
             else:
                 pass
             if use_complete_models_for_injections:

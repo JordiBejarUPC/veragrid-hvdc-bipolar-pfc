@@ -7111,6 +7111,7 @@ class ProceduralLogicType(Enum):
     SampledValue = "sampled_value"
     PeriodicSample = "periodic_sample"
     SampledPiLimiter = "sampled_pi_limiter"
+    DelayedStepControl = "delayed_step_control"
     PssPTIST3SampledOutput = "pss_ptist3_sampled_output"
     HardSaturation = "hard_saturation"
     FlipFlop = "flipflop"

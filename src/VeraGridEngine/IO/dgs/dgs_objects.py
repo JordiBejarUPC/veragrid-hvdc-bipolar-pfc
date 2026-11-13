@@ -2387,9 +2387,51 @@ class ElmShnt(DGSElement):
         "usetp_mx",
         "usetp_mn",
         "cgnd",
+        "gparac",
+        "c2",
+        "c1",
+        "ccap",
+        "xrea",
+        "rrea",
+        "pf_recap_mx",
+        "pf_recap_mn",
+        "pfsetp_mx",
+        "pfsetp_mn",
+        "iQorient",
+        "qsetp_mx",
+        "qsetp_mn",
+        "p_cub",
+        "p_rem",
+        "i_rem",
+        "uset_mode",
+        "imldc",
+        "Kctrl",
+        "Tctrl",
+        "iIntTapCtrl",
     )
     element_type = 'ElmShnt'
     properties_list = [
+        DgsProperty('pf_recap_mx', 'i', 'Upper power-factor reactive quadrant', py_name='pf_recap_mx', optional=True),
+        DgsProperty('pf_recap_mn', 'i', 'Lower power-factor reactive quadrant', py_name='pf_recap_mn', optional=True),
+        DgsProperty('pfsetp_mx', 'r', 'Upper power-factor bound', py_name='pfsetp_mx', optional=True),
+        DgsProperty('pfsetp_mn', 'r', 'Lower power-factor bound', py_name='pfsetp_mn', optional=True),
+        DgsProperty('iQorient', 'i', 'Measured reactive power orientation', py_name='iQorient', optional=True),
+        DgsProperty('qsetp_mx', 'r', 'Upper reactive-power control band in Mvar', py_name='qsetp_mx', optional=True),
+        DgsProperty('qsetp_mn', 'r', 'Lower reactive-power control band in Mvar', py_name='qsetp_mn', optional=True),
+        DgsProperty('p_cub', 'p', 'Reactive-power or power-factor measuring cubicle', py_name='p_cub', optional=True),
+        DgsProperty('p_rem', 'p', 'Remote controlled terminal', py_name='p_rem', optional=True),
+        DgsProperty('i_rem', 'i', 'Remote measurement enabled', py_name='i_rem', optional=True),
+        DgsProperty('uset_mode', 'i', 'Voltage setpoint source: local or bus target', py_name='uset_mode', optional=True),
+        DgsProperty('imldc', 'a', 'Native control mode', py_name='imldc', optional=True),
+        DgsProperty('Kctrl', 'r', 'Load-flow controller sensitivity in pu per percent', py_name='Kctrl', optional=True),
+        DgsProperty('Tctrl', 'r', 'RMS time between step changes in seconds', py_name='Tctrl', optional=True),
+        DgsProperty('iIntTapCtrl', 'i', 'Use integrated RMS step controller', py_name='iIntTapCtrl', optional=True),
+        DgsProperty('gparac', 'r', 'Parallel capacitor conductance per step in microsiemens', py_name='gparac', optional=True),
+        DgsProperty('c2', 'r', 'C-type main capacitance per step in microfarads', py_name='c2', optional=True),
+        DgsProperty('c1', 'r', 'C-type auxiliary capacitance per step in microfarads', py_name='c1', optional=True),
+        DgsProperty('ccap', 'r', 'Capacitance per step in microfarads', py_name='ccap', optional=True),
+        DgsProperty('xrea', 'r', 'Series reactance per step in ohms', py_name='xrea', optional=True),
+        DgsProperty('rrea', 'r', 'Series resistance per step in ohms', py_name='rrea', optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -2406,7 +2448,7 @@ class ElmShnt(DGSElement):
         DgsProperty('greaf0', 'r', 'Zero-Sequence Conductance in S', py_name='greaf0'),
         DgsProperty('grea', 'r', 'Positive-Sequence Conductance in S', py_name='grea'),
         DgsProperty('iswitch', 'i', 'Automatic Step Switching Enabled', py_name='iswitch'),
-        DgsProperty('qtotn', 'r', 'Total Rated Reactive Power in MVAr', py_name='qtotn'),
+        DgsProperty('qtotn', 'r', 'Rated Reactive Power per Step in MVAr', py_name='qtotn'),
         DgsProperty('tandc', 'r', 'Loss Factor tan(delta)', py_name='tandc'),
         # Voltage setpoint for controlled operation (p.u.). Not always present in the DGS header.
         # If absent in the file, it will remain at its default value (1.0).
@@ -2443,6 +2485,27 @@ class ElmShnt(DGSElement):
         self.usetp_mx: float = 1.0
         self.usetp_mn: float = 1.0
         self.cgnd: int = 0
+        self.gparac: float | None = None
+        self.c2: float | None = None
+        self.c1: float | None = None
+        self.ccap: float | None = None
+        self.xrea: float | None = None
+        self.rrea: float | None = None
+        self.pf_recap_mx: int = 0
+        self.pf_recap_mn: int = 0
+        self.pfsetp_mx: float = 1.0
+        self.pfsetp_mn: float = 1.0
+        self.iQorient: int = 0
+        self.qsetp_mx: float = 0.0
+        self.qsetp_mn: float = 0.0
+        self.p_cub: str = ''
+        self.p_rem: str = ''
+        self.i_rem: int = 0
+        self.uset_mode: int = 0
+        self.imldc: str = 'V'
+        self.Kctrl: float = 0.1
+        self.Tctrl: float = 0.5
+        self.iIntTapCtrl: int = 0
 
 
 class ElmStactrl(DGSElement):
