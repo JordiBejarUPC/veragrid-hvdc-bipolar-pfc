@@ -1,0 +1,123 @@
+{
+ "name": "GB",
+ "study_case": "Case 01",
+ "definition_vars": "export_definition_vars_parser.json",
+ "export_command": "DGS-Export",
+ "load_flow": {
+  "ElmTerm": [
+   "m:u",
+   "m:phiu",
+   "m:Ul",
+   "outserv"
+  ],
+  "ElmSym": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmGenstat": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmPvsys": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmLod": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmSvs": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmVsc": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmXnet": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ]
+ },
+ "initial_state": {
+  "classes": {
+   "ElmSym": [
+    "s:pt",
+    "s:ve",
+    "s:xspeed",
+    "s:speed",
+    "s:phi",
+    "s:ut",
+    "s:te",
+    "s:xmdm",
+    "m:P:bus1",
+    "m:Q:bus1"
+   ],
+   "ElmGenstat": [
+    "m:P:bus1",
+    "m:Q:bus1",
+    "m:u1"
+   ],
+   "ElmTerm": [
+    "m:u",
+    "m:phiu"
+   ]
+  }
+ },
+ "signals": {
+  "ElmSym": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "s:xspeed"
+  ],
+  "ElmGenstat": [
+   "m:P:bus1",
+   "m:Q:bus1"
+  ],
+  "ElmTerm": [
+   "m:u"
+  ]
+ },
+ "rms": {
+  "dtgrd": null,
+  "note": "null keeps the study case ComInc step size"
+ },
+ "runs": {
+  "flat": {
+   "tstop": 2.0,
+   "event": null
+  },
+  "step": {
+   "tstop": 2.0,
+   "event": {
+    "class": "EvtParam",
+    "target_class": "ElmDsl",
+    "targets": [
+     "Zone 01.ElmSubstat\\Gen Control-Gas.ElmComp\\Z01 AVR GAS.ElmDsl"
+    ],
+    "variable": "VSTEP",
+    "value": 0.01,
+    "before_by_model": 0.0,
+    "time": 0.5,
+    "reason": "avr_AVR_wPSSinput has the step input VSTEP with inc0(VSTEP)=0 added to the voltage reference; Z01 Gas is the unit of the t=0 work. 0.01 pu step at 0.5 s."
+   }
+  },
+  "short_circuit": {
+   "tstop": 1.0,
+   "event": {
+    "class": "EvtShc",
+    "target": "Zone 16.ElmSubstat\\BB1.1.ElmTerm",
+    "time": 0.1,
+    "duration": 0.1,
+    "reason": "same bus as the case own event SC at Zone 16 (which the bench does not use: each run has its own event folder)"
+   }
+  }
+ }
+}
