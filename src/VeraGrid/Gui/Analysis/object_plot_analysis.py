@@ -1600,42 +1600,47 @@ def object_histogram_analysis(circuit: MultiCircuit,
     :return: Property names and copied numeric vectors, or ``None`` when unsupported.
     """
 
-    if object_type == DeviceType.LineDevice.value:
+    try:
+        device_type: DeviceType = DeviceType(object_type)
+    except ValueError:
+        return None
+
+    if device_type == DeviceType.LineDevice:
         properties = ['R', 'X', 'B', 'rate']
         log_scale = [False, False, False, False, False]
         objects = circuit.lines
 
-    elif object_type == DeviceType.Transformer2WDevice.value:
+    elif device_type == DeviceType.Transformer2WDevice:
         properties = ['R', 'X', 'G', 'B', 'tap_module', 'tap_phase', 'rate']
         log_scale = [False, False, False, False, False, False, False]
         objects = circuit.transformers2w
 
-    elif object_type == DeviceType.BusDevice.value:
+    elif device_type == DeviceType.BusDevice:
         properties = ['Vnom']
         log_scale = [False]
         objects = circuit.get_buses()
 
-    elif object_type == DeviceType.GeneratorDevice.value:
+    elif device_type == DeviceType.GeneratorDevice:
         properties = ['Vset', 'P', 'Qmin', 'Qmax']
         log_scale = [False, False, False, False]
         objects = circuit.get_generators()
 
-    elif object_type == DeviceType.BatteryDevice.value:
+    elif device_type == DeviceType.BatteryDevice:
         properties = ['Vset', 'P', 'Qmin', 'Qmax']
         log_scale = [False, False, False, False]
         objects = circuit.get_batteries()
 
-    elif object_type == DeviceType.StaticGeneratorDevice.value:
+    elif device_type == DeviceType.StaticGeneratorDevice:
         properties = ['P', 'Q']
         log_scale = [False, False]
         objects = circuit.get_static_generators()
 
-    elif object_type == DeviceType.ShuntDevice.value:
+    elif device_type == DeviceType.ShuntDevice:
         properties = ['G', 'B']
         log_scale = [False, False]
         objects = circuit.get_shunts()
 
-    elif object_type == DeviceType.LoadDevice.value:
+    elif device_type == DeviceType.LoadDevice:
         properties = ['P', 'Q', 'Ir', 'Ii', 'G', 'B']
         log_scale = [False, False, False, False, False, False]
         objects = circuit.get_loads()

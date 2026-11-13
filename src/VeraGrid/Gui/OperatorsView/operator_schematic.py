@@ -363,14 +363,6 @@ class OperatorTransformerNWGraphicItem(TransformerNWGraphicItem):
         QtWidgets.QGraphicsRectItem.mousePressEvent(self, event)
 
     def mouseDoubleClickEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
-        """Disable device-editor opening in the operator canvas.
-
-        :param event: Qt graphics mouse double-click event.
-        :return: None.
-        """
-        event.ignore()
-
-    def mouseDoubleClickEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
         """Prevent device-editor opening from the operator canvas.
 
         :param event: Qt graphics mouse double-click event.

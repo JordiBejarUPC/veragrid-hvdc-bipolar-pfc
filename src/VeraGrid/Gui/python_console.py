@@ -35,31 +35,29 @@ def safe_get_args(target):
     try:
         sig = inspect.signature(target)
         for name, param in sig.parameters.items():
-            if name == 'self':
-                continue
+            if name != 'self':
+                # Safely evaluate default value
+                if param.default is inspect.Parameter.empty:
+                    default_repr = "<REQUIRED>"
+                else:
+                    try:
+                        default_repr = repr(param.default)
+                    except Exception as e:
+                        default_repr = f"<Error evaluating default: {type(e).__name__}>"
 
-            # Safely evaluate default value
-            if param.default is inspect.Parameter.empty:
-                default_repr = "<REQUIRED>"
-            else:
-                try:
-                    default_repr = repr(param.default)
-                except Exception as e:
-                    default_repr = f"<Error evaluating default: {type(e).__name__}>"
+                # Safely evaluate type annotation
+                if param.annotation is inspect.Parameter.empty:
+                    annotation_repr = None
+                else:
+                    try:
+                        annotation_repr = getattr(param.annotation, "__name__", str(param.annotation))
+                    except Exception:
+                        annotation_repr = "<Error evaluating annotation>"
 
-            # Safely evaluate type annotation
-            if param.annotation is inspect.Parameter.empty:
-                annotation_repr = None
-            else:
-                try:
-                    annotation_repr = getattr(param.annotation, "__name__", str(param.annotation))
-                except Exception:
-                    annotation_repr = "<Error evaluating annotation>"
-
-            params_info[name] = {
-                "default": default_repr,
-                "annotation": annotation_repr,
-            }
+                params_info[name] = {
+                    "default": default_repr,
+                    "annotation": annotation_repr,
+                }
         return params_info
 
     except (ValueError, TypeError):

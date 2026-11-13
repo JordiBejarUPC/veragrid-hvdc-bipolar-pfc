@@ -1169,38 +1169,42 @@ class GridMapWidget(BaseDiagramWidget):
         """
         # first pass: create substations
         for category, points_group in diagram.data.items():
+            try:
+                category_enum: DeviceType = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.SubstationDevice.value:
+            if category_enum == DeviceType.SubstationDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_substation(api_object=location.api_object,
                                             lon=location.longitude,
                                             lat=location.latitude)
 
-            elif category == DeviceType.GeneratorDevice.value:
+            elif category_enum == DeviceType.GeneratorDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_generator(api_object=location.api_object,
                                            lon=location.longitude,
                                            lat=location.latitude)
 
-            elif category == DeviceType.BatteryDevice.value:
+            elif category_enum == DeviceType.BatteryDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_battery(api_object=location.api_object,
                                          lon=location.longitude,
                                          lat=location.latitude)
 
-            elif category == DeviceType.LoadDevice.value:
+            elif category_enum == DeviceType.LoadDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_load(api_object=location.api_object,
                                       lon=location.longitude,
                                       lat=location.latitude)
 
-            elif category == DeviceType.StaticGeneratorDevice.value:
+            elif category_enum == DeviceType.StaticGeneratorDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_static_generator(api_object=location.api_object,
                                                   lon=location.longitude,
                                                   lat=location.latitude)
 
-            elif category == DeviceType.ExternalGridDevice.value:
+            elif category_enum == DeviceType.ExternalGridDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_external_grid(api_object=location.api_object,
                                                lon=location.longitude,
@@ -1208,8 +1212,12 @@ class GridMapWidget(BaseDiagramWidget):
 
         # second pass: create the rest of devices
         for category, points_group in diagram.data.items():
+            try:
+                category_enum = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.VoltageLevelDevice.value:
+            if category_enum == DeviceType.VoltageLevelDevice:
                 for idtag, location in points_group.locations.items():
                     if location.api_object.substation:
                         objectSubs = location.api_object.substation
@@ -1225,25 +1233,25 @@ class GridMapWidget(BaseDiagramWidget):
                             warn(f'No substation graphic found for Voltage level: '
                                  f'{location.api_object.name} :: {location.api_object.idtag}')
 
-            elif category == DeviceType.LineDevice.value:
+            elif category_enum == DeviceType.LineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: Line = location.api_object
                     self.add_api_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.DCLineDevice.value:
+            elif category_enum == DeviceType.DCLineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: DcLine = location.api_object
                     self.add_api_dc_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.HVDCLineDevice.value:
+            elif category_enum == DeviceType.HVDCLineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: HvdcLine = location.api_object
                     self.add_api_hvdc_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.FluidNodeDevice.value:
+            elif category_enum == DeviceType.FluidNodeDevice:
                 pass  # TODO: implementar
 
-            elif category == DeviceType.FluidPathDevice.value:
+            elif category_enum == DeviceType.FluidPathDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: FluidPath = location.api_object
                     self.add_api_fluid_path(api_object=api_object)  # no need to add to the scene

@@ -828,7 +828,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         diagram_widget = SchematicWidget(
             gui=self.app,
             diagram=diagram,
-            default_bus_voltage=self.app.ui.defaultBusVoltageSpinBox.value(),
+            default_bus_voltage=self.app.get_default_voltage(),
             time_index=self.app.get_diagram_slider_index()
         )
         # only register it in the Diagrams panel: the current view (usually the map) stays on screen,

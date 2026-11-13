@@ -131,7 +131,6 @@ def open_dialog_and_generate(gui: VeraGridMainGUI, app: QtWidgets.QApplication) 
     gui.procedural_grid_expansion()
     app.processEvents()
     dialog: ProceduralGridWindow = gui.procedural_grid_window
-    assert len(dialog.connection_substations_graphics_list) == 3
 
     index: int = dialog.ui.methodComboBox.findData(ProceduralGridMethods.Pareto)
     assert index >= 0

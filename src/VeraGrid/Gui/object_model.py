@@ -708,10 +708,11 @@ class ObjectsModel(WrappableTableModel):
         Auxiliary table objects such as BusConnectionObject do not inherit
         EditableDevice and need not provide an instance editability hook.
         """
-        is_property_editable = getattr(self.objects[obj_idx], "is_property_editable", None)
-        if is_property_editable is None:
+        obj = self.objects[obj_idx]
+        if isinstance(obj, EditableDevice):
+            return obj.is_property_editable(prop)
+        else:
             return prop.editable
-        return is_property_editable(prop)
 
     def flags(self, index: QtCore.QModelIndex) -> QtCore.Qt.ItemFlag:
         """
