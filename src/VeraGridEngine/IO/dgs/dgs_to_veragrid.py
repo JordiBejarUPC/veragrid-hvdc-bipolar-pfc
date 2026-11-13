@@ -13,6 +13,7 @@ from typing import Set, Tuple, TypeVar
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
+    DeviceType,
     SwitchGraphicType,
     TapChangerTypes,
     TapModuleControl,
@@ -26,10 +27,12 @@ from VeraGridEngine.enumerations import (
     BusGraphicType,
     ShuntConnectionType,
     DynamicSimulationMode,
+    VoltageDependentPowerModel,
 )
 
 import VeraGridEngine.Devices as dev
 
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_voltage_dependent_power_rms_template
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 
 from VeraGridEngine.Devices.Branches.wire import Wire
@@ -5198,52 +5201,33 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
                                      cubics_by_objid=cubics_by_objid,
                                      bus_by_term_id=bus_by_term_id)
 
-    bmin: float = float(elmsvs.qmin)
-    bmax: float = float(elmsvs.qmax)
-    vset: float = float(elmsvs.usetp)
-    if elmsvs.i_ctrl == 1 and elmsvs.i_droop == 0 and (
-            elmsvs.nxcap != 0 or elmsvs.nfixcap != 0 or elmsvs.tcrmax != 0.0):
-        # Reuse the SVS range already calculated by the VSC import route.
-        # qmin is one capacitor step, not the whole bank's capacitive capability.
-        bmin = elmsvs.qmin * elmsvs.nxcap + elmsvs.Qfixcap * elmsvs.nfixcap
-        bmax = elmsvs.tcrmax + elmsvs.Qfixcap * elmsvs.nfixcap
+    # Native ratings use consumption convention. API B is positive capacitive.
+    fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
+    bmin: float = -(float(elmsvs.tcrmax) + fixed)
+    bmax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
+    actual: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
+    control_mode: ShuntControlMode
+    if elmsvs.i_ctrl == 0:
+        control_mode = ShuntControlMode.Locked
+    else:
+        control_mode = ShuntControlMode.Continuous
+    cshunt: dev.ControllableShunt = dev.ControllableShunt(
+        name=name, idtag=_ref_id(elmsvs.ID), number_of_steps=1, step=0,
+        G=0.0, B=actual, Bmin=bmin, Bmax=bmax, Gmin=0.0, Gmax=0.0,
+        active=(elmsvs.outserv == 0), vset=float(elmsvs.usetp),
+        control_mode=control_mode, control_bus=bus)
+    # Voltage-controlled Q is solved by the PV equation; do not also stamp
+    # the native starting susceptance as an independent fixed injection.
+    if control_mode == ShuntControlMode.Continuous:
+        cshunt.B = 0.0
+        actual = 0.0
     else:
         pass
-
-    if bmin < 0.0 and bmax > 0.0:
-        b_steps: np.ndarray = np.array([bmin, -bmin, bmax], dtype=float)
-        initial_step: int = 1
-    elif bmin == bmax:
-        b_steps = np.array([bmax], dtype=float)
-        initial_step = 0
-    else:
-        b_steps = np.array([bmin, (bmax - bmin)], dtype=float)
-        initial_step = 0
-
-    cshunt: dev.ControllableShunt = dev.ControllableShunt(
-        name=name,
-        idtag=_ref_id(elmsvs.ID),
-        number_of_steps=int(len(b_steps)),
-        step=int(initial_step),
-        g_per_step=0.0,
-        b_per_step=0.0,
-        Bmin=bmin,
-        Bmax=bmax,
-        Gmin=0.0,
-        Gmax=0.0,
-        active=(elmsvs.outserv == 0),
-        vset=vset,
-        control_mode=ShuntControlMode.Continuous,
-        control_bus=bus
-    )
-
-    cshunt.b_steps = b_steps
-    cshunt.g_steps = np.zeros(len(b_steps), dtype=float)
-    cshunt.active_steps = np.ones(len(b_steps), dtype=int)
-    cshunt.step = int(initial_step)
-    # ElmSvs susceptances connect AB, BC and CA, including with balanced control.
+    cshunt.b_steps = np.array((actual,), dtype=float)
+    cshunt.g_steps = np.zeros(1, dtype=float)
+    cshunt.active_steps = np.ones(1, dtype=int)
+    cshunt.step = 0
     cshunt.conn = ShuntConnectionType.Delta
-
     return bus, cshunt
 
 
@@ -7117,6 +7101,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         grid: dev.MultiCircuit,
                         stacubic_dict: Dict[str, List[int]],
                         use_vsc_for_injections: bool,
+                        use_dynamic_information: bool,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
@@ -7138,6 +7123,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     """
     terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
+        shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
         if use_vsc_for_injections:
             dc_bus, vsc = convert_dgs_svs_to_vsc(
                 elmsvs=elmsvs,
@@ -7151,6 +7137,27 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
             grid.add_vsc(vsc)
+        elif elmsvs.i_ctrl == 2:
+            # A PQ injection expresses the native load-flow Q objective without
+            # extending generic shunt data or introducing an artificial DC grid.
+            bus: dev.Bus = get_injection_bus(
+                elm_id=elmsvs.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            # TODO: When connecting the DGS static grid, enforce the native SVC
+            # susceptance limits Bmin*|V|^2 <= Q <= Bmax*|V|^2 for this PQ host.
+            source: dev.StaticGenerator = dev.StaticGenerator(
+                name=elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}",
+                idtag=_ref_id(elmsvs.ID), P=0.0, Q=-float(elmsvs.qsetp),
+                active=(elmsvs.outserv == 0))
+            _apply_cubicle_switch_state(device=source, element_id=elmsvs.ID,
+                                        cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
+            grid.add_static_generator(bus=bus, api_obj=source)
+            shunt = source
+            if use_complete_models_for_injections and complete_injection_hosts is not None:
+                complete_injection_hosts.append(source)
+            else:
+                pass
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
                                              buses=grid.buses, cubics_by_objid=cubics_by_objid,
@@ -7159,6 +7166,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
             _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
+            shunt = droop_shunt
             grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(droop_shunt)
@@ -7173,9 +7181,62 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
             _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+            if elmsvs.i_ctrl == 0:
+                fixed_shunt: dev.Shunt = dev.Shunt(
+                    name=cshunt.name, idtag=cshunt.idtag, G=0.0,
+                    B=cshunt.B, active=cshunt.active)
+                fixed_shunt.conn = ShuntConnectionType.Delta
+                grid.add_shunt(bus=bus, api_obj=fixed_shunt)
+                shunt = fixed_shunt
+            else:
+                grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+                shunt = cshunt
             if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(cshunt)
+                complete_injection_hosts.append(shunt)
+            else:
+                pass
+
+
+        if shunt is not None:
+            if isinstance(shunt, dev.ControllableShunt):
+                # Both droop and ordinary voltage control resolve the same native
+                # controlled node and optional bus-target voltage selection.
+                node_id: str = _ref_id(elmsvs.cpCtrlNode)
+                node: dev.Bus | None = bus_by_term_id.get(node_id, None)
+                if node is not None:
+                    shunt.control_bus = node
+                else:
+                    node = shunt.bus
+                if elmsvs.uset_mode == 1:
+                    source_node: ElmTerm | None = terms_by_id.get(node_id, None)
+                    if source_node is None:
+                        source_node = next((term for term in dgs_grid.elmterms
+                                            if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
+                    else:
+                        pass
+                    if source_node is not None:
+                        shunt.Vset = float(source_node.vtarget)
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+            if use_dynamic_information:
+                # Hold the solved P/Q and voltage as event parameters. This is
+                # the existing constant-admittance law, without API B overriding
+                # the controller's solved operating susceptance during RMS init.
+                template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
+                    vfactory=grid.var_factory,
+                    voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                    name="DGS native SVC held susceptance")
+                template.tpe = shunt.device_type
+                shunt.rms_template = template
+                grid.add_rms_model(template)
+            else:
+                pass
+        else:
+            pass
 
 
 def _add_elmcoup_switches(dgs_grid: DgsCircuit,
@@ -9012,6 +9073,8 @@ def dgs_to_circuit(path: str,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
+        use_dynamic_information=(use_dynamic_information
+                                 and dynamic_simulation_mode == DynamicSimulationMode.RMS),
         use_complete_models_for_injections=use_complete_models_for_injections,
         complete_injection_hosts=complete_injection_hosts,
         logger=logger,
