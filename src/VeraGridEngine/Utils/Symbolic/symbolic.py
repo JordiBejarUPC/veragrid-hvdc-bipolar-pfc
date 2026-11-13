@@ -539,7 +539,7 @@ class Var(Expr):
         except KeyError as exc:
             raise ValueError(f"No value for uid '{self.uid}'.") from exc
 
-    def subs(self, mapping: Dict[Var | str, Expr]) -> Expr:
+    def subs(self, mapping: Dict[Expr | str, Expr]) -> Expr:
         """
         Substitute this variable
         :param mapping:

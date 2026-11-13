@@ -9,7 +9,7 @@ import uuid
 
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, SharedVarReferenceType
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, SharedVarReferenceType, NUMBER
 
 
 def _new_uid() -> int:
@@ -559,7 +559,7 @@ class VarFactory(EditableDevice):
             return self._diff_var_dict[uid]
 
     def add_const(self,
-                  value: float | None = None,
+                  value: NUMBER | None = None,
                   uid: int | None = None,
                   name: str = "") -> Const:
         """

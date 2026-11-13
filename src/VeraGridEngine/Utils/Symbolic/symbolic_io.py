@@ -295,7 +295,40 @@ def expr_to_dict(expr: Expr | Comparison,
         raise TypeError(f"Unsupported Expr subclass: {type(expr).__name__}")
 
 
-def expr_list_to_list(lst: List[Expr | Comparison],
+def expr_list_to_list(lst: List[Expr],
+                      const_dict: Dict[int, Const],
+                      var_dict: Dict[int, Var],
+                      diff_var_dict: Dict[int, Var],
+                      composite_expression_ids: Dict[int, int] | None = None) -> List[PersistedRecord]:
+    """
+
+    :param lst:
+    :param const_dict:
+    :param var_dict:
+    :param diff_var_dict:
+    :param composite_expression_ids: Object identities already serialized in the current block
+    :return:
+    """
+    active_composite_expression_ids: Dict[int, int]
+    if composite_expression_ids is None:
+        active_composite_expression_ids = dict()
+    else:
+        active_composite_expression_ids = composite_expression_ids
+
+    lst2: List[PersistedRecord] = list()
+
+    for expr in lst:
+        lst2.append(
+            expr_to_dict(expr=expr,
+                         const_dict=const_dict,
+                         var_dict=var_dict,
+                         diff_var_dict=diff_var_dict,
+                         composite_expression_ids=active_composite_expression_ids)
+        )
+    return
+
+
+def expr_comp_list_to_list(lst: List[Expr | Comparison],
                       const_dict: Dict[int, Const],
                       var_dict: Dict[int, Var],
                       diff_var_dict: Dict[int, Var],
@@ -326,6 +359,7 @@ def expr_list_to_list(lst: List[Expr | Comparison],
                          composite_expression_ids=active_composite_expression_ids)
         )
     return lst2
+
 
 
 def parse_expr(data: Dict[str, Any],
@@ -720,7 +754,7 @@ class BlockSaver:
             composite_expression_ids=composite_expression_ids
         )
 
-        inequality_expressions: List[Dict[str, Any]] = expr_list_to_list(
+        inequality_expressions: List[Dict[str, Any]] = expr_comp_list_to_list(
             lst=blk.inequalities,
             const_dict=self.var_factory.get_const_dict(),
             var_dict=self.var_factory.get_vars_dict(),
@@ -2111,30 +2145,30 @@ class BlockParser:
                                     else:
                                         pass
 
-                            if static_parameter_owner is None or static_parameter_var is None:
-                                pass
-                            elif static_parameter_owner is block_item:
-                                block_item.api_obj_mapping[mapping_key] = static_parameter_var
-                                migrated_parameter_count += 1
-                            else:
-                                retained_static_target: Var | None = (
-                                    static_parameter_owner.api_obj_mapping.get(mapping_key, None)
-                                )
-                                if retained_static_target is None:
-                                    static_parameter_owner.api_obj_mapping[mapping_key] = static_parameter_var
-                                    mapping_keys_to_remove.append(mapping_key)
-                                    migrated_parameter_count += 1
-                                elif retained_static_target.non_mutable_uid == stable_uid:
-                                    mapping_keys_to_remove.append(mapping_key)
+                            if static_parameter_owner is not None and static_parameter_var is not None:
+
+                                if static_parameter_owner is block_item:
+                                    block_item.api_obj_mapping[mapping_key] = static_parameter_var
                                     migrated_parameter_count += 1
                                 else:
-                                    self._add_warning(
-                                        msg="Legacy static API mapping conflicts with the child parameter owner",
-                                        block_name=block_item.name,
-                                        block_uid=block_item.uid,
-                                        field_name="api_obj_mapping",
-                                        missing_uid=stable_uid,
+                                    retained_static_target: Var | None = (
+                                        static_parameter_owner.api_obj_mapping.get(mapping_key, None)
                                     )
+                                    if retained_static_target is None:
+                                        static_parameter_owner.api_obj_mapping[mapping_key] = static_parameter_var
+                                        mapping_keys_to_remove.append(mapping_key)
+                                        migrated_parameter_count += 1
+                                    elif retained_static_target.non_mutable_uid == stable_uid:
+                                        mapping_keys_to_remove.append(mapping_key)
+                                        migrated_parameter_count += 1
+                                    else:
+                                        self._add_warning(
+                                            msg="Legacy static API mapping conflicts with the child parameter owner",
+                                            block_name=block_item.name,
+                                            block_uid=block_item.uid,
+                                            field_name="api_obj_mapping",
+                                            missing_uid=stable_uid,
+                                        )
                     elif stable_uid in runtime_parameter_uids:
                         if mapping_is_legacy_dynamic:
                             # Old composite models exposed child-owned event
@@ -2795,7 +2829,7 @@ class BlockParser:
             else:
                 pass
 
-        procedural_logic_data: List[ProceduralLogicData] = list()
+        procedural_logic_data: List[ProceduralLogicData | ProceduralLogicBase] = list()
         procedural_entry: PersistedValue
         for procedural_entry in data.get("procedural_logic", list()):
             validated_procedural_entry: ProceduralLogicData = require_declarative_record(
