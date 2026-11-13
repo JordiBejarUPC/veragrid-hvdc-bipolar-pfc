@@ -1,0 +1,960 @@
+[
+  {
+    "file": "bess_base.dgs",
+    "corpus": "native_options_pf2024",
+    "sha256": "549ceb6a880afbafedd48078b4277b62bef1284089a0de7734db0ad3e6f4f4c8",
+    "status": "failed",
+    "stages": {
+      "parse": {
+        "passed": true,
+        "seconds": 0.018091928999638185,
+        "counts": {
+          "elmterms": 5,
+          "elmsyms": 0,
+          "elmgenstats": 0,
+          "elmvscs": 0,
+          "elmdsls": 14,
+          "elmcomps": 2
+        }
+      },
+      "import": {
+        "passed": true,
+        "seconds": 0.5989301209920086,
+        "buses": 5,
+        "generators": 0,
+        "static_generators": 0,
+        "templates": 10,
+        "frequency_hz": 50.0
+      },
+      "load_flow": {
+        "passed": true,
+        "seconds": 26.24278716799745,
+        "converged": true
+      },
+      "initialization_build": {
+        "passed": true,
+        "seconds": 0.03554698200605344,
+        "finite": true,
+        "variables": 30,
+        "states": 0
+      },
+      "algebraic_projection": {
+        "passed": false,
+        "seconds": 0.03006120800273493,
+        "error": "ValueError: Algebraic projection did not converge: residual=0.002500000669300626"
+      }
+    },
+    "diagnostics": [
+      {
+        "severity": "Warning",
+        "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+        "device": "Onduleur NIDEC GF",
+        "value": "i_acdc=0"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS converter RMS selection unsupported; device kept inactive",
+        "device": "Onduleur NIDEC GF",
+        "value": "iVIsource=1 (independent AC/DC sources)"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS converter options require an unsupported RMS equipment model",
+        "device": "Onduleur NIDEC GF",
+        "value": "iVIsource=1 (independent AC/DC sources)"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=2, failed=0"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS dynamic host retained without activation because exact resolution or its native physical contract is incomplete",
+        "device": "Onduleur NIDEC GF",
+        "value": "1015"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=1"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "PCC Voltage",
+        "value": "1588"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "PCC Current",
+        "value": "1578"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "VSC Voltage",
+        "value": "1589"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "VSC Current",
+        "value": "1579"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "TR NIDEC",
+        "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Dummy Load",
+        "value": "DGS ElmLod Dummy Load: Pl0 -> P0; API=0.0; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Dummy Load",
+        "value": "DGS ElmLod Dummy Load: Ql0 -> Q0; API=0.0; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "AC Shunt/Filter",
+        "value": "DGS shunt RMS shell: b -> b; API=0.0031641500000000006; template=0.4"
+      },
+      {
+        "severity": "Information",
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.004165821010246873"
+      }
+    ],
+    "native_reference": {
+      "native_load_flow_code": null,
+      "native_initialization_code": null,
+      "study_case": "Study Case"
+    },
+    "assignments": [
+      {
+        "name": "Onduleur NIDEC GF",
+        "id": "1015",
+        "type": "VSC",
+        "active": false,
+        "template": "DGS VSC RMS shell",
+        "states": 0
+      }
+    ],
+    "coverage": {
+      "complete": false,
+      "unresolved_shells": [],
+      "inactive_hosts": [
+        "Onduleur NIDEC GF"
+      ],
+      "gap_messages": [
+        "DGS converter RMS selection unsupported; device kept inactive",
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic host retained without activation because exact resolution or its native physical contract is incomplete"
+      ]
+    },
+    "largest_algebraic_residuals": [
+      {
+        "index": 3,
+        "residual": -6.733730159809784e-05,
+        "equation": "(Qt) - ((u) * (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0))))))"
+      },
+      {
+        "index": 1,
+        "residual": -6.733730164531484e-05,
+        "equation": "(Qf) - ((u) * (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0))))))"
+      },
+      {
+        "index": 12,
+        "residual": -0.002499999054927557,
+        "equation": "((Pf) + (Pt)) - (((alpha1) + ((alpha2) * ((sqrt((((Pt) * (Pt)) + ((Qt) * (Qt))) + (1e-09))) / ((Vm) + (1e-09))))) + (((alpha3) * ((sqrt((((Pt) * (Pt)) + ((Qt) * (Qt))) + (1e-09))) / ((Vm) + (1e-09)))) * ((sqrt((((Pt) * (Pt)) + ((Qt) * (Qt))) + (1e-09))) / ((Vm) + (1e-09)))))"
+      },
+      {
+        "index": 20,
+        "residual": 0.002499999891152624,
+        "equation": "(P) + ((g) * ((Vdc) ** (2)))"
+      },
+      {
+        "index": 21,
+        "residual": -0.002500000399830599,
+        "equation": "((-1.0) * (Pf)) + ((1.0) * (P))"
+      },
+      {
+        "index": 13,
+        "residual": 0.002500000669300626,
+        "equation": "(Pt) - (-0.01)"
+      }
+    ],
+    "traceback": "Traceback (most recent call last):\n  File \"trunk/power_factory_validation/dgs_contract_variants/audit_dgs_runtime.py\", line 106, in audit_one\n    raise ValueError(f'Algebraic projection did not converge: residual={residual}')\nValueError: Algebraic projection did not converge: residual=0.002500000669300626\n"
+  },
+  {
+    "file": "nine_bus_avr_scpt.dgs",
+    "corpus": "native_additional_pf2024",
+    "sha256": "92fd634fae515f54e4b437e1325663b02fa1fe60a4ce55e791ed1ca7b00d73af",
+    "status": "complete",
+    "stages": {
+      "parse": {
+        "passed": true,
+        "seconds": 0.003814115989371203,
+        "counts": {
+          "elmterms": 9,
+          "elmsyms": 3,
+          "elmgenstats": 0,
+          "elmvscs": 0,
+          "elmdsls": 1,
+          "elmcomps": 1
+        }
+      },
+      "import": {
+        "passed": true,
+        "seconds": 0.09109489399997983,
+        "buses": 9,
+        "generators": 3,
+        "static_generators": 0,
+        "templates": 15,
+        "frequency_hz": 60.0
+      },
+      "load_flow": {
+        "passed": true,
+        "seconds": 0.6609168059949297,
+        "converged": true
+      },
+      "initialization_build": {
+        "passed": true,
+        "seconds": 0.36170895499526523,
+        "finite": true,
+        "variables": 202,
+        "states": 21
+      },
+      "algebraic_projection": {
+        "passed": true,
+        "seconds": 0.020633120002457872,
+        "residual": 8.249649852132279e-10,
+        "converged": true
+      },
+      "first_step": {
+        "passed": true,
+        "seconds": 0.02709628699813038,
+        "finite": true,
+        "converged": true,
+        "samples": 2
+      }
+    },
+    "diagnostics": [
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G1",
+        "value": ""
+      },
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G2",
+        "value": ""
+      },
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G3",
+        "value": ""
+      },
+      {
+        "severity": "Information",
+        "message": "DGS native equipment constructed and assembled",
+        "device": "G2",
+        "value": "121"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "severity": "Warning",
+        "message": "DGS dynamic model interface inputs also driven inside the model",
+        "device": "G2",
+        "value": "Vm"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.3651877133105799; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.60409556313993; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1759982682022423; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.9421912487147268; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: b -> b; API=-10.510682051867933; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1580068439688983; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.1876043792911486; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: b -> b; API=-5.975134533308591; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.3059999940553529; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.2820091384241146; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: b -> b; API=-5.588244962361526; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.3580007242822575; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.6171224732461358; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: b -> b; API=-13.697978596908442; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1489980692984683; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.1550874808900968; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: b -> b; API=-9.784270426363172; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.2089972704196446; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T1",
+        "value": ": b -> b; API=-17.36111111111111; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T1",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T2",
+        "value": ": b -> b; API=-16.0; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T2",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T3",
+        "value": ": b -> b; API=-17.064846416382252; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T3",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load A",
+        "value": "DGS ElmLod Load A: Pl0 -> P0; API=-1.25; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load A",
+        "value": "DGS ElmLod Load A: Ql0 -> Q0; API=-0.5; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load B",
+        "value": "DGS ElmLod Load B: Pl0 -> P0; API=-0.9; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load B",
+        "value": "DGS ElmLod Load B: Ql0 -> Q0; API=-0.3; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load C",
+        "value": "DGS ElmLod Load C: Pl0 -> P0; API=-1.0; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load C",
+        "value": "DGS ElmLod Load C: Ql0 -> Q0; API=-0.35; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.025044259993592277"
+      }
+    ],
+    "native_reference": {
+      "native_load_flow_code": 0,
+      "native_initialization_code": 0,
+      "study_case": "06- Three Cycles IEEE Type 3 SCPT"
+    },
+    "assignments": [
+      {
+        "name": "G1",
+        "id": "120",
+        "type": "Generator",
+        "active": true,
+        "template": "DGS native uncontrolled ElmSym G1",
+        "states": 5
+      },
+      {
+        "name": "G2",
+        "id": "121",
+        "type": "Generator",
+        "active": true,
+        "template": "Plant_G2",
+        "states": 10
+      },
+      {
+        "name": "G3",
+        "id": "122",
+        "type": "Generator",
+        "active": true,
+        "template": "DGS native uncontrolled ElmSym G3",
+        "states": 6
+      }
+    ],
+    "coverage": {
+      "complete": true,
+      "unresolved_shells": [],
+      "inactive_hosts": [],
+      "gap_messages": []
+    },
+    "largest_algebraic_residuals": [
+      {
+        "index": 24,
+        "residual": -6.672506991378668e-11,
+        "equation": "(Pf) - ((u) * ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) - (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0))))))"
+      },
+      {
+        "index": 26,
+        "residual": 6.812383990251192e-11,
+        "equation": "(Pt) - ((u) * ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / ((vtap_t) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0))))))"
+      },
+      {
+        "index": 4,
+        "residual": -7.455897010899548e-11,
+        "equation": "(Pf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+      },
+      {
+        "index": 42,
+        "residual": 1.675347360841073e-10,
+        "equation": "(kfd) - (((xad_sat) * (x1d)) / (xdet_d))"
+      },
+      {
+        "index": 43,
+        "residual": -4.3449333020362246e-10,
+        "equation": "(k1d) - (((xad_sat) * (xfd)) / (xdet_d))"
+      },
+      {
+        "index": 56,
+        "residual": -8.249649852132279e-10,
+        "equation": "(ifd) - (((kfd) * (ID)) + ((((((xad_sat) + (xrld)) + (x1d)) * (psifd)) - (((xad_sat) + (xrld)) * (psi1d))) / (xdet_d)))"
+      }
+    ],
+    "equilibrium": {
+      "passed": true,
+      "max_state_residual": 5.722444740285937e-10,
+      "largest_states": [
+        {
+          "name": "psi1d",
+          "residual": -7.696609619126422e-11
+        },
+        {
+          "name": "psi1d",
+          "residual": -7.806394328505734e-11
+        },
+        {
+          "name": "psi2q",
+          "residual": 7.988060193936086e-11
+        },
+        {
+          "name": "psi2q",
+          "residual": 1.1225421142133444e-10
+        },
+        {
+          "name": "{K/(1+sT)}___x",
+          "residual": 5.589643562823692e-10
+        },
+        {
+          "name": "1/(K+sT)__x",
+          "residual": 5.722444740285937e-10
+        }
+      ]
+    }
+  },
+  {
+    "file": "nine_bus_load_flow.dgs",
+    "corpus": "native_additional_pf2024",
+    "sha256": "55ebd624072781366430432de57371cfd96088ca14b20a7cdd136618547d1cf9",
+    "status": "complete",
+    "stages": {
+      "parse": {
+        "passed": true,
+        "seconds": 0.002819058994646184,
+        "counts": {
+          "elmterms": 9,
+          "elmsyms": 3,
+          "elmgenstats": 0,
+          "elmvscs": 0,
+          "elmdsls": 0,
+          "elmcomps": 1
+        }
+      },
+      "import": {
+        "passed": true,
+        "seconds": 0.04659398000512738,
+        "buses": 9,
+        "generators": 3,
+        "static_generators": 0,
+        "templates": 15,
+        "frequency_hz": 60.0
+      },
+      "load_flow": {
+        "passed": true,
+        "seconds": 0.010935450001852587,
+        "converged": true
+      },
+      "initialization_build": {
+        "passed": true,
+        "seconds": 0.5508796170033747,
+        "finite": true,
+        "variables": 170,
+        "states": 17
+      },
+      "algebraic_projection": {
+        "passed": true,
+        "seconds": 0.00043608299165498465,
+        "residual": 9.800010802862857e-11,
+        "converged": true
+      },
+      "first_step": {
+        "passed": true,
+        "seconds": 0.000552040000911802,
+        "finite": true,
+        "converged": true,
+        "samples": 2
+      }
+    },
+    "diagnostics": [
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G1",
+        "value": ""
+      },
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G2",
+        "value": ""
+      },
+      {
+        "severity": "Warning",
+        "message": "YN grounding was not exported; retaining the legacy grounded connection",
+        "device": "G3",
+        "value": ""
+      },
+      {
+        "severity": "Information",
+        "message": "DGS native equipment constructed and assembled",
+        "device": "G2",
+        "value": "71"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "severity": "Information",
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.3651877133105799; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.60409556313993; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-5",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1759982682022423; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.9421912487147268; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: b -> b; API=-10.510682051867933; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 4-6",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1580068439688983; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.1876043792911486; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: b -> b; API=-5.975134533308591; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 5-7",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.3059999940553529; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.2820091384241146; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: b -> b; API=-5.588244962361526; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 6-9",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.3580007242822575; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.6171224732461358; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: b -> b; API=-13.697978596908442; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 7-8",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.1489980692984683; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.1550874808900968; template=5"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: b -> b; API=-9.784270426363172; template=-12"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line 8-9",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.2089972704196446; template=0.03"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T1",
+        "value": ": b -> b; API=-17.36111111111111; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T1",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T2",
+        "value": ": b -> b; API=-16.0; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T2",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T3",
+        "value": ": b -> b; API=-17.064846416382252; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "T3",
+        "value": ": tap_phase -> phi; API=2.6179938779914944; template=0.0"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load A",
+        "value": "DGS ElmLod Load A: Pl0 -> P0; API=-1.25; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load A",
+        "value": "DGS ElmLod Load A: Ql0 -> Q0; API=-0.5; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load B",
+        "value": "DGS ElmLod Load B: Pl0 -> P0; API=-0.9; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load B",
+        "value": "DGS ElmLod Load B: Ql0 -> Q0; API=-0.3; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load C",
+        "value": "DGS ElmLod Load C: Pl0 -> P0; API=-1.0; template=P"
+      },
+      {
+        "severity": "Information",
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Load C",
+        "value": "DGS ElmLod Load C: Ql0 -> Q0; API=-0.35; template=Q"
+      },
+      {
+        "severity": "Information",
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.012851474006311037"
+      }
+    ],
+    "native_reference": {
+      "native_load_flow_code": 0,
+      "native_initialization_code": 0,
+      "study_case": "01- Load Flow"
+    },
+    "assignments": [
+      {
+        "name": "G1",
+        "id": "70",
+        "type": "Generator",
+        "active": true,
+        "template": "DGS native uncontrolled ElmSym G1",
+        "states": 5
+      },
+      {
+        "name": "G2",
+        "id": "71",
+        "type": "Generator",
+        "active": true,
+        "template": "Plant_G2",
+        "states": 6
+      },
+      {
+        "name": "G3",
+        "id": "72",
+        "type": "Generator",
+        "active": true,
+        "template": "DGS native uncontrolled ElmSym G3",
+        "states": 6
+      }
+    ],
+    "coverage": {
+      "complete": true,
+      "unresolved_shells": [],
+      "inactive_hosts": [],
+      "gap_messages": []
+    },
+    "largest_algebraic_residuals": [
+      {
+        "index": 150,
+        "residual": -4.972633416144845e-11,
+        "equation": "(((-1.0) * (Pt)) + ((-1.0) * (Pf))) + ((1.0) * (P))"
+      },
+      {
+        "index": 142,
+        "residual": 5.0057624711996596e-11,
+        "equation": "(((-1.0) * (Pt)) + ((-1.0) * (Pt))) + ((-1.0) * (Pf))"
+      },
+      {
+        "index": 147,
+        "residual": -6.117527318050264e-11,
+        "equation": "(((-1.0) * (Qt)) + ((-1.0) * (Qf))) + ((-1.0) * (Qf))"
+      },
+      {
+        "index": 144,
+        "residual": -7.444733718386942e-11,
+        "equation": "(((-1.0) * (Pf)) + ((-1.0) * (Pf))) + ((1.0) * (P))"
+      },
+      {
+        "index": 151,
+        "residual": -9.382211674235919e-11,
+        "equation": "(((-1.0) * (Qf)) + ((-1.0) * (Qt))) + ((-1.0) * (Qf))"
+      },
+      {
+        "index": 141,
+        "residual": -9.800010802862857e-11,
+        "equation": "(((-1.0) * (Qt)) + ((-1.0) * (Qt))) + ((-1.0) * (Qf))"
+      }
+    ],
+    "equilibrium": {
+      "passed": true,
+      "max_state_residual": 2.5256793788946617e-15,
+      "largest_states": [
+        {
+          "name": "psi1q",
+          "residual": 3.248108478008533e-17
+        },
+        {
+          "name": "psi1q",
+          "residual": -4.150608031111818e-16
+        },
+        {
+          "name": "psi2q",
+          "residual": -4.476936790957442e-16
+        },
+        {
+          "name": "psi1d",
+          "residual": 5.475711391423982e-16
+        },
+        {
+          "name": "psi1d",
+          "residual": -1.7242904003014713e-15
+        },
+        {
+          "name": "psi1d",
+          "residual": -2.5256793788946617e-15
+        }
+      ]
+    }
+  }
+]

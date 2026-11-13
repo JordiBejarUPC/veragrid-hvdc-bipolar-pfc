@@ -50,7 +50,15 @@ def exact_variable(model, name):
     return next(iter(variables.values()))
 
 
-def run(path, mode, step, output):
+def run(path: Path, mode: str, step: float, output: Path) -> dict:
+    """Exercise an imported machine and retain actual event execution evidence.
+
+    :param path: Native export input.
+    :param mode: Historical validation scenario identifier.
+    :param step: Integration step in seconds.
+    :param output: Trace directory.
+    :return: Execution and physical-response evidence.
+    """
 
     started = time.perf_counter()
     report = {'file':path.name, 'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -147,6 +155,11 @@ def run(path, mode, step, output):
         with (output/filename).open('w',newline='') as stream:
             writer=csv.writer(stream);writer.writerow(trace);writer.writerows(zip(*trace.values()))
         report['trace'] = filename
+        if mode in ('mechanical_step', 'excitation_step'):
+            report['event']['final_runtime_value'] = float(problem._variable_parameters_values[
+                problem.uid2idx_event_params[parameter.uid]])
+        else:
+            pass
         if not converged:
             residual = solver._residual
             equations = [*problem._state_eqs, *problem._algebraic_eqs]
@@ -154,6 +167,16 @@ def run(path, mode, step, output):
                 {'index':int(i),'residual':float(residual[i]),'equation':str(equations[i])}
                 for i in np.argsort(abs(residual))[-8:]]
         report['maximum_departure'] = {key:float(np.max(abs(column-column[0]))) for key,column in trace.items() if key!='time_s'}
+        report['controller_departures'] = list()
+        for block in host.rms_model.get_all_blocks():
+            for variable in block.out_vars:
+                if variable.uid in problem.uid2idx_vars:
+                    channel_values: np.ndarray = values[:, problem.uid2idx_vars[variable.uid]]
+                    report['controller_departures'].append(dict(block=block.name, variable=variable.name,
+                        initial=float(channel_values[0]), final=float(channel_values[-1]),
+                        maximum_departure=float(np.max(np.abs(channel_values-channel_values[0])))))
+                else:
+                    pass
         if mode!='baseline' and report['passed']:
             report['nonzero_response'] = max(report['maximum_departure'].values())>1e-6
             report['passed'] = report['nonzero_response']

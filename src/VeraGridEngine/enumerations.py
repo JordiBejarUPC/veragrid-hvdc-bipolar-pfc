@@ -301,6 +301,22 @@ class GeneratorControlMode(str, Enum):
             return s
 
 
+class SynchronousMachineModelType(Enum):
+    """Electrical state representation selected by a native machine type."""
+
+    Detailed = 'det'
+    Classical = 'cls'
+
+
+class SynchronousMachineSaturationType(Enum):
+    """Native PowerFactory RMS main-flux saturation selector (TypSym.isat)."""
+
+    NoneSelected = 0
+    Quadratic = 1
+    Tabular = 2
+    Exponential = 3
+
+
 class SynchronousMachineSpeedVariationMode(str, Enum):
     """Rotor-speed treatment in synchronous-machine stator equations."""
 

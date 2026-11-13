@@ -1,0 +1,76 @@
+{
+  "repository_revision_before_changes": "e3e1087db2fb219b15059614ba41bb054696d54c",
+  "date": "2026-11-13",
+  "native_jobs": {
+    "elmlod_fault_references": "463b7374e5834d3bb7473ec3730cbb8a",
+    "synchronous_baselines_and_faults": "f750541c93b8433f8ea78af6b926d2d3",
+    "maga_reference_step": "6cb2bcb752bb4a679fc86e87ff16503e",
+    "native_machine_selector_probe": "df84e1ab01e547e5a6aa55e7a532aded",
+    "explicit_classical_model_contract": "755ee2dca3fe471c9f394f14fbf8996c",
+    "additional_synchronous_references": "3207d4b5ead64ed4b73799cbdf806349"
+  },
+  "native_dgs_sha256_verified": [
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/synchronous_native/syn_classical.dgs",
+      "sha256": "f128a2af622bae3ef947ceed5401ea2e12bd52f8d5719adf87d02b7778f2675a"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/synchronous_native/syn_standard.dgs",
+      "sha256": "c1d4dadf72fa614be4d86fbc4585d1bd3aac2bdd63571fc61c58df36d67a95b8"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/synchronous_native/syn_amplidyne.dgs",
+      "sha256": "093499a582916e9f48de28b95c9d2b16aa600d917723125efaabe3266b07a2bd"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/synchronous_native/syn_pss.dgs",
+      "sha256": "18bf28c114da30ab6069227a1e844d1639188aae94790ab1470cc6c2d1a2aa01"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/classical_native/syn_classical_contract.dgs",
+      "sha256": "dcf32db9827bece1f99a62d48efbe97aaf514ffa7ffc52a018e6d3d9103f8fdc"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/maga_native/syn_maga.dgs",
+      "sha256": "32559c2cb49d34d06542e727d8c7d0c200e1112816aa27773f564396f8b58dc9"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/additional_native/syn_load_flow.dgs",
+      "sha256": "ed4ecd49a80500db80cac025a07c0e0f91f553200fc41caf04687d231ee46107"
+    },
+    {
+      "file": "trunk/power_factory_validation/dynamic_parity_20261113/additional_native/syn_scpt.dgs",
+      "sha256": "f737ef420c88cf4944d735f9b3272c32eda0ae5144f5ea2bced7a20c73b998c4"
+    }
+  ],
+  "local_solver": "Backward Euler, 1 ms; 0.5 ms refinement where recorded",
+  "native_stop_s": 0.4,
+  "metric_exclusion_window_around_switching_s": 0.005,
+  "genstat_references": "../dgs_contract_variants/genstat_static_matrix_20261110/native",
+  "genstat_temperature_contract": "Native resistance-temperature correction disabled in the saved benchmark; no temperature fitting",
+  "raw_values": "No offsets, response gain normalization, or fitted physical parameters",
+  "saturation_followup": {
+    "jobs": {
+      "native_standard_step": "8ce0de7cd5964e51b84ce3363f7c1552",
+      "native_standard_internal": "1750f92bc09a4bc2817daf942f7f4a7b",
+      "native_no_saturation": "8e45eb19c43d4da5a37fdd509022ae42",
+      "native_exponential": "13752267996b4a13a58cf6534528e937",
+      "native_maga_fine": "93c32eeccba142419b67408187910c45",
+      "native_synchronous_fine": "bd2c713fd98746e1a9bd4089bffdbb36"
+    },
+    "step_s": 0.000125,
+    "notes": "The three native_standard_* diagnostic manifests retained an older step_s=0.001 report constant; actual inc.dtgrd and saved timestamps are 0.000125 s. Native manifests remain unmodified.",
+    "native_dgs_sha256": {
+      "native_standard_fine/syn_standard_fine.dgs": "ef8055687b16c77587d15440d469fbf06c4bae9c496fd8bb6c7afc06ff0b091b",
+      "native_standard_no_saturation/syn_standard_no_saturation.dgs": "d5faeff696045262e83c1a49a9a74aa7267033de7013316563c9a1496c5b3c5d",
+      "native_standard_exponential/syn_standard_exponential.dgs": "3d7a513051c15346865633ef6f53da6a9f7d64747b03b88368e7ab3d7ed4564f",
+      "native_maga_fine/syn_maga.dgs": "82076bd165fbe1223fa66f4d2f7ea2ff8866d5f66d1f2d7d7f55ea3ecaca4ac4",
+      "synchronous_native_fine/syn_load_flow.dgs": "44da35b42b1c46df8dbdbb30a482aba06530f2bfefedce93e3ca3a225d89cade",
+      "synchronous_native_fine/syn_pss.dgs": "b5b42cd5eb86404e28f6510251aede6938b560f9ad784cb7edd0b6d2661cae86",
+      "synchronous_native_fine/syn_classical.dgs": "2a03d9d3abceaaf06703dfdffe576ef15dfc31c404a1d197dc2f986481bcd028",
+      "synchronous_native_fine/syn_amplidyne.dgs": "532bb3b8bba6617a77c401437e6f55edefabd23c4012dfc3c02eef244b265e39",
+      "synchronous_native_fine/syn_standard.dgs": "4d023bef5a0120f691f616fdf298f0b9066ea3d24c5b5c01a5f2ca8c34769fc9",
+      "synchronous_native_fine/syn_scpt.dgs": "b58124f3be4b27b199b2fcbfb986a4863455714a2642eb737d2cc0ad1aadc7c3"
+    }
+  }
+}

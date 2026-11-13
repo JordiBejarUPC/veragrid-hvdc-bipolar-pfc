@@ -5210,7 +5210,7 @@ class TypLod(DGSElement):
 
 class TypSym(DGSElement):
     __slots__ = (
-        "ID", "loc_name", "fold_id", "sgn", "ugn", "cosn", "xd", "xq",
+        "ID", "loc_name", "fold_id", "sgn", "ugn", "cosn", "xd", "xq", "model_inp",
         "xdsss", "xstr", "rstr", "xdsat", "satur", "sg10", "sg12",
         "sg10q", "sg12q", "isat", "isat_salient", "iusesat",
         "speed_variation_mode", "saturation_smoothing_factor",
@@ -5228,6 +5228,7 @@ class TypSym(DGSElement):
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
+        DgsProperty('model_inp', 'a:8', 'Electrical model: cls or det', py_name='model_inp', optional=True),
         DgsProperty('sgn', 'r', 'Rated Apparent Power in MVA', py_name='sgn'),
         DgsProperty('ugn', 'r', 'Rated voltage in kV', py_name='ugn'),
         DgsProperty('cosn', 'r', 'Rated Power Factor', py_name='cosn'),
@@ -5242,7 +5243,7 @@ class TypSym(DGSElement):
         DgsProperty('sg12', 'r', 'd-axis saturation at 1.2 p.u. flux', py_name='sg12', optional=True),
         DgsProperty('sg10q', 'r', 'q-axis saturation at 1.0 p.u. flux', py_name='sg10q', optional=True),
         DgsProperty('sg12q', 'r', 'q-axis saturation at 1.2 p.u. flux', py_name='sg12q', optional=True),
-        DgsProperty('isat', 'i', 'Main-flux saturation axis mode', py_name='isat', optional=True),
+        DgsProperty('isat', 'i', 'RMS main-flux curve: 0 none, 1 quadratic, 2 table, 3 exponential', py_name='isat', optional=True),
         DgsProperty('isatSalient', 'i', 'Salient-pole saturation axis mode', py_name='isat_salient', optional=True),
         DgsProperty('iusesat', 'i', 'Use saturated reactance value selector', py_name='iusesat', optional=True),
         DgsProperty(
@@ -5329,6 +5330,7 @@ class TypSym(DGSElement):
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
+        self.model_inp: str | None = None
         self.sgn: float = 0.1
         self.ugn: float = 0.0
         self.cosn: float = 0.0
