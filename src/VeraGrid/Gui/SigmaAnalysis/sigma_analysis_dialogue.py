@@ -386,7 +386,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
         :return:
         """
         if self.mdl is not None:
-            file, filter = QtWidgets.QFileDialog.getSaveFileName(
+            file, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
                 self,
                 self.tr("Export results"),
                 "",

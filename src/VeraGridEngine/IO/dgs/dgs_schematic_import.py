@@ -1271,6 +1271,17 @@ def select_preferred_root_diagram_id(dgs_grid: DgsCircuit,
     return best_id
 
 
+def _dgs_squared_distance(point: Tuple[float, float], center: Tuple[float, float]) -> float:
+    """
+    Compute the squared Euclidean distance between a route point and a symbol center.
+
+    :param point: Route point coordinates ``(x, y)``.
+    :param center: Symbol center coordinates ``(x, y)``.
+    :return: Squared Euclidean distance.
+    """
+    return ((point[0] - center[0]) ** 2) + ((point[1] - center[1]) ** 2)
+
+
 def build_dgs_branch_route_points_for_graphic(graphic: IntGrf,
                                               connections_by_graphic_id: Dict[str, List[IntGrfcon]]) -> List[Tuple[float, float]]:
     """
@@ -1299,18 +1310,18 @@ def build_dgs_branch_route_points_for_graphic(graphic: IntGrf,
         right_points: List[Tuple[float, float]] = extract_dgs_connection_points(ordered_connections[1])
         graphic_center: Tuple[float, float] = (float(graphic.rCenterX), float(graphic.rCenterY))
 
-        def squared_distance(point: Tuple[float, float]) -> float:
-            return ((point[0] - graphic_center[0]) ** 2
-                    + (point[1] - graphic_center[1]) ** 2)
-
         # PowerFactory commonly terminates each connector at a different edge
         # of the inline symbol, so exact endpoint equality is not a valid merge
         # requirement. Orient side zero outer-to-inner and side one
         # inner-to-outer, preserving the symbol gap as part of the route.
-        if squared_distance(left_points[0]) < squared_distance(left_points[-1]):
+        if _dgs_squared_distance(left_points[0], graphic_center) < _dgs_squared_distance(left_points[-1], graphic_center):
             left_points.reverse()
-        if squared_distance(right_points[-1]) < squared_distance(right_points[0]):
+        else:
+            pass
+        if _dgs_squared_distance(right_points[-1], graphic_center) < _dgs_squared_distance(right_points[0], graphic_center):
             right_points.reverse()
+        else:
+            pass
 
         route_points_dgs = list(left_points)
         if are_dgs_points_close(route_points_dgs[-1], right_points[0]):

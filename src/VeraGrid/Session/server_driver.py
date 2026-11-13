@@ -100,7 +100,7 @@ class JobsModel(QtCore.QAbstractTableModel):
                 return job.instruction.operation.value
             elif index.column() == 4:
                 return job.status.value
-            elif index.column() == 4:
+            elif index.column() == 5:
                 return job.progress
             else:
                 return ""
@@ -516,14 +516,13 @@ class ServerDriver(QThread):
             "accept": "application/json",
             "API-Key": api_key
         }
-        response = requests.delete(url, headers=headers, verify=self._certificate_path)
+        response = requests.delete(url, headers=headers, verify=self._certificate_path, timeout=30)
 
         if response.status_code == 200:
             return response.json()
         else:
             response.raise_for_status()
-
-        self.get_jobs()
+            return dict()
 
     def download_results(self, job_id: str, api_key: str, local_filename: str):
         """
@@ -545,7 +544,7 @@ class ServerDriver(QThread):
         chunk_size = 1024 * 1024  # 1 MB
         sent = 0
         # Stream the download to avoid loading the entire file into memory
-        with requests.get(url, headers=headers, stream=True, verify=self._certificate_path) as response:
+        with requests.get(url, headers=headers, stream=True, verify=self._certificate_path, timeout=30) as response:
 
             if response.status_code == 200:
 
@@ -575,14 +574,13 @@ class ServerDriver(QThread):
             "accept": "application/json",
             "API-Key": api_key
         }
-        response = requests.post(url, headers=headers, verify=self._certificate_path)
+        response = requests.post(url, headers=headers, verify=self._certificate_path, timeout=30)
 
         if response.status_code == 200:
             return response.json()
         else:
             response.raise_for_status()
-
-        self.get_jobs()
+            return dict()
 
     def run(self) -> None:
         """

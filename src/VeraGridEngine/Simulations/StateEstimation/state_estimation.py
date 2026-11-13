@@ -877,7 +877,8 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
     iter_ = 0
     converged = False
     norm_f = 1e20
-    error_list = []
+    Scalc = V * np.conj(Ybus @ V)
+    error_list = list()
     # Step control parameters
     max_step_va = 0.3  # radians
     max_step_vm = 0.2  # per unit
@@ -904,7 +905,7 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
         # Solve for state update
         try:
             dx = spsolve(G_reg, g)
-        except:
+        except (RuntimeError, ValueError, np.linalg.LinAlgError):
             # If matrix is singular, use pseudo-inverse
             dx = spilu(G).solve(g)
         # Update state
@@ -1100,6 +1101,8 @@ def decoupled_state_estimation(nc: NumericalCircuit,
     max_V_step = 0.2
     iter_count = 0
     converged = False
+    norm_f = 1e20
+    Scalc = V * np.conj(Ybus @ V)
     previous_max_update = 1e6
 
     while not converged and iter_count < max_iter:

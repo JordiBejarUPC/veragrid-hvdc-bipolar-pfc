@@ -1815,7 +1815,8 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
         _drop_nonfinite_initialization_entries(self)
-        if self.options.initialization_method == EmtInitializationMethod.Explicit:
+        if (self.initialization_report is not None
+            and self.options.initialization_method == EmtInitializationMethod.Explicit):
             # Explicit initialization only evaluates device seeds. Record the
             # assembled network error instead of reporting the default zero.
             algebraic_residual = max(

@@ -489,37 +489,6 @@ class VSC(BranchParent):
                               alpha=0.0033,
                               device_type=DeviceType.VscDevice)
 
-        # TODO SANPEN: this is making the ntc test fail
-        # if bus_from is not None and bus_dc_n is not None and bus_to is not None:
-        #     if bus_from.is_dc and bus_dc_n.is_dc and not bus_to.is_dc:
-        #         # self._bus_dc_p = bus_dc_p
-        #         # self._bus_dc_n = bus_dc_n
-        #         # self._bus_ac = bus_ac
-        #
-        #         # self._cn_dc_p = cn_dc_p
-        #         # self._cn_dc_n = cn_dc_n
-        #         # self._cn_ac = cn_ac
-        #
-        #         self._bus_from = bus_from
-        #         self._bus_dc_n = bus_dc_n
-        #         self._bus_to = bus_to
-        #
-        #     else:
-        #         raise Exception('Impossible connecting a VSC device here. '
-        #                         'VSC devices must be connected between 1 AC and 2 DC buses')
-        # else:
-        #     # self._bus_dc_p = None
-        #     # self._bus_dc_n = None
-        #     # self._bus_ac = None
-        #
-        #     # self._cn_dc_p = None
-        #     # self._cn_dc_n = None
-        #     # self._cn_ac = None
-        #
-        #     self._bus_from = None
-        #     self._bus_dc_n = None
-        #     self._bus_to = None
-
         # the VSC must only connect from an DC to a AC bus
         # this connectivity sense is done to keep track with the articles that set it
         # from -> DC
@@ -633,14 +602,14 @@ class VSC(BranchParent):
                 raise Exception(str(type(value)) + 'not supported to be set into a _bus_from')
 
     @property
-    def bus_dc_n(self) -> Bus:
+    def bus_dc_n(self) -> Bus | None:
         """
         Get the DC negative bus
         """
         return self._bus_dc_n
 
     @bus_dc_n.setter
-    def bus_dc_n(self, value: Bus):
+    def bus_dc_n(self, value: Bus | None) -> None:
         if value is None:
             self._bus_dc_n = value
         else:

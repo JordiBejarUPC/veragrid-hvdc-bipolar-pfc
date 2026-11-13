@@ -65,7 +65,7 @@ class AssociationsModel(WrappableTableModel):
         self._sp_data: List[Dict[int, Association]] = list()
 
         for i, obj in enumerate(self._objects):
-            associations_list: List[Association] = getattr(obj, self._gc_prop.name)
+            associations_list: Associations = obj.get_property_value(prop=self._gc_prop)
             entries_dict = {self._associated_obj_2_idx[asoc.api_object]: asoc for asoc in associations_list}
             self._sp_data.append(entries_dict)
 
@@ -81,7 +81,7 @@ class AssociationsModel(WrappableTableModel):
         :return: Association or None
         """
         # return self._sp_data[i].get(j, None)
-        associations: Associations = getattr(self._objects[i], self._gc_prop.name)
+        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
         associated_obj = self._associated_objects[j]
         return associations.at_key(associated_obj.idtag)
 
@@ -93,7 +93,7 @@ class AssociationsModel(WrappableTableModel):
         :param value: value to associate
         :return: Association
         """
-        associations: Associations = getattr(self._objects[i], self._gc_prop.name)
+        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
         assoc = associations.add_object(api_object=self._associated_objects[j], val=value)
         return assoc
 
@@ -104,7 +104,7 @@ class AssociationsModel(WrappableTableModel):
         :param j: column index
         :return: Association or None
         """
-        associations: Associations = getattr(self._objects[i], self._gc_prop.name)
+        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
         associated_obj = self._associated_objects[j]
         associations.remove_by_key(associated_obj.idtag)
 

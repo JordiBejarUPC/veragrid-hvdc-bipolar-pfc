@@ -4000,6 +4000,33 @@ class IntGrf(DGSElement):
         return obj
 
 
+def _parse_intgrfcon_float_vector(
+        parts: List[str],
+        header_map: dict[str, int],
+        prefix: str,
+        size: int,
+) -> List[float]:
+    """
+    Parse a contiguous prefix-indexed float vector from one DGS row.
+
+    :param parts: Split row fields.
+    :param header_map: Column name to index map.
+    :param prefix: Column prefix (e.g. ``rX`` or ``rY``).
+    :param size: Maximum number of indexed elements.
+    :return: Parsed floating-point values up to the first blank or invalid slot.
+    """
+    values: List[float] = list()
+    for index in range(size):
+        raw_value: str | None = _dgs_get(parts=parts, header_map=header_map, key=f"{prefix}:{index}")
+        if raw_value is None or raw_value.strip() in {"", "*"}:
+            break
+        try:
+            values.append(float(raw_value.replace(",", ".")))
+        except ValueError:
+            break
+    return values
+
+
 class IntGrfcon(DGSElement):
     __slots__ = (
         "ID",
@@ -4114,20 +4141,8 @@ class IntGrfcon(DGSElement):
         obj: IntGrfcon = super().parse_line(line=line, header_map=header_map)
         parts: List[str] = _split_dgs_line(line)
 
-        def parse_float_vector(prefix: str, size: int) -> List[float]:
-            values: List[float] = list()
-            for index in range(size):
-                raw_value: str | None = _dgs_get(parts=parts, header_map=header_map, key=f"{prefix}:{index}")
-                if raw_value is None or raw_value.strip() in {"", "*"}:
-                    break
-                try:
-                    values.append(float(raw_value.replace(",", ".")))
-                except ValueError:
-                    break
-            return values
-
-        obj.rX = parse_float_vector(prefix="rX", size=int(obj.rX_SIZEROW))
-        obj.rY = parse_float_vector(prefix="rY", size=int(obj.rY_SIZEROW))
+        obj.rX = _parse_intgrfcon_float_vector(parts=parts, header_map=header_map, prefix="rX", size=int(obj.rX_SIZEROW))
+        obj.rY = _parse_intgrfcon_float_vector(parts=parts, header_map=header_map, prefix="rY", size=int(obj.rY_SIZEROW))
 
         matrix_points: List[tuple[float, float]] = list()
         for row_index in range(int(obj.points_SIZEROW)):

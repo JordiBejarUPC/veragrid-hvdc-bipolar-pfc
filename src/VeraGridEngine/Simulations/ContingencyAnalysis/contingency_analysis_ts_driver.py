@@ -469,39 +469,6 @@ class ContingencyAnalysisTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         return results
 
-    def run_newton_pa(self) -> ContingencyAnalysisTimeSeriesResults:
-        """
-        Run with Newton Power Analytics
-        :return:
-        """
-        res = newton_pa_contingencies(circuit=self.grid,
-                                      con_opt=self.options,
-                                      time_series=True,
-                                      time_indices=self.time_indices)
-
-        time_array = self.grid.time_profile[self.time_indices]
-
-        nb = self.grid.get_bus_number()
-        results = ContingencyAnalysisTimeSeriesResults(
-            n=nb,
-            nbr=self.grid.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True),
-            time_array=time_array,
-            original_time_array=self.grid.time_profile,
-            branch_names=self.grid.get_branch_names(add_hvdc=False, add_vsc=False, add_switch=True),
-            bus_names=self.grid.get_bus_names(),
-            bus_types=np.ones(nb, dtype=int),
-            con_names=self.grid.get_contingency_group_names(),
-            clustering_results=self.clustering_results
-        )
-
-        # results.S[t, :] = res_t.S.real.max(axis=0)
-        results.max_flows = np.abs(res.contingency_flows)
-        results.max_loading = res.contingency_loading
-
-        translate_contingency_report(newton_report=res.report, veragrid_report=results.report)
-
-        return results
-
     def run_gslv(self) -> ContingencyAnalysisTimeSeriesResults:
         """
         Run with Newton Power Analytics

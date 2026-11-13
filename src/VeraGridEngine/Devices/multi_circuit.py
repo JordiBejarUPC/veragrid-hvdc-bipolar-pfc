@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import getpass
 import cmath
 import copy
 import numpy as np
@@ -64,12 +65,9 @@ def get_system_user() -> str:
     :return: string with the system mac address and the current user
     """
 
-    # get the proper function to find the user depending on the platform
-    if 'USERNAME' in os.environ:
-        user = os.environ["USERNAME"]
-    elif 'USER' in os.environ:
-        user = os.environ["USER"]
-    else:
+    try:
+        user = getpass.getuser()
+    except Exception:
         user = ''
 
     try:
@@ -942,19 +940,14 @@ class MultiCircuit(Assets):
                 f = bus_dictionary[branch.bus_from.idtag]
                 t = bus_dictionary[branch.bus_to.idtag]
 
-                # TODO: Refactor to not use hasattr
-                if branch.device_type in [DeviceType.LineDevice,
-                                          DeviceType.DCLineDevice,
-                                          DeviceType.HVDCLineDevice]:
-                    if hasattr(branch, 'X'):
-                        w = branch.X
-                    else:
-                        w = 1e-3
+                if isinstance(branch, dev.Line):
+                    w = branch.X
+                elif branch.device_type == DeviceType.DCLineDevice or branch.device_type == DeviceType.HVDCLineDevice:
+                    w = 1e-3
+                elif isinstance(branch, (dev.Transformer2W, dev.SeriesReactance, dev.Switch, dev.UPFC, dev.Branch)):
+                    w = branch.X
                 else:
-                    if hasattr(branch, 'X'):
-                        w = branch.X
-                    else:
-                        w = 1e-6
+                    w = 1e-6
 
                 # self.graph.add_edge(f, t)
                 tuples.append((f, t, w))
@@ -2768,10 +2761,10 @@ class MultiCircuit(Assets):
             all_elements_dict, dict_ok = self.get_all_elements_dict()
 
         for inv in investments_list:
-            device_idtag = inv.device_idtag
-            device = all_elements_dict[device_idtag]
+            device_idtag: str = inv.device_idtag
+            device: EditableDevice | None = all_elements_dict.get(device_idtag, None)
 
-            if hasattr(device, 'active'):
+            if device is not None and hasattr(device, 'active'):
                 # apply_investment says "you should apply the investment status to the device" or
                 # "you should apply the not(investment status) to the device".
                 device_status = inv.status if apply_investment else (not inv.status)
@@ -2779,6 +2772,10 @@ class MultiCircuit(Assets):
                 profile = device.get_profile('active')
                 if profile is not None:
                     profile.fill(device_status)
+                else:
+                    pass
+            else:
+                pass
 
     def merge_buses(self, bus1: dev.Bus, bus2: dev.Bus):
         """

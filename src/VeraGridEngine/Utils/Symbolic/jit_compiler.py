@@ -35,6 +35,7 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 
 # Import libraries for utils
 import ast
+import sys
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -49,11 +50,12 @@ import scipy.sparse as sp
 from collections import defaultdict, ChainMap
 
 #RMS
-from VeraGridEngine.Utils.Symbolic.symbolic import _precedence, expression2numba, get_expression_vars, event_parameter_assignments
+from VeraGridEngine.Utils.Symbolic.symbolic import (precedence, expression2numba, get_expression_vars,
+                                                    event_parameter_assignments)
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
-from VeraGridEngine.Utils.Symbolic.symbolic import _binary_function_to_python, _binary_function_to_ad_python
+from VeraGridEngine.Utils.Symbolic.symbolic import binary_function_to_python, binary_function_to_ad_python
 from VeraGridEngine.basic_structures import Vec
 
 
@@ -648,8 +650,6 @@ def _compile_to_file(full_source: str, func_name: str) -> Callable:
     Writes source code to a file in __pycache_jit__ and imports it.
     This allows Numba's cache=True to work.
     """
-    import sys
-
     header = "import numpy as np\nimport math\nfrom numpy import nan\nfrom VeraGridEngine.Utils.Symbolic.symbolic import heaviside_num as _heaviside\n\n"
     full_content = header + full_source
 
@@ -1429,7 +1429,7 @@ class SymbolicToPythonVisitor:
         :param node: Symbolic expression node.
         :return: Precedence value.
         """
-        return _precedence(node)
+        return precedence(node)
 
     def _maybe_parenthesize(self,
                             code: str,
@@ -1531,7 +1531,7 @@ class SymbolicToPythonVisitor:
         """
         first: str = self.visit(node.arg1, 0)
         second: str = self.visit(node.arg2, 0)
-        return _binary_function_to_python(node.name, first, second)
+        return binary_function_to_python(node.name, first, second)
 
     # def visit_binop(self, node: BinOp, prec: int) -> str:
     #     curr_prec = self.OP_PRECEDENCE.get(node.op, 0)
@@ -1621,14 +1621,6 @@ class SymbolicToPythonVisitor:
             return f"np.abs({arg})"
 
         return f"np.{op}({arg})"
-
-    def visit_func2(self, node: Func2, _precedence: int) -> str:
-        left = self.visit(node.arg1, 0)
-        right = self.visit(node.arg2, 0)
-        operations = {"atan2": "arctan2", "min": "minimum", "max": "maximum"}
-        if node.name not in operations:
-            raise NotImplementedError(f"Function not supported: {node.name}")
-        return f"np.{operations[node.name]}({left}, {right})"
 
 
 class RuntimeParameterToPythonVisitor(SymbolicToPythonVisitor):
@@ -1998,7 +1990,7 @@ class ADVisitor(SymbolicToPythonVisitor):
         second_derivative: str
         first, first_derivative = self.visit(node.arg1, 0)
         second, second_derivative = self.visit(node.arg2, 0)
-        return _binary_function_to_ad_python(node.name, first, first_derivative, second, second_derivative)
+        return binary_function_to_ad_python(node.name, first, first_derivative, second, second_derivative)
 
     def visit_const(self, node: Const, _: int) -> Tuple[str, str]:
         return str(node.value), "0.0"
@@ -2260,7 +2252,7 @@ class EquationCompiler:
         self.diff_var_map = {
             diff_var.base_var.uid: i
             for i, diff_var in enumerate(self.diff_vars_objs)
-            if getattr(diff_var, 'base_var', None) is not None
+            if diff_var.base_var is not None
         }
 
         self.visitor = SymbolicToPythonVisitor(self.var_map, self.param_map, self.strategy, diff_var_map=self.diff_var_map)

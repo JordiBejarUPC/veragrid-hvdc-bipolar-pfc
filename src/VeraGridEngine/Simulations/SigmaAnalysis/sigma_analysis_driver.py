@@ -121,8 +121,10 @@ class SigmaAnalysisResults(ResultsTemplate):
 
         if indices is None and names is not None:
             indices = np.array(range(len(names)))
+        else:
+            pass
 
-        if len(indices) > 0:
+        if indices is not None and names is not None and len(indices) > 0:
             labels = names[indices]
 
             if result_type == ResultTypes.SigmaDistances:

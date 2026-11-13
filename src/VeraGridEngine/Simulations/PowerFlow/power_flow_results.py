@@ -445,7 +445,8 @@ class PowerFlowResults(ResultsTemplate):
                           b_idx: np.ndarray,
                           br_idx: np.ndarray,
                           hvdc_idx: np.ndarray,
-                          vsc_idx: np.ndarray) -> None:
+                          vsc_idx: np.ndarray,
+                          bus_types: IntVec | None = None) -> None:
         """
         Apply results from another island circuit to the circuit results represented
         here.
@@ -454,10 +455,15 @@ class PowerFlowResults(ResultsTemplate):
         :param br_idx: branch original indices
         :param hvdc_idx: hvdc original indices
         :param vsc_idx: vsc original indices
+        :param bus_types: Optional island bus types used during solution
         :return: None
         """
         self.voltage[b_idx] = results.V
         self.Sbus[b_idx] = results.Scalc
+        if bus_types is not None:
+            self.bus_types[b_idx] = bus_types
+        else:
+            pass
 
         self.tap_module[br_idx] = results.tap_module
         self.tap_angle[br_idx] = results.tap_angle

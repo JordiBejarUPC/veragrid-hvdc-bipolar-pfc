@@ -551,7 +551,7 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
     Get a dictionary representation of the profile
     :return:
     """
-    default = profile.default_value.idtag if hasattr(profile.default_value, 'idtag') else "None"
+    default = profile.default_value.idtag if isinstance(profile.default_value, EditableDevice) else "None"
 
     # The scenario count selects the legacy idtag vector or current matrix.
     if profile.n_cols == 1:
@@ -561,7 +561,7 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
                 'size': profile.size(),
                 'default': default,
                 'sparse_data': {
-                    'map': {key: val.idtag if hasattr(val, 'idtag') else None
+                    'map': {key: val.idtag if isinstance(val, EditableDevice) else None
                             for key, val in profile.sparse_array.get_map().items()}
                     if profile.sparse_array is not None else dict()
                 }
@@ -571,7 +571,7 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
                 'is_sparse': False,
                 'size': profile.size(),
                 'default': default,
-                'dense_data': [e.idtag if hasattr(e, 'idtag') else None for e in profile.toarray()],
+                'dense_data': [e.idtag if isinstance(e, EditableDevice) else None for e in profile.toarray()],
             }
     else:
         s: int = profile.size()
@@ -581,7 +581,7 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
                 'size': profile.size(),
                 'cols': profile.n_cols,
                 'default': default,
-                'sparse_data': {'maps': [{key: val.idtag if hasattr(val, 'idtag') else None
+                'sparse_data': {'maps': [{key: val.idtag if isinstance(val, EditableDevice) else None
                                           for key, val in array.get_map().items()}
                                          for array in profile.sparse_arrays]},
             }
@@ -591,7 +591,7 @@ def profile_todict_idtag(profile: AnyProfile) -> ProfileDictionary:
                 'size': profile.size(),
                 'cols': profile.n_cols,
                 'default': default,
-                'dense_data': [[e.idtag if hasattr(e, 'idtag') else None for e in row]
+                'dense_data': [[e.idtag if isinstance(e, EditableDevice) else None for e in row]
                                for row in profile.toarray()],
             }
         else:
@@ -2273,6 +2273,22 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
     return symbolic_data
 
 
+def _convert_legacy_dc_cable_record(record: dict, omega: float) -> dict:
+    """
+    Convert one legacy DC cable record to Cable System schema at 50 Hz.
+
+    :param record: Legacy DC cable record dictionary.
+    :param omega: Angular frequency in rad/s.
+    :return: Converted record dictionary.
+    """
+    result = dict(record)
+    result['freq'] = 50.0
+    result['X'] = float(result.pop('L', 0.0)) * omega
+    result['C'] = float(result.get('C', 0.0)) * 1.0e6
+    result['B'] = result['C'] * omega
+    return result
+
+
 def migrate_dc_cable_types(data: VERAGRID_FILE_TYPE, logger: Logger) -> None:
     """Move legacy DC providers into Cable System before resolving references.
 
@@ -2282,14 +2298,6 @@ def migrate_dc_cable_types(data: VERAGRID_FILE_TYPE, logger: Logger) -> None:
     Both native JSON and legacy DataFrame tables are accepted.
     """
     omega = 2.0 * np.pi * 50.0
-
-    def convert(record: dict) -> dict:
-        result = dict(record)
-        result['freq'] = 50.0
-        result['X'] = float(result.pop('L', 0.0)) * omega
-        result['C'] = float(result.get('C', 0.0)) * 1.0e6
-        result['B'] = result['C'] * omega
-        return result
 
     model_data = data.get('model_data')
     if model_data is not None and 'dc_cable_types' in model_data:
@@ -2301,14 +2309,14 @@ def migrate_dc_cable_types(data: VERAGRID_FILE_TYPE, logger: Logger) -> None:
                 logger.add_warning('Duplicate legacy DC cable identifier; keeping Cable System',
                                    device=record.get('idtag'))
             else:
-                existing.append(convert(record))
+                existing.append(_convert_legacy_dc_cable_record(record, omega))
                 existing_ids.add(record.get('idtag'))
         if legacy:
             logger.add_info('Migrated DC cable types to Cable System', value=len(legacy))
 
     legacy_df = data.pop('dc_cable_types', None)
     if legacy_df is not None and not legacy_df.empty:
-        converted = pd.DataFrame([convert(row) for row in legacy_df.to_dict('records')])
+        converted = pd.DataFrame([_convert_legacy_dc_cable_record(row, omega) for row in legacy_df.to_dict('records')])
         existing_df = data.get('underground_cable_types')
         if existing_df is not None and not existing_df.empty:
             converted = pd.concat([existing_df, converted], ignore_index=True)
@@ -2734,7 +2742,7 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                     print('unrecognized diagram', diagram_dict['type'])
 
             diagram_tree_data = data.get('diagram_tree', None)
-            if diagram_tree_data is not None and hasattr(circuit.diagrams, 'parse_data'):
+            if diagram_tree_data is not None and isinstance(circuit.diagrams, dev.DiagramTree):
                 circuit.diagrams.parse_data(diagram_tree_data, diagrams_by_id)
 
     if text_func is not None:
@@ -2904,7 +2912,7 @@ def parse_multiverse_data(data: Dict[str, VERAGRID_FILE_TYPE],
                     diagrams_by_id[diagram.idtag] = diagram
 
             node_tree_data = diagram_tree_dict.get(circuit_idtag, None)
-            if node_tree_data is not None and hasattr(parsed_diagrams, 'parse_data'):
+            if node_tree_data is not None and isinstance(parsed_diagrams, dev.DiagramTree):
                 parsed_diagrams.parse_data(node_tree_data, diagrams_by_id)
 
             node.diagrams = parsed_diagrams
