@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.power_flow_problem &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.power_flow_problem &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -123,6 +123,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.html#VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.power_flow_problem.power_flow_function">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">power_flow_function</span><span class="p">(</span><span class="n">inv_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Investment</span><span class="p">],</span>
                         <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
+                        <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                         <span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
                         <span class="n">branches_cost</span><span class="p">,</span>
                         <span class="n">vm_cost</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
@@ -135,6 +136,7 @@
 <span class="sd">    Compute the power flow of the grid given an investments group</span>
 <span class="sd">    :param inv_list: list of Investments</span>
 <span class="sd">    :param grid: MultiCircuit grid</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">    :param pf_options: Power flow options</span>
 <span class="sd">    :param branches_cost: Array with all overloading cost for the branches</span>
 <span class="sd">    :param vm_cost: Array with all the bus voltage module violation costs</span>
@@ -181,6 +183,7 @@
 <span class="sd">    """</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"pf_options"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"get_all_elements_dict"</span><span class="p">,</span>
         <span class="s2">"vm_cost"</span><span class="p">,</span>
         <span class="s2">"vm_max"</span><span class="p">,</span>
@@ -191,12 +194,13 @@
         <span class="s2">"branches_cost"</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Constructor</span>
 
 <span class="sd">        :param grid: MultiCircuit</span>
 <span class="sd">        :param pf_options: PowerFlowOptions</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">        """</span>
         <span class="c1"># The Pareto plot shows the CAPEX (objective 4) against the overload cost (objective 1).</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
@@ -205,6 +209,7 @@
 
         <span class="c1"># options object</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span> <span class="o">=</span> <span class="n">pf_options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="c1"># gather a dictionary of all the elements, this serves for the investments generation</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">get_all_elements_dict</span><span class="p">,</span> <span class="n">dict_ok</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">get_all_elements_dict</span><span class="p">()</span>
@@ -282,6 +287,7 @@
 
         <span class="n">scores</span> <span class="o">=</span> <span class="n">power_flow_function</span><span class="p">(</span><span class="n">inv_list</span><span class="o">=</span><span class="n">inv_list</span><span class="p">,</span>
                                      <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                     <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
                                      <span class="n">pf_options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">,</span>
                                      <span class="n">branches_cost</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">branches_cost</span><span class="p">,</span>
                                      <span class="n">vm_cost</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vm_cost</span><span class="p">,</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.StateEstimation.state_stimation_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.StateEstimation.state_stimation_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -366,15 +366,18 @@
 <div class="viewcode-block" id="StateEstimationDriver">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.StateEstimation.html#VeraGridEngine.Simulations.StateEstimation.state_stimation_driver.StateEstimationDriver">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">StateEstimationDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"options"</span><span class="p">,)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"options"</span><span class="p">,</span> <span class="s2">"scn_idx"</span><span class="p">)</span>
 
     <span class="n">name</span> <span class="o">=</span> <span class="s1">'State estimation'</span>
     <span class="n">tpe</span> <span class="o">=</span> <span class="n">SimulationTypes</span><span class="o">.</span><span class="n">StateEstimation_run</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">StateEstimationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                 <span class="n">circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
+                 <span class="n">options</span><span class="p">:</span> <span class="n">StateEstimationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Constructor</span>
 <span class="sd">        :param circuit: circuit object</span>
+<span class="sd">        :param options: State-estimation options.</span>
 <span class="sd">        """</span>
 
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">circuit</span><span class="p">)</span>
@@ -469,7 +472,9 @@
                                         <span class="n">add_hvdc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                                         <span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                          <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                          <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">StateEstimationResults</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">n</span><span class="p">,</span>
                                               <span class="n">m</span><span class="o">=</span><span class="n">m</span><span class="p">,</span>
                                               <span class="n">n_hvdc</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">,</span>
@@ -568,7 +573,8 @@
                                        <span class="n">prefer_correct</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prefer_correct</span><span class="p">,</span>
                                        <span class="n">c_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">c_threshold</span><span class="p">,</span>
                                        <span class="n">fixed_slack</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">fixed_slack</span><span class="p">,</span>
-                                       <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                                       <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                       <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">solver</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">LM</span><span class="p">:</span>
                 <span class="n">solution</span> <span class="o">=</span> <span class="n">solve_se_lm</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">island</span><span class="p">,</span>
@@ -590,7 +596,8 @@
                                        <span class="n">prefer_correct</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prefer_correct</span><span class="p">,</span>
                                        <span class="n">c_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">c_threshold</span><span class="p">,</span>
                                        <span class="n">fixed_slack</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">fixed_slack</span><span class="p">,</span>
-                                       <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                                       <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                       <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">solver</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">GN</span><span class="p">:</span>
                 <span class="n">solution</span> <span class="o">=</span> <span class="n">solve_se_gauss_newton</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">island</span><span class="p">,</span>
@@ -612,7 +619,8 @@
                                                  <span class="n">prefer_correct</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prefer_correct</span><span class="p">,</span>
                                                  <span class="n">c_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">c_threshold</span><span class="p">,</span>
                                                  <span class="n">fixed_slack</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">fixed_slack</span><span class="p">,</span>
-                                                 <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                                                 <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                                 <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">solver</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">Decoupled_LU</span><span class="p">:</span>
                 <span class="n">solution</span> <span class="o">=</span> <span class="n">decoupled_state_estimation</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">island</span><span class="p">,</span>
@@ -634,7 +642,8 @@
                                                       <span class="n">prefer_correct</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prefer_correct</span><span class="p">,</span>
                                                       <span class="n">c_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">c_threshold</span><span class="p">,</span>
                                                       <span class="n">fixed_slack</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">fixed_slack</span><span class="p">,</span>
-                                                      <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                                                      <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                                      <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">NoSolver</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Solver_Type is not defined explicitly to run observability analysis only"</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>

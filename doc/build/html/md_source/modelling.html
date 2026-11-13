@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>📐 Grid Modelling &mdash; VeraGrid 6.7.13 documentation</title>
+  <title>📐 Grid Modelling &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=16fbabd8"></script>
+      <script src="../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -92,7 +92,11 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#generator">Generator</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#example">Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#synchronous-q-v-droop-in-power-flow">Synchronous Q-V droop in power flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sequence-impedance-model-for-short-circuit-studies">Sequence impedance model for short-circuit studies</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#example">Example</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#id10">Registered properties</a></li>
 </ul>
 </li>
@@ -157,6 +161,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#controllableshunt">ControllableShunt</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#q-v-droop-control">Q-V droop control</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#continuous-voltage-control-in-abc-power-flow">Continuous voltage control in ABC power flow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#powerfactory-import">PowerFactory import</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#id26">Registered properties</a></li>
@@ -2305,6 +2310,41 @@ distribution level, load points can be highly unbalanced due to single-phase con
 </section>
 <section id="generator">
 <h2>Generator<a class="headerlink" href="#generator" title="Link to this heading"></a></h2>
+<section id="synchronous-q-v-droop-in-power-flow">
+<h3>Synchronous Q-V droop in power flow<a class="headerlink" href="#synchronous-q-v-droop-in-power-flow" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">GeneratorControlMode.QVDroop</span></code> uses the existing <code class="docutils literal notranslate"><span class="pre">k_droop</span></code> gain and <code class="docutils literal notranslate"><span class="pre">dead_band</span></code>:
+outside the dead band, <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">k_droop</span> <span class="pre">*</span> <span class="pre">Qmax</span> <span class="pre">*</span> <span class="pre">(dU</span> <span class="pre">-</span> <span class="pre">sign(dU)</span> <span class="pre">*</span> <span class="pre">dead_band)</span></code>, where
+<code class="docutils literal notranslate"><span class="pre">dU</span> <span class="pre">=</span> <span class="pre">Vset</span> <span class="pre">-</span> <span class="pre">U</span></code>. Inside the dead band, Q is zero. Outside it, Q is clipped to
+<code class="docutils literal notranslate"><span class="pre">Qmin</span></code>/<code class="docutils literal notranslate"><span class="pre">Qmax</span></code>, as in the existing generator control, independently of the PV-limit
+switch. Q is in MVAr. In ABC power flow, U is the positive-sequence magnitude.
+The same scalar curve is reused for positive-sequence control, ABC injections and
+reported generator Q. There is no second <code class="docutils literal notranslate"><span class="pre">droop</span></code> parameter on Generator or Battery.</p>
+<p>The synchronous machine remains a sequence source: <code class="docutils literal notranslate"><span class="pre">I2</span> <span class="pre">=</span> <span class="pre">-U2/Z2</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">I0</span> <span class="pre">=</span> <span class="pre">-U0/Z0</span></code> for a finite grounded path. Delta and floating-star connections block
+I0. The existing ideal-source condition handles a grounded Z0 exactly equal to zero.
+The I1 source compensates the passive sequence powers to preserve total terminal P
+and the droop-commanded total Q. No extra control unknown or Jacobian implementation
+is added. Voltage control is local.</p>
+<p>PowerFactory <code class="docutils literal notranslate"><span class="pre">ElmSym.av_mode</span> <span class="pre">=</span> <span class="pre">vdroop</span></code> imports as a synchronous Q-V droop generator.
+Export <code class="docutils literal notranslate"><span class="pre">ElmSym.ddroop</span></code> using <strong>DGS Export Definitions 8 - VeraGrid</strong>. If the field
+is missing in a legacy export, import keeps the configured fixed <code class="docutils literal notranslate"><span class="pre">qgini</span></code> and warns
+that droop was unavailable. A nonpositive or nonfinite value is rejected.
+The DGS parser converts the external percentage to the existing gain:
+<code class="docutils literal notranslate"><span class="pre">slope</span> <span class="pre">=</span> <span class="pre">100</span> <span class="pre">*</span> <span class="pre">Snom</span> <span class="pre">/</span> <span class="pre">ddroop</span></code>, <code class="docutils literal notranslate"><span class="pre">k_droop</span> <span class="pre">=</span> <span class="pre">slope</span> <span class="pre">/</span> <span class="pre">Qmax</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">Vset</span> <span class="pre">=</span> <span class="pre">usetp</span> <span class="pre">+</span> <span class="pre">qgini</span> <span class="pre">/</span> <span class="pre">slope</span></code>. This preserves the unsaturated PF curve, including
+a nonzero Q reference, with zero dead band. The imported Vset is the zero-Q
+intercept; Generator.Q is not an additional offset in Q-V droop mode.
+The native limits are preserved. A nonpositive Qmax cannot represent this slope
+with the existing gain definition and is reported explicitly, without changing
+the rating or limits. The existing generator saturation still applies, so this
+does not reproduce PF operation beyond Q limits when PF disables them.
+Unlike the VSC curve, the generator curve does not clamp U to 0.9–1.1 pu.</p>
+<p>DGS export performs the inverse gain conversion with a zero-Q reference; nonzero
+dead bands are rejected because this export does not represent them. Storage
+with percentage droop continues to use <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> or the explicit VSC option.</p>
+</section>
+<section id="sequence-impedance-model-for-short-circuit-studies">
+<h3>Sequence impedance model for short-circuit studies<a class="headerlink" href="#sequence-impedance-model-for-short-circuit-studies" title="Link to this heading"></a></h3>
 <p>For the power flow simulations, generators had been modelled as simple power injections into the system, which was
 completely valid. However, this is not sufficient when performing the short-circuit analysis, as the impedance of the
 generator must also be taken into account. VeraGrid has been programmed to accept a <img class="math" src="../_images/math/679c5d9dbdc2f5079c0c554856efdae3d27b5d80.svg" alt="3 \times 3"/> impedance matrix, which
@@ -2338,7 +2378,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <div class="math">
 <p><img src="../_images/math/fae1c086644ed51264df7e6ec91b04d41d6b1660.svg" alt="\vec{I}_{N} = \vec{Y}_{gen} \cdot \ \vec{E}"/></p>
 </div><section id="example">
-<h3>Example<a class="headerlink" href="#example" title="Link to this heading"></a></h3>
+<h4>Example<a class="headerlink" href="#example" title="Link to this heading"></a></h4>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Logger</span><span class="p">()</span>
@@ -2347,7 +2387,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -2357,6 +2397,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">gen</span><span class="p">)</span>
 </pre></div>
 </div>
+</section>
 </section>
 <section id="id10">
 <h3>Registered properties<a class="headerlink" href="#id10" title="Link to this heading"></a></h3>
@@ -2662,12 +2703,30 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -2730,7 +2789,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -3451,12 +3510,30 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -3519,7 +3596,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -4052,7 +4129,7 @@ stored in the vector <img class="math" src="../_images/math/ccc5ea44709362a042f4
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4101,7 +4178,7 @@ will be updated in each iteration, adding significant complexity compared to the
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4147,7 +4224,7 @@ other phase-to-phase currents remain zero:</p>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4192,7 +4269,7 @@ star-connected loads. The difference lies in the fact that the absent phases are
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4237,7 +4314,7 @@ star, the values defined by the user are stored in the <img class="math" src="..
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4283,7 +4360,7 @@ updated in each iteration, adding significant complexity compared to the traditi
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4329,7 +4406,7 @@ other phase-to-phase powers remain zero:</p>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4374,7 +4451,7 @@ star-connected loads. The difference lies in the fact that the absent phases are
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -4696,12 +4773,30 @@ star-connected loads. The difference lies in the fact that the absent phases are
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -4764,7 +4859,7 @@ star-connected loads. The difference lies in the fact that the absent phases are
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -5073,7 +5168,7 @@ matrix <img class="math" src="../_images/math/dfc432d3011794e330285a4634e41ebd17
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -5118,7 +5213,7 @@ model the load or the shunt element:</p>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -5170,7 +5265,7 @@ the resulting current in each phase by its corresponding voltage, the power valu
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -5215,7 +5310,7 @@ the admittance value for the active phase, for instance phase <img class="math" 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Bus&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
+<span class="n">bus</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Bus'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -5537,12 +5632,30 @@ the admittance value for the active phase, for instance phase <img class="math" 
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -5605,7 +5718,7 @@ the admittance value for the active phase, for instance phase <img class="math" 
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -5750,7 +5863,26 @@ the admittance value for the active phase, for instance phase <img class="math" 
 </section>
 <section id="controllableshunt">
 <h2>ControllableShunt<a class="headerlink" href="#controllableshunt" title="Link to this heading"></a></h2>
-<p>A <code class="docutils literal notranslate"><span class="pre">ControllableShunt</span></code> provides reactive support with continuous, discrete or locked control.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">ControllableShunt</span></code> provides reactive support with continuous, discrete, locked or Q-V droop control.</p>
+<section id="q-v-droop-control">
+<h3>Q-V droop control<a class="headerlink" href="#q-v-droop-control" title="Link to this heading"></a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">Qdroop</span></code> in MVAr per pu, the shunt requests <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">Qdroop</span> <span class="pre">*</span> <span class="pre">(Vset</span> <span class="pre">-</span> <span class="pre">abs(Vcontrol))</span></code>
+and limits its susceptance to <code class="docutils literal notranslate"><span class="pre">[Bmin,</span> <span class="pre">Bmax]</span></code>, in MVAr at 1 pu. Positive-sequence power
+flow can use a remote control bus. Three-phase power flow uses the local <code class="docutils literal notranslate"><span class="pre">abs(U1)</span></code>.</p>
+<p>Existing native models with <code class="docutils literal notranslate"><span class="pre">Qdroop</span> <span class="pre">=</span> <span class="pre">0</span></code> and a rated <code class="docutils literal notranslate"><span class="pre">Snom</span></code> retain their original curve
+<code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">Snom</span> <span class="pre">*</span> <span class="pre">(Vset</span> <span class="pre">-</span> <span class="pre">abs(U1))</span> <span class="pre">/</span> <span class="pre">(droop/100)</span></code>. The measured magnitude is clamped
+between <code class="docutils literal notranslate"><span class="pre">Vmin</span></code> and <code class="docutils literal notranslate"><span class="pre">Vmax</span></code>, and Q follows the original curve without a B limit.
+This legacy configuration requires a positive rating and droop percentage and a local ABC AC bus.</p>
+<p>In ABC, Q is the total three-phase reactive injection. For Y/D,
+<code class="docutils literal notranslate"><span class="pre">Bpu</span> <span class="pre">=</span> <span class="pre">(Q/Sbase)</span> <span class="pre">/</span> <span class="pre">(abs(U1)^2</span> <span class="pre">+</span> <span class="pre">abs(U2)^2)</span></code> and <code class="docutils literal notranslate"><span class="pre">Iabc</span> <span class="pre">=</span> <span class="pre">-j*Bpu*(Uabc-U0)</span></code>.
+For Yg, include <code class="docutils literal notranslate"><span class="pre">abs(U0)^2</span></code> in the denominator and use <code class="docutils literal notranslate"><span class="pre">Uabc</span></code> directly.
+Thus delta blocks I0 while retaining I2, and total Q still follows the same droop law.
+In balance this reduces to the positive-sequence equivalent. Legacy models retain
+fixed G in the network admittance. Fixed B and step data are excluded from the droop
+susceptance. No additional Newton unknowns are required.</p>
+<p>The settings survive native save/load and island slicing. This implementation covers
+power flow, not OPF/dynamics or reverse DGS export of droop settings.</p>
+</section>
 <section id="continuous-voltage-control-in-abc-power-flow">
 <h3>Continuous voltage control in ABC power flow<a class="headerlink" href="#continuous-voltage-control-in-abc-power-flow" title="Link to this heading"></a></h3>
 <p>Continuous control automatically regulates the local positive-sequence voltage magnitude,
@@ -5785,16 +5917,20 @@ dynamic control equations.</p>
 </section>
 <section id="powerfactory-import">
 <h3>PowerFactory import<a class="headerlink" href="#powerfactory-import" title="Link to this heading"></a></h3>
-<p>Without explicit VSC import, an <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> in voltage control without droop is represented
-by a continuous <code class="docutils literal notranslate"><span class="pre">ControllableShunt</span></code>. Its susceptances connect AB/BC/CA, so import uses
+<p>Without explicit VSC import, an <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> in voltage control is represented
+by a <code class="docutils literal notranslate"><span class="pre">ControllableShunt</span></code>. Its susceptances connect AB/BC/CA, so import uses
 <strong>D</strong>. ABC regulation uses U1 and a common susceptance, as for PowerFactory’s balanced
 SVS control with positive-sequence voltage selected.</p>
-<p>When bank data are available, the importer reuses the existing VSC-route range:
+<p>For continuous voltage control without droop, when bank data are available the importer
+reuses the existing VSC-route range:
 <code class="docutils literal notranslate"><span class="pre">Bmin</span> <span class="pre">=</span> <span class="pre">qmin*nxcap</span> <span class="pre">+</span> <span class="pre">Qfixcap*nfixcap</span></code> and <code class="docutils literal notranslate"><span class="pre">Bmax</span> <span class="pre">=</span> <span class="pre">tcrmax</span> <span class="pre">+</span> <span class="pre">Qfixcap*nfixcap</span></code>.
 Here, native <code class="docutils literal notranslate"><span class="pre">qmin</span></code> describes one capacitor step, not the whole bank. Legacy exports
 without bank data retain the earlier <code class="docutils literal notranslate"><span class="pre">qmin/qmax</span></code> fallback. Reimport the DGS to update
 previously imported connections and bank limits.</p>
-<p>The separate <a class="reference internal" href="#static_generator.md"><span class="xref myst">StaticGenerator Q-V droop</span></a> route is unchanged.</p>
+<p>With droop enabled the importer sets <code class="docutils literal notranslate"><span class="pre">Qdroop</span> <span class="pre">=</span> <span class="pre">100</span> <span class="pre">*</span> <span class="pre">Srated</span> <span class="pre">/</span> <span class="pre">ddroop</span></code>, maps the
+capacitor and reactor limits to <code class="docutils literal notranslate"><span class="pre">Bmin</span></code> and <code class="docutils literal notranslate"><span class="pre">Bmax</span></code>, and uses the configured control
+bus and voltage target. The separate <a class="reference internal" href="#static_generator.md"><span class="xref myst">StaticGenerator Q-V droop</span></a>
+uses its own current-source model. Reimport DGS to apply this mapping to existing SVCs.</p>
 </section>
 <section id="id26">
 <h3>Registered properties<a class="headerlink" href="#id26" title="Link to this heading"></a></h3>
@@ -6100,12 +6236,30 @@ previously imported connections and bank limits.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6168,7 +6322,7 @@ previously imported connections and bank limits.</p>
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6307,6 +6461,24 @@ previously imported connections and bank limits.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p>Snom</p></td>
+<td><p>float</p></td>
+<td><p>MVA</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Rated power for Q-V droop control.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>droop</p></td>
+<td><p>float</p></td>
+<td><p>%</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Voltage droop at rated reactive power; zero Q at Vset.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
 <tr class="row-odd"><td><p>control_mode</p></td>
 <td><p>enum ShuntControlMode</p></td>
 <td><p></p></td>
@@ -6402,7 +6574,7 @@ previously imported connections and bank limits.</p>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Lower range voltage value when regulating with Discrete mode</p></td>
+<td><p>Lower voltage band in Discrete mode, or measurement clamp in Q-V droop mode.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6420,7 +6592,16 @@ previously imported connections and bank limits.</p>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Upper range voltage value when regulating with Discrete mode.</p></td>
+<td><p>Upper voltage band in Discrete mode, or measurement clamp in Q-V droop mode.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>Qdroop</p></td>
+<td><p>float</p></td>
+<td><p>MVAr/p.u.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Q-V droop slope: capacitive MVAr per p.u. of control voltage below Vset, with the susceptance kept within [Bmin, Bmax] (MVAr at 1 p.u., capacitive positive).</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6736,12 +6917,30 @@ previously imported connections and bank limits.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6804,7 +7003,7 @@ previously imported connections and bank limits.</p>
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -7015,12 +7214,12 @@ parallel units. In particular, <strong>3PH</strong> blocks terminal I0 rather th
 earth connection. The PQ sequence source reproduces the P1/Q1 behaviour validated
 against native PowerFactory constq cases; it does not copy the PV controller’s
 terminal-power compensation. Connection and sequence data survive native save/load.</p>
-<p>Without the explicit VSC import option, <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> with voltage droop
-(<code class="docutils literal notranslate"><span class="pre">i_ctrl</span> <span class="pre">=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">i_droop</span> <span class="pre">!=</span> <span class="pre">0</span></code>) becomes a <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> in Q-V droop mode.
-<code class="docutils literal notranslate"><span class="pre">Srated</span></code>, <code class="docutils literal notranslate"><span class="pre">ddroop</span></code> and <code class="docutils literal notranslate"><span class="pre">usetp</span></code> map to <code class="docutils literal notranslate"><span class="pre">Snom</span></code>, <code class="docutils literal notranslate"><span class="pre">droop</span></code> and <code class="docutils literal notranslate"><span class="pre">Vset</span></code>;
-the P/Q references are zero, as in the existing SVC-to-VSC route.
-Other SVC modes keep their previous shunt mapping. Selecting VSC import retains
-the converter mapping. This is a local terminal-voltage equivalent.</p>
+<p>Without the explicit VSC import option, <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> with voltage droop now becomes a
+<a class="reference internal" href="#controllable_shunt.md"><span class="xref myst">ControllableShunt</span></a> in Q-V droop mode. It reuses the same
+Q-U1 curve but retains the physical susceptance’s negative-sequence response.
+Reimport DGS to replace older SVC equivalents stored as static generators.
+Generic static generators and storage with droop retain the current-source model
+described above; selecting VSC import retains the converter mapping.</p>
 <p>The control settings survive native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> save/load. Older native static
 generators default to PQ. This addition extends power flow and DGS import;
 it does not add the droop equations to OPF, dynamic simulation or the DGS exporter.</p>
@@ -7329,12 +7528,30 @@ it does not add the droop equations to OPF, dynamic simulation or the DGS export
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -7397,7 +7614,7 @@ it does not add the droop equations to OPF, dynamic simulation or the DGS export
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -7911,12 +8128,30 @@ it does not add the droop equations to OPF, dynamic simulation or the DGS export
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>technologies</p></td>
+<tr class="row-even"><td><p>use_facility_control</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Use global facility control instead of the generator one</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>technologies</p></td>
 <td><p>AssociationsList</p></td>
 <td><p>p.u.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Technologies associations to injections</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>market_unit</p></td>
+<td><p>Market unit</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Market unit associated to this device</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -7979,7 +8214,7 @@ it does not add the droop equations to OPF, dynamic simulation or the DGS export
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the neutral connected?</p></td>
+<td><p>Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -8330,11 +8565,11 @@ incorporating the effect of the eliminated ground nodes <img class="math" src=".
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus_632</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;632&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">bus_632</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'632'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 <span class="n">bus_632</span><span class="o">.</span><span class="n">is_slack</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus_632</span><span class="p">)</span>
 
-<span class="n">bus_671</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;671&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">5</span><span class="p">)</span>
+<span class="n">bus_671</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'671'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">5</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus_671</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
@@ -8355,7 +8590,7 @@ incorporating the effect of the eliminated ground nodes <img class="math" src=".
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Line Configuration</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">config_601</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">create_known_abc_overhead_template</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Config. 601&#39;</span><span class="p">,</span>
+<span class="n">config_601</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">create_known_abc_overhead_template</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Config. 601'</span><span class="p">,</span>
                                                     <span class="n">z_nabc</span><span class="o">=</span><span class="n">z_601</span><span class="p">,</span>
                                                     <span class="n">ysh_nabc</span><span class="o">=</span><span class="n">y_601</span><span class="p">,</span>
                                                     <span class="n">phases</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span>
@@ -8678,23 +8913,23 @@ because its template reference or a construction field changed.</p>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">underground_line_example</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a cable construction, calculate its system and apply it to a branch.</span>
+<span class="w">    </span><span class="sd">"""Create a cable construction, calculate its system and apply it to a branch.</span>
 
 <span class="sd">    :return: None.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">grid</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">()</span>
     <span class="n">grid</span><span class="o">.</span><span class="n">fBase</span> <span class="o">=</span> <span class="mf">50.0</span>
     <span class="n">logger</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Logger</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">Logger</span><span class="p">()</span>
 
     <span class="c1"># The reusable construction describes layers, not their installation positions.</span>
     <span class="n">cable</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">UndergroundCableType</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">UndergroundCableType</span><span class="p">(</span>
-        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Demo cable&quot;</span><span class="p">,</span> <span class="n">nominal_voltage</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"Demo cable"</span><span class="p">,</span> <span class="n">nominal_voltage</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
         <span class="n">core_diameter</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">main_insulation_thickness</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
         <span class="n">sheath_thickness</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">cable_diameter</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">grid</span><span class="o">.</span><span class="n">add_underground_cable</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">UndergroundLineType</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">UndergroundLineType</span><span class="p">(</span>
-        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Buried circuit&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">Imax</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"Buried circuit"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">Imax</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
         <span class="n">freq</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">earth_resistivity</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
     <span class="p">)</span>
 
@@ -8706,12 +8941,12 @@ because its template reference or a construction field changed.</p>
     <span class="n">calculated</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">calculated</span><span class="p">:</span>
         <span class="n">grid</span><span class="o">.</span><span class="n">add_underground_line</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Z phase [ohm/km]:&quot;</span><span class="p">,</span> <span class="n">system</span><span class="o">.</span><span class="n">z_nabc</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Y phase [S/km]:&quot;</span><span class="p">,</span> <span class="n">system</span><span class="o">.</span><span class="n">y_nabc</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Z phase [ohm/km]:"</span><span class="p">,</span> <span class="n">system</span><span class="o">.</span><span class="n">z_nabc</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Y phase [S/km]:"</span><span class="p">,</span> <span class="n">system</span><span class="o">.</span><span class="n">y_nabc</span><span class="p">)</span>
 
         <span class="c1"># Applying the template includes the branch length and the network base.</span>
-        <span class="n">source</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Bus</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Source&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">))</span>
-        <span class="n">destination</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Bus</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Destination&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">))</span>
+        <span class="n">source</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Bus</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Source"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">))</span>
+        <span class="n">destination</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Bus</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Destination"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">))</span>
         <span class="n">line</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Line</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span>
             <span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus_from</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">destination</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
         <span class="p">)</span>
@@ -10556,16 +10791,7 @@ its shunt susceptance is approximately 57.99 <img class="math" src="../_images/m
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>conn</p></td>
-<td><p>enum WindingsConnection</p></td>
-<td><p></p></td>
-<td><p>False</p></td>
-<td><p></p></td>
-<td><p>Windings connection (from, to):G: grounded starS: ungrounded starD: delta</p></td>
-<td><p>False</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p>conn_f</p></td>
+<tr class="row-odd"><td><p>conn_f</p></td>
 <td><p>enum WindingType</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -10574,7 +10800,7 @@ its shunt susceptance is approximately 57.99 <img class="math" src="../_images/m
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>conn_t</p></td>
+<tr class="row-even"><td><p>conn_t</p></td>
 <td><p>enum WindingType</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -10583,7 +10809,7 @@ its shunt susceptance is approximately 57.99 <img class="math" src="../_images/m
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>vector_group_number</p></td>
+<tr class="row-odd"><td><p>vector_group_number</p></td>
 <td><p>int</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -10592,7 +10818,7 @@ its shunt susceptance is approximately 57.99 <img class="math" src="../_images/m
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>template</p></td>
+<tr class="row-even"><td><p>template</p></td>
 <td><p>Transformer type</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -10810,16 +11036,16 @@ illustrated in the figure above.</p>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Buses</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">bus_1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;633&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">5</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">bus_1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'633'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">5</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus_1</span><span class="p">)</span>
 
-<span class="n">bus_2</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;634&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">200</span> <span class="o">*</span> <span class="mi">5</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">bus_2</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'634'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">0.48</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mi">200</span> <span class="o">*</span> <span class="mi">5</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="n">bus_2</span><span class="p">)</span>
 
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Transformer Definition</span>
 <span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
-<span class="n">trafo_1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Transformer2W</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Transformer&#39;</span><span class="p">,</span>
+<span class="n">trafo_1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Transformer2W</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Transformer'</span><span class="p">,</span>
                             <span class="n">bus_from</span><span class="o">=</span><span class="n">bus_1</span><span class="p">,</span>
                             <span class="n">bus_to</span><span class="o">=</span><span class="n">bus_2</span><span class="p">,</span>
                             <span class="n">HV</span><span class="o">=</span><span class="mf">4.16</span><span class="p">,</span>
@@ -11620,16 +11846,7 @@ Can only be computed if <img class="math" src="../_images/math/7ae72c8ad77113c5a
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>conn</p></td>
-<td><p>enum WindingsConnection</p></td>
-<td><p></p></td>
-<td><p>False</p></td>
-<td><p></p></td>
-<td><p>Windings connection (from, to):G: grounded starS: ungrounded starD: delta</p></td>
-<td><p>False</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p>conn_f</p></td>
+<tr class="row-odd"><td><p>conn_f</p></td>
 <td><p>enum WindingType</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -11638,7 +11855,7 @@ Can only be computed if <img class="math" src="../_images/math/7ae72c8ad77113c5a
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>conn_t</p></td>
+<tr class="row-even"><td><p>conn_t</p></td>
 <td><p>enum WindingType</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -11647,7 +11864,7 @@ Can only be computed if <img class="math" src="../_images/math/7ae72c8ad77113c5a
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>vector_group_number</p></td>
+<tr class="row-odd"><td><p>vector_group_number</p></td>
 <td><p>int</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -11656,7 +11873,7 @@ Can only be computed if <img class="math" src="../_images/math/7ae72c8ad77113c5a
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>template</p></td>
+<tr class="row-even"><td><p>template</p></td>
 <td><p>Transformer type</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -12949,27 +13166,27 @@ or have more than one cable at a time.</p>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">()</span>
 
 <span class="c1"># Define buses</span>
-<span class="n">bus1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B1&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<span class="n">bus2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B2&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
-<span class="n">bus5</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B5&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
-<span class="n">bus6</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B6&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B1'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">bus2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B2'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus5</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B5'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus6</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B6'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
 
 <span class="c1"># Define AC lines</span>
-<span class="n">line12</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L12&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
-<span class="n">line25</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L25&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.05</span><span class="p">))</span>
-<span class="n">line56</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L56&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
-<span class="n">line256</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L562&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
+<span class="n">line12</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L12'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
+<span class="n">line25</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L25'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.05</span><span class="p">))</span>
+<span class="n">line56</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L56'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
+<span class="n">line256</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L562'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.01</span><span class="p">))</span>
 
 <span class="c1"># Define Hvdc Line</span>
-<span class="n">line34</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_hvdc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">HvdcLine</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L34&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">Pset</span><span class="o">=</span><span class="mf">0.2</span><span class="p">))</span>
+<span class="n">line34</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_hvdc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">HvdcLine</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L34'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">Pset</span><span class="o">=</span><span class="mf">0.2</span><span class="p">))</span>
 
 <span class="c1"># Define generators</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Gen1&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.01</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Gen2&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Gen1'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.01</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Gen2'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.02</span><span class="p">))</span>
 
 <span class="c1"># Define loads</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Load1&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.3</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Load2&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Load1'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.3</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Load2'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
 
 <span class="c1"># Run power flow</span>
 <span class="n">pf_options</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">PowerFlowOptions</span><span class="p">(</span><span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">PowellDogLeg</span><span class="p">,</span>
@@ -12977,15 +13194,15 @@ or have more than one cable at a time.</p>
 <span class="n">pf_driver</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">pf_options</span><span class="p">)</span>
 <span class="n">pf_driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Bus values&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Bus values'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_bus_df</span><span class="p">())</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Branch values&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Branch values'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_branch_df</span><span class="p">())</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;error:&quot;</span><span class="p">,</span> <span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"error:"</span><span class="p">,</span> <span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
 
-<span class="n">vg</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">&quot;6bus_a.veragrid&quot;</span><span class="p">)</span>
+<span class="n">vg</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">"6bus_a.veragrid"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -13612,31 +13829,31 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">()</span>
 
 <span class="c1"># Define buses</span>
-<span class="n">bus1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B1&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<span class="n">bus2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B2&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
-<span class="n">bus3</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B3&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<span class="n">bus4</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B4&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<span class="n">bus5</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B5&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
-<span class="n">bus6</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;B6&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B1'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">bus2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B2'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus3</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B3'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">bus4</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B4'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">bus5</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B5'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
+<span class="n">bus6</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'B6'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">135</span><span class="p">))</span>
 
 <span class="c1"># Define AC lines</span>
-<span class="n">line12</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L12&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
-<span class="n">line25</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L25&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">1.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
-<span class="n">line56</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L56&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
-<span class="n">line256</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L562&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
+<span class="n">line12</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L12'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
+<span class="n">line25</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L25'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">1.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+<span class="n">line56</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L56'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
+<span class="n">line256</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L562'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
 
 <span class="c1"># Define DC lines</span>
-<span class="n">line34</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_dc_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">DcLine</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;L34&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus4</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">2.05</span><span class="p">))</span>
+<span class="n">line34</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_dc_line</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">DcLine</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'L34'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus4</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">2.05</span><span class="p">))</span>
 
 <span class="c1"># Define VSCs</span>
-<span class="n">vsc1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_vsc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">VSC</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;VSC1&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> 
+<span class="n">vsc1</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_vsc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">VSC</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'VSC1'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> 
                            <span class="n">rate</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">alpha1</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">alpha2</span><span class="o">=</span><span class="mf">0.015</span><span class="p">,</span> <span class="n">alpha3</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
                            <span class="n">control1</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Vm_ac</span><span class="p">,</span> 
                            <span class="n">control2</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Pdc</span><span class="p">,</span>
                            <span class="n">control1_val</span><span class="o">=</span><span class="mf">1.0333</span><span class="p">,</span> 
                            <span class="n">control2_val</span><span class="o">=</span><span class="mf">0.2</span><span class="p">))</span>
 
-<span class="n">vsc2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_vsc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">VSC</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;VSC2&#39;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus4</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> 
+<span class="n">vsc2</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">add_vsc</span><span class="p">(</span><span class="n">vg</span><span class="o">.</span><span class="n">VSC</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'VSC2'</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus4</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> 
                            <span class="n">rate</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">alpha1</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">alpha2</span><span class="o">=</span><span class="mf">0.015</span><span class="p">,</span> <span class="n">alpha3</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
                            <span class="n">control1</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Vm_dc</span><span class="p">,</span> 
                            <span class="n">control2</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Qac</span><span class="p">,</span>
@@ -13644,12 +13861,12 @@ and further developed in VeraGrid from 2024 to 2025.</p>
                            <span class="n">control2_val</span><span class="o">=-</span><span class="mf">7.21</span><span class="p">))</span>
 
 <span class="c1"># Define generators</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Gen1&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.01</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Gen2&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Gen1'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.01</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus6</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Gen2'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.02</span><span class="p">))</span>
 
 <span class="c1"># Define loads</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Load1&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.3</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Load2&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Load1'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.3</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus5</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'Load2'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
 
 <span class="c1"># Run power flow</span>
 <span class="n">pf_options</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">PowerFlowOptions</span><span class="p">(</span><span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">PowellDogLeg</span><span class="p">,</span>
@@ -13657,17 +13874,17 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <span class="n">pf_driver</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">PowerFlowDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">pf_options</span><span class="p">)</span>
 <span class="n">pf_driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Bus values&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Bus values'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_bus_df</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_bus_df</span><span class="p">()</span><span class="o">.</span><span class="n">to_markdown</span><span class="p">(</span><span class="n">tablefmt</span><span class="o">=</span><span class="s2">&quot;grid&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_bus_df</span><span class="p">()</span><span class="o">.</span><span class="n">to_markdown</span><span class="p">(</span><span class="n">tablefmt</span><span class="o">=</span><span class="s2">"grid"</span><span class="p">))</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Branch values&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Branch values'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_branch_df</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_branch_df</span><span class="p">()</span><span class="o">.</span><span class="n">to_markdown</span><span class="p">(</span><span class="n">tablefmt</span><span class="o">=</span><span class="s2">&quot;grid&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get_branch_df</span><span class="p">()</span><span class="o">.</span><span class="n">to_markdown</span><span class="p">(</span><span class="n">tablefmt</span><span class="o">=</span><span class="s2">"grid"</span><span class="p">))</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;error:&quot;</span><span class="p">,</span> <span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"error:"</span><span class="p">,</span> <span class="n">pf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
 
-<span class="n">vg</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">&quot;6bus.veragrid&quot;</span><span class="p">)</span>
+<span class="n">vg</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">"6bus.veragrid"</span><span class="p">)</span>
 </pre></div>
 </div>
 <table class="docutils align-default">
@@ -15728,6 +15945,8 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <section id="overheadlinetype">
 <h2>OverheadLineType<a class="headerlink" href="#overheadlinetype" title="Link to this heading"></a></h2>
 <p>An <code class="docutils literal notranslate"><span class="pre">OverheadLineType</span></code> stores reusable conductor geometry and the derived impedance and admittance matrices for overhead lines.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">transposed=True</span></code> for perfect transposition of a single complete ABC circuit. After the existing earth-wire reduction, the series impedance Z and shunt admittance Y are averaged over the three cyclic phase positions; series admittance is then obtained by inverting the averaged Z. The branch NABC matrices and catalogue sequence values use the same result. The default is False, preserving existing geometrical calculations.</p>
+<p>PowerFactory imports this setting from <code class="docutils literal notranslate"><span class="pre">TypTow.iTransMode=3</span></code>, exported by <strong>DGS Export Definitions 8 - VeraGrid</strong>. Mode 0 retains the original arrangement. Circuit-wise, symmetrical and multi-circuit perfect transposition are not implemented here and produce an explicit import error; use electrical-parameter input for those cases.</p>
 <p>This device stores reusable equipment data that can be applied to physical network elements.</p>
 <section id="id45">
 <h3>Registered properties<a class="headerlink" href="#id45" title="Link to this heading"></a></h3>
@@ -15952,7 +16171,16 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>earth_resistivity</p></td>
+<tr class="row-odd"><td><p>transposed</p></td>
+<td><p>bool</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Perfect transposition of a single ABC circuit, after earth-wire reduction.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>earth_resistivity</p></td>
 <td><p>float</p></td>
 <td><p>Ohm/m3</p></td>
 <td><p>False</p></td>
@@ -15961,7 +16189,7 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>frequency</p></td>
+<tr class="row-odd"><td><p>frequency</p></td>
 <td><p>float</p></td>
 <td><p>Hz</p></td>
 <td><p>False</p></td>
@@ -15970,7 +16198,7 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>Vnom</p></td>
+<tr class="row-even"><td><p>Vnom</p></td>
 <td><p>float</p></td>
 <td><p>kV</p></td>
 <td><p>False</p></td>
@@ -15979,7 +16207,7 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>wires_in_tower</p></td>
+<tr class="row-odd"><td><p>wires_in_tower</p></td>
 <td><p>ListOfWires</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -15988,7 +16216,7 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>capex</p></td>
+<tr class="row-even"><td><p>capex</p></td>
 <td><p>float</p></td>
 <td><p>currency/km</p></td>
 <td><p>False</p></td>
@@ -15997,7 +16225,7 @@ and further developed in VeraGrid from 2024 to 2025.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>opex</p></td>
+<tr class="row-odd"><td><p>opex</p></td>
 <td><p>float</p></td>
 <td><p>currency/MWh</p></td>
 <td><p>False</p></td>
@@ -16220,7 +16448,7 @@ packing fraction. The same geometry and electromagnetic model apply in both mode
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">CableResistanceInput</span>
 
 <span class="n">cable</span> <span class="o">=</span> <span class="n">UndergroundCableType</span><span class="p">(</span>
-    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Cable specified by resistance&quot;</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Cable specified by resistance"</span><span class="p">,</span>
     <span class="n">core_diameter</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
     <span class="n">resistance_input</span><span class="o">=</span><span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">,</span>
     <span class="n">core_dc_resistance</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span>  <span class="c1"># Ohm/km at 20 degrees Celsius</span>
@@ -16859,14 +17087,14 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">MultiCircuit</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
 <span class="n">logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">()</span>
 
-<span class="n">cable</span> <span class="o">=</span> <span class="n">UndergroundCableType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Example cable&quot;</span><span class="p">,</span> <span class="n">nominal_voltage</span><span class="o">=</span><span class="mf">15.0</span><span class="p">)</span>
+<span class="n">cable</span> <span class="o">=</span> <span class="n">UndergroundCableType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Example cable"</span><span class="p">,</span> <span class="n">nominal_voltage</span><span class="o">=</span><span class="mf">15.0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_underground_cable</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
-<span class="n">system</span> <span class="o">=</span> <span class="n">UndergroundLineType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Example system&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
+<span class="n">system</span> <span class="o">=</span> <span class="n">UndergroundLineType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Example system"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
 <span class="n">system</span><span class="o">.</span><span class="n">add_cable_relationship</span><span class="p">(</span><span class="n">cable</span><span class="o">=</span><span class="n">cable</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">phase</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_underground_line</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
 
-<span class="n">dc_bus_1</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;DC from&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">dc_bus_2</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;DC to&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">dc_bus_1</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"DC from"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">dc_bus_2</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"DC to"</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">is_dc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">dc_bus_1</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">dc_bus_2</span><span class="p">)</span>
 
@@ -18172,7 +18400,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device organizes assets for modelling, ownership, filtering, or reporting.</p>
 <section id="id51">
 <h3>Registered properties<a class="headerlink" href="#id51" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: none.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">Vset</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -18283,6 +18511,15 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p></p></td>
 <td><p>Color to paint the element in the map diagram</p></td>
 <td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>Vset</p></td>
+<td><p>float</p></td>
+<td><p>p.u.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Voltage setpoint for controlled generators; positive-sequence magnitude in three-phase power flow.</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -19969,7 +20206,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device belongs to the fluid and hydro layer that can be modelled alongside the electrical network.</p>
 <section id="id64">
 <h3>Registered properties<a class="headerlink" href="#id64" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">min_soc</span></code>, <code class="docutils literal notranslate"><span class="pre">max_soc</span></code>, <code class="docutils literal notranslate"><span class="pre">spillage_cost</span></code>, <code class="docutils literal notranslate"><span class="pre">inflow</span></code>.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">min_soc</span></code>, <code class="docutils literal notranslate"><span class="pre">max_soc</span></code>, <code class="docutils literal notranslate"><span class="pre">spillage_cost</span></code>, <code class="docutils literal notranslate"><span class="pre">inflow</span></code>, <code class="docutils literal notranslate"><span class="pre">loss_factor</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -20172,7 +20409,16 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>True</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>color</p></td>
+<tr class="row-odd"><td><p>loss_factor</p></td>
+<td><p>float</p></td>
+<td><p>p.u./h</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Fraction of the stored level lost per hour.</p></td>
+<td><p>True</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>color</p></td>
 <td><p>str</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -20191,7 +20437,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device belongs to the fluid and hydro layer that can be modelled alongside the electrical network.</p>
 <section id="id65">
 <h3>Registered properties<a class="headerlink" href="#id65" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: none.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">min_flow</span></code>, <code class="docutils literal notranslate"><span class="pre">max_flow</span></code>, <code class="docutils literal notranslate"><span class="pre">loss_factor</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -20346,7 +20592,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Minimum flow</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p>max_flow</p></td>
@@ -20355,10 +20601,19 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Maximum flow</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>locations</p></td>
+<tr class="row-odd"><td><p>loss_factor</p></td>
+<td><p>float</p></td>
+<td><p>p.u.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Fraction of forward fluid flow lost during transfer.</p></td>
+<td><p>True</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>locations</p></td>
 <td><p>Line locations</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -20367,7 +20622,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>color</p></td>
+<tr class="row-odd"><td><p>color</p></td>
 <td><p>str</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -20386,7 +20641,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device belongs to the fluid and hydro layer that can be modelled alongside the electrical network.</p>
 <section id="id66">
 <h3>Registered properties<a class="headerlink" href="#id66" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">efficiency</span></code>, <code class="docutils literal notranslate"><span class="pre">max_flow_rate</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -20532,7 +20787,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Power plant energy production per fluid unit</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p>max_flow_rate</p></td>
@@ -20541,7 +20796,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>maximum fluid flow</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p>plant</p></td>
@@ -20581,7 +20836,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device belongs to the fluid and hydro layer that can be modelled alongside the electrical network.</p>
 <section id="id67">
 <h3>Registered properties<a class="headerlink" href="#id67" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">efficiency</span></code>, <code class="docutils literal notranslate"><span class="pre">max_flow_rate</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -20727,7 +20982,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Power plant energy production per fluid unit</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p>max_flow_rate</p></td>
@@ -20736,7 +20991,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>maximum fluid flow</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p>plant</p></td>
@@ -20776,7 +21031,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <p>This device belongs to the fluid and hydro layer that can be modelled alongside the electrical network.</p>
 <section id="id68">
 <h3>Registered properties<a class="headerlink" href="#id68" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">efficiency</span></code>, <code class="docutils literal notranslate"><span class="pre">max_flow_rate</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -20922,7 +21177,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>Power plant energy production per fluid unit</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p>max_flow_rate</p></td>
@@ -20931,7 +21186,7 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p>False</p></td>
 <td><p></p></td>
 <td><p>maximum fluid flow</p></td>
-<td><p>False</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p>plant</p></td>
@@ -24526,47 +24781,47 @@ the results are printed on the console.</p>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">()</span>
 
 <span class="c1"># Add the buses and the generators and loads attached</span>
-<span class="n">bus1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">&#39;Bus 1&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">bus1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">'Bus 1'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 <span class="c1"># bus1.is_slack = True  # we may mark the bus a slack</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
 <span class="c1"># add a generator to the bus 1</span>
-<span class="n">gen1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="s1">&#39;Slack Generator&#39;</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">gen1</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="s1">'Slack Generator'</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">gen1</span><span class="p">)</span>
 
 <span class="c1"># add bus 2 with a load attached</span>
-<span class="n">bus2</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">&#39;Bus 2&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">bus2</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">'Bus 2'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus2</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">&#39;load 2&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">'load 2'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
 
 <span class="c1"># add bus 3 with a load attached</span>
-<span class="n">bus3</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">&#39;Bus 3&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">bus3</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">'Bus 3'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus3</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus3</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">&#39;load 3&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">15</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus3</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">'load 3'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">15</span><span class="p">))</span>
 
 <span class="c1"># add bus 4 with a load attached</span>
-<span class="n">bus4</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">&#39;Bus 4&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">bus4</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">'Bus 4'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus4</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus4</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">&#39;load 4&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus4</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">'load 4'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
 
 <span class="c1"># add bus 5 with a load attached</span>
-<span class="n">bus5</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">&#39;Bus 5&#39;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">bus5</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="s1">'Bus 5'</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus5</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus5</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">&#39;load 5&#39;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus5</span><span class="p">,</span> <span class="n">gce</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="s1">'load 5'</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
 
 <span class="c1"># add Lines connecting the buses</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus2</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 1-2&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.11</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 1-3&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.11</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 1-5&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 2-3&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 2-5&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 3-4&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.06</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.13</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.03</span><span class="p">))</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus4</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;line 4-5&#39;</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus2</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 1-2'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.11</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 1-3'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.11</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 1-5'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 2-3'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 2-5'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus3</span><span class="p">,</span> <span class="n">bus4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 3-4'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.06</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.13</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.03</span><span class="p">))</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">bus4</span><span class="p">,</span> <span class="n">bus5</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'line 4-5'</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.09</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.02</span><span class="p">))</span>
 
 <span class="n">results</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Converged:&#39;</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">,</span> <span class="s1">&#39;error:&#39;</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Converged:'</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">,</span> <span class="s1">'error:'</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">error</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">get_bus_df</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">get_branch_df</span><span class="p">())</span>
 </pre></div>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.emt_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.emt_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -129,7 +129,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.native_runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeWorkerLimits</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Var</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">PlotSimulationType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicSimulationMode</span><span class="p">,</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">PlotSimulationType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_compare_first_step_non_angle_states</span><span class="p">(</span>
@@ -236,6 +236,7 @@
         <span class="s2">"pf_results_3Ph"</span><span class="p">,</span>
         <span class="s2">"pf_results"</span><span class="p">,</span>
         <span class="s2">"options"</span><span class="p">,</span>
+        <span class="s2">"simulation_mode"</span><span class="p">,</span>
         <span class="s2">"problem"</span><span class="p">,</span>
         <span class="s2">"line_states"</span><span class="p">,</span>
     <span class="p">)</span>
@@ -263,6 +264,8 @@
 <span class="sd">        """</span>
 
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">simulation_mode</span><span class="p">:</span> <span class="n">DynamicSimulationMode</span> <span class="o">=</span> <span class="n">DynamicSimulationMode</span><span class="o">.</span><span class="n">EMT</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="o">=</span> <span class="n">grid</span>
 
@@ -409,6 +412,7 @@
                     <span class="n">newton_diag_config</span><span class="o">=</span><span class="n">newton_diag_config</span><span class="p">,</span>
                     <span class="n">progress_signal</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span><span class="p">,</span>
                     <span class="n">cancel_checker</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">is_cancel</span><span class="p">,</span>
+                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
                 <span class="p">)</span>
 
                 <span class="n">native_session</span><span class="p">:</span> <span class="n">ManufacturerNativeRuntimeSession</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -481,6 +485,16 @@
 
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"converged =</span><span class="si">{</span><span class="n">converged</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"well_initialized =</span><span class="si">{</span><span class="n">well_initialized</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="c1"># Qualification belongs to the existing initialization report.</span>
+                <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">initialization_report</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">initialization_summary</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Initialization status=</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">initialization_report</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">problem</span><span class="o">.</span><span class="n">initialization_report</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="p">)</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="n">initialization_summary</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="n">initialization_summary</span><span class="p">)</span>
                 <span class="n">first_step_states_unchanged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span>
                 <span class="k">if</span> <span class="n">well_initialized</span><span class="p">:</span>
                     <span class="n">first_step_states_unchanged</span> <span class="o">=</span> <span class="n">_compare_first_step_non_angle_states</span><span class="p">(</span>
@@ -513,8 +527,12 @@
                 <span class="c1"># outcome instead of the default False placeholders.</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">[</span><span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">converged</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">well_initialized</span><span class="p">[</span><span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">well_initialized</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">y</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">diff_values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">dy</span>
+                <span class="c1"># Keep the declared group/time layout while marking uncomputed rows.</span>
+                <span class="n">completed_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="p">[:</span><span class="n">completed_samples</span><span class="p">,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">y</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">diff_values</span><span class="p">[:</span><span class="n">completed_samples</span><span class="p">,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">dy</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">completed_samples</span><span class="p">:,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">diff_values</span><span class="p">[</span><span class="n">completed_samples</span><span class="p">:,</span> <span class="p">:,</span> <span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">parameter_value_maps</span><span class="p">[</span><span class="n">group_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">_collect_emt_group_parameter_values</span><span class="p">(</span>
                     <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span>
                     <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>

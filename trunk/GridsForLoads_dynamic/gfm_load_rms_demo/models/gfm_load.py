@@ -158,14 +158,16 @@ def _build_lagfm_rms(vfactory: VarFactory, name: str, symbol_prefix: str) -> Blo
 def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) -> Block:
     """Build the balanced dq form of the complete two-section EMT plant.
 
-    The conversion removes only the duplicated phase coordinates. Both physical
-    RL sections, their distinct currents, the active 1 MOhm parallel branch,
-    the internal measurement node and the DC-link energy state remain explicit.
+    The conversion removes duplicated phase coordinates and the differential
+    current mode of the 1 MOhm branch, whose 0.087 microsecond time constant is
+    outside the RMS bandwidth. Both RL sections, both reconstructed section
+    currents, the active parallel branch, the internal measurement node and the
+    DC-link energy state remain represented.
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Block name.
     :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
-    :return: RMS dq plant retaining the EMT electrical and DC states.
+    :return: RMS dq plant retaining the control-relevant EMT electrical and DC dynamics.
     """
     # Terminal voltage is supplied as a positive-sequence RMS phasor. Internal
     # controller voltages and currents use peak-valued voltage-aligned dq axes.
@@ -177,6 +179,8 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     converter_voltage_q: Var = vfactory.add_var(f"{symbol_prefix}_eq")
     idc_load: Var = vfactory.add_var(f"{symbol_prefix}_idl")
 
+    common_current_d: Var = vfactory.add_var(f"{symbol_prefix}_id")
+    common_current_q: Var = vfactory.add_var(f"{symbol_prefix}_iq")
     grid_current_d: Var = vfactory.add_var(f"{symbol_prefix}_igd")
     grid_current_q: Var = vfactory.add_var(f"{symbol_prefix}_igq")
     converter_current_d: Var = vfactory.add_var(f"{symbol_prefix}_icd")
@@ -213,21 +217,56 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
         * vfactory.add_const(1.0e-6)
     )
 
-    # Each physical RL section retains its rotating-frame cross coupling. The
-    # current direction is from the controlled source towards the AC network,
-    # matching the injection convention of the EMT model.
-    grid_current_d_derivative: Expr = (
-        midpoint_d - terminal_d - section_resistance * grid_current_d
-    ) / section_inductance - omega * grid_current_q
-    grid_current_q_derivative: Expr = (
-        midpoint_q - terminal_q - section_resistance * grid_current_q
-    ) / section_inductance + omega * grid_current_d
-    converter_current_d_derivative: Expr = (
-        converter_voltage_d - midpoint_d - section_resistance * converter_current_d
-    ) / section_inductance - omega * converter_current_q
-    converter_current_q_derivative: Expr = (
-        converter_voltage_q - midpoint_q - section_resistance * converter_current_q
-    ) / section_inductance + omega * converter_current_d
+    # The two EMT section currents contain one common RMS current and one
+    # differential current through the 1 MOhm parallel branch. The latter has
+    # an approximately 0.087 microsecond time constant, far outside the RMS
+    # bandwidth. Eliminate only that fast mode by imposing its exact rotating-
+    # frame steady manifold. The shunt current and both section currents remain
+    # available algebraically to the measurements and controls.
+    differential_resistance: Expr = (
+        vfactory.add_const(2.0) / parallel_conductance + section_resistance
+    )
+    rotational_reactance: Expr = section_inductance * omega
+    differential_denominator: Expr = (
+        differential_resistance * differential_resistance
+        + rotational_reactance * rotational_reactance
+    )
+    differential_voltage_d: Expr = converter_voltage_d - terminal_d
+    differential_voltage_q: Expr = converter_voltage_q - terminal_q
+    differential_current_d: Expr = (
+        differential_resistance * differential_voltage_d
+        - rotational_reactance * differential_voltage_q
+    ) / differential_denominator
+    differential_current_q: Expr = (
+        rotational_reactance * differential_voltage_d
+        + differential_resistance * differential_voltage_q
+    ) / differential_denominator
+    grid_current_d_expression: Expr = (
+        common_current_d + vfactory.add_const(0.5) * differential_current_d
+    )
+    grid_current_q_expression: Expr = (
+        common_current_q + vfactory.add_const(0.5) * differential_current_q
+    )
+    converter_current_d_expression: Expr = (
+        common_current_d - vfactory.add_const(0.5) * differential_current_d
+    )
+    converter_current_q_expression: Expr = (
+        common_current_q - vfactory.add_const(0.5) * differential_current_q
+    )
+    midpoint_d_expression: Expr = (
+        converter_voltage_d - differential_current_d / parallel_conductance
+    )
+    midpoint_q_expression: Expr = (
+        converter_voltage_q - differential_current_q / parallel_conductance
+    )
+    common_current_d_derivative: Expr = (
+        converter_voltage_d - terminal_d
+        - vfactory.add_const(2.0) * section_resistance * common_current_d
+    ) / (vfactory.add_const(2.0) * section_inductance) - omega * common_current_q
+    common_current_q_derivative: Expr = (
+        converter_voltage_q - terminal_q
+        - vfactory.add_const(2.0) * section_resistance * common_current_q
+    ) / (vfactory.add_const(2.0) * section_inductance) + omega * common_current_d
 
     p_terminal_expression: Expr = vfactory.add_const(0.5) * (
         terminal_d * grid_current_d + terminal_q * grid_current_q
@@ -240,22 +279,10 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     p_converter_expression: Expr = vfactory.add_const(0.5) * (
         converter_voltage_d * grid_current_d + converter_voltage_q * grid_current_q
     )
-    # Reconstruct the exact balanced steady-state midpoint from the grid-side
-    # current. Besides matching the EMT initializer, these expressions give
-    # Newton an energized polar-voltage seed instead of asking it to
-    # differentiate magnitude and angle at the origin. Both physical current
-    # states remain unconstrained so their differential equations enforce the
-    # actual steady operating point.
-    midpoint_d_initial: Expr = (
-        terminal_d
-        + section_resistance * grid_current_d
-        + section_reactance * grid_current_q
-    )
-    midpoint_q_initial: Expr = (
-        terminal_q
-        + section_resistance * grid_current_q
-        - section_reactance * grid_current_d
-    )
+    # Seed the reduced algebraic reconstruction directly on the same fast
+    # manifold used during the time simulation.
+    midpoint_d_initial: Expr = midpoint_d_expression
+    midpoint_q_initial: Expr = midpoint_q_expression
     midpoint_initial_voltage_squared: Expr = (
         midpoint_d_initial * midpoint_d_initial
         + midpoint_q_initial * midpoint_q_initial
@@ -278,27 +305,25 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     )
     return Block(
         name=name,
-        state_vars=list([
-            grid_current_d, grid_current_q,
-            converter_current_d, converter_current_q,
-            vdc,
-        ]),
+        state_vars=list([common_current_d, common_current_q, vdc]),
         state_eqs=list([
-            grid_current_d_derivative,
-            grid_current_q_derivative,
-            converter_current_d_derivative,
-            converter_current_q_derivative,
+            common_current_d_derivative,
+            common_current_q_derivative,
             (idc_converter - idc_load) / dc_capacitance,
         ]),
         algebraic_vars=list([
+            grid_current_d, grid_current_q,
+            converter_current_d, converter_current_q,
             midpoint_d, midpoint_q, midpoint_vm, midpoint_va,
             p_terminal, q_terminal, p_converter, idc_converter,
         ]),
         algebraic_eqs=list([
-            grid_current_d - converter_current_d
-            - parallel_conductance * (converter_voltage_d - midpoint_d),
-            grid_current_q - converter_current_q
-            - parallel_conductance * (converter_voltage_q - midpoint_q),
+            grid_current_d - grid_current_d_expression,
+            grid_current_q - grid_current_q_expression,
+            converter_current_d - converter_current_d_expression,
+            converter_current_q - converter_current_q_expression,
+            midpoint_d - midpoint_d_expression,
+            midpoint_q - midpoint_q_expression,
             # Newton evaluates the initialization Jacobian before the internal
             # node has acquired its energized solution. At exactly (0, 0), the
             # derivatives of both sqrt(d^2+q^2) and atan2(q,d) are undefined.
@@ -328,6 +353,10 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
             converter_current_d, converter_current_q,
         ]),
         init_eqs=dict({
+            grid_current_d: grid_current_d_expression,
+            grid_current_q: grid_current_q_expression,
+            converter_current_d: converter_current_d_expression,
+            converter_current_q: converter_current_q_expression,
             midpoint_d: midpoint_d_initial,
             midpoint_q: midpoint_q_initial,
             midpoint_vm: midpoint_vm_initial,

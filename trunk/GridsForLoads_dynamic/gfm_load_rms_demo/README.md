@@ -83,8 +83,8 @@ The RMS simulation is configured for eight seconds using the DAE Backward Euler 
 
 This file contains the RMS-envelope representation of the grid-forming load. It includes:
 
-- Two separate `R=0.02 pu`, `X=0.20 pu` RL sections represented by their four balanced `dq` current states.
-- The internal controller measurement node and the active 1 MOhm branch across the converter-side RL section.
+- Two separate `R=0.02 pu`, `X=0.20 pu` RL sections represented by one balanced common-current `dq` state pair. The converter-side and grid-side section currents are reconstructed algebraically.
+- The internal controller measurement node and the active 1 MOhm branch across the converter-side RL section. Its differential current is constrained to its exact rotating-frame fast manifold: the eliminated approximately `0.087 us` mode lies far above the bandwidth of the `0.25 ms` RMS simulation, while its fundamental-frequency current and losses remain represented.
 - The original dynamic virtual admittance, expressed by its exact minimal two-state coupled `dq` realization.
 - The original circular current limiter with its physical axis priority and current limit.
 - The original two-state current PI, voltage feed-forward and rotating-frame cross-coupling compensation.

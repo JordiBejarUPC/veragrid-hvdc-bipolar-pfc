@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.NTC.ntc_opf &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.NTC.ntc_opf &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -254,8 +254,9 @@
 <span class="sd">    """</span>
 
     <span class="c1"># get values per bus</span>
-    <span class="n">gen_per_bus</span> <span class="o">=</span> <span class="n">gen_data_t</span><span class="o">.</span><span class="n">get_injections_per_bus</span><span class="p">()</span> <span class="o">/</span> <span class="n">Sbase</span>
-    <span class="n">load_per_bus</span> <span class="o">=</span> <span class="n">load_data_t</span><span class="o">.</span><span class="n">get_injections_per_bus</span><span class="p">()</span> <span class="o">/</span> <span class="n">Sbase</span>
+    <span class="c1"># active power only: a complex reference makes complex proportions, whose solved values read as 0</span>
+    <span class="n">gen_per_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">gen_data_t</span><span class="o">.</span><span class="n">get_injections_per_bus</span><span class="p">()</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">Sbase</span>
+    <span class="n">load_per_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">load_data_t</span><span class="o">.</span><span class="n">get_injections_per_bus</span><span class="p">()</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">Sbase</span>
     <span class="n">pinst_per_bus</span> <span class="o">=</span> <span class="n">gen_data_t</span><span class="o">.</span><span class="n">get_array_per_bus</span><span class="p">(</span><span class="n">gen_data_t</span><span class="o">.</span><span class="n">installed_p</span> <span class="o">*</span> <span class="n">gen_data_t</span><span class="o">.</span><span class="n">active</span><span class="p">)</span> <span class="o">/</span> <span class="n">Sbase</span>
     <span class="c1"># pinst_per_bus = gen_data_t.get_array_per_bus(gen_data_t.installed_p) / Sbase</span>
 
@@ -430,7 +431,9 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">t_idx</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">m</span><span class="si">}</span><span class="s2">"</span>
         <span class="n">flow</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=-</span><span class="n">rate</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">rate</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span> <span class="o">+</span> <span class="s2">"_flow"</span><span class="p">)</span>
-        <span class="n">bounds</span> <span class="o">=</span> <span class="p">[</span><span class="n">P0</span> <span class="o">+</span> <span class="n">droop</span> <span class="o">*</span> <span class="n">angle</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">angle_range</span><span class="p">]</span>
+        <span class="c1"># same +-90 degree bound on the angle difference as the corrective states, to keep the big M tight</span>
+        <span class="n">bounded_range</span> <span class="o">=</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">angle_range</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">angle_range</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="n">bounds</span> <span class="o">=</span> <span class="p">[</span><span class="n">P0</span> <span class="o">+</span> <span class="n">droop</span> <span class="o">*</span> <span class="n">angle</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">bounded_range</span><span class="p">]</span>
         <span class="n">add_clipped_flow</span><span class="p">(</span><span class="n">prob</span><span class="p">,</span> <span class="n">flow</span><span class="p">,</span> <span class="n">P0</span> <span class="o">+</span> <span class="n">droop</span> <span class="o">*</span> <span class="p">(</span><span class="n">theta_f</span> <span class="o">-</span> <span class="n">theta_t</span><span class="p">),</span> <span class="n">rate</span><span class="p">,</span>
                          <span class="nb">min</span><span class="p">(</span><span class="n">bounds</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">bounds</span><span class="p">),</span> <span class="n">name</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">flow</span></div>
@@ -672,6 +675,7 @@
         <span class="s2">"worst_contingency_flow"</span><span class="p">,</span>
         <span class="s2">"worst_contingency_loading"</span><span class="p">,</span>
         <span class="s2">"alpha_n1_worst"</span><span class="p">,</span>
+        <span class="s2">"worst_contingency_ties"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nt</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_elm</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
@@ -696,7 +700,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">monitor_logic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">n_elm</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
 
         <span class="c1"># t, m, c, contingency, negative_slack, positive_slack</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">contingency_flow_data</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">],</span> <span class="n">LpVar</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">contingency_flow_data</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">],</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">],</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">inter_space_branches</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>  <span class="c1"># index, sense</span>
 
@@ -705,6 +709,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_flow</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">n_elm</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_loading</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">n_elm</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">alpha_n1_worst</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">n_elm</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="c1"># branch, group, N-1 flow (MW), N-1 loading (p.u.), alpha N-1 of the groups tied with the worst</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_ties</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
 <div class="viewcode-block" id="BranchNtcVars.get_values">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_opf.BranchNtcVars.get_values">[docs]</a>
@@ -727,6 +734,7 @@
         <span class="n">data</span><span class="o">.</span><span class="n">worst_contingency_flow</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_flow</span>
         <span class="n">data</span><span class="o">.</span><span class="n">worst_contingency_loading</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_loading</span>
         <span class="n">data</span><span class="o">.</span><span class="n">alpha_n1_worst</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha_n1_worst</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">worst_contingency_ties</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">worst_contingency_ties</span>
 
         <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nt</span><span class="p">):</span>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_elm</span><span class="p">):</span>
@@ -761,8 +769,8 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_opf.BranchNtcVars.add_contingency_flow">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_contingency_flow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">m</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                              <span class="n">flow_var</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">],</span>
-                             <span class="n">neg_slack</span><span class="p">:</span> <span class="n">LpVar</span><span class="p">,</span>
-                             <span class="n">pos_slack</span><span class="p">:</span> <span class="n">LpVar</span><span class="p">):</span>
+                             <span class="n">neg_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">],</span>
+                             <span class="n">pos_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add contingency flow</span>
 <span class="sd">        :param t: time index</span>
@@ -1134,7 +1142,8 @@
                                       <span class="n">skip_generation_limits</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                       <span class="n">ntc_vars</span><span class="p">:</span> <span class="n">NtcVars</span><span class="p">,</span>
                                       <span class="n">prob</span><span class="p">:</span> <span class="n">LpModel</span><span class="p">,</span>
-                                      <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">):</span>
+                                      <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">,</span>
+                                      <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">],</span> <span class="n">Vec</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Add MIP injections formulation</span>
 <span class="sd">    :param t: time step</span>
@@ -1153,6 +1162,7 @@
 <span class="sd">    :param ntc_vars: MIP variables structure</span>
 <span class="sd">    :param prob: MIP problem</span>
 <span class="sd">    :param logger: logger instance</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    :return objective function</span>
 <span class="sd">    """</span>
 
@@ -1193,8 +1203,11 @@
     <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_1</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"Delta_up_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
     <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_2</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"Delta_down_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
 
-    <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_sl_1</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"DeltaSL_up_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
-    <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_sl_2</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"DeltaSL_down_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
+    <span class="k">if</span> <span class="n">consider_slacks</span><span class="p">:</span>
+        <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_sl_1</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"DeltaSL_up_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
+        <span class="n">ntc_vars</span><span class="o">.</span><span class="n">delta_sl_2</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">lb</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ub</span><span class="o">=</span><span class="n">prob</span><span class="o">.</span><span class="n">INFINITY</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"DeltaSL_down_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="p">]))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>  <span class="c1"># Numeric zeros retain a hard equality between the area changes.</span>
 
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">bus_a1_idx</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">bus_data_t</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="ow">and</span> <span class="n">proportions</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
@@ -1423,7 +1436,8 @@
                                     <span class="n">loading</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                     <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">,</span>
                                     <span class="n">inf</span><span class="o">=</span><span class="mf">1e20</span><span class="p">,</span>
-                                    <span class="n">slack_all_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LpExp</span><span class="p">:</span>
+                                    <span class="n">slack_all_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                                    <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LpExp</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Formulate the branches</span>
 <span class="sd">    :param t_idx: time index</span>
@@ -1444,6 +1458,7 @@
 <span class="sd">    :param inf: number considered infinite</span>
 <span class="sd">    :param slack_all_limits: give EVERY monitored branch the penalized slack pair instead</span>
 <span class="sd">                             of a hard bound. Used as a feasibility retry.</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    :return objective function</span>
 <span class="sd">    """</span>
     <span class="n">f_obj</span> <span class="o">=</span> <span class="mf">0.0</span>
@@ -1470,15 +1485,10 @@
                     <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"dc_flow_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">)</span>
                 <span class="p">)</span>
 
-                <span class="c1"># DC Branch</span>
-                <span class="c1"># compute the branch susceptance</span>
-                <span class="k">if</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">R</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="n">bk</span> <span class="o">=</span> <span class="mf">1e-6</span>  <span class="c1"># setting a value too low will "break" the linear solver</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">bk</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">R</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
-
+                <span class="c1"># DC Branch: R x P = ΔV. Dividing by R instead puts 1/R in the matrix, and HiGHS</span>
+                <span class="c1"># rejects entries above 1e15 (this fixes an ideal cable as it has an R of 1e-20) </span>
                 <span class="n">prob</span><span class="o">.</span><span class="n">add_cst</span><span class="p">(</span>
-                    <span class="n">cst</span><span class="o">=</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="n">bk</span> <span class="o">*</span> <span class="p">(</span><span class="n">bus_vars</span><span class="o">.</span><span class="n">Vm</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">fr</span><span class="p">]</span> <span class="o">-</span> <span class="n">bus_vars</span><span class="o">.</span><span class="n">Vm</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">to</span><span class="p">]),</span>
+                    <span class="n">cst</span><span class="o">=</span><span class="n">branch_data_t</span><span class="o">.</span><span class="n">R</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">*</span> <span class="n">branch_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="n">bus_vars</span><span class="o">.</span><span class="n">Vm</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">fr</span><span class="p">]</span> <span class="o">-</span> <span class="n">bus_vars</span><span class="o">.</span><span class="n">Vm</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">to</span><span class="p">],</span>
                     <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"dc_flows_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">)</span>
                 <span class="p">)</span>
 
@@ -1491,11 +1501,13 @@
                     <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"ac_flow_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">)</span>
                 <span class="p">)</span>
 
-                <span class="c1"># compute the branch susceptance</span>
-                <span class="k">if</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="n">bk</span> <span class="o">=</span> <span class="mf">1e-6</span>  <span class="c1"># setting a value too low will "break" the linear solver</span>
+                <span class="c1"># compute the branch susceptance as the linear model (PTDF, linear power flow) does,</span>
+                <span class="c1"># with the tap module, so the NTC flows equal those of a linear power flow</span>
+                <span class="n">x_eff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">*</span> <span class="n">active_branch_data_t</span><span class="o">.</span><span class="n">tap_module</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">x_eff</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+                    <span class="n">bk</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span>  <span class="c1"># setting a value too low will "break" the linear solver</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">bk</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
+                    <span class="n">bk</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">x_eff</span>
 
                 <span class="c1"># compute the flow</span>
                 <span class="k">if</span> <span class="p">(</span><span class="n">active_branch_data_t</span><span class="o">.</span><span class="n">tap_phase_control_mode</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="n">TapPhaseControl</span><span class="o">.</span><span class="n">Pf</span><span class="o">.</span><span class="n">idx</span><span class="p">()</span> <span class="ow">or</span>
@@ -1575,7 +1587,7 @@
             <span class="c1"># add the rate constraint if the branch is monitored</span>
             <span class="k">if</span> <span class="n">branch_vars</span><span class="o">.</span><span class="n">monitor_logic</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">]:</span>
 
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">loading</span><span class="p">[</span><span class="n">m</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mf">1.0</span> <span class="ow">or</span> <span class="n">slack_all_limits</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">consider_slacks</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">loading</span><span class="p">[</span><span class="n">m</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mf">1.0</span> <span class="ow">or</span> <span class="n">slack_all_limits</span><span class="p">):</span>
                     <span class="c1"># Allow penalized relaxation while controls seek to resolve the overload.</span>
                     <span class="c1"># Report actual slack after solving; an initial overload is not a result.</span>
                     <span class="n">pos_sl</span><span class="p">:</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"base_flow_pos_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">))</span>
@@ -1722,7 +1734,8 @@
                                            <span class="n">vsc_delta_vars</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                            <span class="n">hvdc_delta_vars</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                            <span class="n">add_exchange_preservation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-                                           <span class="n">enforce_rows</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">BoolVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]:</span>
+                                           <span class="n">enforce_rows</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">BoolVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                                           <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Formulate a single contingency allowing corrective re-dispatch of the VSC and HVDC converters</span>
 <span class="sd">    Rationale: VSCs and HVDCs can change their powers quickly after the contingency</span>
@@ -1756,6 +1769,7 @@
 <span class="sd">    :param hvdc_delta_vars: persistent per-HVDC Δ variable store, same rationale</span>
 <span class="sd">    :param add_exchange_preservation: add the exchange-preservation equality</span>
 <span class="sd">    :param enforce_rows: per-branch flag restricting which rows get their limit constraint</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    """</span>
     <span class="n">f_obj</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
 
@@ -1850,10 +1864,14 @@
                 <span class="k">pass</span>
 
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">flow_expr</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">):</span>
-                <span class="c1"># Initial overloads still need a limit so slack accounts for any remaining excess.</span>
+                <span class="c1"># Enforce every admitted limit, with relaxation only when requested.</span>
                 <span class="n">rate_pu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">contingency_rates</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">/</span> <span class="n">Sbase</span>
-                <span class="n">pos_slack</span><span class="p">:</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_pos_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">))</span>
-                <span class="n">neg_slack</span><span class="p">:</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_neg_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">consider_slacks</span><span class="p">:</span>
+                    <span class="n">pos_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_pos_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">))</span>
+                    <span class="n">neg_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_neg_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">pos_slack</span> <span class="o">=</span> <span class="mf">0.0</span>
+                    <span class="n">neg_slack</span> <span class="o">=</span> <span class="mf">0.0</span>
 
                 <span class="c1"># record the flow so the result extraction can evaluate the post-contingency loading later</span>
                 <span class="n">branch_vars</span><span class="o">.</span><span class="n">add_contingency_flow</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">,</span> <span class="n">flow_var</span><span class="o">=</span><span class="n">flow_expr</span><span class="p">,</span>
@@ -1890,7 +1908,8 @@
                                            <span class="n">ntc_load_rule</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                            <span class="n">alpha_threshold</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                            <span class="n">alpha_n1</span><span class="p">:</span> <span class="n">Mat</span><span class="p">,</span>
-                                           <span class="n">prob</span><span class="p">:</span> <span class="n">LpModel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]:</span>
+                                           <span class="n">prob</span><span class="p">:</span> <span class="n">LpModel</span><span class="p">,</span>
+                                           <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Formulate a single contingency with the preventive N-1 rule </span>
 <span class="sd">    :param t_idx: time index being formulated</span>
@@ -1908,6 +1927,7 @@
 <span class="sd">    :param alpha_threshold: minimum N-1 exchange sensitivity for a branch to be monitored</span>
 <span class="sd">    :param alpha_n1: N-1 exchange-sensitivity matrix indexed as (branch, outaged-branch)</span>
 <span class="sd">    :param prob: linear problem the variables and constraints are added to</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    :return: objective contribution (sum of the contingency overload slacks)</span>
 <span class="sd">    """</span>
     <span class="n">f_obj</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
@@ -1941,9 +1961,13 @@
             <span class="c1"># DC branches are always monitored because their AC-PTDF sensitivity is structurally zero</span>
             <span class="k">if</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">dc</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="ow">or</span> <span class="p">(</span><span class="n">monitor_by_load_rule_n1</span> <span class="ow">and</span> <span class="n">monitor_by_sensitivity_n1</span><span class="p">):</span>
 
-                <span class="c1"># Initial overloads still need symmetric limits with explicit relaxation.</span>
-                <span class="n">pos_slack</span><span class="p">:</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_pos_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">occ</span><span class="p">]))</span>
-                <span class="n">neg_slack</span><span class="p">:</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_neg_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">occ</span><span class="p">]))</span>
+                <span class="c1"># Apply symmetric limits, using numeric zeros for hard constraints.</span>
+                <span class="k">if</span> <span class="n">consider_slacks</span><span class="p">:</span>
+                    <span class="n">pos_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_pos_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">occ</span><span class="p">]))</span>
+                    <span class="n">neg_slack</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]</span> <span class="o">=</span> <span class="n">prob</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e20</span><span class="p">,</span> <span class="n">join</span><span class="p">(</span><span class="s2">"br_cst_flow_neg_sl_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">occ</span><span class="p">]))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">pos_slack</span> <span class="o">=</span> <span class="mf">0.0</span>
+                    <span class="n">neg_slack</span> <span class="o">=</span> <span class="mf">0.0</span>
 
                 <span class="c1"># record the flow so the result extraction can evaluate the post-contingency loading later</span>
                 <span class="n">branch_vars</span><span class="o">.</span><span class="n">add_contingency_flow</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">,</span>
@@ -2159,10 +2183,11 @@
         <span class="n">tap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">LpVar</span> <span class="o">=</span> <span class="n">branch_vars</span><span class="o">.</span><span class="n">tap_angles</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">]</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tap</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">):</span>
             <span class="c1"># same susceptance the flow equation uses</span>
-            <span class="k">if</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">x_eff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">*</span> <span class="n">active_branch_data_t</span><span class="o">.</span><span class="n">tap_module</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">x_eff</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
                 <span class="n">bk</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">bk</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">m</span><span class="p">]</span>
+                <span class="n">bk</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">x_eff</span>
             <span class="n">effort</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">m</span><span class="p">)</span> <span class="o">*</span> <span class="n">add_absolute_value</span><span class="p">(</span>
                 <span class="n">prob</span><span class="o">=</span><span class="n">prob</span><span class="p">,</span> <span class="n">expr</span><span class="o">=</span><span class="n">bk</span> <span class="o">*</span> <span class="p">(</span><span class="n">tap</span> <span class="o">-</span> <span class="n">active_branch_data_t</span><span class="o">.</span><span class="n">tap_angle</span><span class="p">[</span><span class="n">m</span><span class="p">]),</span>
                 <span class="n">name</span><span class="o">=</span><span class="n">join</span><span class="p">(</span><span class="s2">"effort_tap_"</span><span class="p">,</span> <span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">m</span><span class="p">],</span> <span class="s2">"_"</span><span class="p">)))</span>
@@ -2381,6 +2406,8 @@
                                       <span class="n">worst_flow</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                       <span class="n">worst_loading</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                       <span class="n">alpha_n1_worst</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+                                      <span class="n">tied_groups</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span>
+                                      <span class="n">branch_data</span><span class="p">:</span> <span class="n">PassiveBranchData</span><span class="p">,</span>
                                       <span class="n">solved_flows</span><span class="p">:</span> <span class="n">Mat</span> <span class="o">|</span> <span class="n">CompactContingencies</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                       <span class="n">corrective_addons_mw</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -2402,6 +2429,9 @@
 <span class="sd">    :param worst_flow: output, N-1 flow (MW) of the worst group, filled in place</span>
 <span class="sd">    :param worst_loading: output, |N-1 flow| / contingency rate, filled in place</span>
 <span class="sd">    :param alpha_n1_worst: output, exchange sensitivity under the worst group, filled in place</span>
+<span class="sd">    :param tied_groups: output, (branch, group index, N-1 flow MW, N-1 loading p.u., alpha N-1)</span>
+<span class="sd">                        of the twin outages tied with the branch worst, filled in place</span>
+<span class="sd">    :param branch_data: passive branch data, to recognise the twin outages</span>
 <span class="sd">    :param solved_flows: solved physical contingency branch flows (groups x branches, MW), if available</span>
 <span class="sd">    :param corrective_addons_mw: per formulated group position, the solved corrective</span>
 <span class="sd">                                 converter redispatch flow change (MW)</span>
@@ -2420,6 +2450,7 @@
     <span class="n">worst_flow</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">f0</span>
     <span class="n">worst_loading</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">rates</span> <span class="o">+</span> <span class="mf">1e-20</span><span class="p">)</span>
     <span class="n">alpha_n1_worst</span><span class="p">[:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">tied_groups</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 
     <span class="k">if</span> <span class="n">multi_contingencies</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span>
@@ -2450,6 +2481,40 @@
             <span class="c1"># the order they were selected in, and an N-limited line keeps index -1.</span>
             <span class="n">tie_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-4</span>
             <span class="n">visit_order</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">result_indices</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+
+            <span class="c1"># Twin outages trip only parallel branches with the same terminals, impedance and</span>
+            <span class="c1"># ratings, so they are interchangeable.</span>
+            <span class="n">twin_class</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_used</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="n">has_twin</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_used</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="n">class_of_signature</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">],</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_used</span><span class="p">):</span>
+                <span class="n">outage</span><span class="p">:</span> <span class="n">LinearMultiContingency</span> <span class="o">=</span> <span class="n">multi_contingencies</span><span class="o">.</span><span class="n">multi_contingencies</span><span class="p">[</span><span class="n">c</span><span class="p">]</span>
+                <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">outage</span><span class="o">.</span><span class="n">branch_indices</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">outage</span><span class="o">.</span><span class="n">hvdc_indices</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+                        <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">outage</span><span class="o">.</span><span class="n">vsc_indices</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">outage</span><span class="o">.</span><span class="n">bus_indices</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+                    <span class="n">parts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+                    <span class="n">k_br</span><span class="p">:</span> <span class="nb">int</span>
+                    <span class="k">for</span> <span class="n">k_br</span> <span class="ow">in</span> <span class="n">outage</span><span class="o">.</span><span class="n">branch_indices</span><span class="p">:</span>
+                        <span class="n">f_bus</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">F</span><span class="p">[</span><span class="n">k_br</span><span class="p">])</span>
+                        <span class="n">t_bus</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">T</span><span class="p">[</span><span class="n">k_br</span><span class="p">])</span>
+                        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">min</span><span class="p">(</span><span class="n">f_bus</span><span class="p">,</span> <span class="n">t_bus</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">f_bus</span><span class="p">,</span> <span class="n">t_bus</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">R</span><span class="p">[</span><span class="n">k_br</span><span class="p">]),</span>
+                                      <span class="nb">float</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">k_br</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">rates</span><span class="p">[</span><span class="n">k_br</span><span class="p">]),</span>
+                                      <span class="nb">float</span><span class="p">(</span><span class="n">branch_data</span><span class="o">.</span><span class="n">contingency_rates</span><span class="p">[</span><span class="n">k_br</span><span class="p">])))</span>
+                    <span class="n">parts</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+                    <span class="n">signature</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+                    <span class="n">first_c</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_of_signature</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">first_c</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">class_of_signature</span><span class="p">[</span><span class="n">signature</span><span class="p">]</span> <span class="o">=</span> <span class="n">c</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">twin_class</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">first_c</span>
+                        <span class="n">has_twin</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                        <span class="n">has_twin</span><span class="p">[</span><span class="n">first_c</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># converter or injection outages are never twins</span>
+
+            <span class="c1"># Only twin outages that raise the loading above the N-state can tie</span>
+            <span class="n">n_loading</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">worst_loading</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">worst_position</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">worst_idx</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="n">tie_candidates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
             <span class="n">position</span><span class="p">:</span> <span class="nb">int</span>
             <span class="k">for</span> <span class="n">position</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_used</span><span class="p">):</span>
                 <span class="n">c</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">visit_order</span><span class="p">[</span><span class="n">position</span><span class="p">])</span>
@@ -2504,14 +2569,41 @@
 
                 <span class="n">loading_c</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">fc</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">rates</span> <span class="o">+</span> <span class="mf">1e-20</span><span class="p">)</span>
                 <span class="n">better</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">loading_c</span> <span class="o">&gt;</span> <span class="n">worst_loading</span> <span class="o">+</span> <span class="n">tie_tolerance</span>
+                <span class="k">if</span> <span class="n">has_twin</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="ow">and</span> <span class="n">result_idx_c</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">tie_now</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">((</span><span class="o">~</span><span class="n">better</span><span class="p">)</span>
+                                                     <span class="o">&amp;</span> <span class="p">(</span><span class="n">loading_c</span> <span class="o">&gt;=</span> <span class="n">worst_loading</span> <span class="o">-</span> <span class="n">tie_tolerance</span><span class="p">)</span>
+                                                     <span class="o">&amp;</span> <span class="p">(</span><span class="n">loading_c</span> <span class="o">&gt;</span> <span class="n">n_loading</span> <span class="o">+</span> <span class="n">tie_tolerance</span><span class="p">))</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tie_now</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">tie_candidates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">c</span><span class="p">,</span> <span class="n">tie_now</span><span class="p">,</span> <span class="n">fc</span><span class="p">[</span><span class="n">tie_now</span><span class="p">],</span> <span class="n">loading_c</span><span class="p">[</span><span class="n">tie_now</span><span class="p">],</span> <span class="n">alpha_c</span><span class="p">[</span><span class="n">tie_now</span><span class="p">]))</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>  <span class="c1"># this group ties with no branch worst so far</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># without a twin there is no equivalent outage to list</span>
                 <span class="n">worst_loading</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">loading_c</span><span class="p">[</span><span class="n">better</span><span class="p">]</span>
+                <span class="n">worst_position</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">c</span>
                 <span class="n">worst_flow</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">fc</span><span class="p">[</span><span class="n">better</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">result_idx_c</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
                     <span class="n">worst_idx</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">result_idx_c</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>  <span class="c1"># unmapped group so we keep the previous index</span>
-                <span class="n">alpha_n1_worst</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">alpha_c</span><span class="p">[</span><span class="n">better</span><span class="p">]</span></div>
+                <span class="n">alpha_n1_worst</span><span class="p">[</span><span class="n">better</span><span class="p">]</span> <span class="o">=</span> <span class="n">alpha_c</span><span class="p">[</span><span class="n">better</span><span class="p">]</span>
 
+            <span class="c1"># keep the twins of each branch worst that are still within the tolerance of it</span>
+            <span class="n">c_tie</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="n">m_tie</span><span class="p">:</span> <span class="n">IntVec</span>
+            <span class="n">flow_tie</span><span class="p">:</span> <span class="n">Vec</span>
+            <span class="n">loading_tie</span><span class="p">:</span> <span class="n">Vec</span>
+            <span class="n">alpha_tie</span><span class="p">:</span> <span class="n">Vec</span>
+            <span class="k">for</span> <span class="n">c_tie</span><span class="p">,</span> <span class="n">m_tie</span><span class="p">,</span> <span class="n">flow_tie</span><span class="p">,</span> <span class="n">loading_tie</span><span class="p">,</span> <span class="n">alpha_tie</span> <span class="ow">in</span> <span class="n">tie_candidates</span><span class="p">:</span>
+                <span class="n">worst_pos_tie</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">worst_position</span><span class="p">[</span><span class="n">m_tie</span><span class="p">]</span>
+                <span class="n">still_tied</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">loading_tie</span> <span class="o">-</span> <span class="n">worst_loading</span><span class="p">[</span><span class="n">m_tie</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="n">tie_tolerance</span><span class="p">)</span>
+                                       <span class="o">&amp;</span> <span class="p">(</span><span class="n">worst_pos_tie</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                                       <span class="o">&amp;</span> <span class="p">(</span><span class="n">worst_pos_tie</span> <span class="o">!=</span> <span class="n">c_tie</span><span class="p">)</span>
+                                       <span class="o">&amp;</span> <span class="p">(</span><span class="n">twin_class</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">worst_pos_tie</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">==</span> <span class="n">twin_class</span><span class="p">[</span><span class="n">c_tie</span><span class="p">]))</span>
+                <span class="n">k</span><span class="p">:</span> <span class="nb">int</span>
+                <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">still_tied</span><span class="p">):</span>
+                    <span class="n">tied_groups</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">int</span><span class="p">(</span><span class="n">m_tie</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">result_indices</span><span class="p">[</span><span class="n">c_tie</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">flow_tie</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span>
+                                        <span class="nb">float</span><span class="p">(</span><span class="n">loading_tie</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">alpha_tie</span><span class="p">[</span><span class="n">k</span><span class="p">])))</span></div>
 
 
 <div class="viewcode-block" id="add_linear_branches_contingencies_formulation">
@@ -2538,7 +2630,8 @@
                                                   <span class="n">group_rows</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                                   <span class="n">vsc_delta_store</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                                   <span class="n">hvdc_delta_store</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">LpVar</span><span class="p">]],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                                                  <span class="n">preservation_done</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">set</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+                                                  <span class="n">preservation_done</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">set</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                                                  <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">LpExp</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Formulate the branches</span>
 <span class="sd">    :param t_idx: time index</span>
@@ -2563,6 +2656,7 @@
 <span class="sd">    :param hvdc_delta_store: per group index, the persistent HVDC Δ variable dictionary</span>
 <span class="sd">    :param preservation_done: group indices whose exchange-preservation equality is already</span>
 <span class="sd">                              in the LP</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    :return objective function</span>
 <span class="sd">    """</span>
     <span class="n">f_obj</span> <span class="o">=</span> <span class="mf">0.0</span>
@@ -2583,8 +2677,10 @@
 
     <span class="c1"># The corrective converter terms are read back for the monitorable and inter area branches</span>
     <span class="n">corrective_rows</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">monitorable</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">boundary_rows</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">branch_data_t</span><span class="o">.</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">branch_m</span><span class="p">,</span> <span class="n">branch_sense</span> <span class="ow">in</span> <span class="n">branch_vars</span><span class="o">.</span><span class="n">inter_space_branches</span><span class="p">:</span>
         <span class="n">corrective_rows</span><span class="p">[</span><span class="n">branch_m</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">boundary_rows</span><span class="p">[</span><span class="n">branch_m</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="c1"># which multi-contingency indices to formulate: either all, or the caller's subset</span>
     <span class="k">if</span> <span class="n">group_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -2599,10 +2695,14 @@
         <span class="k">if</span> <span class="n">group_rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">row_filter_c</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">monitorable</span>
             <span class="n">enforce_rows_c</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">BoolVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">corrective_rows_c</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">corrective_rows</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">enforce_rows_c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">branch_data_t</span><span class="o">.</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
             <span class="n">enforce_rows_c</span><span class="p">[</span><span class="n">group_rows</span><span class="p">[</span><span class="n">c</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">row_filter_c</span> <span class="o">=</span> <span class="n">monitorable</span> <span class="o">&amp;</span> <span class="n">enforce_rows_c</span>
+            <span class="c1"># The corrective terms are only read back on the admitted rows and on the boundary</span>
+            <span class="c1"># (exchange preservation), thus saving time.</span>
+            <span class="n">corrective_rows_c</span> <span class="o">=</span> <span class="n">corrective_rows</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">enforce_rows_c</span> <span class="o">|</span> <span class="n">boundary_rows</span><span class="p">)</span>
 
         <span class="n">contingency_flows</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">changed_idx</span> <span class="o">=</span> <span class="n">contingency</span><span class="o">.</span><span class="n">get_lp_contingency_flows</span><span class="p">(</span>
             <span class="n">base_flow</span><span class="o">=</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:],</span>
@@ -2633,11 +2733,11 @@
                 <span class="n">contingency_flows</span><span class="o">=</span><span class="n">contingency_flows</span><span class="p">,</span> <span class="n">changed_idx</span><span class="o">=</span><span class="n">changed_idx</span><span class="p">,</span>
                 <span class="n">branch_data_t</span><span class="o">=</span><span class="n">branch_data_t</span><span class="p">,</span> <span class="n">branch_vars</span><span class="o">=</span><span class="n">branch_vars</span><span class="p">,</span>
                 <span class="n">vsc_vars</span><span class="o">=</span><span class="n">vsc_vars</span><span class="p">,</span> <span class="n">hvdc_vars</span><span class="o">=</span><span class="n">hvdc_vars</span><span class="p">,</span>
-                <span class="n">prob</span><span class="o">=</span><span class="n">prob</span><span class="p">,</span> <span class="n">corrective_rows</span><span class="o">=</span><span class="n">corrective_rows</span><span class="p">,</span>
+                <span class="n">prob</span><span class="o">=</span><span class="n">prob</span><span class="p">,</span> <span class="n">corrective_rows</span><span class="o">=</span><span class="n">corrective_rows_c</span><span class="p">,</span>
                 <span class="n">vsc_active</span><span class="o">=</span><span class="n">vsc_active</span><span class="p">,</span> <span class="n">hvdc_active</span><span class="o">=</span><span class="n">hvdc_active</span><span class="p">,</span>
                 <span class="n">vsc_delta_vars</span><span class="o">=</span><span class="n">vsc_deltas_c</span><span class="p">,</span> <span class="n">hvdc_delta_vars</span><span class="o">=</span><span class="n">hvdc_deltas_c</span><span class="p">,</span>
                 <span class="n">add_exchange_preservation</span><span class="o">=</span><span class="n">add_preservation_c</span><span class="p">,</span>
-                <span class="n">enforce_rows</span><span class="o">=</span><span class="n">enforce_rows_c</span><span class="p">)</span>
+                <span class="n">enforce_rows</span><span class="o">=</span><span class="n">enforce_rows_c</span><span class="p">,</span> <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># preventive N-1: the converters stay at their base-case set-point</span>
             <span class="n">f_obj</span> <span class="o">+=</span> <span class="n">add_preventive_contingency_formulation</span><span class="p">(</span>
@@ -2647,10 +2747,8 @@
                 <span class="n">monitor_only_ntc_load_rule_branches</span><span class="o">=</span><span class="n">monitor_only_ntc_load_rule_branches</span><span class="p">,</span>
                 <span class="n">monitor_only_sensitive_branches</span><span class="o">=</span><span class="n">monitor_only_sensitive_branches</span><span class="p">,</span>
                 <span class="n">structural_ntc</span><span class="o">=</span><span class="n">structural_ntc</span><span class="p">,</span> <span class="n">ntc_load_rule</span><span class="o">=</span><span class="n">ntc_load_rule</span><span class="p">,</span>
-                <span class="n">alpha_threshold</span><span class="o">=</span><span class="n">alpha_threshold</span><span class="p">,</span> <span class="n">alpha_n1</span><span class="o">=</span><span class="n">alpha_n1</span><span class="p">,</span> <span class="n">prob</span><span class="o">=</span><span class="n">prob</span><span class="p">)</span>
-
-    <span class="c1"># copy the contingency rates</span>
-    <span class="n">branch_vars</span><span class="o">.</span><span class="n">contingency_rates</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">branch_data_t</span><span class="o">.</span><span class="n">contingency_rates</span>
+                <span class="n">alpha_threshold</span><span class="o">=</span><span class="n">alpha_threshold</span><span class="p">,</span> <span class="n">alpha_n1</span><span class="o">=</span><span class="n">alpha_n1</span><span class="p">,</span> <span class="n">prob</span><span class="o">=</span><span class="n">prob</span><span class="p">,</span>
+                <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">f_obj</span></div>
 
@@ -3093,6 +3191,8 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_opf.run_linear_ntc_opf">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_linear_ntc_opf</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                        <span class="n">t</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
+                       <span class="o">*</span><span class="p">,</span>
+                       <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                        <span class="n">solver_type</span><span class="p">:</span> <span class="n">MIPSolvers</span> <span class="o">=</span> <span class="n">MIPSolvers</span><span class="o">.</span><span class="n">HIGHS</span><span class="p">,</span>
                        <span class="n">zonal_grouping</span><span class="p">:</span> <span class="n">ZonalGrouping</span> <span class="o">=</span> <span class="n">ZonalGrouping</span><span class="o">.</span><span class="n">NoGrouping</span><span class="p">,</span>
                        <span class="n">skip_generation_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -3114,11 +3214,13 @@
                        <span class="n">verbose</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                        <span class="n">robust</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                        <span class="n">mip_framework</span><span class="p">:</span> <span class="n">MIPFramework</span> <span class="o">=</span> <span class="n">MIPFramework</span><span class="o">.</span><span class="n">PuLP</span><span class="p">,</span>
-                       <span class="n">max_lazy_rounds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">NtcVars</span><span class="p">,</span> <span class="n">LpModel</span><span class="p">]:</span>
+                       <span class="n">max_lazy_rounds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
+                       <span class="n">consider_slacks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">NtcVars</span><span class="p">,</span> <span class="n">LpModel</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 
 <span class="sd">    :param grid: MultiCircuit instance</span>
 <span class="sd">    :param t: Time indices (in the general scheme)</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to optimize.</span>
 <span class="sd">    :param solver_type: MIP solver to use</span>
 <span class="sd">    :param zonal_grouping: Zonal grouping?</span>
 <span class="sd">    :param skip_generation_limits: Skip the generation limits?</span>
@@ -3141,6 +3243,7 @@
 <span class="sd">    :param robust: Robust optimization?</span>
 <span class="sd">    :param mip_framework: MIPFramework to use</span>
 <span class="sd">    :param max_lazy_rounds: Maximum number of lazy contingency constraint admission rounds</span>
+<span class="sd">    :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.</span>
 <span class="sd">    :return: NtcVars class with the results</span>
 <span class="sd">    """</span>
     <span class="n">mode_2_int</span> <span class="o">=</span> <span class="p">{</span>
@@ -3178,11 +3281,14 @@
     <span class="c1"># compile the circuit at the master time index ------------------------------------------------------------</span>
     <span class="c1"># note: There are very small chances of simplifying this step and experience shows it is not</span>
     <span class="c1">#        worth the effort, so compile every time step</span>
-    <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+    <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
                                                         <span class="n">t_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>  <span class="c1"># yes, this is not a bug</span>
                                                         <span class="n">bus_dict</span><span class="o">=</span><span class="n">bus_dict</span><span class="p">,</span>
                                                         <span class="n">areas_dict</span><span class="o">=</span><span class="n">areas_dict</span><span class="p">,</span>
                                                         <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+
+    <span class="c1"># The N-1 report divides by these ratings even when no contingency row enters the LP</span>
+    <span class="n">mip_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">contingency_rates</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">contingency_rates</span>
 
     <span class="c1"># branch index, branch object, flow sense w.r.t the area exchange</span>
     <span class="n">bus_a1_idx_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">bus_a1_idx</span><span class="p">)</span>
@@ -3231,6 +3337,7 @@
         <span class="n">transfer_method</span><span class="o">=</span><span class="n">transfer_method</span><span class="p">,</span>
         <span class="n">skip_generation_limits</span><span class="o">=</span><span class="n">skip_generation_limits</span><span class="p">,</span>
         <span class="n">ntc_vars</span><span class="o">=</span><span class="n">mip_vars</span><span class="p">,</span>
+        <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">,</span>
         <span class="n">prob</span><span class="o">=</span><span class="n">lp_model</span><span class="p">,</span>
         <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
     <span class="p">)</span>
@@ -3347,6 +3454,7 @@
             <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
             <span class="n">inf</span><span class="o">=</span><span class="mf">1e20</span><span class="p">,</span>
             <span class="n">slack_all_limits</span><span class="o">=</span><span class="n">slack_all_limits</span><span class="p">,</span>
+            <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="c1"># formulate nodes ---------------------------------------------------------------------------------------</span>
@@ -3388,7 +3496,8 @@
                     <span class="c1"># the feasibility retry also absorbs every part a contingency cuts off</span>
                     <span class="n">controlled_states</span> <span class="o">=</span> <span class="n">CompactContingencies</span><span class="p">(</span>
                         <span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">base_vars</span><span class="o">=</span><span class="n">mip_vars</span><span class="p">,</span> <span class="n">multi_contingencies</span><span class="o">=</span><span class="n">mctg</span><span class="p">,</span>
-                        <span class="n">prob</span><span class="o">=</span><span class="n">lp_model</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span> <span class="n">absorb_islands</span><span class="o">=</span><span class="n">slack_all_limits</span><span class="p">)</span>
+                        <span class="n">prob</span><span class="o">=</span><span class="n">lp_model</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span> <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">,</span>
+                        <span class="n">absorb_islands</span><span class="o">=</span><span class="n">consider_slacks</span> <span class="ow">and</span> <span class="n">slack_all_limits</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">lazy_mctg</span> <span class="o">=</span> <span class="n">mctg</span>
                     <span class="n">lazy_alpha_n1</span> <span class="o">=</span> <span class="n">alpha_n1</span>
@@ -3531,7 +3640,8 @@
                     <span class="n">group_rows</span><span class="o">=</span><span class="n">group_rows_now</span><span class="p">,</span>
                     <span class="n">vsc_delta_store</span><span class="o">=</span><span class="n">vsc_delta_store</span><span class="p">,</span>
                     <span class="n">hvdc_delta_store</span><span class="o">=</span><span class="n">hvdc_delta_store</span><span class="p">,</span>
-                    <span class="n">preservation_done</span><span class="o">=</span><span class="n">preservation_done</span>
+                    <span class="n">preservation_done</span><span class="o">=</span><span class="n">preservation_done</span><span class="p">,</span>
+                    <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span>
                 <span class="p">)</span>
 
                 <span class="c1"># record the admitted rows so the screening skips them from now on</span>
@@ -3580,13 +3690,18 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>  <span class="c1"># no lazy formulation was used</span>
 
-    <span class="k">if</span> <span class="n">is_infeasible</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">lp_model</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">slack_all_limits</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">consider_slacks</span> <span class="ow">and</span> <span class="n">is_infeasible</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">lp_model</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">slack_all_limits</span><span class="p">:</span>
         <span class="c1"># Feasibility retry. Rebuild once with the penalized slack for every </span>
         <span class="c1"># monitored limit so the answer is reported as slack instead of a failure. </span>
         <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">"Infeasible with hard branch limits, retrying with all "</span>
                            <span class="s2">"monitored limits slacked"</span><span class="p">,</span>
                            <span class="n">value</span><span class="o">=</span><span class="n">lp_model</span><span class="o">.</span><span class="n">status2string</span><span class="p">(</span><span class="n">status</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">run_linear_ntc_opf</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">solver_type</span><span class="o">=</span><span class="n">solver_type</span><span class="p">,</span>
+        <span class="c1"># this attempt is discarded, so release its compact states (see the end of this function)</span>
+        <span class="k">if</span> <span class="n">controlled_states</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">controlled_states</span><span class="o">.</span><span class="n">states</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>  <span class="c1"># no compact contingency states to release</span>
+        <span class="k">return</span> <span class="n">run_linear_ntc_opf</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span> <span class="n">solver_type</span><span class="o">=</span><span class="n">solver_type</span><span class="p">,</span>
                                   <span class="n">zonal_grouping</span><span class="o">=</span><span class="n">zonal_grouping</span><span class="p">,</span>
                                   <span class="n">skip_generation_limits</span><span class="o">=</span><span class="n">skip_generation_limits</span><span class="p">,</span>
                                   <span class="n">consider_contingencies</span><span class="o">=</span><span class="n">consider_contingencies</span><span class="p">,</span>
@@ -3600,6 +3715,7 @@
                                   <span class="n">monitor_only_ntc_load_rule_branches</span><span class="o">=</span><span class="n">monitor_only_ntc_load_rule_branches</span><span class="p">,</span>
                                   <span class="n">ntc_load_rule</span><span class="o">=</span><span class="n">ntc_load_rule</span><span class="p">,</span>
                                   <span class="n">slack_all_limits</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                  <span class="n">consider_slacks</span><span class="o">=</span><span class="n">consider_slacks</span><span class="p">,</span>
                                   <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
                                   <span class="n">progress_text</span><span class="o">=</span><span class="n">progress_text</span><span class="p">,</span>
                                   <span class="n">progress_func</span><span class="o">=</span><span class="n">progress_func</span><span class="p">,</span>
@@ -3671,9 +3787,19 @@
         <span class="n">worst_flow</span><span class="o">=</span><span class="n">vars_v</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_flow</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:],</span>
         <span class="n">worst_loading</span><span class="o">=</span><span class="n">vars_v</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_loading</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:],</span>
         <span class="n">alpha_n1_worst</span><span class="o">=</span><span class="n">vars_v</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">alpha_n1_worst</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:],</span>
+        <span class="n">tied_groups</span><span class="o">=</span><span class="n">vars_v</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_ties</span><span class="p">,</span>
+        <span class="n">branch_data</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="p">,</span>
         <span class="n">solved_flows</span><span class="o">=</span><span class="n">solved_flows</span><span class="p">,</span>
         <span class="n">corrective_addons_mw</span><span class="o">=</span><span class="n">corrective_addons_mw</span><span class="p">,</span>
     <span class="p">)</span>
+
+    <span class="c1"># The compact states and their coordinator reference each other through a numpy object</span>
+    <span class="c1"># array, which the garbage collector cannot traverse: without this release every hour</span>
+    <span class="c1"># leaked its whole LP (~470 MB per hour on the 6000 h national grid)</span>
+    <span class="k">if</span> <span class="n">controlled_states</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">controlled_states</span><span class="o">.</span><span class="n">states</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>  <span class="c1"># no compact contingency states to release</span>
 
     <span class="c1"># fill the power shift</span>
     <span class="n">vars_v</span><span class="o">.</span><span class="n">power_shift</span> <span class="o">=</span> <span class="n">vars_v</span><span class="o">.</span><span class="n">bus_vars</span><span class="o">.</span><span class="n">delta_p</span><span class="p">[:,</span> <span class="n">bus_a1_idx</span><span class="p">]</span>
@@ -3737,22 +3863,34 @@
         <span class="k">if</span> <span class="n">sl_down</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">"Overload (-)"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">) - </span><span class="si">{</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">sl_down</span><span class="p">)</span>
 
-    <span class="c1"># report every post-contingency limit that had to be relaxed to keep the LP feasible:</span>
+    <span class="c1"># Report the post-contingency limits that had to be relaxed to keep the LP feasible:</span>
     <span class="c1"># these are structural N-1 overloads the dispatch cannot avoid, and the NTC result is</span>
-    <span class="c1"># only meaningful knowing they exist</span>
+    <span class="c1"># only meaningful knowing they exist.</span>
+    <span class="n">n_relaxed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">largest_slack_mw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">largest_device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="k">for</span> <span class="p">(</span><span class="n">t_c</span><span class="p">,</span> <span class="n">m_c</span><span class="p">,</span> <span class="n">c_c</span><span class="p">,</span> <span class="n">flow_c</span><span class="p">,</span> <span class="n">neg_sl</span><span class="p">,</span> <span class="n">pos_sl</span><span class="p">)</span> <span class="ow">in</span> <span class="n">vars_v</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">contingency_flow_data</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">neg_sl</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pos_sl</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
             <span class="n">slack_mw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">neg_sl</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">pos_sl</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">slack_mw</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">"Unavoidable post-contingency overload (limit relaxed)"</span><span class="p">,</span>
-                                   <span class="n">device</span><span class="o">=</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">m_c</span><span class="si">}</span><span class="s2">) - </span><span class="si">{</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">m_c</span><span class="p">]</span><span class="si">}</span><span class="s2"> @ctg </span><span class="si">{</span><span class="n">c_c</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                                   <span class="n">value</span><span class="o">=</span><span class="n">slack_mw</span><span class="p">)</span>
+                <span class="n">n_relaxed</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">slack_mw</span> <span class="o">&gt;</span> <span class="n">largest_slack_mw</span><span class="p">:</span>
+                    <span class="n">largest_slack_mw</span> <span class="o">=</span> <span class="n">slack_mw</span>
+                    <span class="n">largest_device</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">m_c</span><span class="si">}</span><span class="s2">) - </span><span class="si">{</span><span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">m_c</span><span class="p">]</span><span class="si">}</span><span class="s2"> @ctg </span><span class="si">{</span><span class="n">c_c</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># a smaller relaxation than the largest so far</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># the limit held without relaxation</span>
                 <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># the slack was not evaluated to a number (should not happen after get_values)</span>
             <span class="k">pass</span>
+    <span class="k">if</span> <span class="n">n_relaxed</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">"Unavoidable post-contingency overloads (limits relaxed)"</span><span class="p">,</span>
+                           <span class="n">device</span><span class="o">=</span><span class="sa">f</span><span class="s2">"largest: </span><span class="si">{</span><span class="n">largest_device</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                           <span class="n">value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_relaxed</span><span class="si">}</span><span class="s2"> rows, largest </span><span class="si">{</span><span class="n">largest_slack_mw</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> MW"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>  <span class="c1"># every post-contingency limit held</span>
 
     <span class="c1"># The summation of flow increments in the inter-area branches must be ΔP in A1.</span>
     <span class="n">vars_v</span><span class="o">.</span><span class="n">inter_area_flows</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>

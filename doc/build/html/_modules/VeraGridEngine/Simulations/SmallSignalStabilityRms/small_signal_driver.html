@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -116,20 +116,31 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.rms_events_group</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsEventsGroup</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.injection_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">InjectionParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsSmallSignalStabilityOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">SmallSignalStabilityRmsResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">exclude_single_node_islands</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DevicePortResponse</span><span class="p">,</span>
+    <span class="n">PortLinearization</span><span class="p">,</span>
+    <span class="n">compute_device_admittance</span><span class="p">,</span>
+    <span class="n">compute_grid_impedance_at_device_port</span><span class="p">,</span>
+    <span class="n">prepare_port</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span><span class="p">,</span> <span class="n">RmsProblemTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.numerical.back_euler_fx</span><span class="w"> </span><span class="kn">import</span> <span class="n">BackEulerImplicitIntegration</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_sparse_lu_provider</span>
 
 
 <div class="viewcode-block" id="compute_state_matrix">
@@ -143,6 +154,12 @@
 <span class="sd">    :param dx: Vec. Derivatives value at assessment time</span>
 <span class="sd">    :return</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"Small-signal analysis requires at least one differential RMS state; "</span>
+            <span class="s2">"the compiled RMS problem contains only algebraic equations"</span>
+        <span class="p">)</span>
+
     <span class="n">h</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_dt_value</span><span class="p">()</span>
     <span class="c1"># h = 0.001</span>
     <span class="n">fx</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j11</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>  <span class="c1"># ∂f/∂x</span>
@@ -847,7 +864,12 @@
 <span class="sd">        :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)</span>
 <span class="sd">        """</span>
 
+        <span class="n">grid</span><span class="p">,</span> <span class="n">pf_results</span><span class="p">,</span> <span class="n">excluded_buses</span> <span class="o">=</span> <span class="n">exclude_single_node_islands</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">pf_results</span><span class="p">)</span>
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">excluded_buses</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"RMS small-signal analysis excluded </span><span class="si">{</span><span class="n">excluded_buses</span><span class="si">}</span><span class="s2"> buses in single-node islands"</span>
+            <span class="p">)</span>
 
         <span class="c1"># Normalize optional configurations before the RMS problem consumes</span>
         <span class="c1"># them.  This keeps direct API construction consistent with the GUI,</span>
@@ -897,6 +919,86 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">run_small_signal_stability</span><span class="p">()</span></div>
 
 
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.prepare_device_port">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.prepare_device_port">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prepare_device_port</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PortLinearization</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Prepare the linearized electrical boundary between an RMS injection</span>
+<span class="sd">        device and its bus.</span>
+
+<span class="sd">        :param device: Injection device with an assigned RMS model.</span>
+<span class="sd">        :return: Device port extracted from this driver's initialized RMS problem.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">prepare_port</span><span class="p">(</span><span class="n">driver</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_device_admittance">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_device_admittance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_device_admittance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                  <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                  <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute the selected device's injected qd current response to qd bus</span>
+<span class="sd">        voltage perturbations.</span>
+
+<span class="sd">        :param device: Injection device to isolate from the RMS problem.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Complex response matrices ordered by frequency.</span>
+<span class="sd">        """</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">compute_device_admittance</span><span class="p">(</span><span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span> <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_grid_impedance_at_device">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_grid_impedance_at_device">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_grid_impedance_at_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                         <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                         <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute the remaining grid's qd bus-voltage response to injected qd</span>
+<span class="sd">        current after removing the selected device.</span>
+
+<span class="sd">        :param device: Injection device whose bus connection defines the port.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Complex response matrices ordered by frequency.</span>
+<span class="sd">        """</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">compute_grid_impedance_at_device_port</span><span class="p">(</span>
+            <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+            <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_device_port_response">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_device_port_response">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_device_port_response</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                     <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                     <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DevicePortResponse</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute device admittance and remaining-grid impedance at one shared</span>
+<span class="sd">        device-to-bus boundary.</span>
+
+<span class="sd">        :param device: Injection device whose bus connection defines the port.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Both port responses and their VeraGrid device and bus.</span>
+<span class="sd">        """</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">DevicePortResponse</span><span class="p">(</span>
+            <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="n">device_admittance</span><span class="o">=</span><span class="n">compute_device_admittance</span><span class="p">(</span>
+                <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+                <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">grid_impedance</span><span class="o">=</span><span class="n">compute_grid_impedance_at_device_port</span><span class="p">(</span>
+                <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+                <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">bus</span><span class="o">=</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="SmallSignalStabilityRmsDriver.run_small_signal_stability">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.run_small_signal_stability">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run_small_signal_stability</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -923,12 +1025,23 @@
                 <span class="sa">f</span><span class="s2">"Simulating the RMS model up to the assessment time (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s)..."</span>
             <span class="p">)</span>
 
+            <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># Direct callers without a binding retain the existing resolver.</span>
+                <span class="n">sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Initialization already resolved this execution's LU selection.</span>
+                <span class="k">pass</span>
             <span class="n">solver</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">integration_method</span><span class="p">](</span>
                 <span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="p">,</span>
                 <span class="n">t0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                 <span class="n">t_end</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span><span class="p">,</span>
                 <span class="n">h</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">time_step</span><span class="p">,</span>
-                <span class="n">max_iter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">max_iter</span>
+                <span class="n">max_iter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span>
+                <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="n">sparse_solver_backend_provider</span><span class="p">,</span>
             <span class="p">)</span>
 
             <span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">well_initialized</span><span class="p">,</span> <span class="n">converged</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">simulate</span><span class="p">()</span>
