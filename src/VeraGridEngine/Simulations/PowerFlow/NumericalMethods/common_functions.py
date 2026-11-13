@@ -135,8 +135,11 @@ def asynchronous_gen_q(u: complex,
     :param Sr:
     :return:
     """
+    # Motor consumption uses positive slip; generation uses negative slip.
+    slip_min: float = -0.05 if P >= 0.0 else 1e-6
+    slip_max: float = -1e-6 if P >= 0.0 else .05
     slip: float = solve_slip(
-        a=-0.05, b=-1e-6, tol=1e-10, max_iter=200,
+        a=slip_min, b=slip_max, tol=1e-12, max_iter=200,
         u=u, Rs=Rs, Xs=Xs, Xm=Xm, Rr=Rr, Xr=Xr, P=P, Sr=Sr,
     )
     z: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
@@ -170,7 +173,9 @@ def asynchronous_gen_currents(voltage: CxVec, Rs: float, Xs: float, Xm: float,
     # Keep the established positive-sequence P/slip law. PF AS mode adds passive
     # negative/zero-sequence losses to the terminal power without redispatching P1.
     # Resolve slip below the Jacobian comparison step so bisection noise does not dominate dI/dV.
-    slip: float = solve_slip(a=-0.05, b=-1e-6,
+    slip_min: float = -0.05 if P >= 0.0 else 1e-6
+    slip_max: float = -1e-6 if P >= 0.0 else .05
+    slip: float = solve_slip(a=slip_min, b=slip_max,
                              tol=1e-14, max_iter=200, u=u1, Rs=Rs, Xs=Xs, Xm=Xm,
                              Rr=Rr, Xr=Xr, P=P, Sr=Sr)
     z1: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)

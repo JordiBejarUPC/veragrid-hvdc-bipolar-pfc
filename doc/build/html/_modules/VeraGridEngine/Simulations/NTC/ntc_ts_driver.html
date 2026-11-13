@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.NTC.ntc_ts_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.NTC.ntc_ts_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -114,18 +114,94 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.contingency_group</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContingencyGroup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.NTC.ntc_opf</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_linear_ntc_opf</span><span class="p">,</span> <span class="n">NtcVars</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.NTC.ntc_opf_strict</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_linear_ntc_opf_strict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.NTC.ntc_driver</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">OptimalNetTransferCapacityOptions</span><span class="p">,</span>
     <span class="n">collect_contingency_group_device_names</span><span class="p">,</span>
     <span class="n">collect_phase_shifter_indices</span><span class="p">,</span>
     <span class="n">select_ntc_contingency_groups</span><span class="p">,</span>
+    <span class="n">get_ntc_operating_point_as_opf_results</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.OPF.opf_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimalPowerFlowResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.NTC.ntc_ts_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimalNetTransferCapacityTimeSeriesResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeSeriesDriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Clustering.clustering_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClusteringResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span><span class="p">,</span> <span class="n">IntVec</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationTypes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationTypes</span><span class="p">,</span> <span class="n">AvailableTransferMode</span>
+
+
+<div class="viewcode-block" id="NtcOperatingPoints">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.NtcOperatingPoints">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">NtcOperatingPoints</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The operating points of an NTC time series, served one time step at a time as OPF results,</span>
+<span class="sd">    so a power flow time series reproduces the NTC flows of every time step the NTC solved.</span>
+<span class="sd">    """</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"grid"</span><span class="p">,</span>
+        <span class="s2">"results"</span><span class="p">,</span>
+        <span class="s2">"transfer_method"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
+        <span class="s2">"rows"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                 <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
+                 <span class="n">results</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityTimeSeriesResults</span><span class="p">,</span>
+                 <span class="n">transfer_method</span><span class="p">:</span> <span class="n">AvailableTransferMode</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Locate the results row of every time step the NTC solved.</span>
+
+<span class="sd">        :param grid: circuit the NTC was solved on</span>
+<span class="sd">        :param results: NTC time series results, with or without the clusters expanded</span>
+<span class="sd">        :param transfer_method: transfer method of that NTC run</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column used to solve the NTC.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityTimeSeriesResults</span> <span class="o">=</span> <span class="n">results</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">:</span> <span class="n">AvailableTransferMode</span> <span class="o">=</span> <span class="n">transfer_method</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
+
+        <span class="c1"># Only the solved steps hold an NTC solution</span>
+        <span class="n">solved</span><span class="p">:</span> <span class="n">IntVec</span>
+        <span class="n">solved_rows</span><span class="p">:</span> <span class="n">IntVec</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">clustering_results</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">solved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">clustering_results</span><span class="o">.</span><span class="n">time_indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">inter_area_flows</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">clustering_results</span><span class="o">.</span><span class="n">time_array</span><span class="p">):</span>
+                <span class="n">solved_rows</span> <span class="o">=</span> <span class="n">solved</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">solved_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">solved</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">solved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">time_indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="n">solved_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">solved</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+
+        <span class="c1"># row of the results for every time step, -1 where the NTC did not solve it</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">get_time_number</span><span class="p">(),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="n">solved</span><span class="p">]</span> <span class="o">=</span> <span class="n">solved_rows</span>
+
+<div class="viewcode-block" id="NtcOperatingPoints.get_at">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.NtcOperatingPoints.get_at">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimalPowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        NTC operating point of a time step.</span>
+
+<span class="sd">        :param t: time step</span>
+<span class="sd">        :return: OPF results holding the NTC operating point, or None where the NTC did not solve it</span>
+<span class="sd">        """</span>
+        <span class="n">row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="n">t</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">row</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">get_ntc_operating_point_as_opf_results</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                                                          <span class="n">t_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                                          <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                                                          <span class="n">bus_change</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">dSbus</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:],</span>
+                                                          <span class="n">phase_shift</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">phase_shift</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:],</span>
+                                                          <span class="n">hvdc_flow</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">hvdc_Pf</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:],</span>
+                                                          <span class="n">vsc_flow</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">vsc_Pf</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:],</span>
+                                                          <span class="n">transfer_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">)</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="OptimalNetTransferCapacityTimeSeriesDriver">
@@ -133,6 +209,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">OptimalNetTransferCapacityTimeSeriesDriver</span><span class="p">(</span><span class="n">TimeSeriesDriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"options"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"unresolved_counter"</span><span class="p">,</span>
         <span class="s2">"installed_alpha"</span><span class="p">,</span>
         <span class="s2">"installed_alpha_n1"</span><span class="p">,</span>
@@ -143,13 +220,16 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                  <span class="n">options</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityOptions</span><span class="p">,</span>
                  <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+                 <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 
 <span class="sd">        :param grid: MultiCircuit Object</span>
 <span class="sd">        :param options: Optimal net transfer capacity options</span>
 <span class="sd">        :param time_indices: time index to start (optional)</span>
 <span class="sd">        :param clustering_results: ClusteringResults (optional)</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to optimize.</span>
 <span class="sd">        """</span>
         <span class="n">TimeSeriesDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
@@ -159,6 +239,7 @@
 
         <span class="c1"># Options to use</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityOptions</span> <span class="o">=</span> <span class="n">options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">unresolved_counter</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">()</span>
@@ -189,8 +270,11 @@
             <span class="n">clustering_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">clustering_results</span><span class="p">,</span>
             <span class="n">transmission_reliability_margin</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transmission_reliability_margin</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">phase_shifter_indices</span> <span class="o">=</span> <span class="n">collect_phase_shifter_indices</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">strict_formulation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">strict_formulation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">phase_shifter_indices</span> <span class="o">=</span> <span class="n">collect_phase_shifter_indices</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+            <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+            <span class="n">time_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">consider_slacks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">consider_slacks</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">loading_threshold_to_report</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">loading_threshold_to_report</span>
 
         <span class="n">contingency_groups_used</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ContingencyGroup</span><span class="p">]</span> <span class="o">=</span> <span class="n">select_ntc_contingency_groups</span><span class="p">(</span>
@@ -198,57 +282,32 @@
 
         <span class="k">for</span> <span class="n">t_idx</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">):</span>
 
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">strict_formulation</span><span class="p">:</span>
-
-                <span class="n">opf_vars</span><span class="p">,</span> <span class="n">model</span> <span class="o">=</span> <span class="n">run_linear_ntc_opf_strict</span><span class="p">(</span>
-                    <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
-                    <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>  <span class="c1"># only one time index at a time</span>
-                    <span class="n">solver_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_solver</span><span class="p">,</span>
-                    <span class="n">zonal_grouping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">zonal_grouping</span><span class="p">,</span>
-                    <span class="n">skip_generation_limits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">skip_generation_limits</span><span class="p">,</span>
-                    <span class="n">consider_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">consider_contingencies</span><span class="p">,</span>
-                    <span class="n">corrective_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">corrective_contingencies</span><span class="p">,</span>
-                    <span class="n">contingency_groups_used</span><span class="o">=</span><span class="n">contingency_groups_used</span><span class="p">,</span>
-                    <span class="n">alpha_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_exchange_sensitivity</span><span class="p">,</span>
-                    <span class="n">lodf_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">lodf_threshold</span><span class="p">,</span>
-                    <span class="n">bus_a1_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">sending_bus_idx</span><span class="p">,</span>
-                    <span class="n">bus_a2_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">receiving_bus_idx</span><span class="p">,</span>
-                    <span class="n">transfer_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">,</span>
-                    <span class="n">monitor_only_sensitive_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">use_branch_exchange_sensitivity</span><span class="p">,</span>
-                    <span class="n">monitor_only_ntc_load_rule_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">monitor_only_ntc_load_rule_branches</span><span class="p">,</span>
-                    <span class="n">ntc_load_rule</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_rating_contribution</span><span class="p">,</span>
-                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
-                    <span class="n">progress_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">progress_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">verbose</span><span class="p">,</span>
-                    <span class="n">robust</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">robust</span><span class="p">,</span>
-                    <span class="n">mip_framework</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_framework</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">opf_vars</span><span class="p">,</span> <span class="n">model</span> <span class="o">=</span> <span class="n">run_linear_ntc_opf</span><span class="p">(</span>
-                    <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
-                    <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>  <span class="c1"># only one time index at a time</span>
-                    <span class="n">solver_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_solver</span><span class="p">,</span>
-                    <span class="n">zonal_grouping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">zonal_grouping</span><span class="p">,</span>
-                    <span class="n">skip_generation_limits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">skip_generation_limits</span><span class="p">,</span>
-                    <span class="n">consider_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">consider_contingencies</span><span class="p">,</span>
-                    <span class="n">corrective_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">corrective_contingencies</span><span class="p">,</span>
-                    <span class="n">contingency_groups_used</span><span class="o">=</span><span class="n">contingency_groups_used</span><span class="p">,</span>
-                    <span class="n">alpha_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_exchange_sensitivity</span><span class="p">,</span>
-                    <span class="n">lodf_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">lodf_threshold</span><span class="p">,</span>
-                    <span class="n">bus_a1_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">sending_bus_idx</span><span class="p">,</span>
-                    <span class="n">bus_a2_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">receiving_bus_idx</span><span class="p">,</span>
-                    <span class="n">transfer_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">,</span>
-                    <span class="n">monitor_only_sensitive_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">use_branch_exchange_sensitivity</span><span class="p">,</span>
-                    <span class="n">monitor_only_ntc_load_rule_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">monitor_only_ntc_load_rule_branches</span><span class="p">,</span>
-                    <span class="n">ntc_load_rule</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_rating_contribution</span><span class="p">,</span>
-                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
-                    <span class="n">progress_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">progress_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">verbose</span><span class="p">,</span>
-                    <span class="n">robust</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">robust</span><span class="p">,</span>
-                    <span class="n">mip_framework</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_framework</span>
-                <span class="p">)</span>
+            <span class="n">opf_vars</span><span class="p">,</span> <span class="n">model</span> <span class="o">=</span> <span class="n">run_linear_ntc_opf</span><span class="p">(</span>
+                <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                <span class="n">consider_slacks</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">consider_slacks</span><span class="p">,</span>
+                <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>  <span class="c1"># only one time index at a time</span>
+                <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
+                <span class="n">solver_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_solver</span><span class="p">,</span>
+                <span class="n">zonal_grouping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">zonal_grouping</span><span class="p">,</span>
+                <span class="n">skip_generation_limits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">skip_generation_limits</span><span class="p">,</span>
+                <span class="n">consider_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">consider_contingencies</span><span class="p">,</span>
+                <span class="n">corrective_contingencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">corrective_contingencies</span><span class="p">,</span>
+                <span class="n">contingency_groups_used</span><span class="o">=</span><span class="n">contingency_groups_used</span><span class="p">,</span>
+                <span class="n">alpha_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_exchange_sensitivity</span><span class="p">,</span>
+                <span class="n">lodf_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">lodf_threshold</span><span class="p">,</span>
+                <span class="n">bus_a1_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">sending_bus_idx</span><span class="p">,</span>
+                <span class="n">bus_a2_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">receiving_bus_idx</span><span class="p">,</span>
+                <span class="n">transfer_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">,</span>
+                <span class="n">monitor_only_sensitive_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">use_branch_exchange_sensitivity</span><span class="p">,</span>
+                <span class="n">monitor_only_ntc_load_rule_branches</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">monitor_only_ntc_load_rule_branches</span><span class="p">,</span>
+                <span class="n">ntc_load_rule</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">branch_rating_contribution</span><span class="p">,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                <span class="n">progress_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">progress_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">verbose</span><span class="p">,</span>
+                <span class="n">robust</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">robust</span><span class="p">,</span>
+                <span class="n">mip_framework</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">opf_options</span><span class="o">.</span><span class="n">mip_framework</span>
+            <span class="p">)</span>
 
             <span class="k">if</span> <span class="n">t_idx</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="c1"># one time results</span>
@@ -271,10 +330,9 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">St</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
 
-            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">strict_formulation</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">load_shedding</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">bus_vars</span><span class="o">.</span><span class="n">load_shedding</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">overloads</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="p">(</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flow_slacks_pos</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
-                                                    <span class="o">-</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flow_slacks_neg</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">load_shedding</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">bus_vars</span><span class="o">.</span><span class="n">load_shedding</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">overloads</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="p">(</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flow_slacks_pos</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+                                                <span class="o">-</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">flow_slacks_neg</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">loading</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">loading</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">phase_shift</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">tap_angles</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
@@ -285,11 +343,25 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">worst_contingency_flow</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_flow</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">worst_contingency_loading</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_loading</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">alpha_n1_worst</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">alpha_n1_worst</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+            <span class="c1"># keep only the ties of rows the report can show</span>
+            <span class="k">for</span> <span class="n">tie</span> <span class="ow">in</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_ties</span><span class="p">:</span>
+                <span class="n">tie_branch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">tie</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">row_loading_pct</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span>
+                    <span class="nb">float</span><span class="p">(</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">worst_contingency_loading</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">tie_branch</span><span class="p">]),</span>
+                    <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">loading</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">tie_branch</span><span class="p">])))</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">monitor_logic</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">tie_branch</span><span class="p">]</span>
+                        <span class="ow">and</span> <span class="n">row_loading_pct</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">loading_threshold_to_report</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">worst_contingency_ties</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">t_idx</span><span class="p">,)</span> <span class="o">+</span> <span class="n">tie</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># the report never displays this branch</span>
 
-            <span class="c1"># the snapshot LP always runs at its internal t = 0, so re-stamp every report</span>
-            <span class="c1"># entry with the time series step index before accumulating</span>
+            <span class="c1"># The time series only reads the relaxed rows back (total slack per step). Keeping every</span>
+            <span class="c1"># admitted N-1 row instead grows the memory.</span>
             <span class="k">for</span> <span class="n">report_entry</span> <span class="ow">in</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">branch_vars</span><span class="o">.</span><span class="n">contingency_flow_data</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">contingency_flows_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">t_idx</span><span class="p">,)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">report_entry</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">report_entry</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">report_entry</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">contingency_flows_list</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">t_idx</span><span class="p">,)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">report_entry</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># the limit held without relaxation</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">hvdc_Pf</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">hvdc_vars</span><span class="o">.</span><span class="n">flows</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">hvdc_loading</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">hvdc_vars</span><span class="o">.</span><span class="n">loading</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
@@ -299,6 +371,10 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">acceptable_solution</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">inter_area_flows</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">opf_vars</span><span class="o">.</span><span class="n">inter_area_flows</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="c1"># The step results are copied, so release this step LP (several GB on national grids</span>
+            <span class="c1"># with N-1) now; otherwise it stays alive while the next step builds its own</span>
+            <span class="k">del</span> <span class="n">opf_vars</span><span class="p">,</span> <span class="n">model</span>
 
             <span class="c1"># update progress bar</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">report_progress2</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">))</span>

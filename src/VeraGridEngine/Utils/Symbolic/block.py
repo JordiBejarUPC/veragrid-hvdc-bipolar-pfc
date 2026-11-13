@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
+from types import TracebackType
 import uuid
 from typing import List, Dict, Any, Tuple, TYPE_CHECKING
 from typing import Iterable, Mapping, Sequence
@@ -940,8 +942,299 @@ def require_declarative_record(
         raise TypeError(f"{context} must be a declarative mapping")
 
 
+class _BlockContentList(list[Any]):
+    """List that invalidates its owning block after structural changes."""
+
+    __slots__ = ("_owner", "_is_children_collection")
+
+    def __init__(self, values: Iterable[Any], owner: "Block",
+                 is_children_collection: bool = False) -> None:
+        """Create a block-owned list from the supplied values.
+
+        :param values: Initial values retained by the list.
+        :param owner: Block whose cached content hash depends on these values.
+        :param is_children_collection: Whether values are nested blocks needing parent tracking.
+        :return: Nothing.
+        """
+        super().__init__(values)
+        self._owner: Block = owner
+        self._is_children_collection: bool = is_children_collection
+
+    def _notify_owner(self) -> None:
+        """Invalidate the owner and refresh ancestry after one list mutation.
+
+        :return: Nothing.
+        """
+        self._owner.invalidate_content_hash()
+        if self._is_children_collection:
+            self._owner.synchronize_content_hash_children()
+        else:
+            pass
+
+    def append(self, value: Any) -> None:
+        """Append one value and invalidate the owner's cached hash.
+
+        :param value: Value appended to the block-owned collection.
+        :return: Nothing.
+        """
+        super().append(value)
+        self._notify_owner()
+
+    def extend(self, values: Iterable[Any]) -> None:
+        """Extend the list and invalidate the owner's cached hash.
+
+        :param values: Values appended to the block-owned collection.
+        :return: Nothing.
+        """
+        super().extend(values)
+        self._notify_owner()
+
+    def insert(self, index: int, value: Any) -> None:
+        """Insert one value and invalidate the owner's cached hash.
+
+        :param index: Destination index for the value.
+        :param value: Value inserted into the block-owned collection.
+        :return: Nothing.
+        """
+        super().insert(index, value)
+        self._notify_owner()
+
+    def __setitem__(self, index: int | slice, value: Any) -> None:
+        """Replace list contents and invalidate the owner's cached hash.
+
+        :param index: Single index or slice being replaced.
+        :param value: Replacement value or iterable of replacement values.
+        :return: Nothing.
+        """
+        super().__setitem__(index, value)
+        self._notify_owner()
+
+    def __delitem__(self, index: int | slice) -> None:
+        """Delete list contents and invalidate the owner's cached hash.
+
+        :param index: Single index or slice being removed.
+        :return: Nothing.
+        """
+        super().__delitem__(index)
+        self._notify_owner()
+
+    def clear(self) -> None:
+        """Clear the list and invalidate the owner's cached hash.
+
+        :return: Nothing.
+        """
+        super().clear()
+        self._notify_owner()
+
+    def pop(self, index: int = -1) -> Any:
+        """Remove one value and invalidate the owner's cached hash.
+
+        :param index: Index of the value being removed.
+        :return: Removed value.
+        """
+        value: Any = super().pop(index)
+        self._notify_owner()
+        return value
+
+    def remove(self, value: Any) -> None:
+        """Remove one matching value and invalidate the owner's cached hash.
+
+        :param value: Value removed from the block-owned collection.
+        :return: Nothing.
+        """
+        super().remove(value)
+        self._notify_owner()
+
+    def reverse(self) -> None:
+        """Reverse the list and invalidate the owner's cached hash.
+
+        :return: Nothing.
+        """
+        super().reverse()
+        self._notify_owner()
+
+    def sort(self, key: Any = None, reverse: bool = False) -> None:
+        """Sort the list and invalidate the owner's cached hash.
+
+        :param key: Optional ordering function accepted by ``list.sort``.
+        :param reverse: Whether to order values in descending order.
+        :return: Nothing.
+        """
+        super().sort(key=key, reverse=reverse)
+        self._notify_owner()
+
+    def __iadd__(self, values: Iterable[Any]) -> "_BlockContentList":
+        """Append values in place and invalidate the owner's cached hash.
+
+        :param values: Values appended to the block-owned collection.
+        :return: This updated list.
+        """
+        super().__iadd__(values)
+        self._notify_owner()
+        return self
+
+    def __imul__(self, count: int) -> "_BlockContentList":
+        """Repeat values in place and invalidate the owner's cached hash.
+
+        :param count: Number of repetitions retained by the list.
+        :return: This updated list.
+        """
+        super().__imul__(count)
+        self._notify_owner()
+        return self
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> list[Any]:
+        """Copy values without retaining the source block as the new owner.
+
+        :param memo: Deep-copy identity map.
+        :return: Plain copied values, wrapped by the destination block assignment.
+        """
+        copied_values: list[Any] = copy.deepcopy(list(self), memo)
+        return copied_values
 
 
+class _BlockContentDict(dict[Any, Any]):
+    """Dictionary that invalidates its owning block after structural changes."""
+
+    __slots__ = ("_owner",)
+
+    def __init__(self, values: Mapping[Any, Any], owner: "Block") -> None:
+        """Create a block-owned dictionary from the supplied values.
+
+        :param values: Initial values retained by the dictionary.
+        :param owner: Block whose cached content hash depends on these values.
+        :return: Nothing.
+        """
+        super().__init__(values)
+        self._owner: Block = owner
+
+    def __setitem__(self, key: Any, value: Any) -> None:
+        """Set one value and invalidate the owner's cached hash.
+
+        :param key: Dictionary key being assigned.
+        :param value: Value stored for ``key``.
+        :return: Nothing.
+        """
+        super().__setitem__(key, value)
+        self._owner.invalidate_content_hash()
+
+    def __delitem__(self, key: Any) -> None:
+        """Delete one value and invalidate the owner's cached hash.
+
+        :param key: Dictionary key being removed.
+        :return: Nothing.
+        """
+        super().__delitem__(key)
+        self._owner.invalidate_content_hash()
+
+    def clear(self) -> None:
+        """Clear the dictionary and invalidate the owner's cached hash.
+
+        :return: Nothing.
+        """
+        super().clear()
+        self._owner.invalidate_content_hash()
+
+    def pop(self, key: Any, default: Any = None) -> Any:
+        """Remove one value and invalidate the owner's cached hash on success.
+
+        :param key: Dictionary key being removed.
+        :param default: Value returned when ``key`` is absent.
+        :return: Removed or default value.
+        """
+        exists: bool = key in self
+        value: Any = super().pop(key, default)
+        if exists:
+            self._owner.invalidate_content_hash()
+        else:
+            pass
+        return value
+
+    def popitem(self) -> tuple[Any, Any]:
+        """Remove one pair and invalidate the owner's cached hash.
+
+        :return: Removed key-value pair.
+        """
+        item: tuple[Any, Any] = super().popitem()
+        self._owner.invalidate_content_hash()
+        return item
+
+    def setdefault(self, key: Any, default: Any = None) -> Any:
+        """Set a default value and invalidate when a key is introduced.
+
+        :param key: Dictionary key inspected or introduced.
+        :param default: Value stored when ``key`` is absent.
+        :return: Existing or default value.
+        """
+        exists: bool = key in self
+        value: Any = super().setdefault(key, default)
+        if exists:
+            pass
+        else:
+            self._owner.invalidate_content_hash()
+        return value
+
+    def update(self, values: Mapping[Any, Any]) -> None:
+        """Update values and invalidate the owner's cached hash.
+
+        :param values: Key-value pairs applied to the dictionary.
+        :return: Nothing.
+        """
+        super().update(values)
+        self._owner.invalidate_content_hash()
+
+    def __ior__(self, values: Mapping[Any, Any]) -> "_BlockContentDict":
+        """Merge values in place and invalidate the owner's cached hash.
+
+        :param values: Key-value pairs merged into the dictionary.
+        :return: This updated dictionary.
+        """
+        super().__ior__(values)
+        self._owner.invalidate_content_hash()
+        return self
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> dict[Any, Any]:
+        """Copy values without retaining the source block as the new owner.
+
+        :param memo: Deep-copy identity map.
+        :return: Plain copied values, wrapped by the destination block assignment.
+        """
+        copied_values: dict[Any, Any] = copy.deepcopy(dict(self), memo)
+        return copied_values
+
+
+class _BlockContentEdit:
+    """Scope block mutations so structural hashing occurs once on exit."""
+
+    __slots__ = ("_block",)
+
+    def __init__(self, block: "Block") -> None:
+        """Create one edit scope for a block.
+
+        :param block: Block whose structural changes are batched.
+        :return: Nothing.
+        """
+        self._block: Block = block
+
+    def __enter__(self) -> "Block":
+        """Begin the batched block edit.
+
+        :return: Block accepting the scoped mutations.
+        """
+        self._block.begin_content_edit()
+        return self._block
+
+    def __exit__(self, exception_type: type[BaseException] | None,
+                 exception_value: BaseException | None,
+                 traceback: TracebackType | None) -> None:
+        """Finish the batched block edit even when its body raises.
+
+        :param exception_type: Exception class raised by the body, if any.
+        :param exception_value: Exception raised by the body, if any.
+        :param traceback: Traceback raised by the body, if any.
+        :return: Nothing.
+        """
+        self._block.end_content_edit()
 
 
 class Block:
@@ -985,7 +1278,53 @@ class Block:
         'dynamic_model_contract',
         '_jmarti_fit_bundle',
         '_jmarti_runtime_data',
+        '_content_hash',
+        '_content_hash_dirty',
+        '_content_edit_depth',
+        '_content_hash_parents',
+        '_content_hash_children',
     )
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Store block state while wrapping structural collections for invalidation.
+
+        :param name: Block attribute being assigned.
+        :param value: Value assigned to ``name``.
+        :return: Nothing.
+        """
+        list_field_names: tuple[str, ...] = (
+            "state_vars", "state_eqs", "algebraic_vars", "algebraic_eqs",
+            "inequalities", "diff_vars", "reformulated_vars", "differential_eqs",
+            "children", "in_vars", "out_vars", "procedural_logic", "connection_intents",
+        )
+        dict_field_names: tuple[str, ...] = (
+            "parameters", "init_values", "init_eqs", "diff_init_eqs", "discrete_eqs",
+            "post_init_seed_eqs", "external_mapping", "api_obj_mapping", "var_mapping",
+            "event_dict", "mode_dict", "boolean_guards",
+        )
+
+        # Wrapping at assignment covers both constructor inputs and later replacement.
+        if name in list_field_names and isinstance(value, list):
+            stored_value: Any = _BlockContentList(
+                value,
+                self,
+                is_children_collection=name == "children",
+            )
+        elif name in dict_field_names and isinstance(value, dict):
+            stored_value = _BlockContentDict(value, self)
+        else:
+            stored_value = value
+        object.__setattr__(self, name, stored_value)
+
+        # Assigning a structural collection replaces source-generation input.
+        if name in list_field_names or name in dict_field_names:
+            self.invalidate_content_hash()
+            if name == "children":
+                self.synchronize_content_hash_children()
+            else:
+                pass
+        else:
+            pass
 
     def __init__(self,
                  state_vars: List[Var] | None = None,
@@ -1050,6 +1389,12 @@ class Block:
         :param model_family_name: Optional user-facing family shared by structurally equivalent root models.
         """
 
+        # ``None`` marks the fingerprint dirty until a compiler requests it.
+        self._content_hash: str | None = None
+        self._content_hash_dirty: bool = True
+        self._content_edit_depth: int = 0
+        self._content_hash_parents: list[Block] = list()
+        self._content_hash_children: list[Block] = list()
         self.name: str = name
         # This semantic label identifies a complete model family without
         # changing the names of the root block or any of its children. Empty
@@ -1107,16 +1452,19 @@ class Block:
         self.event_dict: Dict[Var, Expr] = dict() if event_dict is None else event_dict
         self.mode_dict: Dict[Var, Expr | Const] = dict() if mode_dict is None else mode_dict
         self.boolean_guards: Dict[Var, Expr | Comparison] = dict() if boolean_guards is None else boolean_guards
-        self.procedural_logic: List["ProceduralLogicBase"] = (list()
-                                                              if procedural_logic is None
-                                                              else list(procedural_logic)
+        self.procedural_logic: List["ProceduralLogicBase"] = (
+            list()
+            if procedural_logic is None
+            else list(procedural_logic)
         )
         # Root-interface intents are current semantic connection states. They
         # are independent of the graphical wires that happen to be visible
         # under the current network topology.
-        self.connection_intents: List[DynamicConnectionIntent] = (list()
-                                                                  if connection_intents is None
-                                                                  else connection_intents)
+        self.connection_intents: List[DynamicConnectionIntent] = (
+            list()
+            if connection_intents is None
+            else connection_intents
+        )
 
         # Runtime identity belongs to the canonical block and stores only
         # scalar flags or UIDs into this block's symbolic variables.
@@ -1133,6 +1481,212 @@ class Block:
         # created. Boundary normalization remains necessary for legacy objects
         # whose dictionaries are assigned after construction or deserialized.
         normalize_event_parameter_initialization(block=self)
+
+    def invalidate_content_hash(self) -> None:
+        """Mark this block's local compilation fingerprint as stale.
+
+        :return: Nothing.
+        """
+        # Mutation-aware collections call this after changing compiler-relevant state.
+        self._content_hash = None
+        self._content_hash_dirty = True
+        if self._content_edit_depth == 0:
+            self._notify_content_hash_parents()
+        else:
+            pass
+
+    def begin_content_edit(self) -> None:
+        """Begin a nested batch of structural block changes.
+
+        :return: Nothing.
+        """
+        # The outermost scope defers parent invalidation until every local edit is complete.
+        self._content_edit_depth += 1
+
+    def end_content_edit(self) -> None:
+        """Finish a structural edit batch and compute its fingerprint once.
+
+        :return: Nothing.
+        """
+        if self._content_edit_depth > 0:
+            self._content_edit_depth -= 1
+            if self._content_edit_depth == 0 and self._content_hash_dirty:
+                # The final stable state, not every intermediate mutation, receives a hash.
+                self.content_hash
+                self._notify_content_hash_parents()
+            else:
+                pass
+        else:
+            pass
+
+    def content_edit(self) -> _BlockContentEdit:
+        """Create a context manager that batches structural hash updates.
+
+        :return: Context manager for one scoped block edit.
+        """
+        return _BlockContentEdit(self)
+
+    def restore_content_hash(self, content_hash: str) -> None:
+        """Restore a persisted version-two content fingerprint without recomputing it.
+
+        :param content_hash: Persisted SHA-256 digest generated by this block version.
+        :return: Nothing.
+        """
+        hash_is_valid: bool = len(content_hash) == 64 and all(
+            character in "0123456789abcdef" for character in content_hash
+        )
+        if hash_is_valid:
+            self._content_hash = content_hash
+            self._content_hash_dirty = False
+        else:
+            pass
+
+    def _notify_content_hash_parents(self) -> None:
+        """Mark every direct parent dirty after this block's final edit state.
+
+        :return: Nothing.
+        """
+        parent: Block
+        for parent in self._content_hash_parents:
+            parent.invalidate_content_hash()
+
+    def _add_content_hash_parent(self, parent: "Block") -> None:
+        """Register one parent whose fingerprint includes this child.
+
+        :param parent: Block containing this block in its child collection.
+        :return: Nothing.
+        """
+        known_parent: Block
+        parent_is_known: bool = False
+        for known_parent in self._content_hash_parents:
+            if known_parent is parent:
+                parent_is_known = True
+            else:
+                pass
+        if parent_is_known:
+            pass
+        else:
+            self._content_hash_parents.append(parent)
+
+    def _remove_content_hash_parent(self, parent: "Block") -> None:
+        """Remove one parent no longer containing this block.
+
+        :param parent: Block no longer containing this block.
+        :return: Nothing.
+        """
+        retained_parents: list[Block] = list()
+        known_parent: Block
+        for known_parent in self._content_hash_parents:
+            if known_parent is parent:
+                pass
+            else:
+                retained_parents.append(known_parent)
+        self._content_hash_parents = retained_parents
+
+    def synchronize_content_hash_children(self) -> None:
+        """Synchronize child-to-parent links after the child collection changes.
+
+        :return: Nothing.
+        """
+        previous_child: Block
+        for previous_child in self._content_hash_children:
+            previous_child._remove_content_hash_parent(self)
+
+        current_children: list[Block] = list(self.children)
+        current_child: Block
+        for current_child in current_children:
+            current_child._add_content_hash_parent(self)
+        self._content_hash_children = current_children
+
+    @property
+    def content_hash(self) -> str:
+        """Return the cached deterministic fingerprint of local compilation content.
+
+        :return: SHA-256 digest for local variables, equations, and parameter declarations.
+        """
+        cached_hash: str | None = self._content_hash
+        if cached_hash is not None and not self._content_hash_dirty:
+            return cached_hash
+
+        # Group labels preserve the role and order used by source generation.
+        digest: Any = hashlib.sha256()
+        variable_groups: tuple[tuple[str, list[Var]], ...] = (
+            ("state_vars", self.state_vars),
+            ("algebraic_vars", self.algebraic_vars),
+            ("diff_vars", self.diff_vars),
+            ("reformulated_vars", self.reformulated_vars),
+            ("in_vars", self.in_vars),
+            ("out_vars", self.out_vars),
+        )
+        group_name: str
+        variables: list[Var]
+        for group_name, variables in variable_groups:
+            digest.update(group_name.encode())
+            variable: Var
+            for variable in variables:
+                digest.update(structural_hash(variable).encode())
+
+        equation_groups: tuple[tuple[str, list[Expr]], ...] = (
+            ("state_eqs", self.state_eqs),
+            ("algebraic_eqs", self.algebraic_eqs),
+            ("differential_eqs", self.differential_eqs),
+        )
+        equations: list[Expr]
+        for group_name, equations in equation_groups:
+            digest.update(group_name.encode())
+            equation: Expr
+            for equation in equations:
+                digest.update(structural_hash(equation).encode())
+
+        # Child fingerprints make a dynamic-model root change whenever a nested block changes.
+        child: Block
+        for child in self.children:
+            digest.update(child.content_hash.encode())
+
+        # Declarative equation maps can produce separate initialization and event kernels.
+        mapping_groups: tuple[tuple[str, Mapping[Any, Any]], ...] = (
+            ("init_values", self.init_values),
+            ("init_eqs", self.init_eqs),
+            ("diff_init_eqs", self.diff_init_eqs),
+            ("discrete_eqs", self.discrete_eqs),
+            ("post_init_seed_eqs", self.post_init_seed_eqs),
+            ("event_dict", self.event_dict),
+            ("mode_dict", self.mode_dict),
+        )
+        mapping: Mapping[Any, Any]
+        for group_name, mapping in mapping_groups:
+            digest.update(group_name.encode())
+            mapping_pairs: list[tuple[str, str]] = list()
+            mapping_key: Any
+            mapping_value: Any
+            for mapping_key, mapping_value in mapping.items():
+                mapping_pairs.append((
+                    structural_hash(mapping_key),
+                    structural_hash(mapping_value),
+                ))
+            mapping_pairs.sort()
+            key_hash: str
+            value_hash: str
+            for key_hash, value_hash in mapping_pairs:
+                digest.update(key_hash.encode())
+                digest.update(value_hash.encode())
+
+        # Parameter values are runtime inputs; their declarations affect source,
+        # while their changing constants must retain the same compiled-source key.
+        digest.update("parameters".encode())
+        parameter_hashes: list[str] = list()
+        parameter: Var
+        for parameter in self.parameters:
+            parameter_hashes.append(structural_hash(parameter))
+        parameter_hashes.sort()
+        parameter_hash: str
+        for parameter_hash in parameter_hashes:
+            digest.update(parameter_hash.encode())
+
+        computed_hash: str = digest.hexdigest()
+        self._content_hash = computed_hash
+        self._content_hash_dirty = False
+        return computed_hash
 
     @property
     def diagram(self) -> BlockDiagram:
@@ -1272,6 +1826,8 @@ class Block:
             "name": self.name,
             "model_family_name": self.model_family_name,
             "uid": self.uid,
+            "content_hash_version": 2,
+            "content_hash": self.content_hash,
 
             "state_vars": [_expr_to_dict(v) for v in self.state_vars],
             "algebraic_vars": [_expr_to_dict(v) for v in self.algebraic_vars],
@@ -1405,6 +1961,13 @@ class Block:
         else:
             result: Block = Block.__new__(Block)
             memo[id(self)] = result
+            # ``__new__`` bypasses ``__init__``; prepare hash tracking before
+            # assigning the mutation-aware collections copied below.
+            object.__setattr__(result, "_content_hash", None)
+            object.__setattr__(result, "_content_hash_dirty", True)
+            object.__setattr__(result, "_content_edit_depth", 0)
+            object.__setattr__(result, "_content_hash_parents", list())
+            object.__setattr__(result, "_content_hash_children", list())
 
             result.name = copy.deepcopy(self.name, memo)
             result.model_family_name = copy.deepcopy(self.model_family_name, memo)
@@ -2808,4 +3371,3 @@ def flatten_block(block: Block) -> Block:
         for variable in flat_block.algebraic_vars + flat_block.state_vars + flat_block.diff_vars
     }
     return flat_block
-

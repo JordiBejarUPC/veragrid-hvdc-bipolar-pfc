@@ -1,0 +1,14 @@
+{
+  "repository_head": "e3e1087db2fb219b15059614ba41bb054696d54c",
+  "powerfactory_version": "24.0.2.0",
+  "asm_trajectory_job": "aee6e5ca05a644e4b47f3966f8ecfe42",
+  "balanced_bess_job": "89e0accd72aa4032b56a657b9bf1a8e2",
+  "unbalanced_bess_job": "7c25336f426f42e3b2d0cfec849beffb",
+  "native_dgs": "native/",
+  "duration_s": 0.4,
+  "step_s": 0.001,
+  "disturbance": "Three phase 50 ohm inductive fault on machine bus from 0.1 to 0.2 seconds",
+  "local_solver": "BackEulerImplicitIntegration",
+  "local_initialization": "Explicit",
+  "production_code_changed": false
+}

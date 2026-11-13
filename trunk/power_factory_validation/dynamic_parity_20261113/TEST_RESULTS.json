@@ -1,0 +1,39 @@
+{
+  "broad_gate": {
+    "command": ".venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory src/tests/RMS/test_dgs_native_initialization.py src/tests/RMS/test_dgs_elmsym_disturbances.py src/tests/RMS/test_dgs_vsc_event_response.py --deselect src/tests/FileFormats/PowerFactory/test_dgs_gb_import.py::test_gb_dgs_activates_its_controllers_when_opened",
+    "passed": 1251,
+    "skipped": 9,
+    "deselected": 1,
+    "seconds": 174.06,
+    "excluded_reason": "Large GB controller opening was interrupted after an earlier broad run spent over nine minutes; no pass is claimed for that test."
+  },
+  "new_parity_and_disturbance_gate": {
+    "passed": 11,
+    "seconds": 12.08,
+    "command": ".venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_classical_native_trajectory.py src/tests/FileFormats/PowerFactory/test_dgs_load_native_trajectories.py src/tests/RMS/test_dgs_elmsym_disturbances.py"
+  },
+  "binding_and_disturbance_gate": {
+    "passed": 22,
+    "seconds": 13.21
+  },
+  "formatting": "git diff --check passed",
+  "saturation_followup": {
+    "broad": {
+      "command": ".venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory src/tests/RMS/test_dgs_native_initialization.py src/tests/RMS/test_dgs_elmsym_disturbances.py src/tests/RMS/test_dgs_vsc_event_response.py --deselect src/tests/FileFormats/PowerFactory/test_dgs_gb_import.py::test_gb_dgs_activates_its_controllers_when_opened",
+      "passed": 1251,
+      "skipped": 9,
+      "deselected": 1,
+      "seconds": 181.1
+    },
+    "focused": {
+      "command": ".venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_synchronous_saturation_trajectories.py src/tests/FileFormats/PowerFactory/test_dgs_classical_native_trajectory.py src/tests/FileFormats/PowerFactory/test_dgs_load_native_trajectories.py src/tests/RMS/test_dgs_elmsym_disturbances.py",
+      "passed": 14,
+      "seconds": 27.82
+    },
+    "provenance_assertions_final": {
+      "command": ".venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_synchronous_saturation_trajectories.py",
+      "passed": 3,
+      "seconds": 11.5
+    }
+  }
+}

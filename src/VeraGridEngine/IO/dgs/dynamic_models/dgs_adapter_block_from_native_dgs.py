@@ -22,7 +22,13 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     SynchronousMachineSpeedVariationMode,
+    SynchronousMachineModelType,
     VarPowerFlowReferenceType,
+)
+
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import (
+    GenclsRmsParameters, configure_gencls_block, get_gencls_rms_template,
 )
 
 
@@ -709,7 +715,7 @@ class DgsElmSymMachineParameters:
     saturation selectors retain their exported integer encoding.
     """
 
-    __slots__ = ('Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
+    __slots__ = ('model_type', 'classical_reactance', 'Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
 
     def __init__(
             self,
@@ -753,9 +759,13 @@ class DgsElmSymMachineParameters:
             rms_saturation_excitation_points: tuple[float, ...],
             rms_saturation_q_voltage_points: tuple[float, ...],
             rms_saturation_q_excitation_points: tuple[float, ...],
+            model_type: SynchronousMachineModelType = SynchronousMachineModelType.Detailed,
+            classical_reactance: float = 0.0,
     ) -> None:
         """Store one explicit native machine parameter contract.
 
+        :param model_type: Native electrical state representation.
+        :param classical_reactance: Native classical short-circuit reactance on machine base.
         :param Snom: Native machine Snom.
         :param rated_power_factor: Native machine rated power factor.
         :param Rs: Native machine Rs.
@@ -799,6 +809,8 @@ class DgsElmSymMachineParameters:
         :return: None.
         """
         # Keep source values typed and separate from symbolic runtime variables.
+        self.model_type: SynchronousMachineModelType = model_type
+        self.classical_reactance: float = classical_reactance
         self.Snom: float = Snom
         self.rated_power_factor: float = rated_power_factor
         self.Rs: float = Rs
@@ -1210,7 +1222,9 @@ def _build_analytic_saturation_coefficient(
     if valid_points and curve_type == 1:
         exponent: float = math.log(1.2 * sg12 / sg10) / math.log(1.2)
         coefficient: Expr = (
-            Const(sg10) * flux_magnitude ** Const(exponent)
+            # Equation 123 gives the saturation increment divided by flux;
+            # omitting this divisor changes SG12 even at its defining point.
+            Const(sg10) * flux_magnitude ** Const(exponent) / (flux_magnitude + epsilon)
         )
     else:
         if valid_points:
@@ -1634,6 +1648,67 @@ def _calculate_machine_active_base_factor(machine_parameters: DgsElmSymMachinePa
         return 1.0
 
 
+def _build_classical_elmsym_block(parameters: DgsElmSymMachineParameters,
+                                 system_base_mva: float, frequency_hz: float, name: str) -> Block:
+    """Adapt the existing two-state realization to native power/torque bases.
+
+    :param parameters: Native machine-base physical parameters.
+    :param system_base_mva: Network apparent-power base.
+    :param frequency_hz: Nominal electrical frequency.
+    :param name: Equipment display name.
+    :return: Two-state physical block with native pt and ve command ports.
+    """
+    # Reuse the existing constant-emf stator and rotor initialization instead
+    # of reconstructing the native classical selection as a flux model.
+    _validate_native_parameters((parameters.classical_reactance, parameters.Snom, system_base_mva, frequency_hz),
+                                finite=(parameters.rms_dpu, parameters.rms_dpe))
+    factory: VarFactory = VarFactory()
+    wrapper: Block = get_gencls_rms_template(factory, name=name).block
+    machine: Block = wrapper.children[0]
+    apparent_scale: float = parameters.Snom / system_base_mva
+    active_scale: float = apparent_scale * _calculate_machine_active_base_factor(parameters)
+    configure_gencls_block(machine, GenclsRmsParameters(
+        frequency_hz, parameters.rms_dkd * active_scale,
+        parameters.rms_acceleration_time_constant * active_scale,
+        parameters.Rs / apparent_scale, parameters.classical_reactance / apparent_scale), factory)
+    symbols: dict[str, Var] = dict()
+    registry: dict[Var, Expr]
+    variable: Var
+    for registry in (machine.event_dict, machine.parameters, machine.init_eqs):
+        for variable in registry:
+            symbols[variable.name] = variable
+    pt: Var = symbols['Tm_hold']
+    ve: Var = symbols['Vf_hold']
+    pt.set_name('pt')
+    ve.set_name('ve')
+    symbols['omega'].set_name('speed')
+    symbols['delta'].set_name('phi')
+    # PowerFactory pt is mechanical power on rated active-power base; GENCLS
+    # stator torque is on system MVA base. Convert at the explicit boundary.
+    # Keep commanded inputs on the right of defining equations; native
+    # assembly uses the left-hand variable to identify solved output owners.
+    machine.algebraic_eqs[-2] = symbols['Vf'] - ve
+    machine.algebraic_eqs[-1] = symbols['Tm'] - Const(active_scale) * pt / symbols['omega']
+    machine.init_eqs[pt] = (symbols['Te'] / Const(active_scale)
+                             + Const(parameters.rms_dpu) * symbols['omega']) * symbols['omega']
+    if parameters.rms_acceleration_time_constant > 0.0:
+        machine.state_eqs[1] = (symbols['Tm'] - symbols['Te']
+            - symbols['D'] * (symbols['omega'] - Const(1.0))
+            - Const(active_scale * parameters.rms_dpu) * symbols['omega']
+            - Const(active_scale * parameters.rms_dpe) * (symbols['omega'] - Const(1.0)) / symbols['omega']) / symbols['M']
+    else:
+        pass
+    machine.event_dict.pop(pt, None)
+    # RmsModelTemplate normalizes held startup equations into event_dict;
+    # restore that exact initializer before exposing the native command port.
+    machine.init_eqs[ve] = machine.event_dict.pop(ve)
+    machine.in_vars.extend((pt, ve))
+    # Native assembly expects the physical equation owner at the root: keeping
+    # the generic template shell would hide rotor states from slack handling.
+    machine.name = name
+    return machine
+
+
 def build_dgs_elmsym_block(
         machine_parameters: DgsElmSymMachineParameters,
         system_base_mva: float,
@@ -1651,6 +1726,10 @@ def build_dgs_elmsym_block(
         pt/RPOWER use the native rated active-power base, ve the excitation base.
     """
     _validate_native_parameters((system_base_mva, frequency_hz))
+    if machine_parameters.model_type == SynchronousMachineModelType.Classical:
+        return _build_classical_elmsym_block(machine_parameters, system_base_mva, frequency_hz, name)
+    else:
+        pass
     if _machine_parameter_contract_is_valid(machine_parameters):
         pass
     else:
@@ -1876,10 +1955,23 @@ def _build_native_synchronous_machine_equations(
         ) / (saturation_speed + epsilon)
         + leakage_reactance * quadrature_current
     )
+    # The magnitude is invariant under the rotor-coordinate rotation. Evaluate
+    # it in a terminal-voltage-aligned frame using I=(P-jQ)/V. This is exactly
+    # |(V+R*I)/n+j*Xl*I|, and avoids an artificial initialization cycle:
+    # saturation -> q reactance -> rotor angle -> dq currents -> saturation.
+    # Component-dependent saturation still uses the physical dq components.
+    terminal_flux_real: Expr = (
+        terminal_voltage / (saturation_speed + epsilon)
+        + (stator_resistance * active_power_machine / (saturation_speed + epsilon)
+           + leakage_reactance * reactive_power_machine) / (terminal_voltage + epsilon)
+    )
+    terminal_flux_imaginary: Expr = (
+        leakage_reactance * active_power_machine
+        - stator_resistance * reactive_power_machine / (saturation_speed + epsilon)
+    ) / (terminal_voltage + epsilon)
     magnetising_flux_magnitude: Expr = sym.sqrt(
-        direct_magnetising_flux * direct_magnetising_flux
-        + quadrature_magnetising_flux * quadrature_magnetising_flux
-        + epsilon
+        terminal_flux_real * terminal_flux_real
+        + terminal_flux_imaginary * terminal_flux_imaginary + epsilon
     )
     direct_flux_magnitude: Expr = sym.sqrt(
         direct_magnetising_flux * direct_magnetising_flux + epsilon

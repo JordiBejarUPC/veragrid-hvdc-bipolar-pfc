@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.initialization_rms &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.initialization_rms &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -112,7 +112,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Protocol</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -120,14 +120,376 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse.linalg</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">spla</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseProviderLinearSolver</span><span class="p">,</span> <span class="n">resolve_sparse_lu_provider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SuperLUSparseBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.compiled_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">SymbolicJacobian</span><span class="p">,</span> <span class="n">SymbolicVector</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Var</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsInitializationMethod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">solve_sparse_system_once</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">CmpOp</span><span class="p">,</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Var</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsInitializationMethod</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">SparseSolver</span>
 
-<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span>
+
+<div class="viewcode-block" id="RmsInitializationProblem">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RmsInitializationProblem</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Static view of an assembled RMS problem consumed by reduced Newton.</span>
+
+<span class="sd">    Concrete problems retain ownership of their equations, UID mappings and</span>
+<span class="sd">    numerical guesses. This protocol introduces no runtime model or dispatch.</span>
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
+
+    <span class="n">options</span><span class="p">:</span> <span class="n">RmsOptions</span>
+    <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">sys_block</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="n">state_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+    <span class="n">state_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span>
+    <span class="n">algebraic_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+    <span class="n">algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span>
+    <span class="n">variable_parameters</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+    <span class="n">event_parameters_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span>
+    <span class="n">event_parameters_eqs0</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span>
+    <span class="n">uid2idx_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
+    <span class="n">uid2idx_event_params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
+    <span class="n">init_guess</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">VARS_NAME</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">DIFF_NAME</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">VARIABLE_PARAMS_NAME</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">CONSTANT_PARAMS_NAME</span><span class="p">:</span> <span class="nb">str</span>
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_sparse_solver_backend_provider">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_sparse_solver_backend_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sparse_solver_backend_provider</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the assembled problem's provider binding without owning factors.</span>
+
+<span class="sd">        :param sparse_solver: Requested enum, or None to read the current binding.</span>
+<span class="sd">        :return: Matching resolved provider, or None when the problem is unconfigured.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_x0">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_x0">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_x0</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return startup variables in the assembled global UID order.</span>
+
+<span class="sd">        :return: Dense real state and algebraic startup vector.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_dx0">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_dx0">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_dx0</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the problem's existing startup derivative convention.</span>
+
+<span class="sd">        :return: Dense real derivative vector in derivative UID order.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_eventparams0">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_eventparams0">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_eventparams0</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the fixed initial event snapshot used by consistency.</span>
+
+<span class="sd">        :return: Dense real parameter vector in global event UID order.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_parameters_values">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_parameters_values">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_parameters_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Const</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return constants in the compiled parameter array order.</span>
+
+<span class="sd">        :return: Existing ordered constant expressions.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_compiler_names_dict">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_compiler_names_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_compiler_names_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return UID bindings for the assembled numerical arrays.</span>
+
+<span class="sd">        :return: Existing compiler UID mapping.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_alias_names_dict">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_alias_names_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_alias_names_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the assembled readable aliases for compiled expressions.</span>
+
+<span class="sd">        :return: Existing compiler alias mapping.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_states_number">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_states_number">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_states_number</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Locate algebraic coordinates after the fixed differential states.</span>
+
+<span class="sd">        :return: Number of state coordinates preceding the algebraic variables.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.rhs_algebraic">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.rhs_algebraic">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rhs_algebraic</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Evaluate the original compiled algebraic rows at a fixed snapshot.</span>
+
+<span class="sd">        :param x: Ordered state and algebraic values.</span>
+<span class="sd">        :param dx: Ordered derivative values held fixed during projection.</span>
+<span class="sd">        :return: Unscaled native algebraic residual vector.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_j22">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_j22">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_j22</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Evaluate the compiled algebraic Jacobian for the native projection.</span>
+
+<span class="sd">        :param x: Ordered state and algebraic values.</span>
+<span class="sd">        :param dx: Ordered derivative values held fixed during projection.</span>
+<span class="sd">        :param h: Native Jacobian time-step argument; projection uses one.</span>
+<span class="sd">        :return: Jacobian of algebraic residuals with respect to algebraic values.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+
+
+<div class="viewcode-block" id="RmsInitializationProblem.get_small_signal_reference_indices">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.RmsInitializationProblem.get_small_signal_reference_indices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_small_signal_reference_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Identify the existing electrical angle gauge when one is declared.</span>
+
+<span class="sd">        :return: Augmented-Jacobian reference row and global variable column,</span>
+<span class="sd">            or ``None`` when the problem has no explicit gauge coordinate.</span>
+<span class="sd">        """</span>
+        <span class="o">...</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="solve_rms_newton_correction">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.solve_rms_newton_correction">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_rms_newton_correction</span><span class="p">(</span>
+        <span class="n">jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">,</span>
+        <span class="n">residual</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">reference_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Solve one RMS Newton system while fixing an explicit gauge coordinate.</span>
+
+<span class="sd">    AC RMS systems can retain one global voltage-angle coordinate while exposing</span>
+<span class="sd">    one fewer independent residual. Appending a zero-correction constraint for</span>
+<span class="sd">    the recorded reference angle makes that Newton system square without</span>
+<span class="sd">    discarding any physical equation or moving the accepted reference frame.</span>
+
+<span class="sd">    :param jacobian: Newton Jacobian for the current residual vector.</span>
+<span class="sd">    :param residual: Residual vector whose correction is required.</span>
+<span class="sd">    :param reference_column: Optional Jacobian column of the fixed gauge value.</span>
+<span class="sd">    :param sparse_solver_backend_provider: Sparse LU provider for the direct</span>
+<span class="sd">        solves; None keeps SciPy spsolve without a resident session.</span>
+<span class="sd">    :param linear_solver: Phase-owned resident factors, or None for the exact one-shot API.</span>
+<span class="sd">    :return: Finite direct correction when the system is square or has one known</span>
+<span class="sd">        gauge coordinate; otherwise the minimum-norm least-squares correction.</span>
+<span class="sd">    """</span>
+    <span class="n">row_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">jacobian</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">column_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">jacobian</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">correction</span><span class="p">:</span> <span class="n">Vec</span>
+
+    <span class="k">if</span> <span class="n">row_count</span> <span class="o">==</span> <span class="n">column_count</span><span class="p">:</span>
+        <span class="n">correction</span> <span class="o">=</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="o">-</span><span class="n">residual</span><span class="p">,</span> <span class="n">sparse_solver_backend_provider</span><span class="p">,</span> <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">has_single_reference_coordinate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">row_count</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">==</span> <span class="n">column_count</span>
+            <span class="ow">and</span> <span class="n">reference_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">reference_column</span> <span class="o">&lt;</span> <span class="n">column_count</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">has_single_reference_coordinate</span><span class="p">:</span>
+            <span class="n">reference_row</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">(</span>
+                <span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+                    <span class="p">(</span>
+                        <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+                        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">reference_column</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+                    <span class="p">),</span>
+                <span class="p">),</span>
+                <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">column_count</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">augmented_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="n">reference_row</span><span class="p">),</span>
+                <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">augmented_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+            <span class="p">)</span>
+            <span class="c1"># Native controller equations mix gains, per-unit network balances,</span>
+            <span class="c1"># and time identities over several orders of magnitude. Symmetric</span>
+            <span class="c1"># row/column equilibration keeps the reference-augmented solve from</span>
+            <span class="c1"># losing the small time and controller residuals to pivot scaling.</span>
+            <span class="n">row_magnitudes</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">augmented_jacobian</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+            <span class="n">row_magnitudes</span><span class="p">[</span><span class="n">row_magnitudes</span> <span class="o">&lt;</span> <span class="mf">1.0e-14</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+            <span class="n">row_scaling</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">row_magnitudes</span>
+            <span class="n">row_scaled_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">row_scaling</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span> <span class="o">@</span> <span class="n">augmented_jacobian</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="n">column_magnitudes</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">row_scaled_jacobian</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+            <span class="n">column_magnitudes</span><span class="p">[</span><span class="n">column_magnitudes</span> <span class="o">&lt;</span> <span class="mf">1.0e-14</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+            <span class="n">column_scaling</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">column_magnitudes</span>
+            <span class="n">equilibrated_jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">row_scaled_jacobian</span> <span class="o">@</span> <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">column_scaling</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="n">equilibrated_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">augmented_residual</span> <span class="o">*</span> <span class="n">row_scaling</span>
+
+            <span class="n">equilibrated_correction</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span>
+                <span class="n">equilibrated_jacobian</span><span class="p">,</span>
+                <span class="o">-</span><span class="n">equilibrated_residual</span><span class="p">,</span>
+                <span class="n">sparse_solver_backend_provider</span><span class="p">,</span>
+                <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">)</span>
+            <span class="n">correction</span> <span class="o">=</span> <span class="n">column_scaling</span> <span class="o">*</span> <span class="n">equilibrated_correction</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Rectangular imported controller systems can mix very small</span>
+            <span class="c1"># machine constraints with high-gain controller equations. LSQR's</span>
+            <span class="c1"># default tolerances can stop before the Newton correction satisfies</span>
+            <span class="c1"># those constraints, stalling otherwise consistent initialization.</span>
+            <span class="c1"># Row scaling preserves the exact solution set and the minimum-norm</span>
+            <span class="c1"># choice for underdetermined systems; do not move fixed state values.</span>
+            <span class="n">row_magnitudes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">jacobian</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">toarray</span><span class="p">())</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+            <span class="n">row_magnitudes</span><span class="p">[</span><span class="n">row_magnitudes</span> <span class="o">&lt;</span> <span class="mf">1.0e-14</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+            <span class="n">row_scaling</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">row_magnitudes</span>
+            <span class="n">correction</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lsqr</span><span class="p">(</span>
+                <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">row_scaling</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span> <span class="o">@</span> <span class="n">jacobian</span><span class="p">,</span>
+                <span class="o">-</span><span class="n">residual</span> <span class="o">*</span> <span class="n">row_scaling</span><span class="p">,</span>
+                <span class="n">atol</span><span class="o">=</span><span class="mf">1.0e-12</span><span class="p">,</span> <span class="n">btol</span><span class="o">=</span><span class="mf">1.0e-12</span><span class="p">,</span> <span class="n">conlim</span><span class="o">=</span><span class="mf">1.0e12</span><span class="p">,</span>
+                <span class="n">iter_lim</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">10</span> <span class="o">*</span> <span class="nb">min</span><span class="p">(</span><span class="n">row_count</span><span class="p">,</span> <span class="n">column_count</span><span class="p">)),</span>
+            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">correction</span></div>
+
+
+
+<div class="viewcode-block" id="project_initial_algebraic_state">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.project_initial_algebraic_state">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">project_initial_algebraic_state</span><span class="p">(</span>
+        <span class="n">problem</span><span class="p">:</span> <span class="n">RmsInitializationProblem</span><span class="p">,</span>
+        <span class="n">initial_values</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">differential_values</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Project an RMS initial vector onto its algebraic constraint manifold.</span>
+
+<span class="sd">    Explicit ``inc(...)`` equations seed controller states, while the remaining</span>
+<span class="sd">    algebraic variables still need a zero-time network solve. Performing that</span>
+<span class="sd">    solve before the first accepted sample prevents an artificial algebraic</span>
+<span class="sd">    jump from entering derivative history on the second integration step.</span>
+
+<span class="sd">    :param problem: Compiled RMS problem that owns the algebraic residual.</span>
+<span class="sd">    :param initial_values: Explicitly seeded state and algebraic vector.</span>
+<span class="sd">    :param differential_values: Initial differential-variable values.</span>
+<span class="sd">    :param tolerance: Required infinity norm of the algebraic residual.</span>
+<span class="sd">    :param max_iter: Maximum Newton projection iterations.</span>
+<span class="sd">    :param sparse_solver_backend_provider: Optional resolved LU provider; inherit the matching problem binding before the existing SuperLU default.</span>
+<span class="sd">    :return: Projected vector, convergence flag, and final residual norm.</span>
+<span class="sd">    """</span>
+    <span class="n">projected_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">initial_values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">algebraic_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
+    <span class="n">residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span><span class="n">projected_values</span><span class="p">,</span> <span class="n">differential_values</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">residual</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="mf">0.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="c1"># Direct helpers inherit selection, while every phase owns separate factors.</span>
+    <span class="k">if</span> <span class="n">sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="n">projection_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">SuperLUSparseBackendProvider</span><span class="p">()</span> <span class="k">if</span> <span class="n">sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="n">sparse_solver_backend_provider</span><span class="p">)</span>
+    <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span><span class="n">projection_provider</span><span class="p">)</span>
+    <span class="n">residual_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">))</span>
+    <span class="n">iteration</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">while</span> <span class="n">residual_inf</span> <span class="o">&gt;</span> <span class="n">tolerance</span> <span class="ow">and</span> <span class="n">iteration</span> <span class="o">&lt;</span> <span class="n">max_iter</span><span class="p">:</span>
+        <span class="n">jacobian</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span>
+            <span class="n">projected_values</span><span class="p">,</span>
+            <span class="n">differential_values</span><span class="p">,</span>
+            <span class="mf">1.0</span><span class="p">,</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+        <span class="n">reference_indices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">problem</span><span class="o">.</span><span class="n">get_small_signal_reference_indices</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="n">algebraic_reference_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">reference_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">algebraic_reference_column</span> <span class="o">=</span> <span class="n">reference_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">algebraic_offset</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">algebraic_reference_column</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_rms_newton_correction</span><span class="p">(</span>
+            <span class="n">jacobian</span><span class="o">=</span><span class="n">jacobian</span><span class="p">,</span>
+            <span class="n">residual</span><span class="o">=</span><span class="n">residual</span><span class="p">,</span>
+            <span class="n">reference_column</span><span class="o">=</span><span class="n">algebraic_reference_column</span><span class="p">,</span>
+            <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="n">projection_provider</span><span class="p">,</span> <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">delta</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lsqr</span><span class="p">(</span><span class="n">jacobian</span><span class="p">,</span> <span class="o">-</span><span class="n">residual</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">residual_inf</span>
+
+        <span class="n">step_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">accepted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">while</span> <span class="n">step_scale</span> <span class="o">&gt;=</span> <span class="mf">1.0e-4</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">accepted</span><span class="p">:</span>
+            <span class="n">trial_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">projected_values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">trial_values</span><span class="p">[</span><span class="n">algebraic_offset</span><span class="p">:]</span> <span class="o">+=</span> <span class="n">step_scale</span> <span class="o">*</span> <span class="n">delta</span>
+            <span class="n">trial_residual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span>
+                <span class="n">trial_values</span><span class="p">,</span>
+                <span class="n">differential_values</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">trial_residual_inf</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">trial_residual</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">trial_residual_inf</span><span class="p">)</span> <span class="ow">and</span> <span class="n">trial_residual_inf</span> <span class="o">&lt;</span> <span class="n">residual_inf</span><span class="p">:</span>
+                <span class="n">projected_values</span> <span class="o">=</span> <span class="n">trial_values</span>
+                <span class="n">residual</span> <span class="o">=</span> <span class="n">trial_residual</span>
+                <span class="n">residual_inf</span> <span class="o">=</span> <span class="n">trial_residual_inf</span>
+                <span class="n">accepted</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">step_scale</span> <span class="o">*=</span> <span class="mf">0.5</span>
+
+        <span class="k">if</span> <span class="n">accepted</span><span class="p">:</span>
+            <span class="n">iteration</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">residual_inf</span>
+
+    <span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residual_inf</span><span class="p">)</span> <span class="ow">and</span> <span class="n">residual_inf</span> <span class="o">&lt;=</span> <span class="n">tolerance</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">projected_values</span><span class="p">,</span> <span class="n">converged</span><span class="p">,</span> <span class="n">residual_inf</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_state_equation_lookup</span><span class="p">(</span><span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]:</span>
@@ -138,27 +500,49 @@
     <span class="p">}</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_collect_fixed_pf_bus_voltage_uids</span><span class="p">(</span><span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return bus-voltage UIDs that must retain their power-flow seeds."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_collect_fixed_pf_bus_voltage_uids</span><span class="p">(</span><span class="n">problem</span><span class="p">:</span> <span class="n">RmsInitializationProblem</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Select declared algebraic voltage coordinates without freezing nodal power.</span>
+
+<span class="sd">    :param problem: Native problem that owns canonical bus models and PF seeds.</span>
+<span class="sd">    :return: Algebraic bus-voltage UIDs eligible for the existing fixed-PF option.</span>
+<span class="sd">    """</span>
     <span class="n">fixed_uids</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="n">grid</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"grid"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">"buses"</span><span class="p">,</span> <span class="p">[]):</span>
-        <span class="n">bus_model</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">bus</span><span class="p">,</span> <span class="s2">"rms_model"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">bus_var</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">bus_model</span><span class="p">,</span> <span class="s2">"algebraic_vars"</span><span class="p">,</span> <span class="p">[]):</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bus_var</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-                <span class="n">fixed_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">bus_var</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
+    <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">grid</span>
+    <span class="n">bus</span><span class="p">:</span> <span class="n">Bus</span>
+    <span class="n">bus_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">bus_var</span><span class="p">:</span> <span class="n">Var</span>
+    <span class="n">voltage_references</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Va</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vr</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vi</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">:</span>
+            <span class="n">bus_model</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span>
+            <span class="k">if</span> <span class="n">bus_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">bus_var</span> <span class="ow">in</span> <span class="n">bus_model</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">:</span>
+                    <span class="c1"># A capacitive DC bus owns algebraic P, which must remain solvable.</span>
+                    <span class="k">if</span> <span class="n">bus_var</span><span class="o">.</span><span class="n">ref</span> <span class="ow">in</span> <span class="n">voltage_references</span><span class="p">:</span>
+                        <span class="n">fixed_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">bus_var</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
     <span class="k">return</span> <span class="n">fixed_uids</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_collect_initialization_problem</span><span class="p">(</span>
         <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
         <span class="n">fix_pf_bus_voltages</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Collect unresolved states, free algebraics, and consistency residuals."""</span>
     <span class="n">state_eq_lookup</span> <span class="o">=</span> <span class="n">_build_state_equation_lookup</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
     <span class="n">init_eq_lookup</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">sys_block</span><span class="o">.</span><span class="n">init_eqs</span>
     <span class="n">state_unknown_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">state_residual_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">state_equilibrium_flags</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 
     <span class="k">for</span> <span class="n">state_var</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">state_vars</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">state_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">init_guess</span><span class="p">:</span>
@@ -166,10 +550,13 @@
         <span class="n">state_unknown_vars</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state_var</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">state_var</span> <span class="ow">in</span> <span class="n">init_eq_lookup</span><span class="p">:</span>
             <span class="n">state_residual_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state_var</span> <span class="o">-</span> <span class="n">init_eq_lookup</span><span class="p">[</span><span class="n">state_var</span><span class="p">])</span>
+            <span class="n">state_equilibrium_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">state_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">state_eq_lookup</span><span class="p">:</span>
             <span class="n">state_residual_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state_eq_lookup</span><span class="p">[</span><span class="n">state_var</span><span class="o">.</span><span class="n">uid</span><span class="p">])</span>
+            <span class="n">state_equilibrium_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">state_residual_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state_var</span><span class="p">)</span>
+            <span class="n">state_equilibrium_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
 
     <span class="n">algebraic_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">)</span>
     <span class="n">algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">)</span>
@@ -182,26 +569,17 @@
         <span class="n">var</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">algebraic_vars</span> <span class="k">if</span> <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">fixed_uids</span>
     <span class="p">]</span>
 
-    <span class="c1"># When the slack angle is free, replace the redundant slack active-power</span>
-    <span class="c1"># row with the PF angle reference to remove the global angle gauge.</span>
-    <span class="n">get_reference_indices</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"get_small_signal_reference_indices"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="n">reference_indices</span> <span class="o">=</span> <span class="n">get_reference_indices</span><span class="p">()</span> <span class="k">if</span> <span class="n">get_reference_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">reference_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">reference_row</span><span class="p">,</span> <span class="n">reference_column</span> <span class="o">=</span> <span class="n">reference_indices</span>
-        <span class="n">algebraic_row</span> <span class="o">=</span> <span class="n">reference_row</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">)</span>
-        <span class="n">algebraic_column</span> <span class="o">=</span> <span class="n">reference_column</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">state_vars</span><span class="p">)</span>
-        <span class="k">if</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">algebraic_row</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">algebraic_eqs</span><span class="p">)</span>
-                <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">algebraic_column</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">algebraic_vars</span><span class="p">)):</span>
-            <span class="n">reference_var</span> <span class="o">=</span> <span class="n">algebraic_vars</span><span class="p">[</span><span class="n">algebraic_column</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">reference_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">fixed_uids</span><span class="p">:</span>
-                <span class="n">reference_value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">reference_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
-                <span class="n">algebraic_eqs</span><span class="p">[</span><span class="n">algebraic_row</span><span class="p">]</span> <span class="o">=</span> <span class="n">reference_var</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">reference_value</span><span class="p">)</span>
-
+    <span class="c1"># Fixed seeded states can already anchor the physical voltage frame.</span>
+    <span class="c1"># Keep every original power balance row in the reduced initialization system.</span>
     <span class="n">unknown_vars</span> <span class="o">=</span> <span class="n">state_unknown_vars</span> <span class="o">+</span> <span class="n">algebraic_unknown_vars</span>
     <span class="n">residual_eqs</span> <span class="o">=</span> <span class="n">state_residual_eqs</span> <span class="o">+</span> <span class="n">algebraic_eqs</span>
+    <span class="n">state_equilibrium_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+        <span class="n">state_equilibrium_flags</span> <span class="o">+</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">algebraic_unknown_vars</span><span class="p">),</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">unknown_vars</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">return</span> <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">residual_eqs</span>
+    <span class="k">return</span> <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">residual_eqs</span><span class="p">,</span> <span class="n">state_equilibrium_mask</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_constant_param_array</span><span class="p">(</span><span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -243,8 +621,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_solve_square_linear_system</span><span class="p">(</span>
         <span class="n">matrix</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">,</span>
         <span class="n">rhs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Solve a square Newton system with dense and sparse fallbacks."""</span>
+        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Solve current coefficients without changing the established dense threshold.</span>
+
+<span class="sd">    :param matrix: Square real reduced Jacobian.</span>
+<span class="sd">    :param rhs: Current scaled right-hand side.</span>
+<span class="sd">    :param linear_solver: This initialization's resident sparse phase, if supplied.</span>
+<span class="sd">    :return: Dense/direct correction or the existing LSQR singular recovery.</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">48</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">matrix</span><span class="o">.</span><span class="n">toarray</span><span class="p">(),</span> <span class="n">rhs</span><span class="p">)</span>
@@ -253,21 +637,67 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"error"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">spla</span><span class="o">.</span><span class="n">spsolve</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">linear_solver</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">spla</span><span class="o">.</span><span class="n">lsqr</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_solve_equilibrated_linear_system</span><span class="p">(</span>
+        <span class="n">matrix</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">,</span>
+        <span class="n">rhs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Retain L2 row/column scaling around the same initialization's LU session.</span>
+
+<span class="sd">    :param matrix: Original reduced square coefficients.</span>
+<span class="sd">    :param rhs: Original reduced right-hand side.</span>
+<span class="sd">    :param linear_solver: Resident sparse phase, without changing dense fallback.</span>
+<span class="sd">    :return: Correction descaled into the original reduced coordinates.</span>
+<span class="sd">    """</span>
+    <span class="n">squared</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span>
+    <span class="n">row_scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">squared</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">ravel</span><span class="p">()),</span>
+        <span class="mf">1.0e-12</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">row_scaled</span> <span class="o">=</span> <span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">row_scale</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span> <span class="o">@</span> <span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+    <span class="n">column_scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">row_scaled</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">row_scaled</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">ravel</span><span class="p">()),</span>
+        <span class="mf">1.0e-12</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">equilibrated</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">row_scaled</span> <span class="o">@</span> <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">column_scale</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+    <span class="n">scaled_step</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_solve_square_linear_system</span><span class="p">(</span><span class="n">equilibrated</span><span class="p">,</span> <span class="n">rhs</span> <span class="o">/</span> <span class="n">row_scale</span><span class="p">,</span> <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">scaled_step</span> <span class="o">/</span> <span class="n">column_scale</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_solve_initialization_problem</span><span class="p">(</span>
         <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
         <span class="n">unknown_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span>
         <span class="n">residual_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span>
+        <span class="n">state_equilibrium_mask</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">runtime_params</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">constant_params</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compile and solve the RMS consistency equations."""</span>
+        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">ptc_linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compile and solve the RMS consistency equations.</span>
+
+<span class="sd">    :param linear_solver: Optional sparse LU session for the Newton corrections; None resolves one from the options.</span>
+<span class="sd">    :param ptc_linear_solver: Optional sparse LU session for the pseudo-transient corrections, whose pattern differs</span>
+<span class="sd">        from the Newton one; None resolves one from the options.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">linear_solver</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Direct helper callers receive the same option policy as the public entry.</span>
+        <span class="n">linear_solver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span>
+            <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">if</span> <span class="n">ptc_linear_solver</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ptc_linear_solver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span>
+            <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
     <span class="n">residual_fn</span> <span class="o">=</span> <span class="n">SymbolicVector</span><span class="p">(</span>
         <span class="n">eqs</span><span class="o">=</span><span class="n">residual_eqs</span><span class="p">,</span>
         <span class="n">compiler_names_dict</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_compiler_names_dict</span><span class="p">(),</span>
@@ -288,8 +718,10 @@
         <span class="n">PARAMS_NAME</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">reduced_x</span> <span class="o">=</span> <span class="n">_extract_unknown_vector</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+    <span class="n">seed_reduced_x</span> <span class="o">=</span> <span class="n">reduced_x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">max_iter</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">))</span>
-    <span class="n">tol</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">),</span> <span class="mf">1.0e-10</span><span class="p">)</span>
+    <span class="n">tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">)</span>
+    <span class="n">optimizer_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">tol</span> <span class="o">*</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">1.0e-12</span><span class="p">),</span> <span class="mf">10.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">residual</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="n">_scatter_unknown_vector</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
@@ -306,11 +738,13 @@
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span><span class="p">):</span>
             <span class="n">current_residual</span> <span class="o">=</span> <span class="n">residual</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">)</span>
             <span class="n">residual_norm</span> <span class="o">=</span> <span class="n">_max_abs_value</span><span class="p">(</span><span class="n">current_residual</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">residual_norm</span> <span class="o">&lt;=</span> <span class="n">tol</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">current_residual</span><span class="p">))</span> <span class="ow">and</span> <span class="n">residual_norm</span> <span class="o">&lt;=</span> <span class="n">tol</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
             <span class="n">delta</span> <span class="o">=</span> <span class="n">_solve_square_linear_system</span><span class="p">(</span>
-                <span class="n">jacobian</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">),</span> <span class="o">-</span><span class="n">current_residual</span>
-            <span class="p">)</span>
+                <span class="n">jacobian</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">),</span> <span class="o">-</span><span class="n">current_residual</span><span class="p">,</span>
+                <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
                 <span class="k">break</span>
             <span class="n">alpha</span> <span class="o">=</span> <span class="mf">1.0</span>
@@ -326,16 +760,28 @@
                 <span class="k">break</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">finish_consistent</span><span class="p">(</span><span class="n">start_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-        <span class="n">least_squares_result</span> <span class="o">=</span> <span class="n">spo</span><span class="o">.</span><span class="n">least_squares</span><span class="p">(</span>
-            <span class="n">fun</span><span class="o">=</span><span class="n">residual</span><span class="p">,</span>
-            <span class="n">x0</span><span class="o">=</span><span class="n">start_values</span><span class="p">,</span>
-            <span class="n">jac</span><span class="o">=</span><span class="n">jacobian</span><span class="p">,</span>
-            <span class="n">x_scale</span><span class="o">=</span><span class="s2">"jac"</span><span class="p">,</span>
-            <span class="n">ftol</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">tol</span> <span class="o">*</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">1.0e-12</span><span class="p">),</span>
-            <span class="n">xtol</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">tol</span> <span class="o">*</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">1.0e-12</span><span class="p">),</span>
-            <span class="n">gtol</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">tol</span> <span class="o">*</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">1.0e-12</span><span class="p">),</span>
-            <span class="n">max_nfev</span><span class="o">=</span><span class="n">max_iter</span> <span class="o">*</span> <span class="mi">50</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="n">start_residual</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">residual</span><span class="p">(</span><span class="n">start_values</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">start_values</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">start_residual</span><span class="p">)):</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">start_values</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">least_squares_result</span> <span class="o">=</span> <span class="n">spo</span><span class="o">.</span><span class="n">least_squares</span><span class="p">(</span>
+                <span class="n">fun</span><span class="o">=</span><span class="n">residual</span><span class="p">,</span>
+                <span class="n">x0</span><span class="o">=</span><span class="n">start_values</span><span class="p">,</span>
+                <span class="n">jac</span><span class="o">=</span><span class="n">jacobian</span><span class="p">,</span>
+                <span class="n">x_scale</span><span class="o">=</span><span class="s2">"jac"</span><span class="p">,</span>
+                <span class="n">ftol</span><span class="o">=</span><span class="n">optimizer_tolerance</span><span class="p">,</span>
+                <span class="n">xtol</span><span class="o">=</span><span class="n">optimizer_tolerance</span><span class="p">,</span>
+                <span class="n">gtol</span><span class="o">=</span><span class="n">optimizer_tolerance</span><span class="p">,</span>
+                <span class="n">max_nfev</span><span class="o">=</span><span class="n">max_iter</span> <span class="o">*</span> <span class="mi">50</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+            <span class="c1"># Installed sparse TRF has a one-variable subspace edge; fail without installing a trial.</span>
+            <span class="k">if</span> <span class="n">start_values</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">start_values</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span>
         <span class="n">final_values</span> <span class="o">=</span> <span class="n">least_squares_result</span><span class="o">.</span><span class="n">x</span>
         <span class="n">final_residual</span> <span class="o">=</span> <span class="n">residual</span><span class="p">(</span><span class="n">final_values</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">final_residual</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">final_values</span><span class="p">)</span>
@@ -355,6 +801,7 @@
                 <span class="n">final_residual</span> <span class="o">=</span> <span class="n">residual</span><span class="p">(</span><span class="n">final_values</span><span class="p">)</span>
         <span class="n">converged</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">final_values</span><span class="p">))</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">final_residual</span><span class="p">))</span>
             <span class="ow">and</span> <span class="n">_max_abs_value</span><span class="p">(</span><span class="n">final_residual</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">tol</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">converged</span><span class="p">,</span> <span class="n">final_values</span>
@@ -362,6 +809,63 @@
     <span class="n">converged</span><span class="p">,</span> <span class="n">final_values</span> <span class="o">=</span> <span class="n">finish_consistent</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">converged</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">residual_eqs</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">unknown_vars</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">state_equilibrium_mask</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)):</span>
+        <span class="c1"># Direct PTC uses F=[-f,g]. Only state rows sourced from equilibrium</span>
+        <span class="c1"># equations receive the sign change and residual-scaled pseudo mass.</span>
+        <span class="n">row_sign</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">state_equilibrium_mask</span>
+        <span class="n">reduced_x</span> <span class="o">=</span> <span class="n">seed_reduced_x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">dtau</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">dtau_min</span> <span class="o">=</span> <span class="mf">1.0e-8</span>
+        <span class="n">dtau_max</span> <span class="o">=</span> <span class="mf">1.0e6</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span> <span class="o">*</span> <span class="mi">4</span><span class="p">):</span>
+            <span class="n">steady_residual</span> <span class="o">=</span> <span class="n">residual</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">)</span>
+            <span class="n">ptc_residual</span> <span class="o">=</span> <span class="n">row_sign</span> <span class="o">*</span> <span class="n">steady_residual</span>
+            <span class="n">residual_norm</span> <span class="o">=</span> <span class="n">_max_abs_value</span><span class="p">(</span><span class="n">ptc_residual</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">residual_norm</span> <span class="o">&lt;=</span> <span class="n">tol</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span>
+
+            <span class="n">ptc_jacobian</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">row_sign</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span> <span class="o">@</span> <span class="n">jacobian</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="n">mass_diagonal</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">state_equilibrium_mask</span> <span class="o">*</span> <span class="p">(</span><span class="mf">0.01</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ptc_residual</span><span class="p">))</span> <span class="o">/</span> <span class="n">dtau</span>
+            <span class="p">)</span>
+            <span class="n">linear_matrix</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">ptc_jacobian</span> <span class="o">+</span> <span class="n">sp</span><span class="o">.</span><span class="n">diags</span><span class="p">(</span><span class="n">mass_diagonal</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"csc"</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="n">delta</span> <span class="o">=</span> <span class="n">_solve_equilibrated_linear_system</span><span class="p">(</span>
+                <span class="n">linear_matrix</span><span class="p">,</span>
+                <span class="o">-</span><span class="n">ptc_residual</span><span class="p">,</span>
+                <span class="n">linear_solver</span><span class="o">=</span><span class="n">ptc_linear_solver</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">)):</span>
+                <span class="n">dtau</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">dtau_min</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">dtau</span><span class="p">)</span>
+                <span class="k">continue</span>
+
+            <span class="n">best_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">best_norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+            <span class="k">for</span> <span class="n">scale</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.125</span><span class="p">):</span>
+                <span class="n">trial_values</span> <span class="o">=</span> <span class="n">reduced_x</span> <span class="o">+</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">delta</span>
+                <span class="n">trial_norm</span> <span class="o">=</span> <span class="n">_max_abs_value</span><span class="p">(</span><span class="n">row_sign</span> <span class="o">*</span> <span class="n">residual</span><span class="p">(</span><span class="n">trial_values</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">trial_norm</span><span class="p">)</span> <span class="ow">and</span> <span class="n">trial_norm</span> <span class="o">&lt;</span> <span class="n">best_norm</span><span class="p">:</span>
+                    <span class="n">best_values</span> <span class="o">=</span> <span class="n">trial_values</span>
+                    <span class="n">best_norm</span> <span class="o">=</span> <span class="n">trial_norm</span>
+            <span class="k">if</span> <span class="n">best_values</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">dtau</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">dtau_min</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">dtau</span><span class="p">)</span>
+                <span class="k">continue</span>
+
+            <span class="n">beta</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
+                <span class="nb">max</span><span class="p">(</span><span class="n">residual_norm</span><span class="p">,</span> <span class="mf">1.0e-30</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">best_norm</span><span class="p">,</span> <span class="mf">1.0e-30</span><span class="p">),</span>
+                <span class="mf">0.5</span><span class="p">,</span>
+                <span class="mf">5.0</span><span class="p">,</span>
+            <span class="p">))</span>
+            <span class="n">reduced_x</span> <span class="o">=</span> <span class="n">best_values</span>
+            <span class="n">dtau</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">dtau</span> <span class="o">*</span> <span class="n">beta</span><span class="p">,</span> <span class="n">dtau_min</span><span class="p">,</span> <span class="n">dtau_max</span><span class="p">))</span>
+
+        <span class="n">converged</span><span class="p">,</span> <span class="n">final_values</span> <span class="o">=</span> <span class="n">finish_consistent</span><span class="p">(</span><span class="n">reduced_x</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">converged</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
     <span class="k">return</span> <span class="kc">False</span>
 
 
@@ -374,81 +878,194 @@
 <div class="viewcode-block" id="run_rms_consistent_initialization">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#VeraGridEngine.Simulations.Rms.initialization_rms.run_rms_consistent_initialization">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_rms_consistent_initialization</span><span class="p">(</span>
-        <span class="n">problem</span><span class="p">:</span> <span class="n">RmsProblemDae</span><span class="p">,</span>
+        <span class="n">problem</span><span class="p">:</span> <span class="n">RmsInitializationProblem</span><span class="p">,</span>
         <span class="n">options</span><span class="p">:</span> <span class="n">RmsOptions</span><span class="p">,</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Run global RMS consistent initialization after explicit seeding.</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Accept RMS consistency only against the original finite prepared snapshot.</span>
 
-<span class="sd">    :param problem: RMS DAE problem whose initial operating point is solved.</span>
-<span class="sd">    :param options: RMS simulation options controlling the initialization method.</span>
-<span class="sd">    :param logger: Driver-owned logger available for initialization diagnostics.</span>
-<span class="sd">    :return: ``True`` when the consistent initialization converges, otherwise ``False``.</span>
+<span class="sd">    Seeded differential coordinates remain fixed. Missing-state equations retain</span>
+<span class="sd">    the existing reduced initialization target; this is not a universal f=0 claim.</span>
+<span class="sd">    The gauge-conditioned solve cannot replace acceptance of original nodal rows.</span>
+
+<span class="sd">    :param problem: Assembled native problem after its startup parameter replay.</span>
+<span class="sd">    :param options: Selected ConsistentNewton/Auto/PTC mode and required tolerance.</span>
+<span class="sd">        PTC retains its existing PF anchors and finite seeded states.</span>
+<span class="sd">    :param logger: Optional caller-owned diagnostics for rejected initialization.</span>
+<span class="sd">    :param sparse_solver_backend_provider: Optional explicit provider; inherit a matching problem binding before resolving unavailable selection and logging.</span>
+<span class="sd">    :return: True for a finite accepted candidate; False for Auto failure without writeback.</span>
+<span class="sd">    :raises RuntimeError: If strict consistency or initial finiteness fails.</span>
+<span class="sd">    :raises ValueError: If the selected method is unsupported.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span>
-        <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">,</span>
-        <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">,</span>
-    <span class="p">}:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s2">"run_rms_consistent_initialization requires ConsistentNewton or Auto"</span>
-        <span class="p">)</span>
-
-    <span class="n">payload</span> <span class="o">=</span> <span class="n">_collect_initialization_problem</span><span class="p">(</span>
-        <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span>
-        <span class="n">fix_pf_bus_voltages</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">init_fix_pf_bus_voltages</span><span class="p">),</span>
-    <span class="p">)</span>
-    <span class="k">if</span> <span class="n">payload</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">True</span>
-
-    <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">residual_eqs</span> <span class="o">=</span> <span class="n">payload</span>
-    <span class="n">x</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_x0</span><span class="p">()</span>
-    <span class="n">converged</span> <span class="o">=</span> <span class="n">_solve_initialization_problem</span><span class="p">(</span>
-        <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span>
-        <span class="n">unknown_vars</span><span class="o">=</span><span class="n">unknown_vars</span><span class="p">,</span>
-        <span class="n">residual_eqs</span><span class="o">=</span><span class="n">residual_eqs</span><span class="p">,</span>
-        <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span>
-        <span class="n">dx</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_dx0</span><span class="p">(),</span>
-        <span class="n">runtime_params</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">get_eventparams0</span><span class="p">(),</span>
-        <span class="n">constant_params</span><span class="o">=</span><span class="n">_build_constant_param_array</span><span class="p">(</span><span class="n">problem</span><span class="p">),</span>
-    <span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="p">(</span>
-                        <span class="s2">"RMS consistent initialization did not converge; "</span>
-                        <span class="s2">"Auto mode is continuing with the last initialization candidate."</span>
-                    <span class="p">),</span>
-                    <span class="n">device_class</span><span class="o">=</span><span class="s2">"RMS"</span><span class="p">,</span>
-                    <span class="n">device_property</span><span class="o">=</span><span class="s2">"initialization"</span><span class="p">,</span>
-                    <span class="n">value</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span><span class="p">,</span>
-                    <span class="n">expected_value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Residual &lt;= </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-            <span class="n">_apply_solution</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
-            <span class="k">return</span> <span class="kc">False</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">error_message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="s2">"RMS consistent initialization did not converge; "</span>
-                <span class="s2">"simulation construction is stopping."</span>
-            <span class="p">)</span>
-            <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="n">error_message</span><span class="p">,</span>
-                    <span class="n">device_class</span><span class="o">=</span><span class="s2">"RMS"</span><span class="p">,</span>
-                    <span class="n">device_property</span><span class="o">=</span><span class="s2">"initialization"</span><span class="p">,</span>
-                    <span class="n">value</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span><span class="p">,</span>
-                    <span class="n">expected_value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Residual &lt;= </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error_message</span><span class="p">)</span>
+    <span class="n">resolved_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sparse_solver_backend_provider</span>
+    <span class="k">if</span> <span class="n">resolved_provider</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">resolved_provider</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
-    <span class="n">_apply_solution</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
-    <span class="k">return</span> <span class="kc">True</span></div>
+    <span class="k">if</span> <span class="n">resolved_provider</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">resolved_provider</span> <span class="o">=</span> <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="c1"># Newton and pseudo-transient corrections have different patterns, so each keeps its own factors.</span>
+    <span class="n">linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span><span class="n">resolved_provider</span><span class="p">)</span>
+    <span class="n">ptc_linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span><span class="n">resolved_provider</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">,</span>
+            <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"run_rms_consistent_initialization requires ConsistentNewton, Auto or PseudoTransient"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">)</span> <span class="ow">and</span> <span class="n">options</span><span class="o">.</span><span class="n">tolerance</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"RMS consistent initialization requires a finite positive tolerance"</span><span class="p">)</span>
+
+    <span class="c1"># Isolate numerical working arrays without replaying any parameter expression.</span>
+    <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_x0</span><span class="p">()</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">dx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_dx0</span><span class="p">()</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">runtime_params</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_eventparams0</span><span class="p">()</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">constant_params</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_build_constant_param_array</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+    <span class="n">finite_snapshot</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">dx</span><span class="p">))</span>
+        <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">runtime_params</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">constant_params</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">finite_snapshot</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">elif</span> <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"RMS consistent initialization requires finite initial values"</span><span class="p">)</span>
+
+    <span class="c1"># PTC already freezes PF anchors while solving device copies. Global</span>
+    <span class="c1"># acceptance must preserve those anchors and seeded differential states;</span>
+    <span class="c1"># the existing collector still owns which algebraic coordinates are voltage.</span>
+    <span class="n">fix_pf_bus_voltages</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span>
+        <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">init_fix_pf_bus_voltages</span><span class="p">))</span>
+    <span class="n">payload</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">_collect_initialization_problem</span><span class="p">(</span>
+        <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span> <span class="n">fix_pf_bus_voltages</span><span class="o">=</span><span class="n">fix_pf_bus_voltages</span><span class="p">)</span>
+    <span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span>
+    <span class="k">if</span> <span class="n">payload</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">converged</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">unknown_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+        <span class="n">residual_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span>
+        <span class="n">unknown_vars</span><span class="p">,</span> <span class="n">residual_eqs</span><span class="p">,</span> <span class="n">state_equilibrium_mask</span> <span class="o">=</span> <span class="n">payload</span>
+        <span class="n">converged</span> <span class="o">=</span> <span class="n">_solve_initialization_problem</span><span class="p">(</span>
+            <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span> <span class="n">unknown_vars</span><span class="o">=</span><span class="n">unknown_vars</span><span class="p">,</span> <span class="n">residual_eqs</span><span class="o">=</span><span class="n">residual_eqs</span><span class="p">,</span>
+            <span class="n">state_equilibrium_mask</span><span class="o">=</span><span class="n">state_equilibrium_mask</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="o">=</span><span class="n">dx</span><span class="p">,</span> <span class="n">runtime_params</span><span class="o">=</span><span class="n">runtime_params</span><span class="p">,</span> <span class="n">constant_params</span><span class="o">=</span><span class="n">constant_params</span><span class="p">,</span>
+            <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">,</span> <span class="n">ptc_linear_solver</span><span class="o">=</span><span class="n">ptc_linear_solver</span><span class="p">)</span>
+
+    <span class="c1"># The caller has prepared this exact runtime snapshot and assembled full-g evaluator.</span>
+    <span class="c1"># Reuse its original rows after the gauge-conditioned solve; do not compile a second copy.</span>
+    <span class="n">original_residual</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">rhs_algebraic</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">original_residual_norm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_max_abs_value</span><span class="p">(</span><span class="n">original_residual</span><span class="p">)</span>
+    <span class="n">accepted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="n">converged</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">original_residual</span><span class="p">))</span>
+        <span class="ow">and</span> <span class="n">original_residual_norm</span> <span class="o">&lt;=</span> <span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">)</span>
+    <span class="n">exc_ac3a_outside_bounds</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">accepted</span><span class="p">:</span>
+        <span class="c1"># The AC3A field and amplifier stops are operating-point constraints.</span>
+        <span class="c1"># Check the solved candidate before it replaces the prepared snapshot.</span>
+        <span class="n">exc_ac3a_blocks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">runtime_block</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">sys_block</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">runtime_block</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'ExcAC3A_'</span><span class="p">):</span>
+                <span class="n">exc_ac3a_blocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_block</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">exc_ac3a_blocks</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">bound_values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">variable_collection</span> <span class="ow">in</span> <span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">state_vars</span><span class="p">,</span> <span class="n">problem</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variable_collection</span><span class="p">:</span>
+                    <span class="n">variable_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">uid2idx_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">variable_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">bound_values</span><span class="p">[</span><span class="n">variable</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">variable_index</span><span class="p">])</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+            <span class="k">for</span> <span class="n">parameter_uid</span><span class="p">,</span> <span class="n">parameter_index</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">uid2idx_event_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">bound_values</span><span class="p">[</span><span class="n">parameter_uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">runtime_params</span><span class="p">[</span><span class="n">parameter_index</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">runtime_block</span> <span class="ow">in</span> <span class="n">exc_ac3a_blocks</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">parameter_variable</span><span class="p">,</span> <span class="n">parameter_value</span> <span class="ow">in</span> <span class="n">runtime_block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameter_value</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameter_value</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+                        <span class="n">bound_values</span><span class="p">[</span><span class="n">parameter_variable</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">parameter_value</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">for</span> <span class="n">parameter_variable</span><span class="p">,</span> <span class="n">parameter_value</span> <span class="ow">in</span> <span class="n">runtime_block</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameter_value</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">parameter_value</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+                        <span class="n">bound_values</span><span class="p">[</span><span class="n">parameter_variable</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">parameter_value</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">for</span> <span class="n">inequality</span> <span class="ow">in</span> <span class="n">runtime_block</span><span class="o">.</span><span class="n">inequalities</span><span class="p">:</span>
+                    <span class="n">lhs_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">inequality</span><span class="o">.</span><span class="n">lhs</span>
+                    <span class="n">rhs_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">inequality</span><span class="o">.</span><span class="n">rhs</span>
+                    <span class="n">rhs_dependencies</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">rhs_expression</span><span class="o">.</span><span class="n">get_vars</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rhs_expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">()</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="p">(</span>
+                            <span class="nb">all</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">bound_values</span> <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">lhs_expression</span><span class="o">.</span><span class="n">get_vars</span><span class="p">())</span>
+                            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">bound_values</span> <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">rhs_dependencies</span><span class="p">)</span>
+                    <span class="p">):</span>
+                        <span class="n">lhs_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lhs_expression</span><span class="o">.</span><span class="n">eval_uid</span><span class="p">(</span><span class="n">bound_values</span><span class="p">))</span>
+                        <span class="n">rhs_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">rhs_expression</span><span class="o">.</span><span class="n">eval_uid</span><span class="p">(</span><span class="n">bound_values</span><span class="p">))</span>
+                            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rhs_expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">rhs_expression</span><span class="p">)</span>
+                        <span class="p">)</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">lhs_value</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">rhs_value</span><span class="p">):</span>
+                            <span class="n">exc_ac3a_outside_bounds</span> <span class="o">=</span> <span class="kc">True</span>
+                        <span class="k">elif</span> <span class="n">inequality</span><span class="o">.</span><span class="n">op</span> <span class="ow">is</span> <span class="n">CmpOp</span><span class="o">.</span><span class="n">LE</span><span class="p">:</span>
+                            <span class="n">exc_ac3a_outside_bounds</span> <span class="o">=</span> <span class="p">(</span>
+                                <span class="n">exc_ac3a_outside_bounds</span> <span class="ow">or</span> <span class="n">lhs_value</span> <span class="o">&gt;</span> <span class="n">rhs_value</span> <span class="o">+</span> <span class="n">options</span><span class="o">.</span><span class="n">tolerance</span>
+                            <span class="p">)</span>
+                        <span class="k">elif</span> <span class="n">inequality</span><span class="o">.</span><span class="n">op</span> <span class="ow">is</span> <span class="n">CmpOp</span><span class="o">.</span><span class="n">GE</span><span class="p">:</span>
+                            <span class="n">exc_ac3a_outside_bounds</span> <span class="o">=</span> <span class="p">(</span>
+                                <span class="n">exc_ac3a_outside_bounds</span> <span class="ow">or</span> <span class="n">lhs_value</span> <span class="o">&lt;</span> <span class="n">rhs_value</span> <span class="o">-</span> <span class="n">options</span><span class="o">.</span><span class="n">tolerance</span>
+                            <span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">exc_ac3a_outside_bounds</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">exc_ac3a_outside_bounds</span><span class="p">:</span>
+            <span class="n">accepted</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">if</span> <span class="n">accepted</span><span class="p">:</span>
+        <span class="n">_apply_solution</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">elif</span> <span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">:</span>
+        <span class="c1"># Keep the prepared state on rejection; report the retained upstream diagnostic.</span>
+        <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
+                <span class="n">msg</span><span class="o">=</span><span class="p">(</span><span class="s2">"RMS consistent initialization did not converge; "</span>
+                     <span class="s2">"Auto mode is continuing with the prepared initialization state."</span><span class="p">),</span>
+                <span class="n">device_class</span><span class="o">=</span><span class="s2">"RMS"</span><span class="p">,</span>
+                <span class="n">device_property</span><span class="o">=</span><span class="s2">"initialization"</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Residual &lt;= </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error_message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"ExcAC3A operating bounds reject the initialized candidate."</span>
+            <span class="k">if</span> <span class="n">exc_ac3a_outside_bounds</span> <span class="k">else</span>
+            <span class="s2">"RMS consistent Newton initialization did not converge; simulation construction is stopping."</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span>
+                <span class="n">msg</span><span class="o">=</span><span class="n">error_message</span><span class="p">,</span>
+                <span class="n">device_class</span><span class="o">=</span><span class="s2">"RMS"</span><span class="p">,</span>
+                <span class="n">device_property</span><span class="o">=</span><span class="s2">"initialization"</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Residual &lt;= </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error_message</span><span class="p">)</span></div>
 
 </pre></div>
 

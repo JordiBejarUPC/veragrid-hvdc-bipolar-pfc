@@ -1,0 +1,12 @@
+.......                                                                  [100%]
+=============================== warnings summary ===============================
+trunk/power_factory_validation/native_svc_parity_20261113/test_svc_native_parity.py::test_native_svc_fault_workflow[svc_ctrl_2]
+  /home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/src/VeraGridEngine/Utils/Sparse/csc2.py:1513: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+    @nb.jit(cache=True)
+
+trunk/power_factory_validation/native_svc_parity_20261113/test_svc_native_parity.py::test_native_svc_fault_workflow[svc_ctrl_2]
+  /home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py:215: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+    dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 2 warnings in 25.86s

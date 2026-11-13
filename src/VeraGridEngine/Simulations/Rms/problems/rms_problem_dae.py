@@ -478,10 +478,12 @@ class RmsProblemDae(RmsProblemTemplate):
         "sys_vars",
         "_algebraic_vars",
         "_algebraic_eqs",
+        "_algebraic_eq_source_ids",
         "_small_signal_reference_row",
         "_small_signal_reference_column",
         "_state_vars",
         "_state_eqs",
+        "_state_eq_source_ids",
         "_diff_vars",
         "_variable_parameters",
         "_event_parameters_eqs0",
@@ -577,7 +579,9 @@ class RmsProblemDae(RmsProblemTemplate):
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
-                         logger=logger)
+                         logger=logger,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -595,11 +599,13 @@ class RmsProblemDae(RmsProblemTemplate):
         # when vectorizing this will be a list of lists
         self._algebraic_vars: List[Var] = list()
         self._algebraic_eqs: List[Expr] = list()
+        self._algebraic_eq_source_ids: List[str | None] = list()
         self._small_signal_reference_row: int | None = None
         self._small_signal_reference_column: int | None = None
         # when vectorizing this will be a list of lists
         self._state_vars: List[Var] = list()
         self._state_eqs: List[Expr] = list()
+        self._state_eq_source_ids: List[str | None] = list()
         self._diff_vars: List[Var] = list()
         # when vectorizing this will be a list of lists
         self._variable_parameters: List[Var] = list()
@@ -852,8 +858,12 @@ class RmsProblemDae(RmsProblemTemplate):
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
+                            block_string_cache=self.get_block_string_cache(),
                         )
-                        compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                        compile_single_equation = build_rms_single_equation_compiler(
+                            rms_compiler=rms_compiler_init,
+                            source_id=elm.rms_model.content_hash,
+                        )
 
                         # New init_explicit_common path
                         explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1093,9 +1103,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
-                        rms_compiler_init)  # function to compile one equation
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )  # function to compile one equation
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1145,8 +1158,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )
                     self.init_guess, diff_init_guess_common = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -1178,6 +1195,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         uid2idx_params=self._uid2idx_params,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         alias_names_dict=self._alias_names_dict,
                         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
                         TIME_NAME=self.TIME_NAME,
@@ -1313,8 +1331,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1465,6 +1487,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             nodal_power_balance=Const(0.0),
                         )
                     )
+                    self._algebraic_eq_source_ids.append(None)
                     if elm.active:
                         if self.logger is not None:
                             self.logger.add_error("Isolated active bus", device=elm.name, value=i)
@@ -1492,6 +1515,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         )
                         if len(boundary_equations) > 0:
                             self._algebraic_eqs.extend(boundary_equations)
+                            self._algebraic_eq_source_ids.extend(
+                                None for equation in boundary_equations)
                             if self.logger is not None:
                                 self.logger.add_info(
                                     "Inactive isolated bus fixed at its initial voltage",
@@ -1516,12 +1541,14 @@ class RmsProblemDae(RmsProblemTemplate):
                             nodal_power_balance=P[i],
                         )
                     )
+                    self._algebraic_eq_source_ids.append(None)
                 else:
                     # Every AC terminal in MultiCircuit is a physical bus. A
                     # VSC voltage-control equation does not replace the bus's
                     # reactive-power balance, so both nodal residuals remain
                     # owned by the RMS assembler.
                     self._algebraic_eqs.append(Q[i])
+                    self._algebraic_eq_source_ids.append(None)
 
                     # The active-power balance at the AC slack bus is the
                     # redundant equation associated with the global angle
@@ -1541,6 +1568,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             else:
                                 pass
                     self._algebraic_eqs.append(P[i])
+                    self._algebraic_eq_source_ids.append(None)
 
         # print("created balance equations")
 
@@ -1907,7 +1935,8 @@ class RmsProblemDae(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
         )
         timings["Compiler Setup"] = _toc(t0)
 
@@ -1925,56 +1954,68 @@ class RmsProblemDae(RmsProblemTemplate):
         timings["Event parameters"] = _toc(t0)
 
         t0 = _tic()
-        self._rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs, "rhs_algeb")
+        self._rhs_algeb_fn = rms_compiler.compile_rhs(
+            self._algebraic_eqs, "rhs_algeb", self._algebraic_eq_source_ids)
         timings["RHS algebraic"] = _toc(t0)
 
         if len(self._state_eqs) != 0:
             t0 = _tic()
-            self._rhs_state_fn = rms_compiler.compile_rhs(self._state_eqs, "rhs_state")
+            self._rhs_state_fn = rms_compiler.compile_rhs(
+                self._state_eqs, "rhs_state", self._state_eq_source_ids)
             timings["RHS state"] = _toc(t0)
 
             t0 = _tic()
             self._j11_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._state_vars, "j11", independent_partials=True)
+                self._state_eqs, self._state_vars, "j11", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             timings["J11 (dF/dx)"] = _toc(t0)
             self._fx_ct_fn = self._j11_fn
 
             t0 = _tic()
             self._j12_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._algebraic_vars, "j12", independent_partials=True)
+                self._state_eqs, self._algebraic_vars, "j12", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             timings["J12 (dF/dy)"] = _toc(t0)
             self._fy_ct_fn = self._j12_fn
 
             t0 = _tic()
             self._j21_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._state_vars, "j21", independent_partials=True)
+                self._algebraic_eqs, self._state_vars, "j21", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J21 (dG/dx)"] = _toc(t0)
             self._gx_ct_fn = self._j21_fn
 
             t0 = _tic()
             self._j22_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J22 (dG/dy)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
 
         else:
             t0 = _tic()
             self._j22_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J22 only (no states)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
 
         if self._diff_vars:
             t0 = _tic()
             self._j13_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._diff_vars, "j13", independent_partials=True)
+                self._state_eqs, self._diff_vars, "j13", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             self._j23_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True)
+                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             self._raw_partial_fns = (self._j11_fn, self._j12_fn, self._j13_fn,
                                      self._j21_fn, self._j22_fn, self._j23_fn)
             timings["Derivative Jacobian partials"] = _toc(t0)
         else:
             self._raw_partial_fns = None
+
+        # The problem owns cache lifetime, so one flush covers every compiler helper.
+        self.flush_block_string_cache()
 
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
@@ -2946,6 +2987,13 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._state_eqs.extend(mdl.state_eqs)
         self._algebraic_eqs.extend(mdl.algebraic_eqs)
+        state_index: int
+        for state_index in range(len(mdl.state_eqs)):
+            self._state_eq_source_ids.append(f"{mdl.content_hash}:state:{state_index}")
+        algebraic_index: int
+        for algebraic_index in range(len(mdl.algebraic_eqs)):
+            self._algebraic_eq_source_ids.append(
+                f"{mdl.content_hash}:algebraic:{algebraic_index}")
 
         if self.progress_signal is not None:
             self.progress_signal.emit(20)

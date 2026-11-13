@@ -1,0 +1,310 @@
+{
+  "cases": [
+    {
+      "label": "rradd_var_m0_c0_d0",
+      "runs": [
+        {
+          "disturbance": false,
+          "lf": 0,
+          "inc": 0,
+          "sim": 0,
+          "indices": [
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            6
+          ],
+          "trace": "rradd_var_m0_c0_d0_baseline_powerfactory.csv",
+          "messages": [
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Calculating load flow...",
+            "info - -------------------------------------------------------------------------------------",
+            "info - Start Newton-Raphson Algorithm...",
+            "info - Load flow iteration: 0",
+            "info - Load flow iteration: 1",
+            "info - Load flow iteration: 2",
+            "info - Newton-Raphson converged with 2 iterations.",
+            "info - Load flow calculation successful.",
+            "info - Automatic compilation of dynamic model types...",
+            "info - The automatic compilation of dynamic model types might take some time.",
+            "info - The following dynamic model types have been compiled: (1 objects)",
+            "info - Automatic compilation of dynamic model types finished successfully.",
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Element 'Voltage source' is reference in 50.0 Hz-system",
+            "info - (t=000:000 ms) Initial conditions calculated.",
+            "info - DGS-Export started...",
+            "warn - Attribute 'TypSym:q_min' specified multiple times. Only first one is considered.",
+            "warn - Attribute 'TypSym:q_max' specified multiple times. Only first one is considered.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\Load cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\Machine cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\generator.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\line.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\Voltage source cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\grid.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\line.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\Native asynchronous type.TypAsmo is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\Bench line.TypLne is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus.ElmTerm is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus.ElmTerm is empty.",
+            "warn - The identifier attribute 'e:for_name' of Network Model\\Network Data\\Bench.ElmNet is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Voltage source.ElmVac is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\Induction machine.BlkSlot is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\Power droop.BlkSlot is empty.",
+            "warn - Could not found the attribute 'c:R1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:X1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:B1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:R0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:X0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:B0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:G1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:G0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Line.ElmLne is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Controlled native ASM.ElmComp is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\rradd.BlkSig is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\xspeed.BlkSig is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Native asynchronous machine.ElmAsm is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Controlled native ASM\\Power droop.ElmDsl is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame.BlkDef is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG power droop equations.BlkDef is empty.",
+            "info - Writing tables...",
+            "info - Done. Data has been successfully exported to 'C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\597e430bd63e4291b58156df9d32ce08\\output\\rradd_var_m0_c0_d0.dgs'.",
+            "info - (t=400:000 ms) Simulation successfully executed."
+          ]
+        },
+        {
+          "disturbance": true,
+          "lf": 0,
+          "inc": 0,
+          "sim": 0,
+          "indices": [
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            6
+          ],
+          "trace": "rradd_var_m0_c0_d0_step_powerfactory.csv",
+          "messages": [
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Calculating load flow...",
+            "info - -------------------------------------------------------------------------------------",
+            "info - Start Newton-Raphson Algorithm...",
+            "info - Load flow iteration: 0",
+            "info - Load flow iteration: 1",
+            "info - Load flow iteration: 2",
+            "info - Newton-Raphson converged with 2 iterations.",
+            "info - Load flow calculation successful.",
+            "info - Automatic compilation of dynamic model types...",
+            "info - The automatic compilation of dynamic model types might take some time.",
+            "info - The following dynamic model types are already up to date: (1 objects)",
+            "info - Automatic compilation of dynamic model types finished successfully.",
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Element 'Voltage source' is reference in 50.0 Hz-system",
+            "info - (t=000:000 ms) Initial conditions calculated.",
+            "evt  - (t=100:000 ms) Bench\\Controlled native ASM\\Power droop.ElmDsl:\n                      Variable of calculation object: c:dp            0.005              (dp)",
+            "info - (t=400:000 ms) Simulation successfully executed."
+          ]
+        }
+      ],
+      "initial_lf": 0,
+      "initial_inc": 0,
+      "initial_signals": {
+        "s:pt": 0.2568367878161797,
+        "s:xspeed": 1.02,
+        "s:speed": 1.02,
+        "s:xmt": 0.2468893868284545,
+        "s:xme": 0.24688961844876922
+      },
+      "parameters": {
+        "slipset": {
+          "value": "2.0",
+          "description": "Slip Settings: Slip",
+          "unit": "%"
+        },
+        "iopt_slip": {
+          "value": "0",
+          "description": "Slip Settings",
+          "unit": " "
+        },
+        "cOperSpeed": {
+          "value": "1.0199999809265137",
+          "description": "Slip Settings: Operating speed",
+          "unit": "p.u."
+        },
+        "idfig": {
+          "value": "2",
+          "description": "Machine type",
+          "unit": " "
+        }
+      },
+      "pblk": [
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m0_c0_d0.IntPrj\\Library.IntPrjfolder\\Equipment Type Library.IntPrjfolder\\VG ASM control frame.BlkDef\\Induction machine.BlkSlot</l3>",
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m0_c0_d0.IntPrj\\Library.IntPrjfolder\\Equipment Type Library.IntPrjfolder\\VG ASM control frame.BlkDef\\Power droop.BlkSlot</l3>"
+      ],
+      "pelm": [
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m0_c0_d0.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Bench.ElmNet\\Native asynchronous machine.ElmAsm</l3>",
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m0_c0_d0.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Bench.ElmNet\\Controlled native ASM.ElmComp\\Power droop.ElmDsl</l3>"
+      ],
+      "export_code": 0,
+      "sha256": "d8149469d55cb22ff5669569f1695591366a721189d8d2aceb569b8ff5777a20"
+    },
+    {
+      "label": "rradd_var_m1_c0_d0",
+      "runs": [
+        {
+          "disturbance": false,
+          "lf": 0,
+          "inc": 0,
+          "sim": 0,
+          "indices": [
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            6
+          ],
+          "trace": "rradd_var_m1_c0_d0_baseline_powerfactory.csv",
+          "messages": [
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Calculating load flow...",
+            "info - -------------------------------------------------------------------------------------",
+            "info - Start Newton-Raphson Algorithm...",
+            "info - Load flow iteration: 0",
+            "info - Load flow iteration: 1",
+            "info - Load flow iteration: 2",
+            "info - Newton-Raphson converged with 2 iterations.",
+            "info - Load flow calculation successful.",
+            "info - Automatic compilation of dynamic model types...",
+            "info - The automatic compilation of dynamic model types might take some time.",
+            "info - The following dynamic model types have been compiled: (1 objects)",
+            "info - Automatic compilation of dynamic model types finished successfully.",
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Element 'Voltage source' is reference in 50.0 Hz-system",
+            "info - (t=000:000 ms) Initial conditions calculated.",
+            "info - DGS-Export started...",
+            "warn - Attribute 'TypSym:q_min' specified multiple times. Only first one is considered.",
+            "warn - Attribute 'TypSym:q_max' specified multiple times. Only first one is considered.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\Load cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\Machine cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\generator.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus\\line.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\Voltage source cubicle.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\grid.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus\\line.StaCubic is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\rradd.BlkSig is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\xspeed.BlkSig is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Native asynchronous machine.ElmAsm is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Controlled native ASM.ElmComp is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\Induction machine.BlkSlot is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame\\Power droop.BlkSlot is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG ASM control frame.BlkDef is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\VG power droop equations.BlkDef is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\Bench line.TypLne is empty.",
+            "warn - The identifier attribute 'e:for_name' of Equipment Type Library\\Native asynchronous type.TypAsmo is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Generator bus.ElmTerm is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Grid bus.ElmTerm is empty.",
+            "warn - Could not found the attribute 'c:R1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:X1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:B1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:R0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:X0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:B0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:G1' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - Could not found the attribute 'c:G0' in table 'ElmLne'. (Note: export of results requires a calculation.) Ignore the corresponding column. [EXPORT_ATTRIBUTE_INVALID]",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Line.ElmLne is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Controlled native ASM\\Power droop.ElmDsl is empty.",
+            "warn - The identifier attribute 'e:for_name' of Network Model\\Network Data\\Bench.ElmNet is empty.",
+            "warn - The identifier attribute 'e:for_name' of Bench\\Voltage source.ElmVac is empty.",
+            "info - Writing tables...",
+            "info - Done. Data has been successfully exported to 'C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\597e430bd63e4291b58156df9d32ce08\\output\\rradd_var_m1_c0_d0.dgs'.",
+            "info - (t=400:000 ms) Simulation successfully executed."
+          ]
+        },
+        {
+          "disturbance": true,
+          "lf": 0,
+          "inc": 0,
+          "sim": 0,
+          "indices": [
+            1,
+            2,
+            0,
+            3,
+            4,
+            5,
+            6
+          ],
+          "trace": "rradd_var_m1_c0_d0_step_powerfactory.csv",
+          "messages": [
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Calculating load flow...",
+            "info - -------------------------------------------------------------------------------------",
+            "info - Start Newton-Raphson Algorithm...",
+            "info - Load flow iteration: 0",
+            "info - Load flow iteration: 1",
+            "info - Load flow iteration: 2",
+            "info - Newton-Raphson converged with 2 iterations.",
+            "info - Load flow calculation successful.",
+            "info - Automatic compilation of dynamic model types...",
+            "info - The automatic compilation of dynamic model types might take some time.",
+            "info - The following dynamic model types are already up to date: (1 objects)",
+            "info - Automatic compilation of dynamic model types finished successfully.",
+            "info - Element 'Voltage source' is local reference in separated area of 'Grid bus'",
+            "info - Element 'Voltage source' is reference in 50.0 Hz-system",
+            "info - (t=000:000 ms) Initial conditions calculated.",
+            "evt  - (t=100:000 ms) Bench\\Controlled native ASM\\Power droop.ElmDsl:\n                      Variable of calculation object: c:dp            0.005              (dp)",
+            "info - (t=400:000 ms) Simulation successfully executed."
+          ]
+        }
+      ],
+      "initial_lf": 0,
+      "initial_inc": 0,
+      "initial_signals": {
+        "s:pt": 0.0,
+        "s:xspeed": 0.98,
+        "s:speed": 0.98,
+        "s:xmt": 0.24338141218818773,
+        "s:xme": -0.24338203726007962
+      },
+      "parameters": {
+        "slipset": {
+          "value": "2.0",
+          "description": "Slip Settings: Slip",
+          "unit": "%"
+        },
+        "iopt_slip": {
+          "value": "0",
+          "description": "Slip Settings",
+          "unit": " "
+        },
+        "cOperSpeed": {
+          "value": "0.9800000190734863",
+          "description": "Slip Settings: Operating speed",
+          "unit": "p.u."
+        },
+        "idfig": {
+          "value": "2",
+          "description": "Machine type",
+          "unit": " "
+        }
+      },
+      "pblk": [
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m1_c0_d0.IntPrj\\Library.IntPrjfolder\\Equipment Type Library.IntPrjfolder\\VG ASM control frame.BlkDef\\Induction machine.BlkSlot</l3>",
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m1_c0_d0.IntPrj\\Library.IntPrjfolder\\Equipment Type Library.IntPrjfolder\\VG ASM control frame.BlkDef\\Power droop.BlkSlot</l3>"
+      ],
+      "pelm": [
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m1_c0_d0.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Bench.ElmNet\\Native asynchronous machine.ElmAsm</l3>",
+        "<l3>\\PC.IntUser\\VG resistance rradd_var_m1_c0_d0.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Bench.ElmNet\\Controlled native ASM.ElmComp\\Power droop.ElmDsl</l3>"
+      ],
+      "export_code": 0,
+      "sha256": "caff3dded49940a296e65f56d7f76af47627d4d08b830ad581ac38a090a55a60"
+    }
+  ]
+}

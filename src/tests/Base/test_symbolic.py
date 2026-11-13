@@ -977,6 +977,68 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     return roots[0]
 
 
+def test_block_content_hash_roundtrip_restores_without_rehashing() -> None:
+    """Persist and restore the finalized block content hash through the parser.
+
+    :return: None.
+    """
+    source_var: sym.Var = sym.Var("source")
+    output_var: sym.Var = sym.Var("output")
+    block: Block = Block(
+        algebraic_vars=list((output_var,)),
+        algebraic_eqs=list((output_var - source_var,)),
+    )
+    original_hash: str = block.content_hash
+    persisted_data: dict[str, Any]
+    saver: BlockSaver
+    persisted_data, saver = _save_block_parser_fixture(block)
+
+    assert persisted_data["content_hash_version"] == 2
+    assert persisted_data["content_hash"] == original_hash
+
+    restored: Block = _parse_test_block(data=persisted_data, saver=saver)
+    assert restored._content_hash == original_hash
+    assert not restored._content_hash_dirty
+    assert restored.content_hash == original_hash
+
+    # Loaded blocks retain the hash only until their first structural edit.
+    restored.algebraic_eqs[0] = restored.algebraic_eqs[0] - sym.Const(1.0)
+    assert restored._content_hash is None
+    assert restored.content_hash != original_hash
+
+
+def test_nested_block_content_hash_roundtrip_tracks_loaded_child_edits() -> None:
+    """Restore a complete dynamic-model hash tree and invalidate it from a child edit.
+
+    :return: None.
+    """
+    input_var: sym.Var = sym.Var("input")
+    output_var: sym.Var = sym.Var("output")
+    child: Block = Block(
+        algebraic_eqs=list((output_var - input_var,)),
+    )
+    root: Block = Block(children=list((child,)))
+    original_root_hash: str = root.content_hash
+    original_child_hash: str = child.content_hash
+    persisted_data: dict[str, Any]
+    saver: BlockSaver
+    persisted_data, saver = _save_block_parser_fixture(root)
+
+    restored_root: Block = _parse_test_block(data=persisted_data, saver=saver)
+    restored_child: Block = restored_root.children[0]
+
+    # Both layers use their persisted clean hashes immediately after parsing.
+    assert restored_root._content_hash == original_root_hash
+    assert restored_child._content_hash == original_child_hash
+    assert not restored_root._content_hash_dirty
+    assert not restored_child._content_hash_dirty
+
+    # A child edit after load invalidates and recomputes the ancestor fingerprint.
+    restored_child.algebraic_eqs[0] = restored_child.algebraic_eqs[0] - sym.Const(1.0)
+    assert restored_root._content_hash is None
+    assert restored_root.content_hash != original_root_hash
+
+
 def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -> None:
     """
     Check that block saver/parser preserve declarative procedural logic.

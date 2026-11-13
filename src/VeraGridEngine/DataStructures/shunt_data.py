@@ -70,6 +70,10 @@ class ShuntData:
 
         self.control_mode_int: IntVec = np.zeros(self.nelm, dtype=int)
 
+        # TODO: Expose solved continuous-control susceptance/reactive output
+        # through power-flow shunt_q; Y currently holds the compiled input.
+        # TODO: Support constant-Q shunt targets with voltage-dependent B limits
+        # here and in compilation; DGS currently uses a static-generator host.
         self.Y: CxVec = np.zeros(nelm, dtype=complex)
 
         # self.Y3_delta = np.zeros(self.nelm * 3, dtype=complex)

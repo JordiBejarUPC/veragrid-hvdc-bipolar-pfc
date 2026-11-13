@@ -82,7 +82,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSlot, ElmDsl
 from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
+from VeraGridEngine.IO.dgs.dgs_objects import ElmAsm, ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
 from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
@@ -1277,7 +1277,7 @@ def get_dgs_dynamic_host_device_tpe(source_element_class: str | None) -> DeviceT
         if source_element_class == "ElmSvs":
             result = DeviceType.ControllableShuntDevice
         else:
-            if source_element_class == "ElmSym":
+            if source_element_class in {"ElmSym", "ElmAsm"}:
                 result = DeviceType.GeneratorDevice
             else:
                 if source_element_class == "ElmGenstat":
@@ -2582,7 +2582,7 @@ class DynamicModelImport:
             pass
         source_index: Dict[str, DGSElement] = _build_dgs_element_index(self._dgs_circuit)
         source: DGSElement | None = source_index.get(host_identity[0], None)
-        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)):
+        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmAsm, ElmGenstat, ElmSvs)):
             if source.outserv != 0:
                 return False
             else:
@@ -3011,7 +3011,7 @@ class DynamicModelImport:
             )
             if host_identity is not None:
                 source = _build_dgs_element_index(self._dgs_circuit).get(host_identity[0])
-                if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)) and source.outserv != 0:
+                if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmAsm, ElmGenstat, ElmSvs)) and source.outserv != 0:
                     self._logger.add_info(
                         msg="DGS dynamic root skipped for an out-of-service physical host",
                         device=root_element.loc_name, device_class="ElmComp", value=root_id)

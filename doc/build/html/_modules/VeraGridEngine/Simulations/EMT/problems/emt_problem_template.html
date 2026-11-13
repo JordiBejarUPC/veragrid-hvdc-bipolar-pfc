@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.problems.emt_problem_template &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.problems.emt_problem_template &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -110,11 +110,14 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Tuple</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseSolver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">,</span> <span class="n">RuntimeParameterCompiler</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Var</span><span class="p">,</span> <span class="n">hard_sat</span><span class="p">,</span> <span class="n">heaviside</span><span class="p">,</span> <span class="n">piecewise</span><span class="p">,</span> <span class="n">get_expression_vars</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DummySignal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.emt_events_group</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtEventsGroup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
@@ -360,6 +363,37 @@
             <span class="k">pass</span>
     <span class="k">return</span> <span class="kc">False</span>
 
+
+<div class="viewcode-block" id="BoundaryUpdaterCapabilities">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.BoundaryUpdaterCapabilities">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BoundaryUpdaterCapabilities</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Optional APIs of one boundary updater, resolved once per simulation.</span>
+
+<span class="sd">    The forced-event and step-resolution checks inspect dir(), which lists every attribute of a large problem</span>
+<span class="sd">    object; solvers resolve the capabilities once, when they choose the updater, instead of on every substep.</span>
+<span class="sd">    This relies on the optional APIs being defined by the updater's class, not added to an instance during a run.</span>
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"forced_event_time"</span><span class="p">,</span> <span class="s2">"step_resolution"</span><span class="p">,</span> <span class="s2">"commit_boundary"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">boundary_updater</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Resolve the optional APIs of a boundary updater.</span>
+
+<span class="sd">        :param boundary_updater: Boundary updater instance, or None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">boundary_updater</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">forced_event_time</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">step_resolution</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">commit_boundary</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">forced_event_time</span> <span class="o">=</span> <span class="n">_implements_forced_event_time_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">step_resolution</span> <span class="o">=</span> <span class="n">_implements_step_resolution_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">commit_boundary</span> <span class="o">=</span> <span class="n">_implements_commit_boundary_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_emt_event_spec_time_sort_key</span><span class="p">(</span><span class="n">event_spec</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return the sorting key of one EMT runtime-event specification.</span>
@@ -397,24 +431,51 @@
         <span class="n">boundary_updater</span><span class="p">:</span> <span class="n">EmtBoundaryUpdateProtocol</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">t_prev</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">t_target</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">capabilities</span><span class="p">:</span> <span class="n">BoundaryUpdaterCapabilities</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Query the next forced-alignment event time if the updater exposes it.</span>
 
 <span class="sd">    Legacy boundary updaters that only implement ``update()`` are treated as</span>
 <span class="sd">    having no forced event alignment requirements.</span>
+
+<span class="sd">    :param boundary_updater: Effective boundary updater used by the solver.</span>
+<span class="sd">    :param t_prev: Last accepted time.</span>
+<span class="sd">    :param t_target: Macro-step target time.</span>
+<span class="sd">    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here when None.</span>
+<span class="sd">    :return: Next forced event time, or None.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">boundary_updater</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
-    <span class="k">if</span> <span class="n">_implements_forced_event_time_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">):</span>
+    <span class="n">implements_api</span><span class="p">:</span> <span class="nb">bool</span>
+    <span class="k">if</span> <span class="n">capabilities</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">implements_api</span> <span class="o">=</span> <span class="n">_implements_forced_event_time_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">implements_api</span> <span class="o">=</span> <span class="n">capabilities</span><span class="o">.</span><span class="n">forced_event_time</span>
+
+    <span class="k">if</span> <span class="n">implements_api</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
 
     <span class="n">next_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">boundary_updater</span><span class="o">.</span><span class="n">get_next_forced_event_time</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">t_prev</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_target</span><span class="p">))</span>
+
+    <span class="c1"># An event already accepted at the previous boundary can appear up to a</span>
+    <span class="c1"># fraction of a nanosecond above t_prev when the event clock and solver grid</span>
+    <span class="c1"># use different floating-point recurrences.</span>
+    <span class="c1"># Integrating that near-zero interval leaves rotating states unable to</span>
+    <span class="c1"># advance at floating-point precision and makes Newton stall. Ask for the</span>
+    <span class="c1"># next event after the coincident boundary instead.</span>
+    <span class="n">coincidence_tol</span> <span class="o">=</span> <span class="mf">1.0e-9</span>
+    <span class="k">if</span> <span class="n">next_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">next_time</span> <span class="o">&lt;=</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_prev</span><span class="p">)</span> <span class="o">+</span> <span class="n">coincidence_tol</span><span class="p">:</span>
+        <span class="n">next_time</span> <span class="o">=</span> <span class="n">boundary_updater</span><span class="o">.</span><span class="n">get_next_forced_event_time</span><span class="p">(</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">t_prev</span><span class="p">)</span> <span class="o">+</span> <span class="n">coincidence_tol</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_target</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">next_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">next_time</span> <span class="o">&lt;=</span> <span class="nb">float</span><span class="p">(</span><span class="n">t_prev</span><span class="p">)</span> <span class="o">+</span> <span class="n">coincidence_tol</span><span class="p">:</span>
+            <span class="n">next_time</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">if</span> <span class="n">next_time</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
@@ -431,6 +492,7 @@
         <span class="n">params</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">committed_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">committed_state</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">capabilities</span><span class="p">:</span> <span class="n">BoundaryUpdaterCapabilities</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Resolve a prepared external boundary step when the updater supports it.</span>
 
@@ -442,22 +504,38 @@
 <span class="sd">    :param params: Full runtime-parameter vector receiving resolved outputs.</span>
 <span class="sd">    :param committed_time: Accepted boundary time for sample-and-hold runtimes.</span>
 <span class="sd">    :param committed_state: Accepted state for sample-and-hold inputs.</span>
+<span class="sd">    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here, only when</span>
+<span class="sd">        needed, when None.</span>
 <span class="sd">    :return: Earlier state-event retry time, or ``None``.</span>
 <span class="sd">    """</span>
 
     <span class="k">if</span> <span class="n">boundary_updater</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">retry_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">_implements_step_resolution_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">):</span>
+        <span class="n">step_resolution</span><span class="p">:</span> <span class="nb">bool</span>
+        <span class="k">if</span> <span class="n">capabilities</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">step_resolution</span> <span class="o">=</span> <span class="n">_implements_step_resolution_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">step_resolution</span> <span class="o">=</span> <span class="n">capabilities</span><span class="o">.</span><span class="n">step_resolution</span>
+
+        <span class="k">if</span> <span class="n">step_resolution</span><span class="p">:</span>
             <span class="n">retry_time</span> <span class="o">=</span> <span class="n">boundary_updater</span><span class="o">.</span><span class="n">resolve_step</span><span class="p">(</span>
                 <span class="n">accepted</span><span class="o">=</span><span class="n">accepted</span><span class="p">,</span>
                 <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">retry_time</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">commit_boundary</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="k">if</span> <span class="p">(</span><span class="n">accepted</span> <span class="ow">and</span> <span class="n">retry_time</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">boundary_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="ow">and</span> <span class="n">committed_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">committed_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="ow">and</span> <span class="n">_implements_commit_boundary_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)):</span>
+            <span class="ow">and</span> <span class="n">committed_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">committed_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">capabilities</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">commit_boundary</span> <span class="o">=</span> <span class="n">_implements_commit_boundary_api</span><span class="p">(</span><span class="n">boundary_updater</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">commit_boundary</span> <span class="o">=</span> <span class="n">capabilities</span><span class="o">.</span><span class="n">commit_boundary</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">commit_boundary</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">commit_boundary</span><span class="p">:</span>
         <span class="n">boundary_updater</span><span class="o">.</span><span class="n">commit_boundary</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">committed_time</span><span class="p">),</span> <span class="n">committed_state</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
@@ -553,6 +631,11 @@
         <span class="s2">"sys_block"</span><span class="p">,</span>
         <span class="s2">"grid"</span><span class="p">,</span>
         <span class="s2">"_glob_time"</span><span class="p">,</span>
+        <span class="s2">"_sparse_solver_backend_provider"</span><span class="p">,</span>
+        <span class="s2">"_requested_sparse_solver"</span><span class="p">,</span>
+        <span class="s2">"_external_sparse_plugin_name"</span><span class="p">,</span>
+        <span class="s2">"_external_sparse_plugin_directory"</span><span class="p">,</span>
+        <span class="s2">"_allow_internal_sparse_fallback"</span><span class="p">,</span>
         <span class="s2">"_newton_trace_collector"</span><span class="p">,</span>
         <span class="s2">"_init_eqs_flat"</span><span class="p">,</span>
         <span class="s2">"_diff_init_eqs_flat"</span><span class="p">,</span>
@@ -576,6 +659,11 @@
         <span class="s2">"_runtime_mode_eqs"</span><span class="p">,</span>
         <span class="s2">"_runtime_continuous_slice"</span><span class="p">,</span>
         <span class="s2">"_runtime_mode_slice"</span><span class="p">,</span>
+        <span class="s2">"_runtime_parameter_kernel"</span><span class="p">,</span>
+        <span class="s2">"_runtime_parameter_kernel_enabled"</span><span class="p">,</span>
+        <span class="s2">"_runtime_fixed_uid2idx"</span><span class="p">,</span>
+        <span class="s2">"_runtime_fixed_values"</span><span class="p">,</span>
+        <span class="s2">"_procedural_expression_compiler"</span><span class="p">,</span>
         <span class="s2">"_vars_glob_name2uid"</span><span class="p">,</span>
         <span class="s2">"init_guess"</span><span class="p">,</span>
         <span class="s2">"event_params_init_dict"</span><span class="p">,</span>
@@ -609,7 +697,11 @@
                  <span class="n">vars_glob_name2uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">progress_signal</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">progress_text</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="p">)</span><span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+                 <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">external_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+                 <span class="n">external_plugin_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+                 <span class="n">allow_internal_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Initialize the EMT problem template.</span>
 
@@ -620,9 +712,20 @@
 <span class="sd">        :param init_eqs_flat: Optional pre-collected initialization equations.</span>
 <span class="sd">        :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.</span>
 <span class="sd">        :param vars_glob_name2uid: Optional pre-collected variable-name lookup.</span>
+<span class="sd">        :param sparse_solver_backend_provider: Available phase factory resolved before initialization.</span>
+<span class="sd">        :param sparse_solver: Requested LU enum retained independently of an effective fallback.</span>
+<span class="sd">        :param external_plugin_name: Plugin name used to resolve the supplied provider.</span>
+<span class="sd">        :param external_plugin_directory: Exact directory override supplied to the registry.</span>
+<span class="sd">        :param allow_internal_fallback: Whether resolution permitted an internal fallback.</span>
 <span class="sd">        :return: None</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="c1"># Generic problems remain unconfigured until a helper receives options.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sparse_solver_backend_provider</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sparse_solver</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">external_plugin_name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">external_plugin_directory</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_allow_internal_sparse_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">allow_internal_fallback</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sys_block</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">sys_block</span>
         <span class="n">existing_grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">|</span> <span class="kc">None</span>
         <span class="k">try</span><span class="p">:</span>
@@ -734,6 +837,10 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_slice</span><span class="p">:</span> <span class="nb">slice</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_mode_slice</span><span class="p">:</span> <span class="nb">slice</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel_enabled</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">vars_glob_name2uid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_vars_glob_name2uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -754,6 +861,13 @@
         <span class="c1"># self._vars_info: Dict[Any, List[Var]] = dict()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_finalize_order_and_maps</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span><span class="p">:</span> <span class="n">ProceduralExpressionCompiler</span> <span class="o">=</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">(</span>
+            <span class="n">state_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
+            <span class="n">runtime_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">,</span>
+            <span class="n">constant_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">,</span>
+            <span class="n">constant_values</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">,</span>
+            <span class="n">global_time_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_build_runtime_param_vectors</span><span class="p">()</span>
@@ -769,6 +883,29 @@
 <span class="sd">        :return: Global time symbolic variable.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span>
+
+<div class="viewcode-block" id="EmtProblemTemplate.get_procedural_expression_compiler">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.get_procedural_expression_compiler">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_procedural_expression_compiler</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the problem-local eager procedural expression compiler.</span>
+
+<span class="sd">        :return: Compiler shared by all bound procedural logic entries.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_rebuild_procedural_expression_compiler</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Rebuild the compiler after canonical parameter indexes change.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span> <span class="o">=</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">(</span>
+            <span class="n">state_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
+            <span class="n">runtime_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">,</span>
+            <span class="n">constant_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">,</span>
+            <span class="n">constant_values</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">,</span>
+            <span class="n">global_time_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+        <span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">boundary_update</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmtBoundaryUpdateProtocol</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -928,6 +1065,10 @@
             <span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">],</span>
             <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span>
         <span class="p">)</span>
+
+        <span class="c1"># Runtime equations are structurally final for this rebuild. Compile</span>
+        <span class="c1"># them now so the first simulation step performs numerical work only.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_build_runtime_parameter_kernel</span><span class="p">()</span>
 
 <div class="viewcode-block" id="EmtProblemTemplate.rebuild_runtime_param_vectors">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.rebuild_runtime_param_vectors">[docs]</a>
@@ -1131,6 +1272,137 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_slice</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_continuous</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_mode_slice</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">n_continuous</span><span class="p">,</span> <span class="n">n_continuous</span> <span class="o">+</span> <span class="n">n_mode</span><span class="p">)</span>
 
+        <span class="c1"># A changed partition or expression list changes generated source, so</span>
+        <span class="c1"># the old kernel must never survive this structural rebuild.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_runtime_parameter_kernel</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Eagerly compile the ordered continuous runtime equations.</span>
+
+<span class="sd">        Constant parameters and initialized state, algebraic, and differential</span>
+<span class="sd">        values are stored in one compact frozen array. Runtime parameters remain</span>
+<span class="sd">        in their own mutable array so generated assignments preserve the exact</span>
+<span class="sd">        sequential semantics of the interpreted implementation.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">fixed_uid2idx</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">fixed_value_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">time_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">])</span>
+        <span class="n">expression</span><span class="p">:</span> <span class="n">Any</span>
+        <span class="n">expression_var</span><span class="p">:</span> <span class="n">Var</span>
+        <span class="n">compiler</span><span class="p">:</span> <span class="n">RuntimeParameterCompiler</span>
+
+        <span class="c1"># Constants take precedence over initialization guesses, matching the</span>
+        <span class="c1"># interpreted evaluator's UID lookup order.</span>
+        <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">fixed_uid2idx</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">fixed_value_count</span>
+            <span class="n">fixed_value_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">uid</span> <span class="ow">in</span> <span class="n">fixed_uid2idx</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">fixed_uid2idx</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">fixed_value_count</span>
+                <span class="n">fixed_value_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_diff</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">uid</span> <span class="ow">in</span> <span class="n">fixed_uid2idx</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">fixed_uid2idx</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">fixed_value_count</span>
+                <span class="n">fixed_value_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="c1"># Saved symbolic trees may carry cloned time variables with different</span>
+        <span class="c1"># UIDs. Their semantic name identifies the same scalar simulation time.</span>
+        <span class="k">for</span> <span class="n">expression</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_eqs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">expression_var</span> <span class="ow">in</span> <span class="n">expression</span><span class="o">.</span><span class="n">get_vars</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">expression_var</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"time"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span><span class="p">}:</span>
+                        <span class="n">time_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">expression_var</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span> <span class="o">=</span> <span class="n">fixed_uid2idx</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">fixed_value_count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_runtime_fixed_values</span><span class="p">()</span>
+
+        <span class="n">compiler</span> <span class="o">=</span> <span class="n">RuntimeParameterCompiler</span><span class="p">(</span>
+            <span class="n">runtime_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">,</span>
+            <span class="n">fixed_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span><span class="p">,</span>
+            <span class="n">time_uids</span><span class="o">=</span><span class="n">time_uids</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span> <span class="o">=</span> <span class="n">compiler</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+            <span class="n">equations</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_eqs</span><span class="p">,</span>
+            <span class="n">output_offset</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_slice</span><span class="o">.</span><span class="n">start</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refresh_runtime_fixed_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refresh frozen bindings consumed by the compiled runtime kernel.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">source_idx</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">target_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">init_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">source_idx</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">target_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">target_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="p">[</span><span class="n">target_idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">[</span><span class="n">source_idx</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">target_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">init_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span> <span class="ow">or</span> <span class="n">target_idx</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">init_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="p">[</span><span class="n">target_idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">init_value</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_diff</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">target_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_uid2idx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">init_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span>
+                <span class="ow">or</span> <span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span>
+                <span class="ow">or</span> <span class="n">target_idx</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="ow">or</span> <span class="n">init_value</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="p">):</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="p">[</span><span class="n">target_idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">init_value</span><span class="p">)</span>
+
+<div class="viewcode-block" id="EmtProblemTemplate.enable_compiled_runtime_parameter_evaluator">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.enable_compiled_runtime_parameter_evaluator">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">enable_compiled_runtime_parameter_evaluator</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Enable compiled runtime updates after problem initialization.</span>
+
+<span class="sd">        Explicit and native initialization modify the initial-value dictionaries</span>
+<span class="sd">        directly while resolving their dependency graphs. Keeping runtime</span>
+<span class="sd">        evaluation interpreted during that phase guarantees every expression</span>
+<span class="sd">        observes the latest initialization values. The simulation calls this</span>
+<span class="sd">        method once initialization is complete, refreshing the compact frozen</span>
+<span class="sd">        bindings before activating the compiled hot path.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_build_runtime_parameter_kernel</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_runtime_fixed_values</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel_enabled</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
 <div class="viewcode-block" id="EmtProblemTemplate.refresh_runtime_equations_from_hierarchy">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.refresh_runtime_equations_from_hierarchy">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">refresh_runtime_equations_from_hierarchy</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1195,6 +1467,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_mode_uids</span> <span class="o">=</span> <span class="n">selected_mode_uids</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_runtime_parameter_partition</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_finalize_order_and_maps</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_procedural_expression_compiler</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_build_runtime_param_vectors</span><span class="p">()</span></div>
 
 
@@ -1302,10 +1575,7 @@
                         <span class="k">if</span> <span class="n">idx_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                             <span class="n">init_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                             <span class="k">if</span> <span class="n">init_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                                    <span class="sa">f</span><span class="s2">"EMT runtime variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
-                                    <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) has no initialized state value."</span>
-                                <span class="p">)</span>
+                                <span class="k">return</span> <span class="mf">0.0</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">init_value</span><span class="p">)</span>
                         <span class="k">else</span><span class="p">:</span>
@@ -1313,17 +1583,11 @@
                             <span class="k">if</span> <span class="n">idx_diff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                                 <span class="n">diff_init_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                                 <span class="k">if</span> <span class="n">diff_init_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                                        <span class="sa">f</span><span class="s2">"EMT runtime variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
-                                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) has no initialized differential value."</span>
-                                    <span class="p">)</span>
+                                    <span class="k">return</span> <span class="mf">0.0</span>
                                 <span class="k">else</span><span class="p">:</span>
                                     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">diff_init_value</span><span class="p">)</span>
                             <span class="k">else</span><span class="p">:</span>
-                                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
-                                    <span class="sa">f</span><span class="s2">"EMT runtime expression variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
-                                    <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is not registered."</span>
-                                <span class="p">)</span>
+                                <span class="k">return</span> <span class="mf">0.0</span>
 
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
             <span class="n">uid_bindings</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -1468,6 +1732,24 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span></div>
 
 
+<div class="viewcode-block" id="EmtProblemTemplate.get_diff_base_var_indices">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.get_diff_base_var_indices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_diff_base_var_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the variable index of the base variable of every differential, in differential-index order.</span>
+
+<span class="sd">        :return: Base variable index per differential; -1 when the differential has no base among the variables.</span>
+<span class="sd">        """</span>
+        <span class="n">indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_diff</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="n">differential</span><span class="p">:</span> <span class="n">Var</span>
+        <span class="k">for</span> <span class="n">differential</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">differential</span><span class="o">.</span><span class="n">base_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">indices</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_diff</span><span class="p">[</span><span class="n">differential</span><span class="o">.</span><span class="n">uid</span><span class="p">]]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">differential</span><span class="o">.</span><span class="n">base_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">indices</span></div>
+
+
 
 <div class="viewcode-block" id="EmtProblemTemplate.get_parameters_values">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.get_parameters_values">[docs]</a>
@@ -1594,7 +1876,9 @@
             <span class="k">if</span> <span class="n">idx</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">x0</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span></div>
+                <span class="k">pass</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_runtime_fixed_values</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="EmtProblemTemplate.set_dx0">
@@ -1611,7 +1895,9 @@
             <span class="k">if</span> <span class="n">idx</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">dx0</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_guess</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dx0</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span></div>
+                <span class="k">pass</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_runtime_fixed_values</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="EmtProblemTemplate.def_event_params_fn">
@@ -1642,20 +1928,34 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">out</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">ev_param</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
-            <span class="n">i</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-            <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n_continuous</span><span class="p">:</span>
-                <span class="n">global_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_slice</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="n">i</span>
-                <span class="n">expression</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">defer_unavailable_dependencies</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel_enabled</span><span class="p">:</span>
+                <span class="c1"># Construction-time evaluation must retain its dependency</span>
+                <span class="c1"># availability checks because explicit initialization has not</span>
+                <span class="c1"># necessarily populated every frozen binding yet.</span>
+                <span class="n">i</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n_continuous</span><span class="p">:</span>
+                    <span class="n">global_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_slice</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="n">i</span>
+                    <span class="n">expression</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_continuous_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
-                <span class="k">if</span> <span class="p">(</span>
-                    <span class="n">defer_unavailable_dependencies</span>
-                    <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">)</span>
-                    <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_expression_dependencies_available</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span>
-                <span class="p">):</span>
+                    <span class="k">if</span> <span class="n">defer_unavailable_dependencies</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
+                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_expression_dependencies_available</span><span class="p">(</span><span class="n">expression</span><span class="p">):</span>
+                            <span class="n">out</span><span class="p">[</span><span class="n">global_idx</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_runtime_expression</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">tm</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">out</span><span class="p">[</span><span class="n">global_idx</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_runtime_expression</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">tm</span><span class="p">)</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_build_runtime_parameter_kernel</span><span class="p">()</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+                <span class="n">runtime_parameter_kernel</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_parameter_kernel</span>
+                <span class="k">if</span> <span class="n">runtime_parameter_kernel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">out</span><span class="p">[</span><span class="n">global_idx</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_runtime_expression</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">tm</span><span class="p">)</span>
-                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">runtime_parameter_kernel</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_fixed_values</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">tm</span><span class="p">))</span>
 
             <span class="k">return</span> <span class="n">out</span></div>
 
@@ -1886,7 +2186,58 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">event_parameters_eqs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span>
+
+<div class="viewcode-block" id="EmtProblemTemplate.get_sparse_solver_backend_provider">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.get_sparse_solver_backend_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sparse_solver_backend_provider</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">external_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">external_plugin_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">allow_internal_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the provider only when the complete resolution request matches.</span>
+
+<span class="sd">        :param sparse_solver: Requested LU enum; None reads the current binding.</span>
+<span class="sd">        :param external_plugin_name: Plugin name supplied to the existing registry.</span>
+<span class="sd">        :param external_plugin_directory: Exact plugin directory override.</span>
+<span class="sd">        :param allow_internal_fallback: Current permission to use an internal fallback.</span>
+<span class="sd">        :return: Matching provider, including its effective fallback, or None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Strict policy and plugin changes must re-enter the registry even</span>
+            <span class="c1"># when the requested enum and previous effective backend coincide.</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">sparse_solver</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span>
+                    <span class="ow">and</span> <span class="n">external_plugin_name</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_name</span>
+                    <span class="ow">and</span> <span class="n">external_plugin_directory</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_directory</span>
+                    <span class="ow">and</span> <span class="n">allow_internal_fallback</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_allow_internal_sparse_fallback</span><span class="p">):</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="EmtProblemTemplate.set_sparse_solver_backend_provider">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#VeraGridEngine.Simulations.EMT.problems.emt_problem_template.EmtProblemTemplate.set_sparse_solver_backend_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_sparse_solver_backend_provider</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span><span class="p">,</span>
+            <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">external_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">external_plugin_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">allow_internal_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Bind a resolved provider and its complete request before a phase starts.</span>
+
+<span class="sd">        :param provider: Available provider selected by the existing options policy.</span>
+<span class="sd">        :param sparse_solver: Requested enum; defaults to the effective provider.</span>
+<span class="sd">        :param external_plugin_name: Plugin name used for this resolution.</span>
+<span class="sd">        :param external_plugin_directory: Exact plugin directory override used.</span>
+<span class="sd">        :param allow_internal_fallback: Whether resolution permitted internal fallback.</span>
+<span class="sd">        :return: None; the binding owns no numeric factors or mutable options.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">provider</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requested_sparse_solver</span> <span class="o">=</span> <span class="n">provider</span><span class="o">.</span><span class="n">get_solver_type</span><span class="p">()</span> <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sparse_solver</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_name</span> <span class="o">=</span> <span class="n">external_plugin_name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_external_sparse_plugin_directory</span> <span class="o">=</span> <span class="n">external_plugin_directory</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_allow_internal_sparse_fallback</span> <span class="o">=</span> <span class="n">allow_internal_fallback</span></div>
+</div>
 
 </pre></div>
 

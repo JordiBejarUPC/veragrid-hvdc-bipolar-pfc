@@ -5,7 +5,10 @@
 
 
 from collections.abc import Iterable
+from pathlib import Path
 import sqlite3
+
+from VeraGridEngine.Utils.app_paths import get_veragrid_user_directory
 
 
 class BlockStringCache:
@@ -15,13 +18,17 @@ class BlockStringCache:
     # Fixed instance state keeps the cache object compact and attribute lookups direct.
     __slots__ = ("conn", "cache", "_pending", "_missing")
 
-    def __init__(self, db_path: str = "block_cache.db"):
+    def __init__(self, db_path: str | Path | None = None) -> None:
         """
 
-        :param db_path: SQLite DB path
+        :param db_path: Optional SQLite DB path, defaulting to VeraGrid user data.
         """
         # SQLite is only the persistent second level; normal reads hit ``cache`` first.
-        self.conn = sqlite3.connect(db_path)
+        if db_path is None:
+            database_path: Path = get_veragrid_user_directory() / "block_cache.sqlite"
+        else:
+            database_path = Path(db_path)
+        self.conn = sqlite3.connect(database_path)
         self.conn.execute("PRAGMA journal_mode=WAL;")
         self.conn.execute("PRAGMA synchronous=NORMAL;")
         self.conn.execute("PRAGMA mmap_size=268435456;")

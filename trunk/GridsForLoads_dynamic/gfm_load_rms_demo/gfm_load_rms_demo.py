@@ -17,12 +17,10 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowRes
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
-from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import (
-    GenclsRmsParameters,
-    configure_gencls_block,
-    get_gencls_rms_template,
-)
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import (
+    get_voltage_dependent_power_rms_template,
+)
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
@@ -30,10 +28,13 @@ from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     RmsInitializationMethod,
     VarPowerFlowReferenceType,
+    VoltageDependentPowerModel,
 )
 
 from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.external_grid import (
     BreakerRmsModel,
+    ExternalGridRmsModel,
+    get_external_grid_rms,
     get_grid_breaker_rms,
 )
 from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.common import connect_signal
@@ -50,21 +51,30 @@ from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.res_converter import (
 class DemoCase:
     """Own the physical RMS case and direct symbolic handles used by events."""
 
-    __slots__ = ("grid", "res_device", "load_device", "breaker_device",
-                 "res_model", "load_model", "breaker_model", "events_group")
+    __slots__ = ("grid", "res_device", "load_device", "resistor_device",
+                 "breaker_device", "external_grid_model", "res_model", "load_model", "resistor_model",
+                 "resistor_active_power_parameter", "breaker_model", "events_group")
 
     def __init__(self, grid: gce.MultiCircuit, res_device: gce.Generator,
-                 load_device: gce.Load, breaker_device: gce.Line,
+                 load_device: gce.Load, resistor_device: gce.Load,
+                 breaker_device: gce.Line,
+                 external_grid_model: ExternalGridRmsModel,
                  res_model: ResRmsModel, load_model: GfmLoadRmsModel,
+                 resistor_model: RmsModelTemplate,
+                 resistor_active_power_parameter: Var,
                  breaker_model: BreakerRmsModel, events_group: RmsEventsGroup) -> None:
         """Store one complete demonstrator instance.
 
         :param grid: Physical circuit.
         :param res_device: Aggregated RES device.
         :param load_device: Grid-forming load device.
+        :param resistor_device: Parallel disturbance resistor represented as a constant admittance.
         :param breaker_device: Grid synchronization branch.
+        :param external_grid_model: Constant source and external-grid PLL model.
         :param res_model: RES symbolic model and controls.
         :param load_model: GFM-load symbolic model and controls.
+        :param resistor_model: Constant-impedance RMS model of the parallel resistor.
+        :param resistor_active_power_parameter: Direct handle to the resistor conductance reference.
         :param breaker_model: Breaker symbolic model and close input.
         :param events_group: Demonstration event group.
         :return: None.
@@ -72,9 +82,13 @@ class DemoCase:
         self.grid: gce.MultiCircuit = grid
         self.res_device: gce.Generator = res_device
         self.load_device: gce.Load = load_device
+        self.resistor_device: gce.Load = resistor_device
         self.breaker_device: gce.Line = breaker_device
+        self.external_grid_model: ExternalGridRmsModel = external_grid_model
         self.res_model: ResRmsModel = res_model
         self.load_model: GfmLoadRmsModel = load_model
+        self.resistor_model: RmsModelTemplate = resistor_model
+        self.resistor_active_power_parameter: Var = resistor_active_power_parameter
         self.breaker_model: BreakerRmsModel = breaker_model
         self.events_group: RmsEventsGroup = events_group
 
@@ -83,15 +97,19 @@ class DemoSignals:
     """Store the physical signals used by CSV export and result figures."""
 
     __slots__ = (
-        "time", "res_p", "load_p", "grid_p", "res_q", "load_q", "grid_q",
+        "time", "res_p", "load_p", "resistor_p", "total_load_p", "grid_p",
+        "res_q", "load_q", "grid_q",
         "res_frequency", "load_frequency", "pcc_voltage", "load_voltage",
         "grid_voltage", "vdc", "dc_power", "res_vd", "res_vq", "load_vd",
         "load_vq", "res_id", "res_iq", "load_id", "load_iq", "gfm_weight",
-        "gfl_weight", "phase_error", "breaker_closed",
+        "gfl_weight", "phase_error", "breaker_engagement", "load_current_reference_d",
+        "load_current_reference_q", "load_limited_current_d", "load_limited_current_q",
+        "load_converter_voltage_d", "load_converter_voltage_q", "load_midpoint_voltage",
     )
 
     def __init__(
             self, time_axis: np.ndarray, res_p: np.ndarray, load_p: np.ndarray,
+            resistor_p: np.ndarray, total_load_p: np.ndarray,
             grid_p: np.ndarray, res_q: np.ndarray, load_q: np.ndarray,
             grid_q: np.ndarray, res_frequency: np.ndarray,
             load_frequency: np.ndarray, pcc_voltage: np.ndarray,
@@ -100,13 +118,22 @@ class DemoSignals:
             load_vd: np.ndarray, load_vq: np.ndarray, res_id: np.ndarray,
             res_iq: np.ndarray, load_id: np.ndarray, load_iq: np.ndarray,
             gfm_weight: np.ndarray, gfl_weight: np.ndarray,
-            phase_error: np.ndarray, breaker_closed: np.ndarray,
+            phase_error: np.ndarray, breaker_engagement: np.ndarray,
+            load_current_reference_d: np.ndarray,
+            load_current_reference_q: np.ndarray,
+            load_limited_current_d: np.ndarray,
+            load_limited_current_q: np.ndarray,
+            load_converter_voltage_d: np.ndarray,
+            load_converter_voltage_q: np.ndarray,
+            load_midpoint_voltage: np.ndarray,
     ) -> None:
         """Store aligned result arrays without name-based symbolic lookup.
 
         :param time_axis: Simulation time in seconds.
         :param res_p: RES active-power injection in pu.
         :param load_p: GFM-load active-power consumption in pu.
+        :param resistor_p: Parallel-resistor active-power consumption in pu.
+        :param total_load_p: Combined GFM-load and parallel-resistor consumption in pu.
         :param grid_p: External-grid active-power injection in pu.
         :param res_q: RES reactive-power injection in pu.
         :param load_q: GFM-load reactive-power consumption in pu.
@@ -128,13 +155,22 @@ class DemoSignals:
         :param load_iq: GFM-load q-axis current injection in peak pu.
         :param gfm_weight: Slew-limited RES primitive-GFM weight.
         :param gfl_weight: Slew-limited RES GFL weight.
-        :param phase_error: Grid minus GFM-load terminal-PLL phase in radians.
-        :param breaker_closed: Synchronization-breaker state.
+        :param phase_error: External-grid PLL minus GFM-load terminal-PLL phase in radians.
+        :param breaker_engagement: Applied synchronization-breaker admittance fraction.
+        :param load_current_reference_d: Virtual-admittance d-axis reference in peak pu.
+        :param load_current_reference_q: Virtual-admittance q-axis reference in peak pu.
+        :param load_limited_current_d: Limited d-axis current reference in peak pu.
+        :param load_limited_current_q: Limited q-axis current reference in peak pu.
+        :param load_converter_voltage_d: PI d-axis converter-voltage command in peak pu.
+        :param load_converter_voltage_q: PI q-axis converter-voltage command in peak pu.
+        :param load_midpoint_voltage: Internal measurement-node RMS voltage in pu.
         :return: None.
         """
         self.time: np.ndarray = time_axis
         self.res_p: np.ndarray = res_p
         self.load_p: np.ndarray = load_p
+        self.resistor_p: np.ndarray = resistor_p
+        self.total_load_p: np.ndarray = total_load_p
         self.grid_p: np.ndarray = grid_p
         self.res_q: np.ndarray = res_q
         self.load_q: np.ndarray = load_q
@@ -157,7 +193,14 @@ class DemoSignals:
         self.gfm_weight: np.ndarray = gfm_weight
         self.gfl_weight: np.ndarray = gfl_weight
         self.phase_error: np.ndarray = phase_error
-        self.breaker_closed: np.ndarray = breaker_closed
+        self.breaker_engagement: np.ndarray = breaker_engagement
+        self.load_current_reference_d: np.ndarray = load_current_reference_d
+        self.load_current_reference_q: np.ndarray = load_current_reference_q
+        self.load_limited_current_d: np.ndarray = load_limited_current_d
+        self.load_limited_current_q: np.ndarray = load_limited_current_q
+        self.load_converter_voltage_d: np.ndarray = load_converter_voltage_d
+        self.load_converter_voltage_q: np.ndarray = load_converter_voltage_q
+        self.load_midpoint_voltage: np.ndarray = load_midpoint_voltage
 
 
 def build_case() -> DemoCase:
@@ -181,15 +224,19 @@ def build_case() -> DemoCase:
         initialize_bus_rms(bus=bus, vf=grid.var_factory)
 
     external_grid: gce.Generator = gce.Generator(
-        name="External Thevenin source", P=0.0, vset=1.0, Snom=1000.0, freq=50.0,
+        name="External ideal voltage source", P=0.0, vset=1.0, Snom=1000.0, freq=50.0,
     )
     res_device: gce.Generator = gce.Generator(
         name="Aggregated RES", P=0.40, vset=1.0, Snom=4.0, freq=50.0,
     )
     load_device: gce.Load = gce.Load(name="Grid-forming load", P=0.40, Q=0.0)
+    resistor_device: gce.Load = gce.Load(
+        name="Parallel resistive disturbance", P=0.0, Q=0.0,
+    )
     grid.add_generator(bus=source_bus, api_obj=external_grid)
     grid.add_generator(bus=island_pcc, api_obj=res_device)
     grid.add_load(bus=load_terminal, api_obj=load_device)
+    grid.add_load(bus=load_terminal, api_obj=resistor_device)
 
     breaker_device: gce.Line = gce.Line(
         name="Synchronization breaker S0 with external Thevenin impedance",
@@ -205,41 +252,51 @@ def build_case() -> DemoCase:
 
     res_model: ResRmsModel = get_complete_res_rms(grid.var_factory)
     load_model: GfmLoadRmsModel = get_complete_gfm_load_rms(grid.var_factory)
-    breaker_model: BreakerRmsModel = get_grid_breaker_rms(grid.var_factory)
-    external_grid_angle: Var = source_bus.rms_model.external_mapping[
-        VarPowerFlowReferenceType.Va
-    ]
-    connect_signal(
-        grid.var_factory,
-        load_model.external_grid_angle_input,
-        external_grid_angle,
-        "gfl_th_grid",
+    resistor_model: RmsModelTemplate = get_voltage_dependent_power_rms_template(
+        vfactory=grid.var_factory,
+        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+        name="Parallel disturbance resistor RMS",
     )
+    resistor_parameters: list[Var] = list(resistor_model.block.event_dict.keys())
+    # The official constant-impedance template exposes P0, Q0 and V0 in that
+    # order. Retain the P0 uid directly so events never search by variable name.
+    resistor_active_power_parameter: Var = resistor_parameters[0]
+    breaker_model: BreakerRmsModel = get_grid_breaker_rms(grid.var_factory)
     grid.var_factory.add_connection(
         var_to_subs=breaker_model.close_command,
         incoming_var=load_model.breaker_closed,
     )
-    external_grid_template: RmsModelTemplate = get_gencls_rms_template(
-        grid.var_factory, name="External grid RMS",
+    external_grid_model: ExternalGridRmsModel = get_external_grid_rms(
+        grid.var_factory, name="External Thevenin ideal source RMS",
     )
-    configure_gencls_block(
-        block=external_grid_template.block.children[0],
-        parameters=GenclsRmsParameters(
-            fn=50.0, d=0.0, m=0.0, ra=0.0, xd1=0.001,
-        ),
-        vfactory=grid.var_factory,
+    connect_signal(
+        grid.var_factory,
+        load_model.external_grid_angle_input,
+        external_grid_model.angle,
+        "gfl_th_grid",
     )
-    set_rms_model(external_grid, external_grid_template.block, grid.var_factory)
+    connect_signal(
+        grid.var_factory,
+        load_model.external_grid_frequency_input,
+        external_grid_model.frequency,
+        "gfl_w_grid",
+    )
+    set_rms_model(external_grid, external_grid_model.template.block, grid.var_factory)
     set_rms_model(res_device, res_model.template.block, grid.var_factory)
     set_rms_model(load_device, load_model.template.block, grid.var_factory)
+    set_rms_model(resistor_device, resistor_model.block, grid.var_factory)
     set_rms_model(breaker_device, breaker_model.template.block, grid.var_factory)
     set_rms_model(feeder, get_line_rms_template(grid.var_factory,
                                                 name="GFM load feeder RMS").block,
                   grid.var_factory)
     events_group: RmsEventsGroup = RmsEventsGroup(name="RMS webinar sequence")
     grid.add_rms_events_group(events_group)
-    case: DemoCase = DemoCase(grid, res_device, load_device, breaker_device,
-                              res_model, load_model, breaker_model, events_group)
+    case: DemoCase = DemoCase(
+        grid, res_device, load_device, resistor_device, breaker_device,
+        external_grid_model, res_model, load_model, resistor_model,
+        resistor_active_power_parameter,
+        breaker_model, events_group,
+    )
     add_events(case)
     return case
 
@@ -262,11 +319,20 @@ def add_events(case: DemoCase) -> None:
         RmsEvent(name="Enable RES GFL", device=case.res_device,
                  parameter=case.res_model.gfl_command, time=2.00,
                  value=1.0, group=case.events_group, force_step_alignment=True),
-        RmsEvent(name="GFM-load demand perturbation", device=case.load_device,
-                 parameter=case.load_model.power_command, time=3.00, value=1.05,
+        # At nominal voltage, a 0.025 pu consumption is a 40 pu shunt
+        # resistance on the 4 MVA system base (4 kOhm at 20 kV). RMS terminal
+        # powers use the network-injection sign, hence P0=-0.025 and
+        # P_injection=P0*Vm^2. This is an electrical load step rather than a
+        # change to the GFM load's internal controlled DC demand.
+        RmsEvent(name="Connect parallel disturbance resistor",
+                 device=case.resistor_device,
+                 parameter=case.resistor_active_power_parameter,
+                 time=3.00, value=-0.025,
                  group=case.events_group, force_step_alignment=True),
-        RmsEvent(name="GFM-load demand recovery", device=case.load_device,
-                 parameter=case.load_model.power_command, time=3.40, value=1.0,
+        RmsEvent(name="Disconnect parallel disturbance resistor",
+                 device=case.resistor_device,
+                 parameter=case.resistor_active_power_parameter,
+                 time=3.40, value=0.0,
                  group=case.events_group, force_step_alignment=True),
         RmsEvent(name="Enable external-grid synchronization", device=case.load_device,
                  parameter=case.load_model.sync_start, time=4.00, value=1.0,
@@ -294,13 +360,14 @@ def build_power_flow_options() -> gce.PowerFlowOptions:
 def build_rms_options() -> RmsOptions:
     """Build the fixed-step RMS options needed by the retained fast controls.
 
-    The 0.5 ms step resolves the 1 ms current loops while remaining twenty
-    times larger than the 10 microsecond EMT step.
+    The 0.25 ms step resolves the retained 1 ms current controller with four
+    samples per time constant while remaining twenty-five times larger than the
+    10 microsecond EMT step.
 
     :return: RMS simulation options.
     """
     return RmsOptions(
-        simulation_time=8.0, time_step=0.0005, tolerance=1e-7, max_iter=40,
+        simulation_time=8.0, time_step=0.00025, tolerance=1e-7, max_iter=40,
         # The current RMS driver executes Backward Euler and otherwise falls
         # back to that same method. Select it explicitly so the saved case and
         # the numerical method actually used by the driver agree.
@@ -339,37 +406,6 @@ def result_time(results: RmsResults) -> np.ndarray:
     return seconds
 
 
-def derive_dq_current(
-        active_power: np.ndarray, reactive_power: np.ndarray,
-        voltage_d: np.ndarray, voltage_q: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Recover peak-pu dq current with the d axis aligned to voltage.
-
-    The equations invert the same power convention used by the dynamic models:
-    ``p = 0.5 * (vd * id + vq * iq)`` and
-    ``q = 0.5 * (vq * id - vd * iq)``.
-
-    :param active_power: Terminal active-power injection in pu.
-    :param reactive_power: Terminal reactive-power injection in pu.
-    :param voltage_d: d-axis terminal voltage in peak pu.
-    :param voltage_q: q-axis terminal voltage in peak pu.
-    :return: d- and q-axis terminal-current injection in peak pu.
-    """
-    voltage_squared: np.ndarray = np.maximum(
-        voltage_d * voltage_d + voltage_q * voltage_q,
-        np.full(voltage_d.shape, 1.0e-12, dtype=float),
-    )
-    current_d: np.ndarray = (
-        2.0 * (active_power * voltage_d + reactive_power * voltage_q)
-        / voltage_squared
-    )
-    current_q: np.ndarray = (
-        2.0 * (active_power * voltage_q - reactive_power * voltage_d)
-        / voltage_squared
-    )
-    return current_d, current_q
-
-
 def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     """Collect all plotted signals through direct symbolic handles.
 
@@ -382,6 +418,7 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     res_q_var: Var = case.res_model.template.block.external_mapping[VarPowerFlowReferenceType.Q]
     load_p_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.P]
     load_q_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.Q]
+    resistor_p_var: Var = case.resistor_model.block.external_mapping[VarPowerFlowReferenceType.P]
     grid_p_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Pf]
     grid_q_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Qf]
     pcc_vm_var: Var = case.grid.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
@@ -389,7 +426,6 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     load_vm_var: Var = case.grid.buses[2].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
     load_va_var: Var = case.grid.buses[2].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
     grid_vm_var: Var = case.grid.buses[0].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
-    grid_va_var: Var = case.grid.buses[0].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
 
     res_p: np.ndarray = result_series(results, res_p_var)
     res_q: np.ndarray = result_series(results, res_q_var)
@@ -397,6 +433,9 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     load_q_injection: np.ndarray = result_series(results, load_q_var)
     load_p: np.ndarray = -load_p_injection
     load_q: np.ndarray = -load_q_injection
+    resistor_p_injection: np.ndarray = result_series(results, resistor_p_var)
+    resistor_p: np.ndarray = -resistor_p_injection
+    total_load_p: np.ndarray = load_p + resistor_p
     grid_p: np.ndarray = result_series(results, grid_p_var)
     grid_q: np.ndarray = result_series(results, grid_q_var)
     pcc_voltage: np.ndarray = result_series(results, pcc_vm_var)
@@ -404,7 +443,7 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     load_voltage: np.ndarray = result_series(results, load_vm_var)
     load_angle: np.ndarray = result_series(results, load_va_var)
     grid_voltage: np.ndarray = result_series(results, grid_vm_var)
-    grid_angle: np.ndarray = result_series(results, grid_va_var)
+    grid_angle: np.ndarray = result_series(results, case.external_grid_model.angle)
     res_angle: np.ndarray = result_series(results, case.res_model.angle)
     gfm_angle: np.ndarray = result_series(results, case.load_model.angle)
     synchronization_angle: np.ndarray = result_series(
@@ -415,14 +454,12 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     res_vq: np.ndarray = square_root_two * pcc_voltage * np.sin(res_angle - pcc_angle)
     load_vd: np.ndarray = square_root_two * load_voltage * np.cos(load_angle - gfm_angle)
     load_vq: np.ndarray = square_root_two * load_voltage * np.sin(gfm_angle - load_angle)
-    load_id: np.ndarray
-    load_iq: np.ndarray
-    load_id, load_iq = derive_dq_current(
-        load_p_injection, load_q_injection, load_vd, load_vq,
-    )
-    # Report the same voltage-angle error used by the synchronizer. The LAGFM
-    # internal angle remains the reference for dq converter quantities, but it
-    # is not the phase measured across the synchronization boundary.
+    # Use the retained plant-current states directly. Reconstructing them from
+    # terminal P/Q would hide the internal current-loop dynamics being validated.
+    load_id: np.ndarray = result_series(results, case.load_model.current_d)
+    load_iq: np.ndarray = result_series(results, case.load_model.current_q)
+    # Report the exact external-grid-PLL minus load-terminal-PLL angle error
+    # used by the source Simulink synchronizer.
     phase_error: np.ndarray = np.angle(
         np.exp(1j * (grid_angle - synchronization_angle)),
     )
@@ -443,7 +480,8 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
         gfm_weight = 1.0 - transition_progress
         gfl_weight = transition_progress
     return DemoSignals(
-        time_axis, res_p, load_p, grid_p, res_q, load_q, grid_q,
+        time_axis, res_p, load_p, resistor_p, total_load_p, grid_p,
+        res_q, load_q, grid_q,
         result_series(results, case.res_model.frequency) / (2.0 * math.pi),
         result_series(results, case.load_model.frequency) / (2.0 * math.pi),
         pcc_voltage, load_voltage, grid_voltage,
@@ -454,7 +492,14 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
         result_series(results, case.res_model.current_q),
         load_id, load_iq,
         gfm_weight, gfl_weight,
-        phase_error, result_series(results, case.load_model.breaker_closed),
+        phase_error, result_series(results, case.breaker_model.electrical_engagement),
+        result_series(results, case.load_model.current_reference_d),
+        result_series(results, case.load_model.current_reference_q),
+        result_series(results, case.load_model.limited_current_d),
+        result_series(results, case.load_model.limited_current_q),
+        result_series(results, case.load_model.converter_voltage_d),
+        result_series(results, case.load_model.converter_voltage_q),
+        result_series(results, case.load_model.midpoint_voltage),
     )
 
 
@@ -482,7 +527,11 @@ def plot_operating_signals_window(
     axes[0, 0].plot(signals.time[time_mask], signals.res_p[time_mask],
                     color="#0072B2", label="RES injection")
     axes[0, 0].plot(signals.time[time_mask], signals.load_p[time_mask],
-                    color="#D55E00", label="GFM-L consumption")
+                    color="#D55E00", linestyle="--", label="GFM-L internal consumption")
+    axes[0, 0].plot(signals.time[time_mask], signals.resistor_p[time_mask],
+                    color="#CC79A7", linestyle=":", label="Parallel R consumption")
+    axes[0, 0].plot(signals.time[time_mask], signals.total_load_p[time_mask],
+                    color="#D55E00", label="Total load consumption")
     axes[0, 0].plot(signals.time[time_mask], signals.grid_p[time_mask],
                     color="#009E73", label="External grid")
     axes[0, 1].plot(signals.time[time_mask], signals.res_frequency[time_mask],
@@ -590,7 +639,10 @@ def plot_dc_energy_response(signals: DemoSignals, directory: Path) -> None:
     axes: np.ndarray
     figure, axes = plt.subplots(4, 1, figsize=(12.0, 10.0), sharex=True)
     axes[0].plot(signals.time, signals.dc_power, label="DC demand")
-    axes[0].plot(signals.time, signals.load_p, label="AC consumption")
+    axes[0].plot(signals.time, signals.load_p, label="GFM-L AC consumption")
+    axes[0].plot(signals.time, signals.resistor_p, label="Parallel R consumption")
+    axes[0].plot(signals.time, signals.total_load_p, linestyle="--",
+                 label="Total AC consumption")
     axes[0].set_ylabel("Power [pu]")
     axes[1].plot(signals.time, signals.vdc, label="DC-link voltage")
     axes[1].axhline(1.0, color="black", linewidth=0.7, linestyle="--")
@@ -626,16 +678,16 @@ def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
     figure, axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
     frequency_axis = axes[0].twinx()
     axes[0].plot(signals.time[time_mask], np.degrees(signals.phase_error[time_mask]),
-                 color="#0072B2", label="Grid PLL - Load PLL phase")
+                 color="#0072B2", label="External-grid PLL - load terminal PLL")
     frequency_axis.plot(signals.time[time_mask], signals.load_frequency[time_mask],
                         color="#D55E00", label="GFM-L frequency")
     axes[0].set_ylabel("Phase error [deg]", color="#0072B2")
     frequency_axis.set_ylabel("Frequency [Hz]", color="#D55E00")
     axes[0].legend(loc="upper left")
     frequency_axis.legend(loc="upper right")
-    axes[1].step(signals.time[time_mask], signals.breaker_closed[time_mask], where="post",
-                 color="black", label="Breaker closed")
-    axes[1].set_ylabel("Breaker state")
+    axes[1].plot(signals.time[time_mask], signals.breaker_engagement[time_mask],
+                 color="black", label="Breaker electrical engagement")
+    axes[1].set_ylabel("Engagement")
     axes[1].set_ylim(-0.05, 1.05)
     axes[2].plot(signals.time[time_mask], signals.grid_p[time_mask], label="Grid P")
     axes[2].plot(signals.time[time_mask], signals.grid_q[time_mask], label="Grid Q")
@@ -655,6 +707,56 @@ def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
     figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
     figure.savefig(
         directory / "grid_synchronization_phase_frequency_breaker_power.png",
+        dpi=180,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+
+
+def plot_gfm_load_control_validation(signals: DemoSignals, directory: Path) -> None:
+    """Plot the retained VA, limiter, PI and two-section plant signals.
+
+    The figure exposes every boundary of the restored inner control chain so a
+    user can compare the RMS envelope against one-cycle EMT dq measurements
+    without inferring hidden references from terminal power.
+
+    :param signals: Aligned RMS demonstration signals.
+    :param directory: Result directory receiving the PNG.
+    :return: None.
+    """
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(4, 1, figsize=(13.0, 11.0), sharex=True)
+    axes[0].plot(signals.time, signals.load_current_reference_d, label="VA id reference")
+    axes[0].plot(signals.time, signals.load_limited_current_d, linestyle="--",
+                 label="Limited id reference")
+    axes[0].plot(signals.time, signals.load_id, label="Measured grid-side id")
+    axes[0].set_ylabel("d current [peak pu]")
+    axes[1].plot(signals.time, signals.load_current_reference_q, label="VA iq reference")
+    axes[1].plot(signals.time, signals.load_limited_current_q, linestyle="--",
+                 label="Limited iq reference")
+    axes[1].plot(signals.time, signals.load_iq, label="Measured grid-side iq")
+    axes[1].set_ylabel("q current [peak pu]")
+    axes[2].plot(signals.time, signals.load_converter_voltage_d, label="Converter ed")
+    axes[2].plot(signals.time, signals.load_converter_voltage_q, label="Converter eq")
+    axes[2].set_ylabel("Voltage [peak pu]")
+    axes[3].plot(signals.time, signals.load_voltage, label="Terminal RMS voltage")
+    axes[3].plot(signals.time, signals.load_midpoint_voltage,
+                 label="Internal measurement-node voltage")
+    axes[3].plot(signals.time, signals.vdc, label="DC-link voltage")
+    axes[3].set_ylabel("Voltage [pu]")
+    axes[3].set_xlabel("Time [s]")
+    axis: Axes
+    event_time: float
+    for axis in axes:
+        for event_time in list([0.50, 2.00, 2.50, 3.00, 3.40, 4.00]):
+            axis.axvline(event_time, color="black", linewidth=0.6, alpha=0.25)
+        axis.grid(True, alpha=0.3)
+        axis.legend(loc="best")
+    figure.suptitle("GFM-load virtual admittance, limiter, current PI and plant")
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(
+        directory / "gfm_load_va_limiter_current_controller_plant.png",
         dpi=180,
         bbox_inches="tight",
     )
@@ -681,6 +783,7 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
         "paper_style_disturbance_response.png",
         "paper_style_grid_synchronization.png",
         "synchronization.png",
+        "gfm_load_disturbance_power_frequency_voltage_current.png",
     )
     superseded_figure_name: str
     superseded_figure_path: Path
@@ -692,42 +795,56 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
             pass
 
     signals: DemoSignals = collect_demo_signals(case, results)
-    table: np.ndarray = np.empty((len(signals.time), 26), dtype=float)
+    table: np.ndarray = np.empty((len(signals.time), 35), dtype=float)
     table[:, 0] = signals.time
     table[:, 1] = signals.res_p
     table[:, 2] = signals.load_p
-    table[:, 3] = signals.grid_p
-    table[:, 4] = signals.res_q
-    table[:, 5] = signals.load_q
-    table[:, 6] = signals.grid_q
-    table[:, 7] = signals.res_frequency
-    table[:, 8] = signals.load_frequency
-    table[:, 9] = signals.pcc_voltage
-    table[:, 10] = signals.load_voltage
-    table[:, 11] = signals.grid_voltage
-    table[:, 12] = signals.vdc
-    table[:, 13] = signals.dc_power
-    table[:, 14] = signals.res_vd
-    table[:, 15] = signals.res_vq
-    table[:, 16] = signals.load_vd
-    table[:, 17] = signals.load_vq
-    table[:, 18] = signals.res_id
-    table[:, 19] = signals.res_iq
-    table[:, 20] = signals.load_id
-    table[:, 21] = signals.load_iq
-    table[:, 22] = signals.gfm_weight
-    table[:, 23] = signals.gfl_weight
-    table[:, 24] = np.degrees(signals.phase_error)
-    table[:, 25] = signals.breaker_closed
+    table[:, 3] = signals.resistor_p
+    table[:, 4] = signals.total_load_p
+    table[:, 5] = signals.grid_p
+    table[:, 6] = signals.res_q
+    table[:, 7] = signals.load_q
+    table[:, 8] = signals.grid_q
+    table[:, 9] = signals.res_frequency
+    table[:, 10] = signals.load_frequency
+    table[:, 11] = signals.pcc_voltage
+    table[:, 12] = signals.load_voltage
+    table[:, 13] = signals.grid_voltage
+    table[:, 14] = signals.vdc
+    table[:, 15] = signals.dc_power
+    table[:, 16] = signals.res_vd
+    table[:, 17] = signals.res_vq
+    table[:, 18] = signals.load_vd
+    table[:, 19] = signals.load_vq
+    table[:, 20] = signals.res_id
+    table[:, 21] = signals.res_iq
+    table[:, 22] = signals.load_id
+    table[:, 23] = signals.load_iq
+    table[:, 24] = signals.gfm_weight
+    table[:, 25] = signals.gfl_weight
+    table[:, 26] = np.degrees(signals.phase_error)
+    table[:, 27] = signals.breaker_engagement
+    table[:, 28] = signals.load_current_reference_d
+    table[:, 29] = signals.load_current_reference_q
+    table[:, 30] = signals.load_limited_current_d
+    table[:, 31] = signals.load_limited_current_q
+    table[:, 32] = signals.load_converter_voltage_d
+    table[:, 33] = signals.load_converter_voltage_q
+    table[:, 34] = signals.load_midpoint_voltage
     header: str = (
-        "time_s,res_p_injection_pu,gfm_load_p_consumption_pu,grid_p_injection_pu,"
+        "time_s,res_p_injection_pu,gfm_load_p_consumption_pu,parallel_resistor_p_consumption_pu,"
+        "total_load_p_consumption_pu,grid_p_injection_pu,"
         "res_q_injection_pu,gfm_load_q_consumption_pu,grid_q_injection_pu,"
         "res_frequency_hz,gfm_load_frequency_hz,pcc_voltage_pu,"
         "gfm_load_terminal_voltage_pu,external_grid_voltage_pu,gfm_load_vdc_pu,"
         "gfm_load_dc_power_pu,res_vd_peak_pu,res_vq_peak_pu,gfm_load_vd_peak_pu,"
         "gfm_load_vq_peak_pu,res_id_peak_pu,res_iq_peak_pu,gfm_load_id_injection_peak_pu,"
         "gfm_load_iq_injection_peak_pu,res_gfm_weight,res_gfl_weight,"
-        "grid_minus_gfm_load_terminal_phase_deg,breaker_closed"
+        "grid_minus_gfm_load_terminal_pll_phase_deg,breaker_electrical_engagement,"
+        "gfm_load_va_id_ref_peak_pu,gfm_load_va_iq_ref_peak_pu,"
+        "gfm_load_limited_id_ref_peak_pu,gfm_load_limited_iq_ref_peak_pu,"
+        "gfm_load_converter_ed_peak_pu,gfm_load_converter_eq_peak_pu,"
+        "gfm_load_midpoint_voltage_pu"
     )
     np.savetxt(directory / "signals.csv", table, delimiter=",", comments="", header=header)
 
@@ -736,6 +853,9 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
     figure, axes = plt.subplots(4, 1, figsize=(11.0, 10.0), sharex=True)
     axes[0].plot(signals.time, signals.res_p, label="RES injection")
     axes[0].plot(signals.time, signals.load_p, label="GFM-L consumption")
+    axes[0].plot(signals.time, signals.resistor_p, label="Parallel R consumption")
+    axes[0].plot(signals.time, signals.total_load_p, linestyle="--",
+                 label="Total load consumption")
     axes[0].plot(signals.time, signals.grid_p, label="External grid")
     axes[0].set_ylabel("P [pu]")
     axes[1].plot(signals.time, signals.res_frequency, label="RES")
@@ -772,13 +892,14 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
         0.0, 2.80, event_times,
     )
     plot_operating_signals_window(
-        signals, directory, "gfm_load_disturbance_power_frequency_voltage_current.png",
-        "GFM-load disturbance response",
+        signals, directory, "parallel_resistor_disturbance_power_frequency_voltage_current.png",
+        "Parallel-resistor disturbance response",
         2.80, 3.80, event_times,
     )
     plot_control_transition(signals, directory)
     plot_dc_energy_response(signals, directory)
     plot_grid_synchronization(signals, directory)
+    plot_gfm_load_control_validation(signals, directory)
 
 
 def main() -> int:

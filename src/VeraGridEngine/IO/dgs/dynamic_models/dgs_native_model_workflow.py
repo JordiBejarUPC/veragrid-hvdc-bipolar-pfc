@@ -10,6 +10,8 @@ from enum import Enum
 from typing import Iterable
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
@@ -72,6 +74,7 @@ class NativeDgsEquipmentKind(Enum):
     MonopolarVsc = "ElmVscmono"
     BipolarVsc = "ElmVsc"
     SynchronousMachine = "ElmSym"
+    AsynchronousMachine = "ElmAsm"
     StaticGenerator = "ElmGenstat"
     StaticVarSystem = "ElmSvs"
 
@@ -428,6 +431,21 @@ def construct_native_dgs_equipment(
         block = build_dgs_elmgenstat_block(system_base_mva, equipment_base, angle_delay_seconds=delay,
                                             external_reference=external_reference)
         return apply_genstat_voltage_protection(block, source.umin or 0., source.uonthr, source.Tondelay)
+    elif plan.kind == NativeDgsEquipmentKind.AsynchronousMachine and isinstance(host, Generator):
+        machines = list(source for source in dgs_circuit.elmasms
+            if str(source.ID).lstrip('#') == str(plan.entry.element_id).lstrip('#'))
+        if len(machines) != 1:
+            raise ValueError('Native ElmAsm requires one exact source row')
+        else:
+            machine = machines[0]
+        machine_types = list(source for source in dgs_circuit.typasmos
+            if str(source.ID).lstrip('#') == str(machine.typ_id).lstrip('#'))
+        if len(machine_types) != 1:
+            raise ValueError('Native ElmAsm requires one exact TypAsmo row')
+        else:
+            connected: tuple[str, ...] = tuple(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+            return build_dgs_asm_template(VarFactory(), machine, machine_types[0],
+                system_base_mva, host.bus.Vnom, connected).block
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine and isinstance(host, Generator):
         if machine_parameters is None:
             raise ValueError("Native ElmSym requires exact source machine/type parameters")
@@ -498,6 +516,8 @@ def _required_command_names(plan: NativeDgsEquipmentPlan) -> tuple[str, ...]:
             return ("Pmr", "Pmi")
         else:
             return ("Pmr", "Pmi", "mdc")
+    elif plan.kind == NativeDgsEquipmentKind.AsynchronousMachine:
+        return tuple(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
     elif plan.kind == NativeDgsEquipmentKind.SynchronousMachine:
         return ("pt", "ve")
     elif plan.kind == NativeDgsEquipmentKind.StaticGenerator:
