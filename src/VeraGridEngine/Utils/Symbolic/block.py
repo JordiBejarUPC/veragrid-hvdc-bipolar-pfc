@@ -1326,6 +1326,63 @@ class Block:
         else:
             pass
 
+    def __getstate__(self) -> dict[str, Any]:
+        """Serialize plain block state without owner-bound collection wrappers.
+
+        :return: Slot state safe for multiprocessing pickle transport.
+        """
+        state: dict[str, Any] = dict()
+        slot_name: str
+        for slot_name in self.__slots__:
+            value: Any = object.__getattribute__(self, slot_name)
+            if isinstance(value, _BlockContentList):
+                state[slot_name] = list(value)
+            elif isinstance(value, _BlockContentDict):
+                state[slot_name] = dict(value)
+            elif slot_name == "_content_hash_parents" or slot_name == "_content_hash_children":
+                # Parent links are reconstructed from ``children`` after every
+                # block has been restored; serializing them creates stale cycles.
+                state[slot_name] = list()
+            else:
+                state[slot_name] = value
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Restore pickle state after preparing hash tracking and child links.
+
+        :param state: Plain state emitted by :meth:`__getstate__`.
+        :return: None.
+        """
+        # Prepare these fields first because assigning structural collections
+        # invokes the mutation hooks that maintain content-hash validity.
+        object.__setattr__(self, "_content_hash", None)
+        object.__setattr__(self, "_content_hash_dirty", True)
+        object.__setattr__(self, "_content_edit_depth", 0)
+        object.__setattr__(self, "_content_hash_parents", list())
+        object.__setattr__(self, "_content_hash_children", list())
+
+        lifecycle_slots: set[str] = set((
+            "_content_hash",
+            "_content_hash_dirty",
+            "_content_edit_depth",
+            "_content_hash_parents",
+            "_content_hash_children",
+        ))
+        slot_name: str
+        for slot_name in self.__slots__:
+            if slot_name in lifecycle_slots:
+                pass
+            else:
+                value: Any = state.get(slot_name, None)
+                self.__setattr__(slot_name, value)
+
+        stored_hash: Any | None = state.get("_content_hash", None)
+        stored_hash_is_clean: bool = not bool(state.get("_content_hash_dirty", True))
+        if isinstance(stored_hash, str) and stored_hash_is_clean:
+            self.restore_content_hash(stored_hash)
+        else:
+            pass
+
     def __init__(self,
                  state_vars: List[Var] | None = None,
                  state_eqs: List[Expr] | None = None,
@@ -1490,7 +1547,15 @@ class Block:
         # Mutation-aware collections call this after changing compiler-relevant state.
         self._content_hash = None
         self._content_hash_dirty = True
-        if self._content_edit_depth == 0:
+        # Slot-based pickle restoration assigns structural collections before all
+        # hash-lifecycle slots exist. Mark the local hash dirty now, then defer
+        # parent propagation until the complete block state has been restored.
+        try:
+            content_edit_depth: int = self._content_edit_depth
+        except AttributeError:
+            return
+
+        if content_edit_depth == 0:
             self._notify_content_hash_parents()
         else:
             pass

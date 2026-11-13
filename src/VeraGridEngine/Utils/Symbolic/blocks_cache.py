@@ -16,7 +16,7 @@ class BlockStringCache:
     This class serves as cache for already generated equations in the past
     """
     # Fixed instance state keeps the cache object compact and attribute lookups direct.
-    __slots__ = ("conn", "cache", "_pending", "_missing")
+    __slots__ = ("conn", "cache", "_pending", "_missing", "_closed")
 
     def __init__(self, db_path: str | Path | None = None) -> None:
         """
@@ -39,6 +39,7 @@ class BlockStringCache:
         self.cache: dict[str, str] = dict()
         self._pending: dict[str, str] = dict()
         self._missing: set[str] = set()
+        self._closed: bool = False
 
     def _fetch(self, block_id: str) -> str | None:
         """
@@ -139,21 +140,39 @@ class BlockStringCache:
             self._missing.update(set(chunk) - found.keys())
 
     def flush(self) -> None:
-        if self._pending:
+        if self._closed:
+            pass
+        elif self._pending:
             with self.conn:
                 self.conn.executemany(
                     "INSERT OR REPLACE INTO blocks (id, code) VALUES (?, ?)",
                     self._pending.items(),
                 )
             self._pending.clear()
+        else:
+            pass
 
     def close(self) -> None:
         """
         Close DB
         :return:
         """
-        self.flush()
-        self.conn.close()
+        if self._closed:
+            pass
+        else:
+            self.flush()
+            self.conn.close()
+            self._closed = True
+
+    def __del__(self) -> None:
+        """Close a cache dropped by a short-lived editor or direct problem.
+
+        :return: None.
+        """
+        if self._closed:
+            pass
+        else:
+            self.close()
 
     def __enter__(self) -> "BlockStringCache":
         return self

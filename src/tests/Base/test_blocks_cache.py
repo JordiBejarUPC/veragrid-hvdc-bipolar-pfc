@@ -343,3 +343,19 @@ def test_context_manager_flushes_pending_entries(tmp_path: Path) -> None:
     reader: BlockStringCache = BlockStringCache(str(database_path))
     assert reader["managed"] == "context value"
     reader.close()
+
+
+def test_close_is_idempotent_for_short_lived_problem_caches(tmp_path: Path) -> None:
+    """Verify explicit and finalizer-driven cache closure can safely overlap.
+
+    :param tmp_path: Temporary directory provided by pytest.
+    :return: Nothing.
+    """
+    database_path: Path = tmp_path / "blocks.sqlite"
+    cache: BlockStringCache = BlockStringCache(str(database_path))
+    cache["entry"] = "source"
+
+    # A problem may close its cache explicitly before its short-lived editor
+    # releases the final reference and invokes the defensive finalizer.
+    cache.close()
+    cache.close()

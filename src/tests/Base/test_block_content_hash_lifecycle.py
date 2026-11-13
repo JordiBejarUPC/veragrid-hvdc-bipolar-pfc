@@ -5,6 +5,8 @@
 
 """Lifecycle tests for cached symbolic block content hashes."""
 
+import pickle
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
@@ -37,6 +39,29 @@ def test_content_hash_is_deterministic_and_restores_after_reverting_an_edit() ->
     # Reverting every compiler-relevant input restores the original deterministic digest.
     first_block.algebraic_eqs[0] = first_output - first_input
     assert first_block.content_hash == original_hash
+
+
+def test_content_hash_lifecycle_survives_pickle_roundtrip() -> None:
+    """Verify multiprocessing-style block restoration defers incomplete hash state.
+
+    :return: None.
+    """
+    output: sym.Var = sym.Var("output")
+    input_signal: sym.Var = sym.Var("input_signal")
+    original_block: Block = Block(
+        algebraic_vars=list((output,)),
+        algebraic_eqs=list((output - input_signal,)),
+    )
+    original_hash: str = original_block.content_hash
+
+    # Process pools restore slot fields one by one, including wrapped collections.
+    restored_block: Block = pickle.loads(pickle.dumps(original_block))
+    assert restored_block.content_hash == original_hash
+
+    restored_output: sym.Var = restored_block.algebraic_vars[0]
+    restored_input: sym.Var = sym.Var("input_signal")
+    restored_block.algebraic_eqs[0] = restored_output - sym.Const(2.0) * restored_input
+    assert restored_block.content_hash != original_hash
 
 
 def test_content_edit_batches_nested_dynamic_model_changes() -> None:
