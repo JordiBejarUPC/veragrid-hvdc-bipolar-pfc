@@ -111,7 +111,7 @@ class Comparison:
 
     __slots__ = ("lhs", "op", "rhs")
 
-    def __init__(self, lhs: "Expr", op: CmpOp, rhs: "Expr | NUMBER"):
+    def __init__(self, lhs: "Expr", op: CmpOp, rhs: "Expr"):
         """
         Comparison constructor
         :param lhs: Left-hand side
@@ -120,7 +120,7 @@ class Comparison:
         """
         self.lhs: Expr = lhs
         self.op: CmpOp = op
-        self.rhs: Expr | NUMBER = rhs
+        self.rhs: Expr = rhs
 
     def to_expression(self) -> "Expr":
         """
@@ -250,11 +250,11 @@ class Expr:
         return json.dumps(self.to_dict(), **json_kwargs)
 
     @staticmethod
-    def from_dict(data: Dict[str, Any]) -> "Expr":
+    def from_dict(data: Dict[str, Any]) -> "Expr | Comparison":
         return _dict_to_expr(data)
 
     @staticmethod
-    def from_json(blob: str) -> "Expr":
+    def from_json(blob: str) -> "Expr | Comparison":
         return _dict_to_expr(json.loads(blob))
 
     # ------------------------------------------------------------------
@@ -2864,7 +2864,7 @@ def get_symbolic_parser_function_arity(function_name: str) -> int | None:
     return result
 
 
-def symbolic_to_string(expr: Expr) -> str:
+def symbolic_to_string(expr: Expr | Comparison) -> str:
     """
     Convert a symbolic expression into a string (parsable by parse_expr).
     """

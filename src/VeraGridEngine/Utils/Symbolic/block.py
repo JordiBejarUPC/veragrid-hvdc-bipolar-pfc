@@ -1066,7 +1066,7 @@ class Block:
         self.state_eqs: List[Expr] = list() if state_eqs is None else state_eqs
 
         self.algebraic_vars: List[Var] = list() if algebraic_vars is None else algebraic_vars
-        self.algebraic_eqs: List[Expr | Comparison] = list() if algebraic_eqs is None else algebraic_eqs
+        self.algebraic_eqs: List[Expr] = list() if algebraic_eqs is None else algebraic_eqs
         self.inequalities: List[Expr | Comparison] = list() if inequalities is None else inequalities
 
         self.diff_vars: List[Var] = list() if diff_vars is None else diff_vars
@@ -1969,6 +1969,7 @@ class Block:
         eq: Expr | Comparison
         var: Var
         expr: Expr
+        comp: Expr | Comparison
         new_var: Var | None
         var_pf_ref: VarPowerFlowReferenceType
         mdl_var: Var | None
@@ -2016,9 +2017,9 @@ class Block:
             mode_dict_new[var if new_var is None else new_var] = expr.subs(var_mapping)
         self.mode_dict = mode_dict_new
 
-        for var, expr in self.boolean_guards.items():
+        for var, comp in self.boolean_guards.items():
             new_var = uid_mapping.get(var.uid, None)
-            boolean_guards_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            boolean_guards_new[var if new_var is None else new_var] = comp.subs(var_mapping)
         self.boolean_guards = boolean_guards_new
 
         for var_pf_ref, mdl_var in self.external_mapping.items():

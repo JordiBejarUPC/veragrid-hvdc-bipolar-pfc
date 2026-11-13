@@ -295,7 +295,7 @@ def expr_to_dict(expr: Expr | Comparison,
         raise TypeError(f"Unsupported Expr subclass: {type(expr).__name__}")
 
 
-def expr_list_to_list(lst: List[Expr],
+def expr_list_to_list(lst: List[Expr | Comparison],
                       const_dict: Dict[int, Const],
                       var_dict: Dict[int, Var],
                       diff_var_dict: Dict[int, Var],
@@ -2653,7 +2653,7 @@ class BlockParser:
             else:
                 pass
 
-        boolean_guards: Dict[Var, Expr] = dict()
+        boolean_guards: Dict[Var, Expr | Comparison] = dict()
         for entry in data.get("boolean_guards", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "boolean_guards")
             if var is not None:
