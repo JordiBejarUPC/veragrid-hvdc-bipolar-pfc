@@ -25,13 +25,13 @@ The RMS case intentionally does not reproduce the initial black-start and transf
 
 ![Grid-forming load RMS demonstration network](RMS_system_GFM_webinar.png)
 
-*Single-line diagram of the reduced RMS system. The external grid and its Thevenin impedance are on the left, followed by the synchronisation breaker. The RES and the grid-forming load are connected to the energised island on the right.*
+*Single-line diagram of the reduced RMS system. The external grid and its Thevenin impedance are on the left, followed by the synchronisation breaker. The RES, the grid-forming load and resistive load are connected to the energised island on the right.*
 
 The system contains three buses:
 
 - **External grid source:** connection point of the stiff external voltage source.
 - **Island PCC:** common coupling point of the island, the renewable energy source and the synchronisation breaker.
-- **GFM load terminal:** terminal of the grid-forming load, connected to the island PCC through a feeder.
+- **GFM load and resistive load terminal:** terminal of the grid-forming and resistive load, connected to the island PCC through a feeder.
 
 The principal components are:
 
@@ -93,10 +93,12 @@ This file contains the RMS-envelope representation of the grid-forming load. It 
 - The Load-Altering Grid-Forming Mechanism (LAGFM).
 - The internal frequency and phase dynamics.
 - A synchronous-reference-frame phase-locked loop.
-- The external-grid synchroniser. As in the EMT benchmark, it compares the retained external-grid PLL against the internal LAGFM angle and frequency before issuing the breaker-close command.
+- The external-grid synchroniser. As in the source Simulink model, it compares the retained external-grid PLL against the GFM-load terminal-voltage PLL before issuing the breaker-close command. The internal LAGFM angle is not used as the breaker-side phase measurement.
 - Terminal active and reactive power calculations.
 
 The plant impedances, virtual-admittance coefficients, limiter, PI gains, DC-energy controller, LAGFM gains, signs, limits and power-base conversions are retained from the validated EMT model. Balanced `abc` electrical states are transformed to their corresponding `dq` states and the redundant transfer-function realization is reduced without changing its input-output dynamics. The model starts from an energised low-demand operating condition instead of reproducing the EMT black-start sequence.
+
+The effective benchmark settings are used rather than the generic template defaults: the GFM-load virtual admittance is `0.04+j0.40 pu` and the peak-current limit is `0.5*1.1*sqrt(2) pu` on the 4 MVA system base. These are the same overrides applied by the complete EMT case scripts.
 
 The EMT black-start sequence only raises the DC-load command, so its original one-way ramp limiter is retained without modification. The temporary disturbance is applied electrically by connecting a separate parallel resistor; it does not alter the GFM load's internal DC-process command.
 
@@ -127,7 +129,9 @@ does not change its physical equations, gains, limits or power response.
 
 This file contains the constant external voltage source, its measurement PLL and the switched external-grid Thevenin branch. The source fixes its voltage magnitude and angle in the 50 Hz synchronous frame. The branch open state represents the synchronization breaker being open; its closed state applies the external-grid impedance of `0.01 + j0.10 pu`. It exposes active and reactive power at both terminals.
 
-Its close command is driven directly by the synchronism-qualified breaker output of the grid-forming-load synchroniser. Consequently, requesting synchronisation does not force an immediate closure: the breaker closes only after the external-grid PLL and internal LAGFM phase and frequency differences satisfy the synchronization conditions for the configured qualification time.
+Its close command is driven by the synchronism-qualified breaker output of the grid-forming-load synchroniser. Consequently, requesting synchronisation does not force an immediate closure: the breaker closes only after the external-grid and GFM-load terminal PLL phase and frequency differences satisfy the synchronization conditions for the configured qualification time.
+
+After qualification, the applied branch admittance increases from zero to the full Thevenin admittance over 10 ms. This is a numerical continuation of the RMS topology change: the current VeraGrid RMS event path does not perform a separate network-consistency initialization when an internally qualified procedural command changes a branch admittance. The continuation lets each accepted network solution seed the next Newton solve. It does not represent breaker arcing or electromagnetic switching dynamics, and it does not alter the synchronism criterion. The CSV exposes the applied fraction as `breaker_electrical_engagement`.
 
 The external source is an ideal constant phasor rather than GENCLS: there are no rotor, inertia or additional machine-reactance states. Together with the switched `0.01 + j0.10 pu` series branch it is exactly the intended Thevenin source at fundamental frequency. Combining the ideal breaker and Thevenin impedance avoids representing a topology merge with an ill-conditioned artificial admittance while preserving the impedance seen from the island PCC.
 
@@ -151,7 +155,7 @@ All event times are measured from the beginning of the eight-second RMS simulati
 | 3.00 s | Parallel disturbance resistor connected | Adds a 0.025 pu constant-impedance demand on the 4 MVA system base at 1 pu voltage. This is equivalent to 40 pu or 4 kOhm on the 20 kV, 4 MVA base, and its actual power follows `0.025*Vm^2`. |
 | 3.40 s | Parallel disturbance resistor disconnected | Removes the electrical disturbance while leaving the GFM load's internal controlled DC demand unchanged. |
 | 4.00 s | External-grid synchronisation enabled | Starts the synchronisation process. The breaker closes automatically after the synchroniser conditions are satisfied. |
-| Automatically after qualification | Synchronisation breaker closes | Closure occurs only after external-grid/GFM-load phase and frequency have remained within tolerance for the 0.5 s qualification interval. The exact closure time must be read from the newly simulated breaker signal. |
+| Automatically after qualification | Synchronisation breaker close command latches | Closure is requested only after the external-grid and GFM-load terminal PLL phase and frequency differences have remained within tolerance for the 0.5 s qualification interval. The qualified Thevenin admittance is applied over the following 10 ms numerical-continuation interval. |
 | Breaker closure to 8.00 s | Grid-connected settling | Demonstrates stable active/reactive power, voltage, frequency and DC-link behaviour after reconnection. |
 
 ## Expected interpretation and validation procedure
