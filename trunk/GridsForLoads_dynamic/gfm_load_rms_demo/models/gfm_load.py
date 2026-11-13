@@ -52,7 +52,7 @@ class GfmLoadRmsModel:
         :param dc_power: Controlled DC-load power on the system base.
         :param external_grid_angle_input: Synchronizer input connected to the external-grid PLL angle.
         :param external_grid_frequency_input: Synchronizer input connected to the external-grid PLL frequency.
-        :param synchronization_angle: Internal LAGFM angle used by the synchronizer.
+        :param synchronization_angle: GFM-load terminal-PLL angle used by the synchronizer.
         :param current_d: Grid-side d-axis current in peak pu.
         :param current_q: Grid-side q-axis current in peak pu.
         :param current_reference_d: Virtual-admittance d-axis current reference.
@@ -139,7 +139,11 @@ def _build_lagfm_rms(vfactory: VarFactory, name: str, symbol_prefix: str) -> Blo
         ]),
         in_vars=list([vdc, pac, idc, sync_adjustment, omega_grid]),
         out_vars=list([theta, omega]),
-        init_eqs=dict({theta: vfactory.add_const(0.0), energy_error: energy_expression,
+        # The LAGFM angle is deliberately not fixed during consistent
+        # initialization. Its state equation then enforces nominal frequency,
+        # while the network and inner controls determine the required steady
+        # phase shift and active-power balance.
+        init_eqs=dict({energy_error: energy_expression,
                         power_error: power_expression, normalized_frequency: normalized_expression,
                         omega: omega_base}),
         event_dict=dict({
@@ -198,6 +202,16 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     terminal_q: Expr = (
         vfactory.add_const(math.sqrt(2.0)) * vm * sym.sin(theta - va)
     )
+    midpoint_voltage_squared: Expr = midpoint_d * midpoint_d + midpoint_q * midpoint_q
+    minimum_peak_voltage_squared: Expr = vfactory.add_const(1.0e-12)
+    midpoint_is_energized: Expr = (
+        midpoint_voltage_squared >= minimum_peak_voltage_squared
+    ).to_expression()
+    safe_midpoint_d_for_angle: Expr = (
+        midpoint_is_energized * midpoint_d
+        + (vfactory.add_const(1.0) - midpoint_is_energized)
+        * vfactory.add_const(1.0e-6)
+    )
 
     # Each physical RL section retains its rotating-frame cross coupling. The
     # current direction is from the controlled source towards the AC network,
@@ -226,6 +240,42 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     p_converter_expression: Expr = vfactory.add_const(0.5) * (
         converter_voltage_d * grid_current_d + converter_voltage_q * grid_current_q
     )
+    # Reconstruct the exact balanced steady-state midpoint from the grid-side
+    # current. Besides matching the EMT initializer, these expressions give
+    # Newton an energized polar-voltage seed instead of asking it to
+    # differentiate magnitude and angle at the origin. Both physical current
+    # states remain unconstrained so their differential equations enforce the
+    # actual steady operating point.
+    midpoint_d_initial: Expr = (
+        terminal_d
+        + section_resistance * grid_current_d
+        + section_reactance * grid_current_q
+    )
+    midpoint_q_initial: Expr = (
+        terminal_q
+        + section_resistance * grid_current_q
+        - section_reactance * grid_current_d
+    )
+    midpoint_initial_voltage_squared: Expr = (
+        midpoint_d_initial * midpoint_d_initial
+        + midpoint_q_initial * midpoint_q_initial
+    )
+    midpoint_initial_is_energized: Expr = (
+        midpoint_initial_voltage_squared >= minimum_peak_voltage_squared
+    ).to_expression()
+    safe_midpoint_d_initial_for_angle: Expr = (
+        midpoint_initial_is_energized * midpoint_d_initial
+        + (vfactory.add_const(1.0) - midpoint_initial_is_energized)
+        * vfactory.add_const(1.0e-6)
+    )
+    midpoint_vm_initial: Expr = sym.sqrt(
+        sym.max(midpoint_initial_voltage_squared, minimum_peak_voltage_squared)
+        / vfactory.add_const(2.0)
+    )
+    midpoint_va_initial: Expr = theta + sym.atan2(
+        -midpoint_q_initial,
+        safe_midpoint_d_initial_for_angle,
+    )
     return Block(
         name=name,
         state_vars=list([
@@ -249,11 +299,19 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
             - parallel_conductance * (converter_voltage_d - midpoint_d),
             grid_current_q - converter_current_q
             - parallel_conductance * (converter_voltage_q - midpoint_q),
+            # Newton evaluates the initialization Jacobian before the internal
+            # node has acquired its energized solution. At exactly (0, 0), the
+            # derivatives of both sqrt(d^2+q^2) and atan2(q,d) are undefined.
+            # The lower branch is used only for that unenergized numerical
+            # seed; above 1e-12 peak-voltage-squared these are the exact polar
+            # transformations used by the physical RMS model.
             midpoint_vm - sym.sqrt(
-                (midpoint_d * midpoint_d + midpoint_q * midpoint_q)
+                sym.max(midpoint_voltage_squared, minimum_peak_voltage_squared)
                 / vfactory.add_const(2.0)
             ),
-            midpoint_va - (theta + sym.atan2(-midpoint_q, midpoint_d)),
+            midpoint_va - (
+                theta + sym.atan2(-midpoint_q, safe_midpoint_d_for_angle)
+            ),
             p_terminal - p_terminal_expression,
             q_terminal - q_terminal_expression,
             p_converter - p_converter_expression,
@@ -269,7 +327,13 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
             grid_current_d, grid_current_q,
             converter_current_d, converter_current_q,
         ]),
-        init_eqs=dict({vdc: vfactory.add_const(1.0)}),
+        init_eqs=dict({
+            midpoint_d: midpoint_d_initial,
+            midpoint_q: midpoint_q_initial,
+            midpoint_vm: midpoint_vm_initial,
+            midpoint_va: midpoint_va_initial,
+            vdc: vfactory.add_const(1.0),
+        }),
         event_dict=dict({
             section_resistance: vfactory.add_const(0.02),
             section_reactance: vfactory.add_const(0.20),
@@ -346,8 +410,11 @@ def _build_gfm_virtual_admittance_rms(
         event_dict=dict({
             voltage_d_reference: vfactory.add_const(math.sqrt(2.0)),
             voltage_q_reference: vfactory.add_const(0.0),
-            virtual_resistance: vfactory.add_const(0.18),
-            virtual_reactance: vfactory.add_const(1.80),
+            # The generic source template defaults to 0.18 + j1.80 pu, but
+            # every validated complete-GridForLoads case replaces it with the
+            # 4 MVA system-base values below before simulation.
+            virtual_resistance: vfactory.add_const(0.04),
+            virtual_reactance: vfactory.add_const(0.40),
         }),
     )
 
@@ -400,9 +467,10 @@ def _build_gfm_current_limiter_rms(
             current_q_limited: current_q_expression,
         }),
         event_dict=dict({
-            # The RMS dq variables retain the peak-valued qd normalization of
-            # the validated GFM controller, so its physical limit is unchanged.
-            maximum_current: vfactory.add_const(1.1 * math.sqrt(2.0) / 3.0),
+            # Use the effective 4 MVA system-base setting from the complete EMT
+            # benchmark. The lower 1.1*sqrt(2)/3 value is only the generic
+            # template default and is overridden in every validated case.
+            maximum_current: vfactory.add_const(0.5 * 1.1 * math.sqrt(2.0)),
         }),
     )
 
@@ -457,19 +525,6 @@ def _build_gfm_current_controller_rms(
         + integrator_q
         - omega * filter_inductance * current_d
     )
-    # These seeds reproduce the voltage drop of both plant sections at an
-    # energized equilibrium while retaining the source PI equations.
-    inductance_difference: Expr = filter_inductance
-    integrator_d_initial: Expr = (
-        vfactory.add_const(2.0) * filter_resistance * current_d
-        + omega * inductance_difference * current_q
-        - proportional_gain * error_d
-    )
-    integrator_q_initial: Expr = (
-        vfactory.add_const(2.0) * filter_resistance * current_q
-        - omega * inductance_difference * current_d
-        - proportional_gain * error_q
-    )
     return Block(
         name=name,
         state_vars=list([integrator_d, integrator_q]),
@@ -485,8 +540,10 @@ def _build_gfm_current_controller_rms(
         ]),
         out_vars=list([converter_voltage_d, converter_voltage_q]),
         init_eqs=dict({
-            integrator_d: integrator_d_initial,
-            integrator_q: integrator_q_initial,
+            # The PI states are not fixed here. Their zero-derivative equations
+            # enforce measured current equal to the limited VA reference, and
+            # Newton solves the integrator outputs required by the two RL
+            # sections at the energized operating point.
             converter_voltage_d: converter_voltage_d_expression,
             converter_voltage_q: converter_voltage_q_expression,
         }),
@@ -513,7 +570,7 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     plant: Block = _build_gfm_rms_plant(vfactory, "GFM RMS electrical plant", "gfl")
     dc_control: Block = get_gfm_dc_load_control(vfactory, "dc").block
     dc_control.name = "GFM RMS DC-load control"
-    pll: Block = build_rms_pll(vfactory, "GFM RMS midpoint PLL", "gfl_pll")
+    pll: Block = build_rms_pll(vfactory, "GFM RMS terminal PLL", "gfl_pll")
     synchronizer: Block = get_gfm_synchronizer(vfactory, "sy").block
     synchronizer.name = "GFM RMS synchronizer"
     lagfm: Block = _build_lagfm_rms(vfactory, "GFM RMS LAGFM controller", "gfl_lag")
@@ -549,9 +606,12 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     synchronizer.event_dict[synchronizer_parameters[1]] = vfactory.add_const(0.0)
     synchronizer.mode_dict[synchronizer_modes[0]] = vfactory.add_const(0.0)
 
-    # Measure the same internal node as the source EMT PLL and qd transform.
-    connect_signal(vfactory, pll.in_vars[0], plant.out_vars[6], "gfl_mvm")
-    connect_signal(vfactory, pll.in_vars[1], plant.out_vars[7], "gfl_mva")
+    # Simulink's ``Load PLL`` receives ``v_abc_lag`` from the three-phase
+    # measurement immediately outside the GFM-load subsystem. In the RMS
+    # network this is the load-terminal bus phasor, not the midpoint between
+    # the two retained RL sections.
+    connect_signal(vfactory, pll.in_vars[0], plant.in_vars[0], "gfl_vm")
+    connect_signal(vfactory, pll.in_vars[1], plant.in_vars[1], "gfl_va")
     connect_signal(vfactory, virtual_admittance.in_vars[0], plant.out_vars[4], "gfl_md")
     connect_signal(vfactory, virtual_admittance.in_vars[1], plant.out_vars[5], "gfl_mq")
     connect_signal(
@@ -561,11 +621,15 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
         vfactory, limiter.in_vars[1], virtual_admittance.out_vars[1], "gfl_iqr",
     )
 
-    # The validated synchronizer compares the external-grid PLL against the
-    # LAGFM oscillator. The two external inputs are connected by the case after
-    # the external Thevenin-source PLL has been assembled.
-    connect_signal(vfactory, synchronizer.in_vars[1], lagfm.out_vars[0], "gfl_lag_th")
-    connect_signal(vfactory, synchronizer.in_vars[3], lagfm.out_vars[1], "gfl_lag_w")
+    # The source Simulink subsystem receives ``lag_angle`` and ``lag_w`` from
+    # the two outputs of its terminal-voltage ``Load PLL``. They are not the
+    # internal LAGFM oscillator angle and frequency. This distinction matters
+    # under load because the retained RL sections create a physical angle drop
+    # between the controlled internal voltage and the breaker-side voltage.
+    # The two external-grid inputs are connected by the case after the external
+    # Thevenin-source PLL has been assembled.
+    connect_signal(vfactory, synchronizer.in_vars[1], pll.out_vars[0], "gfl_pll_th")
+    connect_signal(vfactory, synchronizer.in_vars[3], pll.out_vars[1], "gfl_pll_w")
 
     connect_signal(vfactory, dc_control.in_vars[0], plant.out_vars[2], "gfl_vdc")
     connect_signal(vfactory, plant.in_vars[6], dc_control.out_vars[0], "gfl_idl")
@@ -589,11 +653,6 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     connect_signal(vfactory, plant.in_vars[4], current_controller.out_vars[0], "gfl_ed")
     connect_signal(vfactory, plant.in_vars[5], current_controller.out_vars[1], "gfl_eq")
 
-    # Start the internal RMS frame aligned with the physical terminal. The
-    # consistent initializer then solves the retained plant and controls at the
-    # energized operating point.
-    lagfm.init_eqs[lagfm.state_vars[0]] = plant.in_vars[1]
-
     template.block.children = list([
         plant, dc_control, pll, synchronizer, lagfm,
         virtual_admittance, limiter, current_controller,
@@ -611,7 +670,7 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
         synchronizer_parameters[1], synchronizer.out_vars[0],
         lagfm.out_vars[0], lagfm.out_vars[1], plant.out_vars[2],
         dc_control.out_vars[1], synchronizer.in_vars[0], synchronizer.in_vars[2],
-        lagfm.out_vars[0], plant.out_vars[8], plant.out_vars[9],
+        pll.out_vars[0], plant.out_vars[8], plant.out_vars[9],
         virtual_admittance.out_vars[0], virtual_admittance.out_vars[1],
         limiter.out_vars[0], limiter.out_vars[1],
         current_controller.out_vars[0], current_controller.out_vars[1],
