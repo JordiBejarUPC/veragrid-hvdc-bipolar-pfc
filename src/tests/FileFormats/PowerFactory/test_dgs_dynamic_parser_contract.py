@@ -5998,7 +5998,9 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
         "VDL_PRECEDENCE_DEFINITION"
     ]
     reference: BlkRef = BlkRef()
-    reference.params = ["array_vdl1"]
+    # A Block Reference binds every declared parameter (User Manual 2025 p. 799); array_own names no
+    # characteristic of the enclosing block, so the nested instance supplies it.
+    reference.params = ["array_vdl1", "array_own"]
     enclosing: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
     nested_vdl: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
     nested_own: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[5.0, 6.0])
@@ -7077,6 +7079,9 @@ def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None,
     child_reference.ID = "LIMITED_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Limited instance"
+    # A Block Reference gives a value to every limitation parameter its type declares (User Manual 2025, p. 799).
+    child_reference.upper_limit_params = ["1.5"]
+    child_reference.lower_limit_params = ["-1.5"]
     circuit.blkrefs.append(child_reference)
     signal: BlkSig = BlkSig()
     signal.ID = "ROOT_TO_LIMIT_PORT"
@@ -7166,6 +7171,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
         reference.ID = definition.ID.replace("DEFINITION", "REFERENCE")
         reference.typ_id = definition.ID
         reference.cdisName = definition.loc_name
+        reference.upper_limit_params = list("1.5" for _ in definition.upper_limit_params)
         circuit.blkrefs.append(reference)
         references.append(reference)
     producer_reference, limited_reference = references
@@ -7175,6 +7181,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     unwired_reference.ID = "ROUTED_UNWIRED_REFERENCE"
     unwired_reference.typ_id = limited_definition.ID
     unwired_reference.cdisName = "Unwired limited lag"
+    unwired_reference.upper_limit_params = list("1.5" for _ in limited_definition.upper_limit_params)
     circuit.blkrefs.append(unwired_reference)
     # The Goto writing the tag the BlkFrom reads, fed by the producer's up_lim
     routed_writer: BlkGoto = BlkGoto()

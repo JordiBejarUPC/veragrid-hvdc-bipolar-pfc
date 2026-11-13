@@ -304,6 +304,13 @@ def free_name_source(equation: str, host_input: str = 'x', host_params: tuple[st
     definitions['gain'].equations_raw = list((equation,))
     definitions['gain'].isMacro = is_macro
     next(reference for reference in source.blkrefs if reference.ID == 'leaf').params = list()
+    # Each calling reference binds every parameter its type declares (User Manual 2025, p. 799).
+    reference: BlkRef
+    for reference in source.blkrefs:
+        if reference.ID in ('first', 'second'):
+            reference.params = reference.params[:1] + list('0' for _ in host_params[1:])
+        else:
+            pass
     return source
 
 
