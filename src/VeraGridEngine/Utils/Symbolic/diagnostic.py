@@ -10,6 +10,7 @@ import warnings
 from typing import Any, Callable, Optional
 
 import numpy as np
+import pandas as pd
 
 try:
     import scipy.sparse as sp
@@ -568,13 +569,12 @@ class NewtonTraceCollector:
             "used_fallback": fallback,
         })
 
-    def to_dataframe(self):
+    def to_dataframe(self) -> pd.DataFrame:
         """
         Convert the collected records into a pandas DataFrame.
 
         :return: DataFrame with Newton diagnostics records.
         """
-        import pandas as pd
         return pd.DataFrame(self.records)
 
     def record_residual_vector(

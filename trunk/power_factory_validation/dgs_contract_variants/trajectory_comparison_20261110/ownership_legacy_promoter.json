@@ -1,0 +1,904 @@
+{
+  "scope": "Audit held-versus-solved signal ownership across native DGS fixtures.\n\nThe legacy pass replays the former meter promotion helper on the current import\ngraph, sampling conflicts immediately before final ownership cleanup. It is a\nstructural exposure audit, not a replay of an entire historical code revision.\n",
+  "legacy_promoter": true,
+  "files": [
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/genstat_reactive_control.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/genstat_voltage_reactive_control.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/nine_bus_avr_mag_a.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/nine_bus_avr_scpt.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/nine_bus_excitation_comparison.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 0,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_additional_pf2024/nine_bus_load_flow.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_base.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_delay_20ms.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_delay_base.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_delay_on.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 18,
+      "import_gaps": [
+        "DGS ElmGenstat RMS model unsupported; device kept inactive",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_model_0.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 18,
+      "import_gaps": [
+        "DGS ElmGenstat RMS model unsupported; device kept inactive",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_model_2.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 18,
+      "import_gaps": [
+        "DGS ElmGenstat RMS model unsupported; device kept inactive",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_model_3.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_model_4.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/genstat_reference_machine.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 18,
+      "import_gaps": [
+        "DGS ElmGenstat RMS model unsupported; device kept inactive",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_base.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_iVIsource_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_iVacMax_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_iZarmDCside_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_i_ctrl_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_i_mod_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_topology_0.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_topology_2.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_two_level_base.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_two_level_iVIsource_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_two_level_iVacMax_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_two_level_i_ctrl_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_equipment_options_pf2024/vsc_two_level_i_mod_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_complete_pf2024/genstat_reactive_complete.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "PTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "P_meas",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(PTOT_INV) - (((1/(1+sT)__proc_select_2) * (1/(1+sT)__x)) + (((1.0) - (1/(1+sT)__proc_select_2)) * (PTOT_INV_RAW)))"
+            }
+          ]
+        },
+        {
+          "signal": "QTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "Q_meas",
+          "producers": [
+            {
+              "block": "(1+sTb)/(1+sTa)",
+              "kind": "algebraic",
+              "equation": "(QTOT_INV) - (((1+sTb)/(1+sTa)__x) + (((1+sTb)/(1+sTa)__Tb) * ((1+sTb)/(1+sTa)__dx)))"
+            }
+          ]
+        },
+        {
+          "signal": "diq",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(diq) - (((VRT__proc_select_11) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_11)) * (((VRT__proc_select_10) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_10)) * (((VRT__proc_select_9) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_9)) * (0.0)))))))"
+            }
+          ]
+        },
+        {
+          "signal": "VRT_FLAG_1",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(VRT_FLAG_1) - ((VRT__LVRT_FLAG) - (VRT__HVRT_FLAG))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_complete_pf2024/genstat_voltage_reactive_complete.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "PTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "P_meas",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(PTOT_INV) - (((1/(1+sT)__proc_select_2) * (1/(1+sT)__x)) + (((1.0) - (1/(1+sT)__proc_select_2)) * (PTOT_INV_RAW)))"
+            }
+          ]
+        },
+        {
+          "signal": "QTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "Q_meas",
+          "producers": [
+            {
+              "block": "(1+sTb)/(1+sTa)",
+              "kind": "algebraic",
+              "equation": "(QTOT_INV) - (((1+sTb)/(1+sTa)__x) + (((1+sTb)/(1+sTa)__Tb) * ((1+sTb)/(1+sTa)__dx)))"
+            }
+          ]
+        },
+        {
+          "signal": "diq",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(diq) - (((VRT__proc_select_11) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_11)) * (((VRT__proc_select_10) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_10)) * (((VRT__proc_select_9) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_9)) * (0.0)))))))"
+            }
+          ]
+        },
+        {
+          "signal": "VRT_FLAG_1",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(VRT_FLAG_1) - ((VRT__LVRT_FLAG) - (VRT__HVRT_FLAG))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_graph_pf2024/genstat_reactive_complete.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "PTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "P_meas",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(PTOT_INV) - (((1/(1+sT)__proc_select_2) * (1/(1+sT)__x)) + (((1.0) - (1/(1+sT)__proc_select_2)) * (PTOT_INV_RAW)))"
+            }
+          ]
+        },
+        {
+          "signal": "QTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "Q_meas",
+          "producers": [
+            {
+              "block": "(1+sTb)/(1+sTa)",
+              "kind": "algebraic",
+              "equation": "(QTOT_INV) - (((1+sTb)/(1+sTa)__x) + (((1+sTb)/(1+sTa)__Tb) * ((1+sTb)/(1+sTa)__dx)))"
+            }
+          ]
+        },
+        {
+          "signal": "diq",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(diq) - (((VRT__proc_select_11) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_11)) * (((VRT__proc_select_10) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_10)) * (((VRT__proc_select_9) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_9)) * (0.0)))))))"
+            }
+          ]
+        },
+        {
+          "signal": "VRT_FLAG_1",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(VRT_FLAG_1) - ((VRT__LVRT_FLAG) - (VRT__HVRT_FLAG))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_graph_pf2024/genstat_voltage_reactive_complete.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "PTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "P_meas",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(PTOT_INV) - (((1/(1+sT)__proc_select_2) * (1/(1+sT)__x)) + (((1.0) - (1/(1+sT)__proc_select_2)) * (PTOT_INV_RAW)))"
+            }
+          ]
+        },
+        {
+          "signal": "QTOT_INV",
+          "held_by": "PQ_ctrl_DSL",
+          "held_expression": "Q_meas",
+          "producers": [
+            {
+              "block": "(1+sTb)/(1+sTa)",
+              "kind": "algebraic",
+              "equation": "(QTOT_INV) - (((1+sTb)/(1+sTa)__x) + (((1+sTb)/(1+sTa)__Tb) * ((1+sTb)/(1+sTa)__dx)))"
+            }
+          ]
+        },
+        {
+          "signal": "diq",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(diq) - (((VRT__proc_select_11) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_11)) * (((VRT__proc_select_10) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_10)) * (((VRT__proc_select_9) * ((-(VRT__Kfactor)) * ((VRT__u_Freeze) - (yo)))) + (((1.0) - (VRT__proc_select_9)) * (0.0)))))))"
+            }
+          ]
+        },
+        {
+          "signal": "VRT_FLAG_1",
+          "held_by": "idq_lim_DSL_V4",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "VRT",
+              "kind": "algebraic",
+              "equation": "(VRT_FLAG_1) - ((VRT__LVRT_FLAG) - (VRT__HVRT_FLAG))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/benchmark/genstat_bench_model_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/benchmark/genstat_bench_model_2.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/benchmark/genstat_bench_model_4.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/genstat_current_protected.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/genstat_current_unprotected.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/genstat_power_protected.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_genstat_protection_pf2024/genstat_voltage_protected.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_lookup_pf2024/genstat_lookup_tables.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 19,
+      "import_gaps": [
+        "DGS ElmGenstat controller unavailable; retaining only the selected source law",
+        "DGS dynamic root could not be assembled"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_lookup_pf2024/vsc_lookup_tables.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 322,
+      "import_gaps": [
+        "DGS dynamic root could not be assembled",
+        "DGS dynamic root could not be materialized"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_base.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_coupled_converter.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "grid_alive",
+          "held_by": "PCC Measurements",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Islanding",
+              "kind": "algebraic",
+              "equation": "(grid_alive) - (Islanding__P_gridAlive)"
+            }
+          ]
+        },
+        {
+          "signal": "yo",
+          "held_by": "Q/Vac droop",
+          "held_expression": "V1pcc",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(yo) - (((1/(1+sT) _bypass__proc_selfix_1) * (1/(1+sT) _bypass__x)) + (((1.0) - (1/(1+sT) _bypass__proc_selfix_1)) * (V1pcc)))"
+            }
+          ]
+        },
+        {
+          "signal": "yo",
+          "held_by": "Q/Vac droop",
+          "held_expression": "1.0",
+          "producers": [
+            {
+              "block": "NOT",
+              "kind": "algebraic",
+              "equation": "(yo) - (((NOT__proc_select_const_0) * (1.0)) + (((1.0) - (NOT__proc_select_const_0)) * (0.0)))"
+            }
+          ]
+        },
+        {
+          "signal": "Dw3",
+          "held_by": "Synchronization Loop",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Summation Point",
+              "kind": "algebraic",
+              "equation": "(Dw3) - (((0.0) + ((1.0) * (w2))) + ((-1.0) * (yo)))"
+            }
+          ]
+        },
+        {
+          "signal": "yo",
+          "held_by": "Synchronization Loop",
+          "held_expression": "Ppcc",
+          "producers": [
+            {
+              "block": "1/(1+sT)",
+              "kind": "algebraic",
+              "equation": "(yo) - (((1/(1+sT) _bypass__proc_selfix_1) * (1/(1+sT) _bypass__x)) + (((1.0) - (1/(1+sT) _bypass__proc_selfix_1)) * (Ppcc)))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_current_controller_on.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_modulation_1.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_modulation_limit_on.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_virtual_admittance_dynamic.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 13,
+      "import_gaps": [
+        "DGS converter options require an unsupported RMS equipment model"
+      ]
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/nine_bus_avr_amplidyne.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/nine_bus_avr_pss.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/nine_bus_classical.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_options_pf2024/nine_bus_standard.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 24,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_source_laws_pf2024/source_law_automatic.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_source_laws_pf2024/source_law_current.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_source_laws_pf2024/source_law_impedance.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_source_laws_pf2024/source_law_power.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/native_source_laws_pf2024/source_law_voltage.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 5,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/hvdc_vsc_v1_complete_static_dynamic.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/hvdc_vsc_v2_complete_static_dynamic.dgs",
+      "before_final_cleanup": [],
+      "after_final_cleanup": [],
+      "dynamic_devices": 21,
+      "import_gaps": []
+    },
+    {
+      "file": "src/tests/data/grids/DGS/hvdc_vsc_v3_complete_static_dynamic.dgs",
+      "before_final_cleanup": [
+        {
+          "signal": "u1r_poc2",
+          "held_by": "HVDC Control A",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 459",
+              "kind": "algebraic",
+              "equation": "(u1r_poc2) - ((Vm) * (cos(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1i_poc2",
+          "held_by": "HVDC Control A",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 459",
+              "kind": "algebraic",
+              "equation": "(u1i_poc2) - ((Vm) * (sin(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1r_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1r_poc2) - ((Vm) * (cos(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1i_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1i_poc2) - ((Vm) * (sin(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1r_poc2",
+          "held_by": "HVDC Control A",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 459",
+              "kind": "algebraic",
+              "equation": "(u1r_poc2) - ((Vm) * (cos(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1i_poc2",
+          "held_by": "HVDC Control A",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 459",
+              "kind": "algebraic",
+              "equation": "(u1i_poc2) - ((Vm) * (sin(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1r_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1r_poc2) - ((Vm) * (cos(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1i_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1i_poc2) - ((Vm) * (sin(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1r_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1r_poc2) - ((Vm) * (cos(Va)))"
+            }
+          ]
+        },
+        {
+          "signal": "u1i_poc2",
+          "held_by": "HVDC Control B",
+          "held_expression": "0.0",
+          "producers": [
+            {
+              "block": "Voltage meter 464",
+              "kind": "algebraic",
+              "equation": "(u1i_poc2) - ((Vm) * (sin(Va)))"
+            }
+          ]
+        }
+      ],
+      "after_final_cleanup": [],
+      "dynamic_devices": 31,
+      "import_gaps": []
+    }
+  ],
+  "legacy_helper_sha256": "2442d0622bae345b31f7f4535e29ffb3b4961f49b97f02d7d34b7ce9569ad73d"
+}

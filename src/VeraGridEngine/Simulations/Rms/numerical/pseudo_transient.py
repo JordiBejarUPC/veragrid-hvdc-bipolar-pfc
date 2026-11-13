@@ -1180,10 +1180,10 @@ class PseudoTransient:
                     dx = np.zeros(self.problem.get_diff_var_number())
                 else:
                     dx = self.problem.get_dx(xn, xlast, dx0, dtau) # or 1e-3 and fixed?
-                    try:
+                    if len(y) >= 2:
                         xlast = y[-2].copy()
-                    except:
-                        xlast = xn 
+                    else:
+                        xlast = xn
                     xn = y[-1].copy()
 
                 if self.problem.get_states_number() > 0:

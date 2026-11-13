@@ -1,0 +1,127 @@
+{
+  "file": "bess_coupled_converter.dgs",
+  "sha256": "5c18b82da1cd459b70c1eb69be5898192e8bd693924e1bec4086085aa73f44b4",
+  "domain": "RMS balanced positive sequence",
+  "stage": "complete",
+  "ready_for_steady_validation": false,
+  "converters": [
+    {
+      "name": "Onduleur NIDEC GF",
+      "active": false,
+      "template": "Grid Forming Converter"
+    }
+  ],
+  "import_gaps": [
+    {
+      "device": "Onduleur NIDEC GF",
+      "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+      "detail": "i_acdc=0"
+    }
+  ],
+  "load_flow_converged": true,
+  "initial_finite": true,
+  "initial_vector_size": 347,
+  "initial_jacobian_finite": false,
+  "nonfinite_jacobian_rows": [
+    {
+      "index": 298,
+      "equation": "(ang) - (atan2(u2q, u2d))",
+      "variables": [
+        {
+          "name": "u2d",
+          "value": 0.0
+        },
+        {
+          "name": "ang",
+          "value": 0.0
+        },
+        {
+          "name": "u2q",
+          "value": 0.0
+        }
+      ]
+    }
+  ],
+  "projection_attempted": false,
+  "projection_blocker": "Nonfinite initial values or algebraic Jacobian",
+  "projection_converged": false,
+  "projection_residual": 314.1592653589793,
+  "largest_algebraic_residuals": [
+    {
+      "index": 191,
+      "residual": 1.0,
+      "equation": "(Pos_Neg_Current_limits_Prioritization__iqpos_) - (yo)"
+    },
+    {
+      "index": 275,
+      "residual": 1.0,
+      "equation": "(Qaw) - ((-(1.0)) * ((mag) * ((q_rot) - (yo))))"
+    },
+    {
+      "index": 282,
+      "residual": 1.0,
+      "equation": "(q_rot) - (((yo) * (sin(yo))) + ((yo) * (cos(yo))))"
+    },
+    {
+      "index": 281,
+      "residual": 1.0,
+      "equation": "(d_rot) - (((yo) * (cos(yo))) - ((yo) * (sin(yo))))"
+    },
+    {
+      "index": 280,
+      "residual": 1.0,
+      "equation": "(q_rot) - (((yo) * (sin(yo))) + ((yo) * (cos(yo))))"
+    },
+    {
+      "index": 279,
+      "residual": 1.0,
+      "equation": "(d_rot) - (((yo) * (cos(yo))) - ((yo) * (sin(yo))))"
+    },
+    {
+      "index": 276,
+      "residual": -1.0,
+      "equation": "(Paw) - ((mag) * ((d_rot) - (yo)))"
+    },
+    {
+      "index": 129,
+      "residual": 314.1592653589793,
+      "equation": "(w2) - (1/2Hs__xw)"
+    }
+  ],
+  "state_equilibrium_residual": 98381.88474553461,
+  "state_equilibrium": false,
+  "largest_state_residuals": [
+    {
+      "name": "Virtual Admittance__x1q_va",
+      "residual": 0.0
+    },
+    {
+      "name": "Virtual Admittance__x2d_va",
+      "residual": 0.0
+    },
+    {
+      "name": "Virtual Admittance__x2q_va",
+      "residual": 0.0
+    },
+    {
+      "name": "First_Order_Response_out1__st_id_neg_ref_sat",
+      "residual": 0.0
+    },
+    {
+      "name": "First_Order_Response_out1__st_id_pos_ref_sat",
+      "residual": 0.0
+    },
+    {
+      "name": "First_Order_Response_out1__st_iq_neg_ref_sat",
+      "residual": 0.0
+    },
+    {
+      "name": "1/2Hs__xw",
+      "residual": -3935.2845922070783
+    },
+    {
+      "name": "w1/s__x",
+      "residual": 98381.88474553461
+    }
+  ]
+}

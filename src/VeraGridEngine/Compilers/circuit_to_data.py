@@ -783,7 +783,7 @@ def get_load_data(data: LoadData,
             data.original_idx[ii] = ii
 
             # change stuff depending on the modes
-            if elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -799,7 +799,7 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.mode == ExternalGridMode.PV:
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
 
                 set_bus_control_voltage(i=i,
                                         j=-1,
@@ -1289,8 +1289,7 @@ def fill_generator_parent(
 
     data.p[k] = elm.get_P_at(t_idx, scn_idx=scn_idx)
     data.active[k] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-    if hasattr(data, 'is_static_generator'):
-        data.is_static_generator[k] = elm.is_static_generator
+    data.is_static_generator[k] = elm.is_static_generator
 
     if elm.facility is not None and elm.use_facility_control:
         data.v[k] = elm.facility.get_Vset_at(t_idx, scn_idx=scn_idx)
@@ -2233,6 +2232,10 @@ def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> No
         # Use the existing earth-wire reduction. A guard wire is not a load neutral.
         # Select active circuits before inversion: absent circuits carry no series current.
         # Self blocks retain each circuit's length; mutual blocks span the shorter circuit.
+        if tower.z_abc is None or tower.y_abc is None:
+            raise ValueError(f"Line coupling {name}: tower '{tower.name}' has uncomputed z_abc/y_abc matrices")
+        else:
+            pass
         section_lengths: np.ndarray = np.minimum.outer(lengths, lengths)
         ys: np.ndarray = np.linalg.inv(tower.z_abc[np.ix_(phases, phases)] * section_lengths)
         yh: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
@@ -2393,7 +2396,6 @@ def set_control_dev(k: int,
                                       logger=logger)
 
         else:
-            # control_branch_idx[k] = len(branch_dict) + k  # TODO: why?
             control_branch_idx[k] = k
 
 
@@ -2945,6 +2947,67 @@ def get_fluid_path_data(data: FluidPathData,
     return data
 
 
+def _initialize_bus_angles_from_branch_shifts(
+        bus_data: BusData,
+        branch_data: PassiveBranchData,
+        tap_data: ActiveBranchData,
+        vsc_data: VscData,
+) -> None:
+    """Seed positive-sequence AC angles from an active branch spanning forest.
+
+    Slack buses and angle-controlled VSC buses retain their reference angles.
+    Other buses inherit the accumulated mechanical and clock displacement along
+    the forest. Mesh chords remain for the power-flow solver to reconcile.
+    Only the voltage guess is changed; compiled tap and clock data stay separate.
+
+    :param bus_data: Compiled bus voltages and control classifications.
+    :param branch_data: Physical endpoints, activity and oriented clock numbers.
+    :param tap_data: Mechanical tap phase angles.
+    :param vsc_data: Compiled converter controls for the selected time/scenario.
+    :return: None.
+    """
+    shifts = tap_data.tap_angle + np.pi / 6.0 * branch_data.vector_group_number
+    active_ac = branch_data.active.astype(bool) & ~branch_data.dc.astype(bool)
+    if not np.any(shifts[active_ac] != 0.0):
+        return
+
+    adjacency: list[list[tuple[int, float]]] = [[] for _ in range(bus_data.nbus)]
+    for k in np.flatnonzero(active_ac):
+        source, target = int(branch_data.F[k]), int(branch_data.T[k])
+        shift = float(shifts[k])
+        adjacency[source].append((target, -shift))
+        adjacency[target].append((source, shift))
+
+    roots = list(np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value))
+    references = {index: float(np.angle(bus_data.Vbus[index])) for index in roots}
+    for k in np.flatnonzero(vsc_data.active):
+        controls = (
+            (vsc_data.control1_int[k], vsc_data.control1_bus_idx[k], vsc_data.control1_val[k]),
+            (vsc_data.control2_int[k], vsc_data.control2_bus_idx[k], vsc_data.control2_val[k]),
+        )
+        for control, controlled_bus, angle in controls:
+            if control == ConverterControlType.Va_ac.idx():
+                index = int(controlled_bus) if controlled_bus >= 0 else int(vsc_data.T[k])
+                if index not in references:
+                    references[index] = float(angle)
+                    bus_data.Vbus[index] = abs(bus_data.Vbus[index]) * np.exp(1j * angle)
+                    roots.append(index)
+
+    roots.extend(index for index in range(bus_data.nbus) if index not in references)
+    visited: set[int] = set()
+    for root in roots:
+        if root in visited or bus_data.is_dc[root]:
+            continue
+        visited.add(root)
+        pending = [(root, float(np.angle(bus_data.Vbus[root])))]
+        for node, angle in pending:
+            bus_data.Vbus[node] = abs(bus_data.Vbus[node]) * np.exp(1j * angle)
+            for neighbor, shift in adjacency[node]:
+                if neighbor not in visited and neighbor not in references:
+                    visited.add(neighbor)
+                    pending.append((neighbor, angle + shift))
+
+
 def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  t_idx: Union[int, None] = None,
                                  scn_idx: int = 0,
@@ -3130,6 +3193,10 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         logger=logger
     )
 
+    if not fill_three_phase and not use_stored_guess:
+        _initialize_bus_angles_from_branch_shifts(
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
+
     if len(circuit.fluid_nodes) > 0:
         plant_dict = get_fluid_node_data(
             data=nc.fluid_node_data,
@@ -3198,7 +3265,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                     nc.generator_data.capex[idx] = investment.CAPEX
 
                 nc.generator_data.is_candidate[idx] = True
-                nc.generator_data.discount_rate[idx] = investment.group.discount_rate
+                nc.generator_data.discount_rate[idx] = (
+                    investment.group.discount_rate if investment.group is not None else 0.0
+                )
             else:
 
                 # search in batteries
@@ -3210,7 +3279,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                         nc.battery_data.capex[idx] = investment.CAPEX
 
                     nc.battery_data.is_candidate[idx] = True
-                    nc.battery_data.discount_rate[idx] = investment.group.discount_rate
+                    nc.battery_data.discount_rate[idx] = (
+                        investment.group.discount_rate if investment.group is not None else 0.0
+                    )
                 else:
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 

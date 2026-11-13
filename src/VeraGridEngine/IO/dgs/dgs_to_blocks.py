@@ -35,6 +35,7 @@ from VeraGridEngine.IO.dgs.dgs_discrete_event import (
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
+    DgsDslInterface,
     BlkDiv,
     BlkFrom,
     BlkGoto,
@@ -51,6 +52,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     StaSwitch,
 )
+from VeraGridEngine.IO.dgs.dgs_lookup_arrays import linear_lookup_expression
 from VeraGridEngine.Templates.basic_block_runtime import (
     _build_clipped_lookup_expression,
 )
@@ -1070,6 +1072,8 @@ class ElmCompInstanceEntry:
         "slot_reference_is_resolved",
         "element_reference_is_resolved",
         "lookup_tables",
+        "ignored_parameter_names",
+        "parameter_problems",
     )
 
     def __init__(
@@ -1094,6 +1098,8 @@ class ElmCompInstanceEntry:
         element_reference_is_resolved: bool = False,
         lookup_tables: Dict[str, DgsLookupTable] | None = None,
         definition: BlkDef | None = None,
+        ignored_parameter_names: Tuple[str, ...] = tuple(),
+        parameter_problems: Tuple[str, ...] = tuple(),
     ) -> None:
         """Store one exact composite slot relation.
 
@@ -1115,6 +1121,9 @@ class ElmCompInstanceEntry:
         :param slot_reference_is_resolved: Whether pblk resolves to a BlkSlot.
         :param element_reference_is_resolved: Whether pelm resolves to a DGS object.
         :param lookup_tables: Instance lookup characteristics by parameter name.
+        :param ignored_parameter_names: Instance parameter names its definition does not declare (PowerFactory
+            ignores them too).
+        :param parameter_problems: Reasons why the instance values cannot be bound; consumers fail closed.
         :return: None.
         """
         self.slot_id: str | None = slot_id
@@ -1160,6 +1169,19 @@ class ElmCompInstanceEntry:
         self.element_reference_is_resolved: bool = (
             element_reference_is_resolved
         )
+        self.ignored_parameter_names: Tuple[str, ...] = ignored_parameter_names
+        self.parameter_problems: Tuple[str, ...] = parameter_problems
+
+    def require_parameter_values(self) -> Dict[str, float | int | bool | str | complex | None]:
+        """Instance values bound by name, or a fail-closed error naming the instance.
+
+        :return: Values keyed by declared parameter name.
+        """
+        if len(self.parameter_problems) > 0:
+            raise ValueError(f"{self.element_kind} {self.element_name} ({self.element_id}) of {self.type_name}: "
+                             + "; ".join(self.parameter_problems))
+        else:
+            return self.parameter_values
 
     def accepts_element_kind(self, element_kind: str) -> bool:
         """Return whether this slot contract accepts one exact DGS class.
@@ -1377,7 +1399,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_selector_branch_depth",
         "_time_var",
         "_declared_state_uids",
-        "_pi_state_gates",
+        "_pi_state_gates", "_limited_states",
         "_lookup_calls",
     )
 
@@ -1390,6 +1412,7 @@ class DgsExpressionParser(ast.NodeVisitor):
                  is_macro: bool = False):
         self._declared_state_uids = set(declared_state_uids or ())
         self._pi_state_gates: Dict[int, Expr] = {}
+        self._limited_states: Dict[int, Tuple[Var, Expr, Expr]] = {}
         self.symbol_table: Dict[str, Var] = symbol_table
         self.block_name: str = block_name
         self.simulation_domain: DynamicSimulationMode = simulation_domain
@@ -1941,10 +1964,12 @@ class DgsExpressionParser(ast.NodeVisitor):
                 return safe_divide(
                     numerator=left,
                     denominator=right,
-                    zero_denominator_value=Const(1.0),
+                    zero_denominator_value=Const(1e-6),
                 )
             else:
-                return left / right
+                # PF24 User Manual 29.4.8: the interpreted DSL solver
+                # replaces an exactly zero denominator with 1e-6.
+                return safe_divide(left, right, Const(1e-6))
         if isinstance(node.op, ast.Pow):
             return left ** right
         raise UnsupportedDgsExpression(ast.dump(node))
@@ -2350,7 +2375,21 @@ class DgsExpressionParser(ast.NodeVisitor):
         if name in {'lim', 'lim_const'} and len(args) == 3:
             return hard_sat(args[0], args[1], args[2])
         if name in {'limstate', 'limstate_const'} and len(args) == 3:
-            return hard_sat(args[0], args[1], args[2])
+            state, lower, upper = args
+            if not isinstance(state, Var) or state.uid not in self._declared_state_uids:
+                raise UnsupportedDgsExpression(f'{name} requires a declared integral state')
+            if name == 'limstate_const' and any(
+                    variable.uid not in self._boundary_parameter_uids
+                    for bound in (lower, upper) for variable in bound.get_vars()):
+                raise UnsupportedDgsExpression('limstate_const bounds must be time-independent parameters')
+            if isinstance(lower, Const) and isinstance(upper, Const):
+                if lower.value is not None and upper.value is not None and lower.value > upper.value:
+                    raise UnsupportedDgsExpression('Limited state lower bound exceeds upper bound')
+            previous = self._limited_states.get(state.uid)
+            if previous is not None and (str(previous[1]) != str(lower) or str(previous[2]) != str(upper)):
+                raise UnsupportedDgsExpression('A limited state has conflicting bounds')
+            self._limited_states[state.uid] = (state, lower, upper)
+            return hard_sat(state, lower, upper)
         else:
             pass
         if name == 'lastvalue' and len(args) == 1:
@@ -2874,7 +2913,7 @@ class DgsDirectRootBuildResult:
     """
 
     __slots__ = (
-        "event_sources",
+        "event_sources", "nested_results", "instance_path",
         "root_block",
         "child_block_by_slot_id",
         "graphical_tree_by_slot_id",
@@ -2907,6 +2946,8 @@ class DgsDirectRootBuildResult:
         :return: None.
         """
         self.event_sources: List[DgsEventSource] = list() if event_sources is None else list(event_sources)
+        self.instance_path: Tuple[str, ...] = tuple()
+        self.nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] = []
         self.root_block: Block = root_block
         self.child_block_by_slot_id: Dict[str, Block] = child_block_by_slot_id
         self.graphical_tree_by_slot_id: Dict[
@@ -3453,7 +3494,9 @@ def _parse_blkdef(
     parameter_limits: List[Comparison] = list()
     variable_units: List[DgsVariableUnitMetadata] = list()
     event_declarations: List[DgsEventDeclaration] = list()
-    unsupported_lines: List[str] = list()
+    # An inconsistent parameter contract makes the definition unusable, like an unsupported statement.
+    unsupported_lines: List[str] = list(f"parameter contract: {problem}"
+                                        for problem in blkdef.get_dsl_interface().problems)
     signal_dependencies: Dict[str, Set[str]] = dict()
 
     for stmt in _split_equation_statements(blkdef.equations_raw):
@@ -3591,6 +3634,30 @@ def _parse_blkdef(
             else:
                 state_rhs[state_name] = state_rhs[state_name] * gate
                 signal_dependencies[state_name] = _build_expr_signal_name_set(state_rhs[state_name])
+
+    # Normal-cone DAE for a bounded integral state:
+    # x' = f - reaction, x = clip(x + reaction, lower, upper).
+    # Inside the interval reaction=0; at a bound it cancels only outward
+    # integration. Implicit integration lands on the bound without windup,
+    # an artificial tracking time constant, or solver-specific projection.
+    for state_name, state_variable in state_var_map.items():
+        limited = parser._limited_states.get(state_variable.uid)
+        if limited is None:
+            continue
+        if state_name not in state_rhs:
+            unsupported_lines.append(f'Limited state {state_name!r} has no derivative equation')
+            continue
+        _, lower, upper = limited
+        reaction_name = f'__limstate_reaction_{state_name}'
+        if reaction_name in symbol_table:
+            raise UnsupportedDgsExpression('Limited-state reaction name collides with a source symbol')
+        reaction = Var(name=f'{blkdef.loc_name}{reaction_name}')
+        symbol_table[reaction_name] = reaction
+        state_rhs[state_name] = state_rhs[state_name] - reaction
+        algebraic_rhs[reaction_name] = reaction - state_variable + hard_sat(state_variable + reaction, lower, upper)
+        init_rhs[reaction_name] = Const(0.)
+        signal_dependencies[state_name] = _build_expr_signal_name_set(state_rhs[state_name])
+        signal_dependencies[reaction_name] = _build_expr_signal_name_set(algebraic_rhs[reaction_name])
 
     # Imported assignments own retained modes only when no equation or state
     # already owns the destination. Inc() remains authoritative for startup.
@@ -3817,19 +3884,19 @@ def _validate_structural_root_definition(
         pass
 
 
-def _parameter_values_by_type_id(
+def _parameter_entries_by_type_id(
         entries: Iterable[ElmCompInstanceEntry],
-) -> Dict[str, Dict[str, float | int | bool | str | complex | None]]:
+) -> Dict[str, ElmCompInstanceEntry]:
     """
-    Build a unique parameter lookup keyed by block-definition identifier.
+    Build a unique instance lookup keyed by block-definition identifier.
+
+    The values are read (and validated) only by the block that uses them, so an unbindable instance fails its
+    consumer, not every block of the composite.
 
     :param entries: Direct instance entries extracted from one ElmComp.
-    :return: Parameter values keyed by BlkDef identifier when the type appears only once.
+    :return: The instance holding parameters, keyed by BlkDef identifier when the type appears only once.
     """
-    parameter_values_by_type: Dict[
-        str,
-        Dict[str, float | int | bool | str | complex | None],
-    ] = dict()
+    parameter_values_by_type: Dict[str, ElmCompInstanceEntry] = dict()
     duplicated_type_ids: Set[str] = set()
 
     unambiguous_entries: List[ElmCompInstanceEntry] = (
@@ -3838,13 +3905,13 @@ def _parameter_values_by_type_id(
     entry: ElmCompInstanceEntry
     for entry in unambiguous_entries:
         # We only propagate values when one block type appears once inside the parent ElmComp.
-        if entry.type_id is None or len(entry.parameter_values) == 0:
+        if entry.type_id is None or (len(entry.parameter_values) == 0 and len(entry.parameter_problems) == 0):
             pass
         else:
             if entry.type_id in parameter_values_by_type:
                 duplicated_type_ids.add(entry.type_id)
             else:
-                parameter_values_by_type[entry.type_id] = dict(entry.parameter_values)
+                parameter_values_by_type[entry.type_id] = entry
 
     for type_id in duplicated_type_ids:
         parameter_values_by_type.pop(type_id, None)
@@ -3919,15 +3986,53 @@ def _build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookup
         else:
             x_points.append(float(row[0]))
             y_points.append(float(row[1]))
-    # lapprox needs at least one segment over finite, strictly increasing x values.
+    # lapprox needs at least one segment over finite, nondecreasing x values with distinct endpoints.
     if (
             len(x_points) < 2
             or not all(math.isfinite(value) for value in x_points + y_points)
-            or not all(x_points[i + 1] > x_points[i] for i in range(len(x_points) - 1))
+            or not all(x_points[i + 1] >= x_points[i] for i in range(len(x_points) - 1))
+            or x_points[0] == x_points[-1]
     ):
         return None
     else:
         return DgsLookupTable(x_points=x_points, y_points=y_points)
+
+
+def bind_elmdsl_parameter_values(
+        element: ElmDsl,
+        blkdef: BlkDef | None,
+) -> Tuple[Dict[str, float | int | bool | str | complex | None], Tuple[str, ...], Tuple[str, ...]]:
+    """Bind a DSL Model's values by name: ``params:i`` belongs to ``parameterNames:i``.
+
+    The instance names its values; its definition (DgsDslInterface) says which scalars exist. A name the definition
+    does not declare is ignored, as PowerFactory ignores it; a declared scalar without a named value, names and
+    values of different length, or an inconsistent definition make the instance unbindable (consumers fail closed).
+
+    :param element: DSL Model instance.
+    :param blkdef: Its definition, when the export contains it.
+    :return: Values by name, ignored names, and the problems that prevent binding.
+    """
+    names: List[str] = list(element.parameter_names)
+    values: List[float | str | None] = list(element.params)
+    problems: List[str] = list()
+    ignored: Tuple[str, ...] = tuple()
+    bound: Dict[str, float | int | bool | str | complex | None] = dict()
+    if len(names) != len(values):
+        problems.append(f"{len(values)} parameter values but {len(names)} parameter names {names}")
+    elif blkdef is None:
+        bound = dict(zip(names, values))
+    else:
+        interface: DgsDslInterface = blkdef.get_dsl_interface()
+        problems.extend(f"BlkDef {blkdef.ID} ({blkdef.loc_name}): {problem}" for problem in interface.problems)
+        ignored = tuple(name for name in names if name not in interface.scalars)
+        missing: List[str] = sorted(interface.scalars - set(names))
+        if len(missing) > 0:
+            problems.append(f"no value named for the scalars {missing} declared by BlkDef {blkdef.ID} "
+                            f"({blkdef.loc_name}); named: {names}")
+        else:
+            pass
+        bound = dict((name, value) for name, value in zip(names, values) if name not in ignored)
+    return bound, ignored, tuple(problems)
 
 
 def get_elmdsl_lookup_tables(
@@ -4044,14 +4149,49 @@ def _expand_dgs_lookup_calls(
             point_values[y_var] = Const(table.y_points[point_index], name=y_var.name)
             x_vars.append(x_var)
             y_vars.append(y_var)
-        lookup_expr: Expr = _build_clipped_lookup_expression(
-            yi_var=lookup_call.argument.subs(var_mapping),
-            x_vars=x_vars,
-            y_vars=y_vars,
-        )
+        if any(right == left for left, right in zip(table.x_points, table.x_points[1:])):
+            # Native lapprox permits jumps at repeated knots; the shared
+            # editable-table builder requires strictly increasing coordinates.
+            lookup_expr = linear_lookup_expression(
+                lookup_call.argument.subs(var_mapping),
+                list(map(list, zip(table.x_points, table.y_points))))
+        else:
+            lookup_expr = _build_clipped_lookup_expression(
+                yi_var=lookup_call.argument.subs(var_mapping), x_vars=x_vars, y_vars=y_vars)
         var_mapping[lookup_call.placeholder] = lookup_expr
         var_mapping[lookup_call.placeholder.name] = lookup_expr
     return point_values
+
+
+def _reference_parameter_bindings(reference: BlkRef, parsed_child: ParsedDgsBlockDefinition) -> List[Tuple[str, str]]:
+    """Pair a Block Reference's bindings with its type's declared parameters, by position and in equal number.
+
+    PowerFactory 2025 User Manual, section 30.6.1.2, page 799: the Parameters, Upper Limitation and Lower Limitation
+    fields of a Block Reference must match the order and number of the declared parameters of the referenced DSL
+    Model Type. Any other count cannot be paired by position, so the root fails closed.
+
+    :param reference: Graphical child reference owning ``sParams``, ``sUpLimPar`` and ``sLowLimPar``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :return: Pairs of child parameter name and raw binding: parameters, then upper and lower limitation.
+    """
+    interface: DgsDslInterface = parsed_child.blkdef.get_dsl_interface()
+    pairs: List[Tuple[str, str]] = list()
+    field: str
+    names: Tuple[str, ...]
+    bindings: List[str]
+    for field, names, bindings in (("Parameters", interface.declared_parameters, reference.params),
+                                   ("Upper Limitation", interface.upper_limit_parameters,
+                                    reference.upper_limit_params),
+                                   ("Lower Limitation", interface.lower_limit_parameters,
+                                    reference.lower_limit_params)):
+        if len(bindings) == len(names):
+            pairs.extend(zip(names, bindings))
+        else:
+            raise ValueError(
+                f"BlkRef {reference.ID} ({reference.cdisName}) binds {len(bindings)} {field} values {bindings} but "
+                f"BlkDef {parsed_child.blkdef.ID} ({parsed_child.blkdef.loc_name}) declares {len(names)}: "
+                f"{list(names)}")
+    return pairs
 
 
 def _bind_graphical_reference_lookup_tables(
@@ -4069,18 +4209,10 @@ def _bind_graphical_reference_lookup_tables(
     :param root_lookup_tables: Characteristics of the enclosing instance.
     :return: Characteristics of the child keyed by its own parameter names.
     """
-    ordinary_parameter_names: List[str] = list(
-        parameter_name
-        for parameter_name in parsed_child.blkdef.params
-        if (
-            parameter_name not in parsed_child.blkdef.upper_limit_params
-            and parameter_name not in parsed_child.blkdef.lower_limit_params
-        )
-    )
     tables: Dict[str, DgsLookupTable] = dict()
     parameter_name: str
     raw_binding: str
-    for parameter_name, raw_binding in zip(ordinary_parameter_names, reference.params):
+    for parameter_name, raw_binding in _reference_parameter_bindings(reference, parsed_child):
         bound_table: DgsLookupTable | None = root_lookup_tables.get(raw_binding.strip(), None)
         if is_dgs_lookup_array_parameter(parameter_name) and bound_table is not None:
             tables[parameter_name] = bound_table
@@ -4123,12 +4255,14 @@ def _graphical_host_scope(
     host: ParsedDgsBlockDefinition,
     host_block: Block,
     host_parameter_vars: Dict[str, Var],
+    initialization: DgsGraphicalInitialization | None = None,
 ) -> Dict[str, Var]:
     """Return the names a macro occurrence reads from its calling block.
 
     PowerFactory substitutes the macro code into the calling model (User Manual
     30.4.10.1), so an undeclared macro name is an input or a parameter of the
-    caller. Outputs stay out: their producer is resolved only after the
+    caller. Declared intermediates of that exact caller are also in scope.
+    Outputs stay out: their producer is resolved only after the
     children are built. A name that is both input and parameter stays out
     too, so the macro fails closed.
 
@@ -4147,6 +4281,19 @@ def _graphical_host_scope(
         for variable in host_block.in_vars
         if variable.name in input_names
     }
+    # Macros are lexical substitutions and can read a declared intermediate
+    # computed by their caller, such as IEEET3's Ki1. Never borrow a sibling's
+    # same-name signal or invent a missing variable.
+    for name in host.blkdef.internals:
+        parsed_variable = host.symbol_table.get(name)
+        if parsed_variable is not None:
+            matches = _find_block_vars_by_name(host_block, parsed_variable.name)
+            if len(matches) == 1:
+                scope[name] = matches[0]
+            elif not matches and initialization is not None:
+                variable = initialization.symbols.get(id(host_block), {}).get(name)
+                if variable is not None:
+                    scope[name] = variable
     ambiguous: Set[str] = set(scope).intersection(host_parameter_vars)
     scope.update(host_parameter_vars)
     name: str
@@ -4180,26 +4327,7 @@ def _bind_graphical_reference_parameters(
         parameter_var.name.rsplit("__", 1)[-1]: parameter_var
         for parameter_var in child_block.event_dict.keys()
     }
-    declared_bindings: List[Tuple[str, str]] = list(zip(
-        parsed_child.blkdef.upper_limit_params,
-        reference.upper_limit_params,
-    ))
-    declared_bindings.extend(zip(
-        parsed_child.blkdef.lower_limit_params,
-        reference.lower_limit_params,
-    ))
-    ordinary_parameter_names: List[str] = list(
-        parameter_name
-        for parameter_name in parsed_child.blkdef.params
-        if (
-            parameter_name not in parsed_child.blkdef.upper_limit_params
-            and parameter_name not in parsed_child.blkdef.lower_limit_params
-        )
-    )
-    declared_bindings.extend(zip(
-        ordinary_parameter_names,
-        reference.params,
-    ))
+    declared_bindings: List[Tuple[str, str]] = _reference_parameter_bindings(reference, parsed_child)
 
     parameter_name: str
     raw_binding: str
@@ -4714,16 +4842,9 @@ class DgsGraphicalInitialization:
                 else:
                     owner.init_eqs[canonical] = expression.subs(operands)
 
-        # A parent may initialize a child lag from that lag's own output. Only
-        # after materialization can its existing equilibrium rule resolve it.
-        state_owners: Dict[int, Block] = dict((variable.uid, owner) for owner in owners for variable in owner.state_vars)
-        for owner in owners:
-            for variable in list(owner.init_eqs):
-                state_owner: Block | None = state_owners.get(variable.uid, None)
-                if state_owner is not None:
-                    _initialize_circular_state_at_equilibrium(state_owner, variable, owner)
-                else:
-                    pass
+        # Keep the declared inc() expressions. Physical equipment assembly can
+        # supply an output's startup value later; replacing a state initializer
+        # with a local equilibrium here would discard that operating point.
 
 
 def _build_block_from_parsed(
@@ -4782,7 +4903,7 @@ def _build_block_from_parsed(
         if host_var is None:
             raise UnsupportedDgsExpression(
                 f"Macro {parsed.blkdef.loc_name} reads '{free_name}', which is neither declared by the macro "
-                "nor a unique input or parameter of its calling block")
+                "nor a unique input or parameter of its calling block (including declared internals)")
         else:
             var_mapping[placeholder] = host_var
             var_mapping[placeholder.name] = host_var
@@ -5095,6 +5216,7 @@ def _internalize_initialized_dgs_slot_inputs(
     parsed: ParsedDgsBlockDefinition,
     entry: ElmCompInstanceEntry,
     initialization: DgsGraphicalInitialization | None = None,
+    instance_path: Tuple[str, ...] | None = None,
 ) -> None:
     """Internalize initialized definition inputs omitted by one DGS slot.
 
@@ -5131,6 +5253,17 @@ def _internalize_initialized_dgs_slot_inputs(
             slot_input_names = set()
     else:
         pass
+    if initialization is not None and initialization.bindings is not None:
+        bindings = initialization.bindings
+        path = instance_path or bindings.assembly_path + (str(entry.element_id),)
+        # A declared port without a cable can hold its exported inc() value.
+        # Broken cables remain public; they must not become silent defaults.
+        malformed = any(str(entry.slot_id) in diagnostic.source_ids
+                        or diagnostic.instance_path == path
+                        for diagnostic in bindings.connection_map.diagnostics)
+        if not malformed:
+            slot_input_names = bindings.connected_input_names(path)
+            slot_input_names.update(bindings.connection_map.unresolved_inputs.get(path, ()))
     definition_input_names: Set[str] = set(parsed.blkdef.inputs)
     pending_conditions: Dict[int, Expr] = dict()
     if initialization is not None:
@@ -5535,21 +5668,33 @@ def build_direct_root_elmcomp_block(
     circuit: DgsCircuit,
     result: DgsRootBlockResult,
     graphical_indexes: DgsGraphicalIndexes | None = None,
+    initialization: DgsGraphicalInitialization | None = None,
+    instance_path: Tuple[str, ...] = tuple(),
+    ancestor_ids: Tuple[str, ...] = tuple(),
 ) -> DgsDirectRootBuildResult:
     """Build a root ElmComp block using only its direct DGS child instances.
 
     :param circuit: Parsed DGS circuit.
     :param result: Root selection result.
     :param graphical_indexes: Optional shared graphical indexes.
+    :param initialization: Shared factory and pending conditions for a nested composite.
+    :param instance_path: Exact composite occurrence in the central source map.
+    :param ancestor_ids: Enclosing composites, used to reject recursive containment.
     :return: Root runtime block and exact reusable slot materializations.
     """
     if graphical_indexes is None:
         graphical_indexes = build_dgs_graphical_indexes(circuit=circuit)
     else:
         pass
-    root_path: Tuple[str, ...] = (result.root_element.ID,)
-    initialization: DgsGraphicalInitialization = DgsGraphicalInitialization(
-        _get_dgs_connection_map(circuit, graphical_indexes), root_path)
+    if result.root_element.ID in ancestor_ids:
+        raise ValueError(f"Recursive DGS composite: {ancestor_ids} -> {result.root_element.ID}")
+    ancestor_ids = ancestor_ids + (result.root_element.ID,)
+    root_path: Tuple[str, ...] = instance_path or (result.root_element.ID,)
+    owns_initialization = initialization is None
+    if initialization is None:
+        initialization = DgsGraphicalInitialization(
+            _get_dgs_connection_map(circuit, graphical_indexes), root_path)
+    nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] = []
     variable_bindings: DgsVariableBindings | None = initialization.bindings
     if variable_bindings is not None:
         root_symbols: Dict[str, Var] = dict((variable.name, variable) for collection in (
@@ -5709,6 +5854,26 @@ def build_direct_root_elmcomp_block(
                 # that still own a complete BlkRef/BlkSig graphical network.
                 # The concrete graph is authoritative; formula-only blocks
                 # naturally return no graphical tree and use the fallback.
+                source_instance = graphical_indexes.element_by_id.get(entry.element_id)
+                if isinstance(source_instance, ElmComp) and not (
+                        parsed_block.blkdef.equations_raw or parsed_block.blkdef.states):
+                    nested_root = build_dgs_root_block_from_circuit(
+                        circuit=circuit, parsed_blocks=result.parsed_blocks,
+                        root_name=None, root_dgs_id=source_instance.ID)
+                    nested_build = build_direct_root_elmcomp_block(
+                        circuit, nested_root, graphical_indexes,
+                        initialization=initialization, instance_path=root_path + (source_instance.ID,),
+                        ancestor_ids=ancestor_ids)
+                    nested_results.append((source_instance, nested_build))
+                    child_block = nested_build.root_block
+                    _internalize_initialized_dgs_slot_inputs(
+                        child_block, parsed_block, entry, initialization,
+                        instance_path=root_path + (str(entry.element_id),))
+                    child_blocks.append(child_block)
+                    if entry.slot_id is not None:
+                        child_block_by_slot_id[entry.slot_id] = child_block
+                    continue
+
                 graphical_tree: DgsGraphicTreeResult | None = (
                     extract_root_slot_graphical_tree_from_circuit(
                         circuit=circuit,
@@ -5728,7 +5893,7 @@ def build_direct_root_elmcomp_block(
                     child_block: Block = _build_block_from_parsed(
                         parsed_block,
                         dict(shared_signals),
-                        parameter_values=entry.parameter_values,
+                        parameter_values=entry.require_parameter_values(),
                         event_targets_by_slot_name=event_targets_by_slot_name,
                         instance_dgs_id=entry.element_id,
                         lookup_tables=entry.lookup_tables,
@@ -5809,8 +5974,9 @@ def build_direct_root_elmcomp_block(
     else:
         result.root_block.children = child_blocks
     root_block: Block = result.root_block
-    initialization.materialize(root_block)
-    if variable_bindings is not None:
+    if owns_initialization:
+        initialization.materialize(root_block)
+    if variable_bindings is not None and owns_initialization:
         variable_bindings.validate(root_path)
     else:
         pass
@@ -5825,7 +5991,7 @@ def build_direct_root_elmcomp_block(
     )
     # Only a complete root exposes all consumers of private polar intermediates.
     simplify_dgs_cartesian_rotations(root_block)
-    return DgsDirectRootBuildResult(
+    build_result = DgsDirectRootBuildResult(
         root_block=root_block,
         child_block_by_slot_id=child_block_by_slot_id,
         graphical_tree_by_slot_id=graphical_tree_by_slot_id,
@@ -5834,6 +6000,9 @@ def build_direct_root_elmcomp_block(
         variable_bindings=variable_bindings,
         event_sources=initialization.event_sources,
     )
+    build_result.instance_path = root_path
+    build_result.nested_results = nested_results
+    return build_result
 
 
 def _build_dgs_equipment_slot_port_block(
@@ -6810,6 +6979,8 @@ def extract_elmcomp_direct_instances(
         slot_reference_is_resolved: bool
         element_reference_is_resolved: bool
         lookup_tables: Dict[str, DgsLookupTable] = dict()
+        ignored_parameter_names: Tuple[str, ...] = tuple()
+        parameter_problems: Tuple[str, ...] = tuple()
 
         if slot_id is not None:
             slot_obj: object | None = element_by_id.get(slot_id, None)
@@ -6853,7 +7024,8 @@ def extract_elmcomp_direct_instances(
                     type_id = element_obj.typ_id
                 else:
                     type_id = None
-                parameter_values = element_obj.get_parameter_map()
+                parameter_values, ignored_parameter_names, parameter_problems = bind_elmdsl_parameter_values(
+                    element=element_obj, blkdef=blkdef_by_id.get(element_obj.typ_id, None))
                 lookup_tables = get_elmdsl_lookup_tables(
                     element=element_obj,
                     blkdef=blkdef_by_id.get(element_obj.typ_id, None),
@@ -6929,6 +7101,8 @@ def extract_elmcomp_direct_instances(
             element_reference_is_resolved=element_reference_is_resolved,
             definition=blkdef_obj,
             lookup_tables=lookup_tables,
+            ignored_parameter_names=ignored_parameter_names,
+            parameter_problems=parameter_problems,
         )
 
         entries.append(entry)
@@ -7454,10 +7628,7 @@ def _extract_graphical_instance_tree(
         str,
         ElmCompInstanceEntry | None,
     ] = dict()
-    nested_parameter_values_by_type_id: Dict[
-        str,
-        Dict[str, float | int | bool | str | complex | None],
-    ] = dict()
+    nested_parameter_entries_by_type_id: Dict[str, ElmCompInstanceEntry] = dict()
     if isinstance(selected_element_obj, ElmComp):
         nested_entries: List[ElmCompInstanceEntry] = (
             get_unambiguous_elmcomp_direct_instances(
@@ -7469,14 +7640,14 @@ def _extract_graphical_instance_tree(
         )
         nested_entries_by_label = _build_instance_entry_lookup_by_slot_name(nested_entries)
         nested_entries_by_type_name = _build_instance_entry_lookup_by_type_name(nested_entries)
-        nested_parameter_values_by_type_id = _parameter_values_by_type_id(nested_entries)
+        nested_parameter_entries_by_type_id = _parameter_entries_by_type_id(nested_entries)
     else:
         pass
 
     selected_runtime_block = _build_block_from_parsed(
         selection.parsed_block,
         dict(),
-        parameter_values=selection.instance_entry.parameter_values,
+        parameter_values=selection.instance_entry.require_parameter_values(),
         reference=reference,
         instance_dgs_id=selection.instance_entry.element_id,
         initialization=initialization,
@@ -7497,7 +7668,7 @@ def _extract_graphical_instance_tree(
             else:
                 pass
     host_scope: Dict[str, Var] = _graphical_host_scope(
-        selection.parsed_block, selected_runtime_block, root_parameter_vars)
+        selection.parsed_block, selected_runtime_block, root_parameter_vars, initialization)
 
     ordered_node_ids: list[tuple[str, str]] = list()
     for node_id in node_ids:
@@ -7608,9 +7779,11 @@ def _extract_graphical_instance_tree(
                     else:
                         pass
 
-                    parameter_values = nested_parameter_values_by_type_id.get(parsed.blkdef.ID, None)
-                    if instance_entry is not None and len(instance_entry.parameter_values) > 0:
-                        parameter_values = instance_entry.parameter_values
+                    type_entry: ElmCompInstanceEntry | None = nested_parameter_entries_by_type_id.get(
+                        parsed.blkdef.ID, None)
+                    parameter_values = None if type_entry is None else type_entry.require_parameter_values()
+                    if instance_entry is not None and len(instance_entry.require_parameter_values()) > 0:
+                        parameter_values = instance_entry.require_parameter_values()
                     else:
                         pass
 
@@ -7819,6 +7992,10 @@ def _extract_graphical_instance_tree(
         children=child_blocks,
         in_vars=selected_runtime_block.in_vars,
         out_vars=resolved_outputs,
+        algebraic_eqs=selected_runtime_block.algebraic_eqs,
+        state_vars=selected_runtime_block.state_vars,
+        state_eqs=selected_runtime_block.state_eqs,
+        diff_vars=selected_runtime_block.diff_vars,
         algebraic_vars=_retain_referenced_structural_algebraic_vars(
             parent_block=selected_runtime_block,
         ),

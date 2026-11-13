@@ -106,6 +106,9 @@ class SimulationsMain(TimeEventsMain):
         # combinations if the original profile shape matters.
         self._investments_all: List[dev.Investment] = list()
 
+        # Non-modal procedural grid expansion dialog (single instance, deleted on close)
+        self.procedural_grid_window: ProceduralGridWindow | None = None
+
         # Power Flow Methods
         self.ui.se_solver_comboBox.setModel(
             gf.ComboModel(enum_values=[SolverType.NR,
@@ -4796,11 +4799,17 @@ class SimulationsMain(TimeEventsMain):
                 delete_dialog_safely(dialog=map_warning)
             return
 
-        procedural_grid_window: ProceduralGridWindow = ProceduralGridWindow(app=self)
-        try:
-            exec_dialog_safely(dialog=procedural_grid_window)
-        finally:
-            delete_dialog_safely(dialog=procedural_grid_window)
+        # The dialog is non-modal so the user can keep working with the Diagrams panel while it is
+        # open (the Pareto method displays each clicked alternative on the map and as a schematic).
+        # Only one instance is kept: if it is already open, bring it to the front.
+        if is_dialog_available(self.procedural_grid_window):
+            self.procedural_grid_window.raise_()
+            self.procedural_grid_window.activateWindow()
+        else:
+            self.procedural_grid_window = ProceduralGridWindow(app=self, parent=self)
+            self.procedural_grid_window.setModal(False)
+            self.procedural_grid_window.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            self.procedural_grid_window.show()
 
     def catalogue_element_optimization(self) -> None:
         """

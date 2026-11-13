@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-10",
+  "scope": "Actual native-network load flow followed by explicit RMS initialization; both probes exited with errors",
+  "vsc": {
+    "fixture": "vsc_complete_measurements.dgs",
+    "stage": "AC/DC load flow, before RMS initialization",
+    "succeeded": false,
+    "error": "IndexError: index 1 is out of bounds for axis 0 with size 1",
+    "location": "pf_full_acdc_with_negative_poles.py:877"
+  },
+  "bess": {
+    "fixture": "bess_coupled_converter.dgs",
+    "load_flow_converged": true,
+    "stage": "Explicit RMS initialization",
+    "succeeded": false,
+    "error": "Failed to evaluate explicit init equation with unresolved variable PMVhigh",
+    "equation": "0 + 1*PMVhigh + 1*Paw"
+  },
+  "command": "PYTHONPATH=src python trunk/power_factory_validation/dgs_contract_variants/check_avr_runtime.py --fixture FIXTURE --output REPORT.json",
+  "note": "Graph assembly/assignment regression tests do not establish successful RMS initialization. No time step was reached."
+}

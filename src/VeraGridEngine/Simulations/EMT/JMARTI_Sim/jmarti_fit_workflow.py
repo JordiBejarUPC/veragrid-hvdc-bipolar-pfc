@@ -538,6 +538,10 @@ def build_jmarti_frequency_samples_from_line(line: Line,
     selected_labels: tuple[str, ...]
 
     if isinstance(template, OverheadLineType) and len(template.wires_in_tower.data) > 0:
+        if frequency_hz.size == 0:
+            raise ValueError("JMARTI overhead-line frequency sweep requires at least one frequency sample")
+        else:
+            pass
         z_per_length: np.ndarray | None = None
         y_per_length: np.ndarray | None = None
         available_labels: tuple[str, ...] | None = None
@@ -546,6 +550,8 @@ def build_jmarti_frequency_samples_from_line(line: Line,
         y_full: np.ndarray
         z_phase_ids: Sequence[int]
         y_phase_ids: Sequence[int]
+        phase_selection: np.ndarray = np.empty(0, dtype=np.int64)
+        selected_labels: tuple[str, ...] = ()
 
         while sample_index < frequency_hz.size:
             z_full, z_phase_ids, _, _, _ = calc_z_matrix(template.wires_in_tower,

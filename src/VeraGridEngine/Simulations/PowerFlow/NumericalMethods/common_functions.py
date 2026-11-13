@@ -57,37 +57,53 @@ def active_power_mismatch(slip: float,
     return s.real - P / Sr
 
 
-def solve_slip(f, a, b, tol, max_iter, u, Rs, Xs, Xm, Rr, Xr, P, Sr):
+def solve_slip(
+    a: float,
+    b: float,
+    tol: float,
+    max_iter: int,
+    u: complex,
+    Rs: float,
+    Xs: float,
+    Xm: float,
+    Rr: float,
+    Xr: float,
+    P: float,
+    Sr: float,
+) -> float:
     """
+    Solve for asynchronous generator slip in ``[a, b]`` via bisection.
 
-    :param f:
-    :param a:
-    :param b:
-    :param tol:
-    :param max_iter:
-    :param u:
-    :param Rs:
-    :param Xs:
-    :param Xm:
-    :param Rr:
-    :param Xr:
-    :param P:
-    :param Sr:
-    :return:
+    :param a: Lower slip bound.
+    :param b: Upper slip bound.
+    :param tol: Convergence tolerance on mismatch and bracket width.
+    :param max_iter: Maximum bisection iterations.
+    :param u: Positive-sequence terminal voltage (p.u.).
+    :param Rs: Stator resistance (p.u.).
+    :param Xs: Stator reactance (p.u.).
+    :param Xm: Magnetizing reactance (p.u.).
+    :param Rr: Rotor resistance (p.u.).
+    :param Xr: Rotor reactance (p.u.).
+    :param P: Specified active power (MW).
+    :param Sr: Machine rated power (MVA).
+    :return: Solved slip value.
     """
-    # TODO: Poner typos a todo y no usar punteros a funciones que no pintan nada
-    fa = f(a, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
-    fb = f(b, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+    fa: float = active_power_mismatch(a, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+    fb: float = active_power_mismatch(b, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
 
     if fa * fb > 0:
         raise ValueError("No sign change in interval.")
+    else:
+        pass
 
     for _ in range(max_iter):
-        c = 0.5 * (a + b)
-        fc = f(c, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+        c: float = 0.5 * (a + b)
+        fc: float = active_power_mismatch(c, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
 
         if abs(fc) < tol or abs(b - a) < tol:
             return c
+        else:
+            pass
 
         if fa * fc < 0:
             b = c
@@ -119,9 +135,10 @@ def asynchronous_gen_q(u: complex,
     :param Sr:
     :return:
     """
-    slip = solve_slip(f=active_power_mismatch,
-                      a=-0.05, b=-1e-6, tol=1e-10, max_iter=200,
-                      u=u, Rs=Rs, Xs=Xs, Xm=Xm, Rr=Rr, Xr=Xr, P=P, Sr=Sr)
+    slip: float = solve_slip(
+        a=-0.05, b=-1e-6, tol=1e-10, max_iter=200,
+        u=u, Rs=Rs, Xs=Xs, Xm=Xm, Rr=Rr, Xr=Xr, P=P, Sr=Sr,
+    )
     z: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
     i = u / z
     s = -u * np.conj(i)
@@ -153,7 +170,7 @@ def asynchronous_gen_currents(voltage: CxVec, Rs: float, Xs: float, Xm: float,
     # Keep the established positive-sequence P/slip law. PF AS mode adds passive
     # negative/zero-sequence losses to the terminal power without redispatching P1.
     # Resolve slip below the Jacobian comparison step so bisection noise does not dominate dI/dV.
-    slip: float = solve_slip(f=active_power_mismatch, a=-0.05, b=-1e-6,
+    slip: float = solve_slip(a=-0.05, b=-1e-6,
                              tol=1e-14, max_iter=200, u=u1, Rs=Rs, Xs=Xs, Xm=Xm,
                              Rr=Rr, Xr=Xr, P=P, Sr=Sr)
     z1: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
@@ -617,6 +634,22 @@ def expand_magnitudes(magnitude: CxVec, lookup: IntVec):
 
 
 @nb.njit(cache=True)
+def _floating_star_phase_current(U: complex, Istar: complex) -> complex:
+    """
+    Compute one phase current for a floating-star constant-current load.
+
+    :param U: Phase-to-neutral complex voltage.
+    :param Istar: Nominal phase current phasor.
+    :return: Phase current aligned with ``U``.
+    """
+    Umag: float = abs(U)
+    if Umag < 1e-12:  # guard
+        return nb.complex128(0.0)
+    else:
+        return np.conj(Istar) * (U / Umag)
+
+
+@nb.njit(cache=True)
 def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[complex, complex, complex, complex]:
     """
     Given the phase voltages and currents of a floating star connected current load,
@@ -664,22 +697,15 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     else:
         pass
 
-    # Remove @nb.jit decorator - nested functions can't be decorated
-    def Iphase(U, Istar):
-        Umag = abs(U)
-        if Umag < 1e-12:  # guard
-            return nb.complex128(0.0)  # Changed from complex64 to complex128
-        return np.conj(Istar) * (U / Umag)
-
     while error > 1e-6 and iteration <= max_iterations:  # few Newton steps are usually enough
 
         if abs(Va) > zero_voltage and abs(Vb) > zero_voltage and abs(Vc) > zero_voltage:
 
             Ua, Ub, Uc = Va - Vn, Vb - Vn, Vc - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ib = Iphase(Ub, Istar_b)
-            Ic = Iphase(Uc, Istar_c)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ia + Ib + Ic  # complex residual
             if abs(F) < 1e-9:
                 return Ia, Ib, Ic, Vn
@@ -689,9 +715,9 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ubd, Ucd = Va - (Vn + dV), Vb - (Vn + dV), Vc - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Ibd = Iphase(Ubd, Istar_b)
-            Icd = Iphase(Ucd, Istar_c)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Iad + Ibd + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -703,8 +729,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ua, Ub = Va - Vn, Vb - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ib = Iphase(Ub, Istar_b)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
             F = Ia + Ib  # complex residual
             if abs(F) < 1e-9:
                 return Ia, Ib, zero_current, Vn
@@ -714,8 +740,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ubd = Va - (Vn + dV), Vb - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Ibd = Iphase(Ubd, Istar_b)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
             Fd = Iad + Ibd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -727,8 +753,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ub, Uc = Vb - Vn, Vc - Vn
 
-            Ib = Iphase(Ub, Istar_b)
-            Ic = Iphase(Uc, Istar_c)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ib + Ic  # complex residual
             if abs(F) < 1e-9:
                 return zero_current, Ib, Ic, Vn
@@ -738,8 +764,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Ubd, Ucd = Vb - (Vn + dV), Vc - (Vn + dV)
-            Ibd = Iphase(Ubd, Istar_b)
-            Icd = Iphase(Ucd, Istar_c)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Ibd + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -751,8 +777,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ua, Uc = Va - Vn, Vc - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ic = Iphase(Uc, Istar_c)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ia + Ic  # complex residual
             if abs(F) < 1e-9:
                 return Ia, zero_current, Ic, Vn
@@ -762,8 +788,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ucd = Va - (Vn + dV), Vc - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Icd = Iphase(Ucd, Istar_c)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Iad + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -780,24 +806,24 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     # final phase currents to inject (load consumes → subtract at phases)
     if abs(Va) > zero_voltage and abs(Vb) > zero_voltage and abs(Vc) > zero_voltage:
         Ua, Ub, Uc = Va - Vn, Vb - Vn, Vc - Vn
-        Ia = Iphase(Ua, Istar_a)
-        Ib = Iphase(Ub, Istar_b)
-        Ic = Iphase(Uc, Istar_c)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     elif abs(Va) > zero_voltage and abs(Vb) > zero_voltage:
         Ua, Ub = Va - Vn, Vb - Vn
-        Ia = Iphase(Ua, Istar_a)
-        Ib = Iphase(Ub, Istar_b)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
         Ic = complex(0.0, 0.0)
     elif abs(Vb) > zero_voltage and abs(Vc) > zero_voltage:
         Ub, Uc = Vb - Vn, Vc - Vn
         Ia = complex(0.0, 0.0)
-        Ib = Iphase(Ub, Istar_b)
-        Ic = Iphase(Uc, Istar_c)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     elif abs(Va) > zero_voltage and abs(Vc) > zero_voltage:
         Ua, Uc = Va - Vn, Vc - Vn
-        Ia = Iphase(Ua, Istar_a)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
         Ib = complex(0.0, 0.0)
-        Ic = Iphase(Uc, Istar_c)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     else:
         Ia = complex(0.0, 0.0)
         Ib = complex(0.0, 0.0)

@@ -835,16 +835,15 @@ class SpreadsheetTableView(QtWidgets.QTableView):
         changes: list[tuple[QtCore.QPersistentModelIndex, Any, Any]] = list()
 
         for row in range(top, bottom + 1):
-            if row == src.row():
-                continue
-            idx: QtCore.QModelIndex = model.index(row, src.column())
-            if model.flags(idx) & QtCore.Qt.ItemFlag.ItemIsEditable:
-                old_value: Any = model.data(idx, QtCore.Qt.ItemDataRole.EditRole)
-                if old_value is None:
-                    old_value = model.data(idx, QtCore.Qt.ItemDataRole.DisplayRole)
-                changes.append((QtCore.QPersistentModelIndex(idx), old_value, value))
-            else:
-                pass
+            if row != src.row():
+                idx: QtCore.QModelIndex = model.index(row, src.column())
+                if model.flags(idx) & QtCore.Qt.ItemFlag.ItemIsEditable:
+                    old_value: Any = model.data(idx, QtCore.Qt.ItemDataRole.EditRole)
+                    if old_value is None:
+                        old_value = model.data(idx, QtCore.Qt.ItemDataRole.DisplayRole)
+                    changes.append((QtCore.QPersistentModelIndex(idx), old_value, value))
+                else:
+                    pass
 
         if not changes:
             return

@@ -82,6 +82,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     get_elmdsl_lookup_tables,
     get_unambiguous_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit,
+    _bind_graphical_reference_states,
 )
 from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmSvs,
@@ -1463,14 +1464,16 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                     is VarPowerFlowReferenceType.Pt
                 )
                 host: VSC = matching_hosts[0]
-                active_balance = np.zeros(2, dtype=object)
-                reactive_balance = np.zeros(2, dtype=object)
-                active_used = np.zeros(2, dtype=bool)
-                reactive_used = np.zeros(2, dtype=bool)
+                bus_count = 3 if host.bus_dc_n is not None else 2
+                active_balance = np.zeros(bus_count, dtype=object)
+                reactive_balance = np.zeros(bus_count, dtype=object)
+                active_used = np.zeros(bus_count, dtype=bool)
+                reactive_used = np.zeros(bus_count, dtype=bool)
                 assert assemble_rms_mapped_power_references(
                     model=root_template.block,
                     bus_from_index=0,
                     bus_to_index=1,
+                    bus_dc_negative_index=2 if host.bus_dc_n is not None else None,
                     bus_from_is_dc=host.bus_from.is_dc,
                     bus_to_is_dc=host.bus_to.is_dc,
                     active_power_balance=active_balance,
@@ -1478,10 +1481,10 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                     reactive_power_balance=reactive_balance,
                     reactive_power_balance_used=reactive_used,
                 )
-                assert active_used.tolist() == [True, True]
-                assert reactive_used.tolist() == [False, True]
+                assert active_used.tolist() == [True] * bus_count
+                assert reactive_used.tolist() == ([False, True, False] if bus_count == 3 else [False, True])
                 assert root_template.block.E(
-                    VarPowerFlowReferenceType.Pf
+                    VarPowerFlowReferenceType.Pfp_vsc if bus_count == 3 else VarPowerFlowReferenceType.Pf
                 ) in get_expression_vars(active_balance[0])
                 assert root_template.block.E(
                     VarPowerFlowReferenceType.Pt
@@ -1489,6 +1492,9 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                 assert root_template.block.E(
                     VarPowerFlowReferenceType.Qt
                 ) in get_expression_vars(reactive_balance[1])
+                if bus_count == 3:
+                    assert root_template.block.E(VarPowerFlowReferenceType.Pfn_vsc) in get_expression_vars(active_balance[2])
+                    assert root_template.block.E(VarPowerFlowReferenceType.Pf) not in get_expression_vars(active_balance[0])
                 assigned_converter_count += 1
             else:
                 pass
@@ -2310,6 +2316,48 @@ def test_delayed_switch_event_opens_on_the_guarded_trigger_boundary() -> None:
     event_logic.update(t=1.25, x=state, params=params)
     assert params[switch_index] == 0.0
     assert event_logic.fired
+
+
+def test_graphical_state_alias_keeps_initialization_on_the_producing_state() -> None:
+    """An exported state alias must seed the state read by connected blocks."""
+    parent_definition = BlkDef()
+    parent_definition.ID = "PARENT"
+    parent_definition.loc_name = "Parent"
+    parent_definition.inputs = ["field_voltage", "gain"]
+    parent_definition.states = ["state_alias"]
+    parent_definition.equations_raw = ["inc(state_alias)=field_voltage/gain"]
+    child_definition = BlkDef()
+    child_definition.ID = "CHILD"
+    child_definition.loc_name = "Integrator"
+    child_definition.inputs = ["input_signal"]
+    child_definition.outputs = ["output_signal"]
+    child_definition.states = ["x"]
+    child_definition.equations_raw = ["x.=input_signal;output_signal=x"]
+    circuit = DgsCircuit()
+    circuit.blkdefs = [parent_definition, child_definition]
+    parsed = parse_dgs_block_definitions_from_circuit(circuit)
+    parent = build_standalone_blkdef_block_from_parsed_block(parsed["PARENT"])
+    child = build_standalone_blkdef_block_from_parsed_block(parsed["CHILD"])
+    reference = BlkRef()
+    reference.ID = "REFERENCE"
+    reference.typ_id = "CHILD"
+    reference.states = ["state_alias"]
+
+    _bind_graphical_reference_states(
+        reference, parsed["CHILD"], child, parsed["PARENT"], parent,
+    )
+    parent.children = [child]
+    init_vars, _, _, _ = build_explicit_init_graph(parent)
+    state = child.state_vars[0]
+    inputs = {variable.name: variable for variable in parent.in_vars}
+
+    assert state in parent.init_eqs
+    assert init_vars[state].eval_uid({
+        inputs["field_voltage"].uid: 2.4,
+        inputs["gain"].uid: 2.0,
+    }) == pytest.approx(1.2)
+    assert all(state.uid != variable.uid for variable in parent.event_dict)
+    assert child.algebraic_eqs[0].right.uid == state.uid
 
 
 def test_inc0_is_only_a_fallback_for_explicit_initialization() -> None:
@@ -5998,7 +6046,9 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
         "VDL_PRECEDENCE_DEFINITION"
     ]
     reference: BlkRef = BlkRef()
-    reference.params = ["array_vdl1"]
+    # A Block Reference binds every declared parameter (User Manual 2025 p. 799); array_own names no
+    # characteristic of the enclosing block, so the nested instance supplies it.
+    reference.params = ["array_vdl1", "array_own"]
     enclosing: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
     nested_vdl: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
     nested_own: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[5.0, 6.0])
@@ -7077,6 +7127,9 @@ def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None,
     child_reference.ID = "LIMITED_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Limited instance"
+    # A Block Reference gives a value to every limitation parameter its type declares (User Manual 2025, p. 799).
+    child_reference.upper_limit_params = ["1.5"]
+    child_reference.lower_limit_params = ["-1.5"]
     circuit.blkrefs.append(child_reference)
     signal: BlkSig = BlkSig()
     signal.ID = "ROOT_TO_LIMIT_PORT"
@@ -7166,6 +7219,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
         reference.ID = definition.ID.replace("DEFINITION", "REFERENCE")
         reference.typ_id = definition.ID
         reference.cdisName = definition.loc_name
+        reference.upper_limit_params = list("1.5" for _ in definition.upper_limit_params)
         circuit.blkrefs.append(reference)
         references.append(reference)
     producer_reference, limited_reference = references
@@ -7175,6 +7229,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     unwired_reference.ID = "ROUTED_UNWIRED_REFERENCE"
     unwired_reference.typ_id = limited_definition.ID
     unwired_reference.cdisName = "Unwired limited lag"
+    unwired_reference.upper_limit_params = list("1.5" for _ in limited_definition.upper_limit_params)
     circuit.blkrefs.append(unwired_reference)
     # The Goto writing the tag the BlkFrom reads, fed by the producer's up_lim
     routed_writer: BlkGoto = BlkGoto()

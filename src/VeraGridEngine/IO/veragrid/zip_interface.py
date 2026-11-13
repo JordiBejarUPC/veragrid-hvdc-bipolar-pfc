@@ -393,7 +393,7 @@ def save_multiverse_data_to_zip(f_zip_ptr: zipfile.ZipFile,
             filename = f"{base_path}/diagrams/{diagram.idtag}.diagram"
             f_zip_ptr.writestr(filename, json.dumps(diagram.get_data_dict(), indent=4))
 
-        if hasattr(diff_grid.diagrams, 'get_data_dict'):
+        if isinstance(diff_grid.diagrams, dev.DiagramTree):
             tree_filename = f"{base_path}/diagrams/tree.json"
             f_zip_ptr.writestr(tree_filename, json.dumps(diff_grid.diagrams.get_data_dict(), indent=4))
 
@@ -430,7 +430,7 @@ def save_single_circuit_data_to_zip(f_zip_ptr: zipfile.ZipFile,
         filename = f"diagrams/{diagram.idtag}.diagram"
         f_zip_ptr.writestr(filename, json.dumps(diagram.get_data_dict(), indent=4))
 
-    if hasattr(circuit.diagrams, 'get_data_dict'):
+    if isinstance(circuit.diagrams, dev.DiagramTree):
         tree_filename = "diagrams/tree.json"
         f_zip_ptr.writestr(tree_filename, json.dumps(circuit.diagrams.get_data_dict(), indent=4))
 
@@ -785,7 +785,6 @@ def get_frames_from_zip(file_name_zip: str,
             'model_data': dict(),
             'symbolic_data': dict()
         }
-        zip_file_pointer.close()
         return data, json_files, has_multiverse_data
 
     names = zip_file_pointer.namelist()

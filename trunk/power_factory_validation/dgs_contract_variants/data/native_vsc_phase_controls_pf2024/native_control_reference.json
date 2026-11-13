@@ -1,0 +1,197 @@
+{
+  "projects": [
+    {
+      "project": "VeraGrid Native HVDC_Offshore_Wind 20261",
+      "converters": [
+        {
+          "name": "Conv_Offshore",
+          "class": "ElmVsc",
+          "attributes": {
+            "i_acdc": {
+              "value": 0,
+              "description": "Control mode:Vac-phi:Vdc-phi:PWM-phi:Vdc-Q:P-Vac:P-Q:Vdc-Vac:P-cos(phi):Vdc-cos(phi)",
+              "unit": " "
+            },
+            "usetp": {
+              "value": 1.0,
+              "description": "AC voltage setpoint",
+              "unit": "p.u."
+            },
+            "phisetp": {
+              "value": 0.0,
+              "description": "Phase setpoint",
+              "unit": "deg"
+            },
+            "psetp": {
+              "value": -400.0,
+              "description": "Active power setpoint",
+              "unit": "MW"
+            },
+            "qsetp": {
+              "value": 0.0,
+              "description": "Reactive power setpoint",
+              "unit": "Mvar"
+            },
+            "usetpdc": {
+              "value": 1.0,
+              "description": "DC voltage setpoint",
+              "unit": "p.u."
+            },
+            "i_ctrl": {
+              "value": 0,
+              "description": "Use integrated current controller",
+              "unit": " "
+            },
+            "Kd": {
+              "value": 0.0,
+              "description": "Use integrated current controller: Kd: d-axis, proportional gain",
+              "unit": " "
+            },
+            "Td": {
+              "value": 0.0,
+              "description": "Use integrated current controller: Td: d-axis, integration time constant",
+              "unit": "s"
+            },
+            "Kq": {
+              "value": 0.0,
+              "description": "Use integrated current controller: Kq: q-axis, proportional gain",
+              "unit": " "
+            },
+            "Tq": {
+              "value": 0.0,
+              "description": "Use integrated current controller: Tq: q-axis, integration time constant",
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "name": "Conv_Onshore",
+          "class": "ElmVsc",
+          "attributes": {
+            "i_acdc": {
+              "value": 3,
+              "description": "Control mode:Vac-phi:Vdc-phi:PWM-phi:Vdc-Q:P-Vac:P-Q:Vdc-Vac:P-cos(phi):Vdc-cos(phi)",
+              "unit": " "
+            },
+            "usetp": {
+              "value": 1.0,
+              "description": "AC voltage setpoint",
+              "unit": "p.u."
+            },
+            "phisetp": {
+              "value": 0.0,
+              "description": "Phase setpoint",
+              "unit": "deg"
+            },
+            "psetp": {
+              "value": 400.0,
+              "description": "Active power setpoint",
+              "unit": "MW"
+            },
+            "qsetp": {
+              "value": 0.0,
+              "description": "Reactive power setpoint",
+              "unit": "Mvar"
+            },
+            "usetpdc": {
+              "value": 0.9739999771118164,
+              "description": "DC voltage setpoint",
+              "unit": "p.u."
+            },
+            "i_ctrl": {
+              "value": 0,
+              "description": "Use integrated current controller",
+              "unit": " "
+            },
+            "Kd": {
+              "value": 1.0,
+              "description": "Use integrated current controller: Kd: d-axis, proportional gain",
+              "unit": " "
+            },
+            "Td": {
+              "value": 0.0020000000949949026,
+              "description": "Use integrated current controller: Td: d-axis, integration time constant",
+              "unit": "s"
+            },
+            "Kq": {
+              "value": 1.0,
+              "description": "Use integrated current controller: Kq: q-axis, proportional gain",
+              "unit": " "
+            },
+            "Tq": {
+              "value": 0.0020000000949949026,
+              "description": "Use integrated current controller: Tq: q-axis, integration time constant",
+              "unit": "s"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "project": "VeraGrid DGS Fixtures bess 20261109",
+      "converters": [
+        {
+          "name": "Onduleur NIDEC GF",
+          "class": "ElmVscmono",
+          "attributes": {
+            "i_acdc": {
+              "value": 0,
+              "description": "Control mode:Vac-phi:Vdc-phi:PWM-phi:Vdc-Q:P-Vac:P-Q:Vdc-Vac:P-cos(phi):Vdc-cos(phi)",
+              "unit": " "
+            },
+            "usetp": {
+              "value": 1.0,
+              "description": "AC voltage setpoint",
+              "unit": "p.u."
+            },
+            "phisetp": {
+              "value": 0.0,
+              "description": "Phase setpoint",
+              "unit": "deg"
+            },
+            "psetp": {
+              "value": 1.0,
+              "description": "Active power setpoint",
+              "unit": "MW"
+            },
+            "qsetp": {
+              "value": 0.0,
+              "description": "Reactive power setpoint",
+              "unit": "Mvar"
+            },
+            "usetpdc": {
+              "value": 1.0,
+              "description": "DC voltage setpoint",
+              "unit": "p.u."
+            },
+            "i_ctrl": {
+              "value": 0,
+              "description": "Use integrated current controller",
+              "unit": " "
+            },
+            "Kd": {
+              "value": 0.10000000149011612,
+              "description": "Use integrated current controller: Kd: d-axis, proportional gain",
+              "unit": " "
+            },
+            "Td": {
+              "value": 0.009999999776482582,
+              "description": "Use integrated current controller: Td: d-axis, integration time constant",
+              "unit": "s"
+            },
+            "Kq": {
+              "value": 0.10000000149011612,
+              "description": "Use integrated current controller: Kq: q-axis, proportional gain",
+              "unit": " "
+            },
+            "Tq": {
+              "value": 0.009999999776482582,
+              "description": "Use integrated current controller: Tq: q-axis, integration time constant",
+              "unit": "s"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

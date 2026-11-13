@@ -25,6 +25,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droo
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import calc_autodiff_jacobian
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_zip_power, compute_power,
                                                                                     compute_current,
                                                                                     polar_to_rect, voltage_q_droop,
@@ -626,83 +627,6 @@ def calculate_vsc_currents(nbus: int,
             Iconv[Fdcn_vsc[i]] -= Ifp_vsc[i]
 
     return Iconv
-
-
-def calc_autodiff_jacobian(func: Callable[[Vec], Vec],
-                           x: Vec,
-                           sparsity: CSC,
-                           h: float = 1e-8) -> CSC:
-    """
-    Compute a sparse finite-difference Jacobian using column coloring.
-
-    Columns with disjoint residual support are perturbed together. The values
-    remain finite differences of ``func``; the supplied analytic matrix is
-    used only as the structural sparsity contract.
-
-    :param func: function accepting a vector x and args, and returning either a vector or a
-                 tuple where the first argument is a vector and the second.
-    :param x: Point at which to evaluate the Jacobian (numpy array).
-    :param sparsity: Structural Jacobian pattern at the current formulation state.
-    :param h: Small step for finite difference.
-    :return: Jacobian matrix as a CSC matrix.
-    """
-    nx: int = len(x)
-    f0: Vec = func(x)
-    n_rows: int = len(f0)
-    structural_matrix: csc_matrix = mat_to_scipy(sparsity).copy()
-    structural_matrix.data = np.ones(structural_matrix.nnz, dtype=float)
-    conflict_matrix: csc_matrix = (structural_matrix.T @ structural_matrix).tocsc()
-    column_colors: IntVec = np.full(nx, -1, dtype=int)
-    used_color_stamp: IntVec = np.full(nx, -1, dtype=int)
-    color_count: int = 0
-
-    # Alex review required: accelerate the static PF finite-difference Jacobian without changing its equations.
-    column_index: int
-    for column_index in range(nx):
-        data_index: int
-        for data_index in range(
-                conflict_matrix.indptr[column_index],
-                conflict_matrix.indptr[column_index + 1]):
-            conflicting_column: int = conflict_matrix.indices[data_index]
-            conflicting_color: int = column_colors[conflicting_column]
-            if conflicting_color >= 0:
-                used_color_stamp[conflicting_color] = column_index
-            else:
-                pass
-
-        selected_color: int = 0
-        while selected_color < color_count and used_color_stamp[selected_color] == column_index:
-            selected_color += 1
-        if selected_color == color_count:
-            color_count += 1
-        else:
-            pass
-        column_colors[column_index] = selected_color
-
-    jacobian_data: Vec = np.zeros(structural_matrix.nnz, dtype=float)
-    color_index: int
-    for color_index in range(color_count):
-        color_columns: IntVec = np.where(column_colors == color_index)[0]
-        x_plus_h: Vec = np.copy(x)
-        x_plus_h[color_columns] += h
-        f_plus_h: Vec = func(x_plus_h)
-        finite_difference: Vec = (f_plus_h - f0) / h
-
-        for column_index in color_columns:
-            column_start: int = structural_matrix.indptr[column_index]
-            column_end: int = structural_matrix.indptr[column_index + 1]
-            structural_rows: IntVec = structural_matrix.indices[column_start:column_end]
-            jacobian_data[column_start:column_end] = finite_difference[structural_rows]
-
-    jacobian: csc_matrix = csc_matrix(
-        (
-            jacobian_data,
-            structural_matrix.indices.copy(),
-            structural_matrix.indptr.copy(),
-        ),
-        shape=(n_rows, nx),
-    )
-    return scipy_to_mat(jacobian)
 
 
 class PfAcDcWithNegativePoles(PfFormulationTemplate):
@@ -3309,11 +3233,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             autodiff = self.use_autodiff_jacobian
 
         if autodiff:
-            # TODO: SANPEN: And what if the Jacobian is not complete because we haven't computed the derivatives and we want the autodiff for debugging? Again, AI Slop
-            sparsity: CSC = self.Jacobian(autodiff=False)
             J: CSC = calc_autodiff_jacobian(func=self.compute_f,
                                             x=self.var2x(),
-                                            sparsity=sparsity,
                                             h=1e-7)
             return J
         else:

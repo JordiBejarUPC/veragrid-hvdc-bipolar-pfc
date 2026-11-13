@@ -1347,18 +1347,14 @@ class SampledValueLogic(ProceduralLogicBase):
                 problem.sys_block,
                 self.output_var_name,
             )
+            output_uid = output_var.uid
         else:
-            output_var_optional: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if output_var_optional is None:
+            output_uid = self.output_var_uid
+            if output_uid not in problem.uid2idx_event_params:
                 raise KeyError(
                     f"Procedural output UID '{self.output_var_uid}' was not found"
                 )
-            else:
-                output_var = output_var_optional
-        self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
+        self.output_idx = int(problem.uid2idx_event_params[output_uid])
         self._register_output_parameter_index(self.output_idx)
         self._source_eval = self._build_numeric_evaluator(self.source_expr)
 

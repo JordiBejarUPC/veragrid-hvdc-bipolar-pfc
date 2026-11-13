@@ -450,14 +450,13 @@ def check_all_svgs():
             if not res.isValid():
                 print(f"[MISSING] {path}")
                 bad_files.append((path, "missing"))
-                continue
-
-            renderer = QSvgRenderer(path)
-            if not renderer.isValid():
-                print(f"[INVALID] {path}")
-                bad_files.append((path, "invalid"))
             else:
-                pass
+                renderer = QSvgRenderer(path)
+                if not renderer.isValid():
+                    print(f"[INVALID] {path}")
+                    bad_files.append((path, "invalid"))
+                else:
+                    pass
 
     if len(bad_files) > 0:
         print("\nSVG compatibility summary:")

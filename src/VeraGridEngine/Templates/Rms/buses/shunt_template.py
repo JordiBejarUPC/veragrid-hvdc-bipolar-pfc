@@ -158,3 +158,20 @@ def get_shunt_template(
         return ShuntPhasorBuild(vfactory, name)
     else:
         return ShuntLoadBuild(vfactory, name)
+
+
+def get_dc_shunt_template(vfactory: VarFactory, name: str = "DC shunt RMS template") -> RmsModelTemplate:
+    """Build a grounded DC conductance without fictitious reactive power."""
+    voltage = vfactory.add_var('Vdc', VarPowerFlowReferenceType.Vdc)
+    power = vfactory.add_var('P', VarPowerFlowReferenceType.P)
+    conductance = vfactory.add_var('g')
+    template = RmsModelTemplate(name=name)
+    template.tpe = DeviceType.ShuntDevice
+    template.block = Block(
+        name=name, in_vars=[voltage], out_vars=[power], algebraic_vars=[power],
+        algebraic_eqs=[power + conductance * voltage ** 2],
+        init_eqs={power: -conductance * voltage ** 2},
+        event_dict={conductance: vfactory.add_const(0.0)},
+        api_obj_mapping={ParamPowerFlowReferenceType.g: conductance},
+        external_mapping={VarPowerFlowReferenceType.Vdc: voltage, VarPowerFlowReferenceType.P: power})
+    return template

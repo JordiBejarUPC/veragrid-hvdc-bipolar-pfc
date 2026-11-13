@@ -612,43 +612,43 @@ class OpenAICompatibleProvider:
                         else:
                             chunk_text = ""
 
-                    if len(chunk_text) == 0:
-                        continue
-                    else:
-                        pass
+                    if len(chunk_text) > 0:
+                        if chunk_text.startswith("data:"):
+                            json_text = chunk_text[5:].strip()
+                        else:
+                            json_text = chunk_text
 
-                    if chunk_text.startswith("data:"):
-                        json_text = chunk_text[5:].strip()
-                    else:
-                        json_text = chunk_text
+                        if json_text != "[DONE]":
+                            chunk_obj = None
+                            try:
+                                chunk_obj = json.loads(json_text)
+                            except json.JSONDecodeError:
+                                chunk_obj = None
 
-                    if json_text == "[DONE]":
-                        continue
-                    else:
-                        pass
+                            if chunk_obj is not None:
+                                choices_obj = chunk_obj.get("choices", None)
 
-                    try:
-                        chunk_obj = json.loads(json_text)
-                    except json.JSONDecodeError:
-                        continue
+                                if isinstance(choices_obj, list) and (len(choices_obj) > 0):
+                                    choice_obj = choices_obj[0]
+                                    if isinstance(choice_obj, dict):
+                                        delta_obj = choice_obj.get("delta", None)
 
-                    choices_obj = chunk_obj.get("choices", None)
+                                        if isinstance(delta_obj, dict):
+                                            text_delta: str
+                                            text_delta, tool_call_states = apply_openai_compatible_stream_delta(
+                                                delta_obj=delta_obj,
+                                                tool_call_states=tool_call_states,
+                                            )
 
-                    if isinstance(choices_obj, list) and (len(choices_obj) > 0):
-                        choice_obj = choices_obj[0]
-                        if isinstance(choice_obj, dict):
-                            delta_obj = choice_obj.get("delta", None)
-
-                            if isinstance(delta_obj, dict):
-                                text_delta: str
-                                text_delta, tool_call_states = apply_openai_compatible_stream_delta(
-                                    delta_obj=delta_obj,
-                                    tool_call_states=tool_call_states,
-                                )
-
-                                if len(text_delta) > 0:
-                                    accumulated_text += text_delta
-                                    text_delta_callback(text_delta)
+                                            if len(text_delta) > 0:
+                                                accumulated_text += text_delta
+                                                text_delta_callback(text_delta)
+                                            else:
+                                                pass
+                                        else:
+                                            pass
+                                    else:
+                                        pass
                                 else:
                                     pass
                             else:

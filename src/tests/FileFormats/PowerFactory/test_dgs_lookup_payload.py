@@ -77,5 +77,5 @@ def test_native_array_names_resolve_to_their_instance_columns():
     assert set(tables['array_LVRT'].y_points) == {0.}
     signal = next(obj for obj in circuit.elmdsls if obj.loc_name == 'Señales')
     tables = get_elmdsl_lookup_tables(signal, types[signal.typ_id], circuit.intmats)
-    # Repeated native times are not sorted or deduplicated silently: those curves are left out.
-    assert {name: len(table.x_points) for name, table in tables.items()} == {'array_u3_t': 8}
+    # Repeated native times retain the original jump coordinates and declaration order.
+    assert {name: len(table.x_points) for name, table in tables.items()} == {'array_u1_t': 7, 'array_u2_t': 4, 'array_u3_t': 8}

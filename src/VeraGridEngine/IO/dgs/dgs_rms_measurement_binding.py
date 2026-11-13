@@ -11,6 +11,7 @@ import re
 from typing import Dict, List, Set, Tuple
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
@@ -29,6 +30,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkSlot,
     DGSElement,
     ElmComp,
+    ElmGenstat,
     ElmPhi,
     StaCubic,
     StaImea,
@@ -866,7 +868,7 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
     if isinstance(source_device, VSC):
         power_base_mva = float(source_device.rate)
     else:
-        if isinstance(source_device, Transformer2W):
+        if isinstance(source_device, (Transformer2W, Line, SeriesReactance)):
             power_base_mva = float(source_device.rate)
         else:
             if isinstance(source_device, Generator):
@@ -880,10 +882,60 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
         return power_base_mva
 
 
+
+def _get_ac_current_meter_unit_scale(meter: StaImea, measured_bus: Bus,
+                                     system_base_mva: float) -> float:
+    """Convert network AC current to native physical/user-defined output units.
+
+    PF2024 current measurement section 2: mode 0 outputs kA, mode 1 uses
+    the connected equipment rating, and mode 2 uses Inom (in kA). The latter
+    two physical-unit selections must not inherit the system per-unit base.
+    Mode 1 is resolved separately from the exact measured equipment contract.
+    """
+    if meter.i_mode == 1:
+        return 1.0
+    if meter.i_mode not in (0, 2):
+        raise ValueError('Unsupported native AC current meter output base')
+    if (not math.isfinite(system_base_mva) or system_base_mva <= 0.0
+            or not math.isfinite(measured_bus.Vnom) or measured_bus.Vnom <= 0.0):
+        raise ValueError('Native AC current meter requires positive system and voltage bases')
+    scale = system_base_mva/(math.sqrt(3.0)*float(measured_bus.Vnom))
+    if meter.i_mode == 2:
+        if not math.isfinite(meter.Inom) or meter.Inom <= 0.0:
+            raise ValueError('Native user-defined current meter requires positive Inom')
+        scale /= float(meter.Inom)
+    return scale
+
+def _native_meter_output_aliases(circuit: DgsCircuit, source_slot_id: str) -> Dict[str, str]:
+    """Use both native connector ordinals to map receiver names to native outputs."""
+    slots = {slot.ID: slot for slot in circuit.blkslots}
+    source = slots[source_slot_id]
+    aliases: Dict[str, str] = {}
+    for cable in circuit.blksigs:
+        if str(cable.pnodfrom).lstrip('#') != source_slot_id:
+            continue
+        target = slots.get(str(cable.pnodto).lstrip('#'))
+        if target is None:
+            continue
+        source_port, target_port = int(cable.inodfrom), int(cable.inodto)
+        if not 0 <= source_port < len(source.outputs) or not 0 <= target_port < len(target.inputs):
+            raise ValueError('Native meter cable has an invalid source or target port')
+        outputs = [name.strip() for name in source.outputs[source_port].split(';')]
+        inputs = [name.strip() for name in target.inputs[target_port].split(';')]
+        if len(outputs) != len(inputs):
+            raise ValueError('Native meter cable has mismatched vector sizes')
+        for name, output in zip(inputs, outputs):
+            if name in aliases and aliases[name] != output:
+                raise ValueError('Native meter receiver alias has conflicting output ports')
+            aliases[name] = output
+    return aliases
+
+
 def _build_voltage_alias_expressions(
         meter: StaVmea,
         signal_names: List[str],
         measured_bus: Bus,
+        output_channels: Dict[str, str] | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported voltage-slot aliases to physical bus expressions.
@@ -891,6 +943,7 @@ def _build_voltage_alias_expressions(
     :param meter: Parsed native voltage meter.
     :param signal_names: Scalar outgoing BlkSig aliases.
     :param measured_bus: Exact measured VeraGrid bus.
+    :param output_channels: Receiver-to-native output names proved by cable ordinals.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -926,17 +979,22 @@ def _build_voltage_alias_expressions(
     source_expression: Expr
 
     for signal_name in signal_names:
-        normalized_name = signal_name.lower()
+        native_channel = output_channels.get(signal_name, signal_name) if output_channels else signal_name
+        normalized_name = native_channel.lower()
+        native_name = next((name for name in native_outputs if name.lower() == normalized_name), None)
+        if native_name is not None and normalized_name not in ("fe", "fref"):
+            alias_expressions[signal_name] = native_outputs[native_name]
+            continue
         if "u1r" in normalized_name or normalized_name in ("ur", "xr_pos", "alpha"):
             source_expression = native_outputs["ur"]
         else:
             if "u1i" in normalized_name or normalized_name in ("ui", "xi_pos", "beta"):
                 source_expression = native_outputs["ui"]
             else:
-                if normalized_name.startswith("cosphi"):
+                if normalized_name.startswith("cosphi") or normalized_name == "cosref":
                     source_expression = sym.cos(voltage_angle)
                 else:
-                    if normalized_name.startswith("sinphi"):
+                    if normalized_name.startswith("sinphi") or normalized_name == "sinref":
                         source_expression = sym.sin(voltage_angle)
                     else:
                         if "phi" in normalized_name:
@@ -1005,21 +1063,22 @@ def _build_pll_alias_expressions(
         normalized_name: str
         for signal_name in signal_names:
             normalized_name = signal_name.lower()
-            if normalized_name.startswith("cosphi"):
+            if normalized_name.startswith("cosphi") or normalized_name == "cosref":
                 alias_expressions[signal_name] = Const(1.0)
             else:
-                if normalized_name.startswith("sinphi"):
+                if normalized_name.startswith("sinphi") or normalized_name == "sinref":
                     alias_expressions[signal_name] = Const(0.0)
                 else:
                     is_hertz_frequency_alias: bool = (
                         signal_name == "Fmeas"
                         or "_hz" in normalized_name
                         or normalized_name.endswith("hz")
+                        or normalized_name == "mx_f"
                     )
                     if is_hertz_frequency_alias:
                         alias_expressions[signal_name] = Const(float(circuit.fBase))
                     else:
-                        if normalized_name == "fmeas":
+                        if normalized_name in ("fmeas", "f_meas", "f_meas1"):
                             alias_expressions[signal_name] = Const(1.0)
                         else:
                             pass
@@ -1067,20 +1126,21 @@ def _build_pll_alias_expressions(
                 signal_name == "Fmeas"
                 or "_hz" in normalized_name
                 or normalized_name.endswith("hz")
+                        or normalized_name == "mx_f"
             )
             if is_hertz_frequency_alias:
                 source_var = native_outputs.get("Fmeas", None)
             else:
-                if normalized_name == "fmeas":
+                if normalized_name in ("fmeas", "f_meas", "f_meas1"):
                     source_var = native_outputs.get("fmeas", None)
                 else:
                     if normalized_name == "fmeas_hz" or normalized_name == "fmeashz":
                         source_var = native_outputs.get("Fmeas", None)
                     else:
-                        if normalized_name.startswith("cosphi"):
+                        if normalized_name.startswith("cosphi") or normalized_name == "cosref":
                             source_var = native_outputs.get("cosphi", None)
                         else:
-                            if normalized_name.startswith("sinphi"):
+                            if normalized_name.startswith("sinphi") or normalized_name == "sinref":
                                 source_var = native_outputs.get("sinphi", None)
                             else:
                                 source_var = native_outputs.get(signal_name, None)
@@ -1101,6 +1161,7 @@ def _build_current_alias_expressions(
         source_terminal_index: int,
         system_base_mva: float,
         host_model: Block | None = None,
+        output_channels: Dict[str, str] | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported current-slot aliases to physical terminal expressions.
@@ -1112,6 +1173,7 @@ def _build_current_alias_expressions(
     :param source_terminal_index: Measured DGS terminal ordinal.
     :param system_base_mva: VeraGrid circuit power base in MVA.
     :param host_model: Imported consumer model declaring any input-base conversion.
+    :param output_channels: Receiver-to-native output names proved by cable ordinals.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -1157,7 +1219,7 @@ def _build_current_alias_expressions(
         p=active_power,
         q=reactive_power,
     )
-    current_scale: float = 1.0
+    current_scale: float = _get_ac_current_meter_unit_scale(meter, measured_bus, system_base_mva)
     device_power_base_mva: float | None = _get_device_power_base_mva(
         source_device=source_device,
     )
@@ -1197,7 +1259,12 @@ def _build_current_alias_expressions(
     normalized_name: str
 
     for signal_name in signal_names:
-        normalized_name = signal_name.lower()
+        native_channel = output_channels.get(signal_name, signal_name) if output_channels else signal_name
+        normalized_name = native_channel.lower()
+        native_name = next((name for name in native_outputs if name.lower() == normalized_name), None)
+        if native_name is not None:
+            alias_expressions[signal_name] = Const(current_scale) * native_outputs[native_name]
+            continue
         if "i1r" in normalized_name or normalized_name in ("ir", "xr_pos", "alpha"):
             alias_expressions[signal_name] = Const(current_scale) * native_outputs["ir"]
         else:
@@ -1409,6 +1476,36 @@ def _infer_current_meter_input_voltage_gain(
         return 1.0
 
 
+def _get_ideal_switch_junction_pq_expressions(
+        circuit: MultiCircuit,
+        source_device: DynamicDevice,
+        source_terminal_index: int,
+) -> Tuple[Expr | None, Expr | None]:
+    """Recover ideal-switch power at an exact two-branch junction by KCL.
+
+    Load flow merges ideal switch buses and does not retain the switch flow.
+    The adjacent finite branch retains its solved terminal power, making this
+    relay valid both during initialization and during dynamic execution.
+    """
+    if not isinstance(source_device, Switch) or not source_device.active:
+        return None, None
+    if source_terminal_index not in (0, 1) or source_device.R ** 2 + source_device.X ** 2 > 1e-24:
+        return None, None
+    bus = source_device.bus_from if source_terminal_index == 0 else source_device.bus_to
+    if any(device.active and device.bus is bus for device in circuit.get_injection_devices_iter()):
+        return None, None
+    neighbors = [branch for branch in circuit.get_branches_iter(add_switch=True)
+                 if branch is not source_device and branch.active
+                 and (branch.bus_from is bus or branch.bus_to is bus)]
+    if len(neighbors) != 1 or isinstance(neighbors[0], Switch):
+        return None, None
+    neighbor = neighbors[0]
+    active, reactive = _get_device_pq_expressions(neighbor, 0 if neighbor.bus_from is bus else 1)
+    if active is None or reactive is None:
+        return None, None
+    return -active, -reactive
+
+
 def _build_power_alias_expressions(
         meter: StaPqmea,
         signal_names: List[str],
@@ -1418,6 +1515,7 @@ def _build_power_alias_expressions(
         circuit: MultiCircuit,
         host_device: DynamicDevice,
         import_metadata: DgsImportMetadata | None = None,
+        native_source: DGSElement | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported P/Q-slot aliases to physical terminal power expressions.
@@ -1430,6 +1528,7 @@ def _build_power_alias_expressions(
     :param circuit: Canonical circuit used for exact topology validation.
     :param host_device: Dynamic equipment root consuming the measurement.
     :param import_metadata: Shared metadata registry for an owned DGS import.
+    :param native_source: Exact source row supplying a rating absent from the host class.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -1447,6 +1546,9 @@ def _build_power_alias_expressions(
         import_metadata=import_metadata,
     )
     if active_power is None or reactive_power is None:
+        active_power, reactive_power = _get_ideal_switch_junction_pq_expressions(
+            circuit, source_device, source_terminal_index)
+    if active_power is None or reactive_power is None:
         active_power, reactive_power = _get_device_pq_expressions(
             source_device=source_device,
             source_terminal_index=source_terminal_index,
@@ -1457,22 +1559,26 @@ def _build_power_alias_expressions(
         return dict()
     else:
         pass
-    orientation: float
-    if meter.i_orient == 0:
+    # Injection P/Q is positive into the network; branch terminal P/Q is
+    # positive from the bus into the element.
+    injection = not isinstance(source_device, BranchParent)
+    if meter.i_orient == 2:
         orientation = 1.0
     else:
-        # PowerFactory exports the reversed StaPqmea orientation as ``1`` in
-        # current DGS 7.2 files. Older/hand-authored DGS fixtures can encode
-        # the same selected state as ``-1``; zero is the only native state
-        # that retains the physical terminal sign.
-        orientation = -1.0
-    power_scale: float
-    if meter.Snom > 0.0 and system_base_mva > 0.0:
-        # The meter exports p.u. on its own Snom while the RMS network stores
-        # terminal power on MultiCircuit.Sbase.
+        orientation = (-1.0 if injection else 1.0) * (1.0 if meter.i_orient == 0 else -1.0)
+    if meter.i_mode == 0:
+        power_scale = system_base_mva  # physical MW/Mvar
+    elif meter.i_mode == 1:
+        device_base = _get_device_power_base_mva(source_device)
+        if isinstance(native_source, ElmGenstat):
+            device_base = float(native_source.sgn) * max(1, int(native_source.ngnum))
+        if device_base is None or device_base <= 0.0:
+            return dict()
+        power_scale = system_base_mva / device_base
+    elif meter.i_mode == 2 and meter.Snom > 0.0:
         power_scale = system_base_mva / float(meter.Snom)
     else:
-        power_scale = 1.0
+        return dict()
     native_outputs: Dict[str, Expr] = build_rms_power_meter_outputs_from_pq(
         p=Const(orientation * power_scale) * active_power,
         q=Const(orientation * power_scale) * reactive_power,
@@ -1481,7 +1587,7 @@ def _build_power_alias_expressions(
     signal_name: str
 
     for signal_name in signal_names:
-        if signal_name.lower().startswith("q"):
+        if signal_name.lower().startswith("q") or signal_name.lower().endswith("_q"):
             alias_expressions[signal_name] = native_outputs["q"]
         else:
             alias_expressions[signal_name] = native_outputs["p"]
@@ -1846,7 +1952,16 @@ def _promote_meter_dependent_startup_inputs(
     expression_var: Var
     input_var: Var
 
-    for candidate_block in host_model.get_all_blocks():
+    blocks = host_model.get_all_blocks()
+    # A receiving input can also be the exact output of another controller.
+    # Its inc() seeds closed-loop initialization but does not make it a held
+    # setpoint. Only otherwise unowned inputs may be promoted to parameters.
+    produced_uids = {variable.uid for block in blocks for variable in block.state_vars}
+    for block in blocks:
+        for equation in block.algebraic_eqs:
+            if isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var):
+                produced_uids.add(equation.left.uid)
+    for candidate_block in blocks:
         initial_items: List[Tuple[Var, Expr]] = list(
             candidate_block.init_eqs.items()
         )
@@ -1863,7 +1978,7 @@ def _promote_meter_dependent_startup_inputs(
                     depends_on_meter = True
                 else:
                     pass
-            if is_input and depends_on_meter:
+            if is_input and depends_on_meter and initial_var.uid not in produced_uids:
                 candidate_block.init_eqs.pop(initial_var, None)
                 candidate_block.event_dict[initial_var] = initial_expr
             else:
@@ -1980,7 +2095,11 @@ def _connect_meter_aliases(
         # placeholders with the established physical FID/side expressions.
         meter_block = early_meter_block
         output_by_alias_name = early_outputs
-        meter_block.in_vars = list()
+        meter_inputs = {}
+        for source_expression in connected_expressions.values():
+            for source_variable in source_expression.get_vars():
+                meter_inputs[source_variable.uid] = source_variable
+        meter_block.in_vars = list(meter_inputs.values())
         meter_block.algebraic_vars = list(early_outputs.values())
         meter_block.out_vars = list(early_outputs.values())
         meter_block.algebraic_eqs = list(
@@ -1991,6 +2110,7 @@ def _connect_meter_aliases(
             (early_outputs[alias_name], source_expression)
             for alias_name, source_expression in connected_expressions.items()
         )
+        meter_block.post_init_seed_eqs = dict(meter_block.init_eqs)
     elif prepared_meter_block is None:
         meter_block, output_by_alias_name = build_rms_physical_signal_meter_block(
             vf=var_factory,
@@ -2035,6 +2155,7 @@ def _connect_meter_aliases(
                     meter_block.update_model(old=output_var, new=retained_output)
                     output_by_alias_name[alias_name] = retained_output
                 meter_block.uid = early_meter_block.uid
+                meter_block.out_vars = list(dict((variable.uid, variable) for variable in output_by_alias_name.values()).values())
         else:
             return 0
 
@@ -2361,6 +2482,7 @@ def bind_dgs_rms_measurements(
     :return: Structured native-meter binding report.
     """
     report: DgsRmsMeasurementBindingReport = DgsRmsMeasurementBindingReport()
+    finalized_models: Dict[int, Block] = {}
     dgs_element_by_id: Dict[str, DGSElement] = _build_dgs_element_index(
         dgs_circuit=dgs_circuit,
     )
@@ -2432,11 +2554,32 @@ def bind_dgs_rms_measurements(
         else:
             pass
 
+    nested_root_ids = set()
+    for candidate_root in eligible_root_by_id.values():
+        nested_root_ids.update(entry.element_id for entry in extract_elmcomp_direct_instances(dgs_circuit, candidate_root)
+                               if entry.element_kind == "ElmComp")
     for root_id, root_element in eligible_root_by_id.items():
+        if root_id in nested_root_ids:
+            continue
         raw_entries: List[ElmCompInstanceEntry] = extract_elmcomp_direct_instances(
             circuit=dgs_circuit,
             root_element=root_element,
         )
+        # Nested structural composites share the physical host of their root.
+        # Keep their exact slot FIDs when binding physical measurements.
+        pending_composites = [entry.element_id for entry in raw_entries
+                              if entry.element_kind == "ElmComp"]
+        visited_composites = {root_id}
+        while pending_composites:
+            nested_id = pending_composites.pop()
+            nested_root = dgs_element_by_id.get(nested_id)
+            if nested_id in visited_composites or not isinstance(nested_root, ElmComp):
+                continue
+            visited_composites.add(nested_id)
+            nested_entries = extract_elmcomp_direct_instances(dgs_circuit, nested_root)
+            raw_entries.extend(nested_entries)
+            pending_composites.extend(entry.element_id for entry in nested_entries
+                                      if entry.element_kind == "ElmComp")
         entries: List[ElmCompInstanceEntry] = get_unique_elmcomp_slot_entries(
             entries=raw_entries,
         )
@@ -2515,6 +2658,7 @@ def bind_dgs_rms_measurements(
                 host_model = None
 
         if host_model is not None:
+            finalized_models[id(host_model)] = host_model
             template_child_block_by_slot_id: Dict[str, Block] = (
                 child_blocks_by_root_and_slot_id.get(root_id, dict())
             )
@@ -2525,7 +2669,14 @@ def bind_dgs_rms_measurements(
                     template_block_by_slot_id=template_child_block_by_slot_id,
                 )
             )
+            processed_meter_ids = set()
             for entry in entries:
+                meter_entries = [entry]
+                if entry.element_id is not None and isinstance(dgs_element_by_id.get(entry.element_id), (StaVmea, StaImea, StaPqmea, ElmPhi)):
+                    if entry.element_id in processed_meter_ids:
+                        continue
+                    processed_meter_ids.add(entry.element_id)
+                    meter_entries = [candidate for candidate in entries if candidate.element_id == entry.element_id]
                 if entry.slot_id is None:
                     pass
                 else:
@@ -2572,6 +2723,10 @@ def bind_dgs_rms_measurements(
                                 source_slot_id=entry.slot_id,
                             )
                         )
+                        for meter_entry in meter_entries:
+                            for alias in _get_native_source_target_signal_names(dgs_circuit, meter_entry.slot_id):
+                                if alias not in target_signal_names:
+                                    target_signal_names.append(alias)
                         if len(target_signal_names) > 0:
                             signal_names = target_signal_names
                         else:
@@ -2587,6 +2742,33 @@ def bind_dgs_rms_measurements(
                                 signal_names = list([implicit_target_name])
                     else:
                         pass
+                    # A centrally assembled meter can already own the exact
+                    # runtime outputs consumed by this host. Rebinding by display
+                    # aliases would duplicate its state or change its units.
+                    if isinstance(meter_element, ElmPhi):
+                        kind = (RmsPhysicalMeterKind.VOLTAGE if isinstance(meter_element, StaVmea)
+                                else RmsPhysicalMeterKind.CURRENT if isinstance(meter_element, StaImea)
+                                else RmsPhysicalMeterKind.POWER if isinstance(meter_element, StaPqmea)
+                                else RmsPhysicalMeterKind.PHASE_LOCKED_LOOP)
+                        early_name = _get_veragrid_meter_name(kind, str(meter_element.ID))
+                        early_blocks = [block for block in host_model.get_all_blocks() if block.name == early_name]
+                        if len(early_blocks) == 1:
+                            early = early_blocks[0]
+                            consumed = {variable.uid for block in host_model.get_all_blocks() if block is not early
+                                        for equation in list(block.algebraic_eqs) + list(block.state_eqs)
+                                        for variable in equation.get_vars()}
+                            for block in host_model.get_all_blocks():
+                                if block is early:
+                                    continue
+                                consumed.update(variable.uid for variable in block.in_vars)
+                                for expression in (list(block.init_eqs.values()) + list(block.event_dict.values())
+                                                   + list(block.mode_dict.values())):
+                                    if isinstance(expression, Expr):
+                                        consumed.update(variable.uid for variable in expression.get_vars())
+                            connected = sum(variable.uid in consumed for variable in early.out_vars)
+                            if connected:
+                                report.record_bound_meter(connected)
+                                continue
                     alias_expressions: Dict[str, Expr] = dict()
                     prepared_meter_block: Block | None = None
                     meter_target_fid: str | None = None
@@ -2613,6 +2795,7 @@ def bind_dgs_rms_measurements(
                                 meter=meter_element,
                                 signal_names=signal_names,
                                 measured_bus=measured_bus,
+                                output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
                             )
                     else:
                         if isinstance(meter_element, StaImea):
@@ -2675,6 +2858,7 @@ def bind_dgs_rms_measurements(
                                         source_terminal_index=source_terminal_index,
                                         system_base_mva=float(circuit.Sbase),
                                         host_model=host_model,
+                                        output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
                                     )
                         else:
                             if isinstance(meter_element, StaPqmea):
@@ -2714,6 +2898,7 @@ def bind_dgs_rms_measurements(
                                             meter=meter_element,
                                             signal_names=signal_names,
                                             source_device=power_device,
+                                            native_source=dgs_element_by_id.get(str(power_device.idtag)),
                                             source_terminal_index=power_terminal_index,
                                             system_base_mva=float(circuit.Sbase),
                                             circuit=circuit,
@@ -2881,7 +3066,21 @@ def bind_dgs_rms_measurements(
                                     value=entry.element_id,
                                 )
                             else:
-                                host_targets_by_name = _build_exact_meter_targets(dgs_circuit=dgs_circuit, source_slot_id=entry.slot_id, child_block_by_slot_id=child_block_by_slot_id)
+                                host_targets_by_name = {}
+                                for meter_entry in meter_entries:
+                                    for alias, targets in _build_exact_meter_targets(dgs_circuit, meter_entry.slot_id, child_block_by_slot_id).items():
+                                        existing_targets = host_targets_by_name.setdefault(alias, [])
+                                        existing_targets.extend(target for target in targets if all(target.uid != other.uid for other in existing_targets))
+                                # Equipment assembly removes internally wired
+                                # commands from its public input list. Retain
+                                # those exact early output UIDs using this
+                                # meter's FID and exported cable aliases.
+                                early_name = _get_veragrid_meter_name(physical_meter_kind, str(meter_element.ID))
+                                early_blocks = [block for block in host_model.get_all_blocks() if block.name == early_name]
+                                if len(early_blocks) == 1:
+                                    for variable in early_blocks[0].out_vars:
+                                        if variable.name in signal_names:
+                                            host_targets_by_name.setdefault(variable.name, [variable])
                                 if (
                                         isinstance(
                                             meter_element,
@@ -2957,4 +3156,18 @@ def bind_dgs_rms_measurements(
                 else:
                     pass
 
+    # Complete physical and nested aliases before resolving runtime storage.
+    # Held defaults on receiving inputs must not shadow a defining equation
+    # elsewhere in the canonical graph (including ride-through flag outputs).
+    for model in finalized_models.values():
+        blocks = model.get_all_blocks()
+        solved_uids = {variable.uid for block in blocks for variable in block.state_vars}
+        for block in blocks:
+            for equation in block.algebraic_eqs:
+                if isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var):
+                    solved_uids.add(equation.left.uid)
+        for block in blocks:
+            for variable in list(block.event_dict):
+                if variable.uid in solved_uids:
+                    block.init_eqs.setdefault(variable, block.event_dict.pop(variable))
     return report

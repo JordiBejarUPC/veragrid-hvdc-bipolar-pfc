@@ -78,10 +78,26 @@ Run from the repository root:
 
 ```bash
 .venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory
-PYTHONPATH=src .venv/bin/python trunk/power_factory_validation/dgs_contract_variants/audit_native_fixtures.py src/tests/data/grids/DGS/native_options_pf2024 --output /tmp/dgs-import-audit.json
-python3 trunk/power_factory_validation/dgs_contract_variants/compare_exports.py src/tests/data/grids/DGS/native_options_pf2024/bess_base.dgs src/tests/data/grids/DGS/native_options_pf2024/bess_virtual_admittance_dynamic.dgs --match-paths
+PYTHONPATH=src .venv/bin/python trunk/power_factory_validation/dgs_contract_variants/audit_native_fixtures.py trunk/native_options_pf2024 --output /tmp/dgs-import-audit.json
+python3 trunk/power_factory_validation/dgs_contract_variants/compare_exports.py trunk/native_options_pf2024/bess_base.dgs trunk/native_options_pf2024/bess_virtual_admittance_dynamic.dgs --match-paths
 ```
 
 The validated Windows exporter and exact monitor definitions are in
 `../power_factory_validation/dgs_contract_variants`. See its README for
 PowerFactory prerequisites and export procedure.
+
+## Private-fixture regression tests
+
+The tests removed from the public suite in `cb2e013c37` are restored in
+`tests/`, beside these DGS exports. They are run explicitly and use paths
+relative to this directory; no fixture copy under `src/tests/data` is needed.
+
+From the repository root:
+
+```bash
+.venv/bin/python -m pytest -q trunk/native_options_pf2024/tests
+```
+
+The local test configuration adds the repository `src/` directory to the
+Python import path. The tests cover export integrity, native option differences,
+BESS wiring, AVR ownership and AVR initialization with its first RMS step.

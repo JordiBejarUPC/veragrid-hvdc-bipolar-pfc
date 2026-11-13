@@ -262,8 +262,9 @@ class ProfilesModel(WrappableTableModel):
         if index.isValid():
             c: int = index.column()
             r: int = index.row()
-            profile_attr_name: str = self.elements[c].properties_with_profile[self.magnitude]
-            profile: Any = getattr(self.elements[c], profile_attr_name)
+            profile: Any = self.elements[c].get_profile(self.magnitude)
+            if profile is None:
+                return None
 
             if role == QtCore.Qt.ItemDataRole.DisplayRole:
                 if self.data_format is bool:
@@ -301,8 +302,9 @@ class ProfilesModel(WrappableTableModel):
         c: int = index.column()
         if c not in self.non_editable_indices:
             r: int = index.row()
-            profile_attr_name: str = self.elements[index.column()].properties_with_profile[self.magnitude]
-            profile: Any = getattr(self.elements[index.column()], profile_attr_name)
+            profile: Any = self.elements[c].get_profile(self.magnitude)
+            if profile is None:
+                return False
 
             if role == QtCore.Qt.ItemDataRole.CheckStateRole and self.data_format is bool:
                 value = value == QtCore.Qt.CheckState.Checked or value == int(QtCore.Qt.CheckState.Checked.value)
@@ -338,7 +340,7 @@ class ProfilesModel(WrappableTableModel):
         :return:
         """
 
-        if self._hide_headers_mode is True:
+        if self._hide_headers_mode:
             return None
 
         if role == QtCore.Qt.ItemDataRole.DisplayRole:
@@ -535,10 +537,9 @@ class ProfilesModel(WrappableTableModel):
         data = dict()
 
         for col in columns:
-            # profile_property = self.elements[col].properties_with_profile[self.magnitude]
-            # data[col] = getattr(self.elements[col], profile_property).copy()
-            data[col] = self.elements[col].get_profile(self.magnitude)
-            # TODO: check if devices do not have a profile
+            profile = self.elements[col].get_profile(self.magnitude)
+            if profile is not None:
+                data[col] = profile
 
         self.history.add_state(action_name, data)
 
@@ -549,8 +550,9 @@ class ProfilesModel(WrappableTableModel):
         :return:
         """
         for col, array in data.items():
-            profile_property = self.elements[col].properties_with_profile[self.magnitude]
-            setattr(self.elements[col], profile_property, array)
+            prop = self.elements[col].registered_properties.get(self.magnitude, None)
+            if prop is not None:
+                self.elements[col].set_profile(prop=prop, arr=array)
 
     def undo(self):
         """

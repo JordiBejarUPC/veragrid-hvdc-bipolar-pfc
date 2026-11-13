@@ -325,14 +325,15 @@ class FluidNode(PhysicalDevice):
         """
         return get_at(self.min_soc, self.min_soc_prof, t, scn_idx)
 
-    def copy(self):
+    def copy(self, forced_new_idtag: bool = False) -> 'FluidNode':
         """
         Make a deep copy of this object
+        :param forced_new_idtag: Generate a new idtag instead of preserving the existing one.
         :return: Copy of this object
         """
 
         # make a new instance (separated object in memory)
-        fluid_node = FluidNode()
+        fluid_node = FluidNode(idtag=None if forced_new_idtag else self.idtag)
 
         fluid_node.min_level = self.min_level  # hm3
         fluid_node.max_level = self.max_level  # hm3

@@ -107,9 +107,12 @@ class MapDiagram(BaseDiagram):
         count = 0
         for dev_tpe_str, points_group in self.data.items():
             for idtag, location in points_group.locations.items():
-                lon += location.longitude
-                lat += location.latitude
-                count += 1
+                if isinstance(location, MapLocation):
+                    lon += location.longitude
+                    lat += location.latitude
+                    count += 1
+                else:
+                    pass
 
         if count > 0:
             lat /= count

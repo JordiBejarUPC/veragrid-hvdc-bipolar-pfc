@@ -288,7 +288,7 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         elif isinstance(pf_results, PowerFlowResults3Ph):
             self.problem = EmtProblemDae(grid=grid,
                                          options=emt_options,
-                                         pf_results_3Ph=pf_results,
+                                         pf_results_3ph=pf_results,
                                          logger=self.logger)
         
         # self.results: SmallSignalStabilityEmtResults = SmallSignalStabilityEmtResults(multipliers=np.empty(0),
@@ -336,15 +336,16 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         # A completed period must belong to a finite, fully converged assessment.
         if (not sim_result[4] or steps_per_period <= 0
                 or t_full.shape[0] != expected_samples or y_full.shape[0] != expected_samples
-                or t_full.shape[0] < steps_per_period
+                or t_full.shape[0] < steps_per_period + 1
                 or not np.all(np.isfinite(t_full)) or not np.all(np.isfinite(y_full))):
             self.logger.add_error("EMT limit-cycle capture is unavailable: failed, nonfinite or incomplete history.")
             self.results = None
             return y_full[:0, :], t_full[:0], None, static_params, n_event_params
         else:
             pass
-        y_limit = y_full[-steps_per_period:]
-        t_limit = t_full[-steps_per_period:]
+        # A period of N integration steps has N + 1 endpoint samples.
+        y_limit = y_full[-(steps_per_period + 1):]
+        t_limit = t_full[-(steps_per_period + 1):]
 
         jacobian_evaluator = self.problem.get_floquet_jacobian_evaluator(solver.vec_jacobian)
 
