@@ -111,7 +111,7 @@ class Comparison:
 
     __slots__ = ("lhs", "op", "rhs")
 
-    def __init__(self, lhs: "Expr", op: CmpOp, rhs: "Expr"):
+    def __init__(self, lhs: "Expr", op: CmpOp, rhs: "Expr | NUMBER"):
         """
         Comparison constructor
         :param lhs: Left-hand side
@@ -120,7 +120,7 @@ class Comparison:
         """
         self.lhs: Expr = lhs
         self.op: CmpOp = op
-        self.rhs: Expr = rhs
+        self.rhs: Expr | NUMBER = rhs
 
     def to_expression(self) -> "Expr":
         """
@@ -2864,10 +2864,13 @@ def get_symbolic_parser_function_arity(function_name: str) -> int | None:
     return result
 
 
-def symbolic_to_string(expr: Expr | Comparison) -> str:
+def symbolic_to_string(expr: Expr | Comparison | NUMBER) -> str:
     """
     Convert a symbolic expression into a string (parsable by parse_expr).
     """
+
+    if isinstance(expr, NUMBER):
+        return str(expr)
     if isinstance(expr, Const):
         return str(expr.value)
     elif isinstance(expr, Var):

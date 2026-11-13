@@ -1974,52 +1974,56 @@ class Block:
         var_pf_ref: VarPowerFlowReferenceType
         mdl_var: Var | None
 
+        substitutions: Dict[Expr | str, Expr] = dict()
+        for old_var, new_var in var_mapping.items():
+            substitutions[old_var] = new_var
+
         for old_var, replacement_var in var_mapping.items():
             procedural_var_mapping[old_var] = replacement_var
             procedural_var_mapping[old_var.name] = replacement_var
 
         for i, eq in enumerate(self.algebraic_eqs):
-            self.algebraic_eqs[i] = eq.subs(var_mapping)
+            self.algebraic_eqs[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.inequalities):
-            self.inequalities[i] = eq.subs(var_mapping)
+            self.inequalities[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.state_eqs):
-            self.state_eqs[i] = eq.subs(var_mapping)
+            self.state_eqs[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.differential_eqs):
-            self.differential_eqs[i] = eq.subs(var_mapping)
+            self.differential_eqs[i] = eq.subs(substitutions)
 
         for var, expr in self.init_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
-            init_eqs_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            init_eqs_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.init_eqs = init_eqs_new
 
         for var, expr in self.diff_init_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
-            diff_init_eqs_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            diff_init_eqs_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.diff_init_eqs = diff_init_eqs_new
 
         for var, expr in self.post_init_seed_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
             post_init_seed_eqs_new[
                 var if new_var is None else new_var
-            ] = expr.subs(var_mapping)
+            ] = expr.subs(substitutions)
         self.post_init_seed_eqs = post_init_seed_eqs_new
 
         for var, expr in self.event_dict.items():
             new_var = uid_mapping.get(var.uid, None)
-            event_dict_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            event_dict_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.event_dict = event_dict_new
 
         for var, expr in self.mode_dict.items():
             new_var = uid_mapping.get(var.uid, None)
-            mode_dict_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            mode_dict_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.mode_dict = mode_dict_new
 
         for var, comp in self.boolean_guards.items():
             new_var = uid_mapping.get(var.uid, None)
-            boolean_guards_new[var if new_var is None else new_var] = comp.subs(var_mapping)
+            boolean_guards_new[var if new_var is None else new_var] = comp.subs(substitutions)
         self.boolean_guards = boolean_guards_new
 
         for var_pf_ref, mdl_var in self.external_mapping.items():
