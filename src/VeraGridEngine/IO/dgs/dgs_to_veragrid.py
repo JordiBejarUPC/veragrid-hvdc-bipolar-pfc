@@ -45,6 +45,7 @@ from VeraGridEngine.IO.dgs.dgs_shunt_admittance import get_elmshnt_step_admittan
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
+from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
 
 from VeraGridEngine.IO.dgs.dgs_objects import *
@@ -5585,13 +5586,13 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
 
-    if elmasm.i_mot == 0:  # Check that the asynchronous machine is a Generator
+    if elmasm.i_mot in (0, 1):  # Both roles use signed network injections.
 
-        if elmasm.idfig == 0:  # Also check that it is a Standard Asynchronous Machine
+        if elmasm.idfig in (0, 2):  # The single-cage PF Q law depends on resistance/slip.
 
             if elmasm.bustp == 'AS' and elmasm.pmode == 0:  # Finally, check the bus type and the power input mode
 
-                P: float = float(elmasm.pgini)  # AG active power P
+                P: float = float(elmasm.pgini) if elmasm.i_mot == 0 else -float(elmasm.pgini)
 
                 typasmo: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)  # AG type
 
@@ -5617,6 +5618,13 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
                                         Rr=Rr,
                                         Xr=Xr,
                                         tpe=GeneratorType.Asynchronous)
+
+                    # TODO: Add other rotor/saturation injection laws in the PF
+                    # formulation without introducing device/data-structure fields.
+                    if typasmo.i_cage != 0 or typasmo.i_cdisp not in (None, 0) or typasmo.i_sat not in (None, 0):
+                        raise ValueError('ElmAsm import currently supports only an unsaturated single cage without current displacement')
+                    else:
+                        pass
 
                     # TypAsmo nslty is D:Y:YN. Do not give a delta machine the
                     # default grounded-star homopolar path of a generic generator.
@@ -5680,7 +5688,7 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
 
     else:
         logger.add_warning(
-            msg=f"The asynchronous machine is not a generator, is a motor!",
+            msg="Unsupported asynchronous machine generator/motor role",
             device=name,
             device_class="ElmAsm",
             value=elmasm.i_mot
@@ -5746,7 +5754,8 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
                            typasmo_dict: Dict[str, TypAsmo],
                            logger: Logger,
                            cubics_by_objid: Dict[str, List[StaCubic]],
-                           bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                           bus_by_term_id: Dict[str, dev.Bus],
+                           use_native_rms: bool = False) -> None:
     """
     Add elmasm generators.
 
@@ -5757,6 +5766,7 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
+    :param use_native_rms: Require and install the native induction RMS model.
     :return: Function result.
     """
     for elmasm in dgs_grid.elmasms:
@@ -5774,6 +5784,21 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
                 parallel_count=parallel_count
             )
             grid.add_generator(bus=bus, api_obj=gen)
+            controlled: bool = any(composite.outserv == 0
+                and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
+                for composite in dgs_grid.elmcomps)
+            if use_native_rms and gen.active and not controlled:
+                machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
+                if machine_type is not None:
+                    template: RmsModelTemplate = build_dgs_asm_template(
+                        factory=grid.var_factory, source=elmasm, machine_type=machine_type,
+                        system_mva=grid.Sbase, terminal_kv=bus.Vnom)
+                    gen.rms_template = template
+                    grid.add_rms_model(template)
+                else:
+                    raise ValueError('Native ElmAsm RMS requires an exported TypAsmo')
+            else:
+                pass
 
 
 def _add_elmvac_voltage_source(
@@ -8995,6 +9020,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
+        use_native_rms=use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS,
     )
     _add_elmvac_loads(
         dgs_grid=dgs_grid,
@@ -9372,6 +9398,22 @@ def dgs_to_circuit(path: str,
             dgs_dyn_parser.dynamic_model_import.report_inputs_without_source()
 
 
+    else:
+        pass
+
+    if use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS:
+        for source_asm in dgs_grid.elmasms:
+            if source_asm.outserv == 0:
+                source_id: str | None = _ref_id(source_asm.ID)
+                count: int = _get_parallel_device_count(int(source_asm.ngnum))
+                expected_ids: set[str | None] = set(_get_parallel_device_idtag(source_id, index, count) for index in range(count))
+                imported_hosts: list[dev.Generator] = list(host for host in grid.generators if host.idtag in expected_ids)
+                if not imported_hosts or any(host.rms_template is None for host in imported_hosts):
+                    raise ValueError('Native ElmAsm model could not be constructed and bound: ' + source_asm.loc_name)
+                else:
+                    pass
+            else:
+                pass
     else:
         pass
 

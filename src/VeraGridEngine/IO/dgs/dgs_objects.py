@@ -1042,9 +1042,19 @@ class ElmAsm(DGSElement):
         "bustp",
         "cCategory",
         "pmode",
+        "c_pmod",
+        "Jme",
+        "gratio",
+        "mdmex",
+        "iAstabint",
+        "iconfed",
+        "iopt_slip",
+        "iUseStart",
+        "slipset",
     )
     element_type = 'ElmAsm'
     properties_list = [
+        DgsProperty('c_pmod', 'p', 'Assigned composite model', py_name='c_pmod', optional=True),
         DgsProperty('FID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
         DgsProperty('loc_name', 'a', 'Name', py_name='loc_name'),
@@ -1060,6 +1070,14 @@ class ElmAsm(DGSElement):
         DgsProperty('bustp', 'a:4', 'Bus type: AS:PQ', py_name='bustp'),
         DgsProperty('cCategory', 'a', 'Plant Category', py_name='cCategory'),
         DgsProperty('pmode', 'i', 'Electrical power:Mechanical power:Mechanical torque', py_name='pmode'),
+        DgsProperty('Jme', 'r', 'Mechanical load inertia in kgm2', py_name='Jme', optional=True),
+        DgsProperty('gratio', 'r', 'Mechanical load gear ratio', py_name='gratio', optional=True),
+        DgsProperty('mdmex', 'r', 'Driven load torque speed exponent', py_name='mdmex', optional=True),
+        DgsProperty('iAstabint', 'i', 'Native induction model selector', py_name='iAstabint', optional=True),
+        DgsProperty('iconfed', 'i', 'Native induction model selector', py_name='iconfed', optional=True),
+        DgsProperty('iopt_slip', 'i', 'Native induction model selector', py_name='iopt_slip', optional=True),
+        DgsProperty('slipset', 'r', 'Fixed operating slip magnitude in percent', py_name='slipset', optional=True),
+        DgsProperty('iUseStart', 'i', 'Use native motor-starting method', py_name='iUseStart', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -1078,6 +1096,15 @@ class ElmAsm(DGSElement):
         self.bustp: str = ''
         self.cCategory: str = ''
         self.pmode: int = 0
+        self.c_pmod: str | None = None
+        self.Jme: float | None = None
+        self.gratio: float | None = None
+        self.mdmex: float | None = None
+        self.iAstabint: int | None = None
+        self.iconfed: int | None = None
+        self.iopt_slip: int | None = None
+        self.iUseStart: int | None = None
+        self.slipset: float | None = None
 
 
 class ElmCoup(DGSElement):
@@ -4888,6 +4915,11 @@ class TypAsmo(DGSElement):
         "xm",
         "rrtrA",
         "xrtrA",
+        "J",
+        "i_sat",
+        "nphase",
+        "i_cdisp",
+        "i_trans",
     )
     element_type = 'TypAsmo'
     properties_list = [
@@ -4902,10 +4934,10 @@ class TypAsmo(DGSElement):
         DgsProperty('cosn', 'r', 'Rated Power Factor', py_name='cosn'),
         DgsProperty('effic', 'r', 'Efficiency in p.u.', py_name='effic'),
         DgsProperty('frequ', 'r', 'Rated Frequency in Hz', py_name='frequ'),
-        DgsProperty('i_cage', 'i', 'Rotor Type: Squirrel Cage:Slip Ring', py_name='i_cage'),
+        DgsProperty('i_cage', 'i', 'Native rotor representation code', py_name='i_cage'),
         DgsProperty('nppol', 'i', 'Number of Pole Pairs', py_name='nppol'),
-        DgsProperty('pgn', 'r', 'Rated Mechanical Power in MW', py_name='pgn'),
-        DgsProperty('sgn', 'r', 'Rated Apparent Power in MVA', py_name='sgn'),
+        DgsProperty('pgn', 'r', 'Rated Mechanical Power in kW', py_name='pgn'),
+        DgsProperty('sgn', 'r', 'Rated Apparent Power in kVA', py_name='sgn'),
         DgsProperty('nslty', 'i', 'Neutral Grounding Type Code', py_name='nslty'),
         DgsProperty('rstr', 'r', 'Stator Resistance in p.u.', py_name='rstr'),
         DgsProperty('xm', 'r', 'Magnetizing Reactance in p.u.', py_name='xm'),
@@ -4914,6 +4946,11 @@ class TypAsmo(DGSElement):
         DgsProperty('xstr', 'r', 'Stator Reactance in p.u.', py_name='xstr'),
         DgsProperty('rrtrA', 'r', 'Rotor resistance in p.u.', py_name='rrtrA'),
         DgsProperty('xrtrA', 'r', 'Rotor reactance in p.u.', py_name='xrtrA'),
+        DgsProperty('J', 'r', 'Machine inertia in kgm2', py_name='J', optional=True),
+        DgsProperty('i_sat', 'i', 'Main flux saturation selector', py_name='i_sat', optional=True),
+        DgsProperty('nphase', 'i', 'Number of phases', py_name='nphase', optional=True),
+        DgsProperty('i_cdisp', 'i', 'Native induction model selector', py_name='i_cdisp', optional=True),
+        DgsProperty('i_trans', 'i', 'Native induction model selector', py_name='i_trans', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -4940,6 +4977,11 @@ class TypAsmo(DGSElement):
         self.xm: float = 0.0
         self.rrtrA: float = 0.0
         self.xrtrA: float = 0.0
+        self.J: float | None = None
+        self.i_sat: int | None = None
+        self.nphase: int | None = None
+        self.i_cdisp: int | None = None
+        self.i_trans: int | None = None
 
 
 class TypFuse(DGSElement):

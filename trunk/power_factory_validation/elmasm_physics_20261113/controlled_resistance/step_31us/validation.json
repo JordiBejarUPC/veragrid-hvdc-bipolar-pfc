@@ -1,0 +1,562 @@
+[
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.030909960987628438"
+      }
+    ],
+    "speed_uids": [
+      17340711835025915651543470676041978143
+    ],
+    "rradd_uids": [
+      267887855474968399899338451930331465682
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0018651040591528556,
+        "initial": 2.484381065315233e-07,
+        "final": 6.873581562594211e-05
+      },
+      "q_mvar": {
+        "max_abs": 0.00019356629974254247,
+        "initial": -1.6021856552583813e-07,
+        "final": -7.75247361683995e-06
+      },
+      "voltage_pu": {
+        "max_abs": 4.30870826795271e-08,
+        "initial": -2.4478786331272318e-08,
+        "final": -2.9853434391213796e-08
+      },
+      "speed": {
+        "max_abs": 1.222067546224892e-05,
+        "initial": -4.750351223492544e-10,
+        "final": -5.106078937444636e-08
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m0_c0_d0"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.006126427004346624"
+      }
+    ],
+    "speed_uids": [
+      221029757230617644188760110459551702258
+    ],
+    "rradd_uids": [
+      40738888648430468367206463998987900580
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0011201131439770862,
+        "initial": 1.2574630323669567e-06,
+        "final": -0.00014523934431043273
+      },
+      "q_mvar": {
+        "max_abs": 0.00010693605649247928,
+        "initial": -9.606300954700941e-07,
+        "final": 1.7231932026184893e-05
+      },
+      "voltage_pu": {
+        "max_abs": 4.258397157119731e-08,
+        "initial": -2.604805693362522e-08,
+        "final": -2.5814715254313114e-08
+      },
+      "speed": {
+        "max_abs": 6.1994765425676945e-06,
+        "initial": -7.157365811139016e-10,
+        "final": -1.475055347421872e-06
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m0_c0_d1"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.007053264998830855"
+      }
+    ],
+    "speed_uids": [
+      229106409954921779792931571806322913302
+    ],
+    "rradd_uids": [
+      117600463492138741025873766392254097362
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0018650556895476456,
+        "initial": 0.0001194629096525901,
+        "final": -0.00023651943462699165
+      },
+      "q_mvar": {
+        "max_abs": 0.00019399720646529062,
+        "initial": -3.972537293250866e-05,
+        "final": 2.6759697143496908e-05
+      },
+      "voltage_pu": {
+        "max_abs": 7.248518596458808e-08,
+        "initial": -7.248518596458808e-08,
+        "final": -2.5067361075770123e-08
+      },
+      "speed": {
+        "max_abs": 1.1002437172225044e-05,
+        "initial": 7.1176753380086666e-09,
+        "final": -1.0981990348213344e-06
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m0_c1_d0"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.012555837995023467"
+      }
+    ],
+    "speed_uids": [
+      24451731921062929935291328436131526908
+    ],
+    "rradd_uids": [
+      67414035895988177129826021877137693629
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0016037759448117583,
+        "initial": 1.9417202932636712e-05,
+        "final": 0.00011105531470345653
+      },
+      "q_mvar": {
+        "max_abs": 0.0001654898816081385,
+        "initial": 1.3456141649825781e-05,
+        "final": -1.5388117953207825e-05
+      },
+      "voltage_pu": {
+        "max_abs": 5.548260806342853e-08,
+        "initial": 3.1795049926230945e-09,
+        "final": -3.2968863195037557e-08
+      },
+      "speed": {
+        "max_abs": 8.782391879513796e-06,
+        "initial": -5.73271208281767e-10,
+        "final": 1.301801898279109e-06
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m0_c1_d1"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.0024474749952787533"
+      }
+    ],
+    "speed_uids": [
+      139961464693336765860972598011406799332
+    ],
+    "rradd_uids": [
+      168341910236667324443556906863488833643
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0016383219903923774,
+        "initial": -6.116468451722312e-07,
+        "final": 6.668161864542554e-05
+      },
+      "q_mvar": {
+        "max_abs": 4.522604865453417e-05,
+        "initial": 2.3191276543599315e-07,
+        "final": -3.480673411715429e-06
+      },
+      "voltage_pu": {
+        "max_abs": 1.6058142271457854e-07,
+        "initial": -2.4008591226198917e-08,
+        "final": -2.5830726668729653e-08
+      },
+      "speed": {
+        "max_abs": 1.0407636269249565e-05,
+        "initial": 4.798261787897218e-10,
+        "final": 6.37604397835112e-07
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m1_c0_d0"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.005173871002625674"
+      }
+    ],
+    "speed_uids": [
+      264356115226304454010145313333384169598
+    ],
+    "rradd_uids": [
+      137728038652494298878694286706867121674
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0010473057480631098,
+        "initial": -1.0720925507357038e-06,
+        "final": -0.00026348576770374166
+      },
+      "q_mvar": {
+        "max_abs": 6.319143964717e-05,
+        "initial": -1.0162240720035243e-06,
+        "final": 2.1876632443351696e-06
+      },
+      "voltage_pu": {
+        "max_abs": 8.778908799911278e-08,
+        "initial": -2.6655506468742374e-08,
+        "final": -5.053318585801492e-08
+      },
+      "speed": {
+        "max_abs": 5.873336572204124e-06,
+        "initial": 7.431771864574443e-10,
+        "final": 3.639805606914237e-07
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m1_c0_d1"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.006206785008544102"
+      }
+    ],
+    "speed_uids": [
+      50312889973893435958463512556575862655
+    ],
+    "rradd_uids": [
+      307998057162695927206935878170078738491
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0016528764474887936,
+        "initial": -0.0001422320165609392,
+        "final": -0.00017505160582498291
+      },
+      "q_mvar": {
+        "max_abs": 7.725597405627838e-05,
+        "initial": -4.77972041794672e-05,
+        "final": 1.4824099999977136e-05
+      },
+      "voltage_pu": {
+        "max_abs": 1.364806048176348e-07,
+        "initial": -1.3269880905220077e-07,
+        "final": -3.169094309196652e-08
+      },
+      "speed": {
+        "max_abs": 9.935395744675724e-06,
+        "initial": -8.77166461688006e-09,
+        "final": -1.2723161152417006e-06
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m1_c1_d0"
+  },
+  {
+    "initialized": true,
+    "converged": true,
+    "final_time": 0.4,
+    "finite": true,
+    "diagnostics": [
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "value": "8"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "value": "templates=1, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "value": "0.01141931299935095"
+      }
+    ],
+    "speed_uids": [
+      104026285948921476271559762737620408224
+    ],
+    "rradd_uids": [
+      314240342202279130233536107710298950237
+    ],
+    "errors": {
+      "p_mw": {
+        "max_abs": 0.0015015373716007474,
+        "initial": -2.376840368878419e-05,
+        "final": 0.000151508179687454
+      },
+      "q_mvar": {
+        "max_abs": 9.702527481803003e-05,
+        "initial": 1.4892662301591031e-05,
+        "final": -1.7060700923110517e-05
+      },
+      "voltage_pu": {
+        "max_abs": 1.0377458115051752e-07,
+        "initial": -1.7597112655920455e-09,
+        "final": -2.994605785566762e-08
+      },
+      "speed": {
+        "max_abs": 7.996404726151596e-06,
+        "initial": -4.425837474286709e-11,
+        "final": 1.3766515801760804e-06
+      },
+      "rradd": {
+        "max_abs": 0.0,
+        "initial": 0.0,
+        "final": 0.0
+      }
+    },
+    "label": "rradd_m1_c1_d1"
+  }
+]
