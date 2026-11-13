@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import math
@@ -275,16 +279,30 @@ def bind_internal_surface_values(uid_bindings: Dict[int, float], contract_values
     logical_name: str
     value: float
     for logical_name, value in contract_values.items():
+        exact_matches: dict[int, Var] = dict()
         matches: dict[int, Var] = dict()
         var: Var
         for var in vars_list:
-            if matches_internal_name(var, logical_name):
+            if var.name.startswith(f"{logical_name}_"):
+                exact_matches[var.uid] = var
+            elif matches_internal_name(var, logical_name):
                 matches[var.uid] = var
             else:
                 pass
 
-        if len(matches) == 1:
-            uid_bindings[next(iter(matches.values())).uid] = value
+        if len(exact_matches) == 0 and logical_name.startswith("y"):
+            legacy_name: str = logical_name[1:]
+            for var in vars_list:
+                if var.name.startswith(f"{legacy_name}_"):
+                    exact_matches[var.uid] = var
+                else:
+                    pass
+        else:
+            pass
+
+        selected_matches: dict[int, Var] = exact_matches if len(exact_matches) > 0 else matches
+        if len(selected_matches) == 1:
+            uid_bindings[next(iter(selected_matches.values())).uid] = value
         else:
             raise KeyError(f"Could not bind internal surface '{logical_name}' uniquely")
 

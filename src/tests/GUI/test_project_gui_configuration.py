@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Check that project archives deliver saved preferences to GUI controls."""
 
 from pathlib import Path
@@ -31,6 +35,7 @@ def test_project_preferences_reach_gui_controls(
     file_name: str = str(tmp_path / "preferences.veragrid")
     options: FileSavingOptions = FileSavingOptions(
         dictionary_of_json_files=dict(gui_config=dict(power_flow=dict(max_iterations=37))),
+        scn_idx=0,
     )
     # Both legacy single-circuit and current GUI archives must keep root JSON.
     if multiverse_archive:

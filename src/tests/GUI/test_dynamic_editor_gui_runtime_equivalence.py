@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
@@ -8,7 +12,7 @@ from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_preparation import prepare_block_for_editing
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import resolve_navigation_content_block
-from VeraGridEngine.Templates.template_materialization import create_generic_block
+from VeraGridEngine.Templates.device_template_materialization import create_generic_block
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
@@ -280,8 +284,8 @@ def _run_rms_driver(grid: MultiCircuit) -> Tuple[RmsResults, RmsProblemDae]:
     :return: RMS results and built problem.
     :rtype: Tuple[RmsResults, RmsProblemDae]
     """
-    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options()) if False else None
-    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options())
+    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options(), scn_idx=0) if False else None
+    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options(), scn_idx=0)
     driver: RmsSimulationDriver = RmsSimulationDriver(grid=grid, options=_build_rms_options(), pf_results=pf_results)
     driver.run()
     if driver.results is None:

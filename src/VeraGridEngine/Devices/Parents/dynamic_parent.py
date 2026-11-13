@@ -368,7 +368,9 @@ class DynamicDevice(PhysicalDevice):
 
     @rms_template.setter
     def rms_template(self, val: RmsModelTemplate | None) -> None:
-        """Assign the template and instantiate its device-owned symbolic model.
+        """Assign the template and instantiate the RMS model on network devices.
+
+        Cable Systems retain the template for their connected branches.
 
         :param val: Reusable template, or None to clear its assignment.
         :return: None.
@@ -380,7 +382,7 @@ class DynamicDevice(PhysicalDevice):
             self._rms_fmu_template = None
             self._clear_rms_fmu_config()
 
-            if self.auto_update_enabled:
+            if self.auto_update_enabled and self.device_type != DeviceType.UnderGroundLineDevice:
                 var_factory: VarFactory | None = self._var_factory
                 if var_factory is None:
                     # Materialization is deferred until the device joins a circuit.
@@ -416,7 +418,9 @@ class DynamicDevice(PhysicalDevice):
 
     @emt_template.setter
     def emt_template(self, val: EmtModelTemplate | None) -> None:
-        """Assign the template and instantiate its device-owned symbolic model.
+        """Assign the template and instantiate the EMT model on network devices.
+
+        Cable Systems retain the template for their connected branches.
 
         :param val: Reusable template, or None to clear its assignment.
         :return: None.
@@ -428,7 +432,7 @@ class DynamicDevice(PhysicalDevice):
             self._emt_fmu_template = None
             self._clear_emt_fmu_config()
 
-            if self.auto_update_enabled:
+            if self.auto_update_enabled and self.device_type != DeviceType.UnderGroundLineDevice:
                 var_factory: VarFactory | None = self._var_factory
                 if var_factory is None:
                     # Materialization is deferred until the device joins a circuit.

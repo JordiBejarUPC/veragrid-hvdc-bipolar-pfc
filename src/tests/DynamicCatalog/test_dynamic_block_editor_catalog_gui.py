@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import sys
@@ -22,10 +26,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 )
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
+from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
 )
@@ -37,8 +39,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.enumerations import ExactMathematicalBlockOperation
-from VeraGridEngine.enumerations import ExactMathematicalValue
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
@@ -266,28 +266,6 @@ def _collect_direct_child_labels(
     return labels
 
 
-def _count_descriptor_leaves(editor: DynamicBlockEditorGUI,
-                             parent_item) -> int:
-    """
-    Count basic block descriptor leaves below one source-model item.
-    """
-
-    count: int = 0
-    row: int
-    for row in range(parent_item.rowCount()):
-        child = parent_item.child(row)
-        if child.hasChildren():
-            count += _count_descriptor_leaves(editor, child)
-        else:
-            payload = child.data(editor.block_role)
-            if isinstance(payload, BasicBlockTemplateDescriptor):
-                count += 1
-            else:
-                pass
-
-    return count
-
-
 def _assert_functional_leaf_descriptions(parent_item: QtGui.QStandardItem) -> None:
     """Assert that every descendant leaf has a functional description.
 
@@ -485,9 +463,6 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     assert source_model.headerData(0, QtCore.Qt.Orientation.Horizontal) == "Name"
     assert source_model.headerData(1, QtCore.Qt.Orientation.Horizontal) == "Description"
     assert basic_item.text() == "Basic"
-    ready_descriptors: list[BasicBlockTemplateDescriptor] = list(
-        get_editor_ready_basic_block_catalog_descriptors()
-    )
     basic_index: QtCore.QModelIndex = source_model.indexFromItem(basic_item)
     proxy_basic_index: QtCore.QModelIndex = editor.library_proxy_model.mapFromSource(basic_index)
     assert editor.ui.libraryTreeView.isExpanded(proxy_basic_index)
@@ -505,51 +480,6 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
             source_category_index,
         )
         assert not editor.ui.libraryTreeView.isExpanded(proxy_category_index)
-
-    basic_payloads: list[object] = _collect_leaf_payloads(
-        source_model,
-        editor.block_role,
-        basic_index,
-    )
-    descriptor_keys: list[str] = list()
-    basic_payload: object
-    for basic_payload in basic_payloads:
-        if isinstance(basic_payload, BasicBlockTemplateDescriptor):
-            descriptor_keys.append(basic_payload.template_key)
-        else:
-            pass
-    expected_descriptor_keys: set[str] = set()
-    ready_descriptor: BasicBlockTemplateDescriptor
-    for ready_descriptor in ready_descriptors:
-        expected_descriptor_keys.add(ready_descriptor.template_key)
-    assert _count_descriptor_leaves(editor, basic_item) == len(expected_descriptor_keys)
-    assert len(descriptor_keys) == len(expected_descriptor_keys)
-    assert set(descriptor_keys) == expected_descriptor_keys
-
-    # Every canonical named value appears once as a source and once as a gain.
-    exact_descriptors: list[ExactMathematicalBlockDescriptor] = list()
-    basic_payload: object
-    for basic_payload in basic_payloads:
-        if isinstance(basic_payload, ExactMathematicalBlockDescriptor):
-            exact_descriptors.append(basic_payload)
-        else:
-            pass
-    assert len(exact_descriptors) == len(ExactMathematicalValue) * len(ExactMathematicalBlockOperation)
-    mathematical_value: ExactMathematicalValue
-    for mathematical_value in ExactMathematicalValue:
-        source_matches: list[ExactMathematicalBlockDescriptor] = list()
-        gain_matches: list[ExactMathematicalBlockDescriptor] = list()
-        exact_descriptor: ExactMathematicalBlockDescriptor
-        for exact_descriptor in exact_descriptors:
-            if exact_descriptor.mathematical_value == mathematical_value:
-                if exact_descriptor.operation == ExactMathematicalBlockOperation.CONSTANT:
-                    source_matches.append(exact_descriptor)
-                else:
-                    gain_matches.append(exact_descriptor)
-            else:
-                pass
-        assert len(source_matches) == 1
-        assert len(gain_matches) == 1
 
     assert _find_index_by_path(
         source_model,
@@ -589,11 +519,6 @@ def test_rms_editor_exposes_flat_basic_block_catalog() -> None:
     assert basic_item.text() == "Basic"
     assert basic_item.child(0).text() == "Mathematical functions"
     assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
-    expected_descriptor_count: int = 0
-    ready_descriptor: BasicBlockTemplateDescriptor
-    for ready_descriptor in get_editor_ready_basic_block_catalog_descriptors():
-        expected_descriptor_count += 1
-    assert _count_descriptor_leaves(editor, basic_item) == expected_descriptor_count
     _assert_functional_leaf_descriptions(parent_item=basic_item)
 
     editor.close()

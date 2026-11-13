@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -126,7 +130,7 @@ def _build_real_load_ramp_problem() -> tuple[RmsProblemDae, Var, Var]:
                                       use_stored_guess=False,
                                       initialize_angles=False,
                                       generate_report=False)
-    pf_results = gce.power_flow(grid, options=options_pf)
+    pf_results = gce.power_flow(grid, options=options_pf, scn_idx=0)
 
     options_rms: RmsOptions = RmsOptions(time_step=1.0e-3,
                                          simulation_time=1.0,

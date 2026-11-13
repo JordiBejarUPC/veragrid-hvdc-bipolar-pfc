@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -16,7 +20,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
 from VeraGridEngine.Utils.procedural_logic import (
@@ -253,7 +257,7 @@ def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation
         initialize_angles=False,
         generate_report=False,
     )
-    pf_results = gce.power_flow(grid, options=options)
+    pf_results = gce.power_flow(grid, options=options, scn_idx=0)
 
     rms_options = RmsOptions(
         time_step=0.001,

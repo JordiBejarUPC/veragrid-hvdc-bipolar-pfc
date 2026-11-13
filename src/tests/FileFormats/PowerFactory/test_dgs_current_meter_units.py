@@ -65,7 +65,7 @@ def test_user_current_base_requires_positive_finite_nominal(nominal):
 
 @pytest.mark.parametrize('mode', [0, 1, 2])
 def test_early_native_vsc_meter_applies_same_output_units(mode):
-    path = Path(__file__).resolve().parents[4]/'src/tests/data/grids/DGS/native_options_pf2024/bess_coupled_converter.dgs'
+    path = Path(__file__).resolve().parents[4]/'trunk/native_options_pf2024/bess_coupled_converter.dgs'
     source = DgsCircuit()
     source.parse_dgs(str(path))
     meter = next(meter for meter in source.staimeas if meter.loc_name == 'VSC Current')

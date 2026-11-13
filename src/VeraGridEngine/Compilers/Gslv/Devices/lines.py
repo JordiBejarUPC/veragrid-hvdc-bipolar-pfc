@@ -21,7 +21,7 @@ def convert_line(elm: Line,
                  bus_dict: Dict[str, "pg.Bus"],
                  branch_groups_dict: Dict[BranchGroup, "pg.BranchGroup"],
                  use_time_series: bool, time_indices: IntVec | None = None,
-                 add_three_phase_data: bool = False) -> "pg.Line":
+                 add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Line":
     """
     Convert one VeraGrid line into one GSLV line.
 
@@ -85,28 +85,28 @@ def convert_line(elm: Line,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.active)
+                 default_val=elm.active, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.rate,
                  gc_profile=elm.rate_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.rate)
+                 default_val=elm.rate, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.contingency_factor,
                  gc_profile=elm.contingency_factor_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.contingency_factor)
+                 default_val=elm.contingency_factor, scn_idx=scn_idx)
 
     fill_profile(gslv_profile=lne.cost,
                  gc_profile=elm.Cost_prof,
                  use_time_series=use_time_series,
                  time_indices=time_indices,
                  n_time=n_time,
-                 default_val=elm.Cost)
+                 default_val=elm.Cost, scn_idx=scn_idx)
 
     return lne
 
@@ -118,7 +118,7 @@ def add_lines(circuit: MultiCircuit,
               time_series: bool,
               n_time: int = 1,
               time_indices: Union[IntVec, None] = None,
-              add_three_phase_data: bool = False) -> None:
+              add_three_phase_data: bool = False, *, scn_idx: int) -> None:
     """
 
     :param circuit: VeraGrid circuit
@@ -140,5 +140,5 @@ def add_lines(circuit: MultiCircuit,
                            n_time=n_time,
                            use_time_series=time_series,
                            time_indices=time_indices,
-                           add_three_phase_data=add_three_phase_data)
+                           add_three_phase_data=add_three_phase_data, scn_idx=scn_idx)
         gslv_grid.add_line(lne)

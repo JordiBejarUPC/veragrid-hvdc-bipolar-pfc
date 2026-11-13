@@ -1476,7 +1476,7 @@ def test_pi_line_physical_shunt_equivalence() -> None:
             line.ys.values[selector] = np.linalg.inv((resistance + 1j * reactance)[selector])
             line.ysh.values[:] = 0.0
             line.ysh.values[selector] = (conductance + 1j * susceptance)[selector] * 1.0e6
-            numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+            numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
             series_phasors: np.ndarray = (
                 -numerical.passive_branch_data.Yft3 @ (from_phasors - to_phasors)
             )[active]

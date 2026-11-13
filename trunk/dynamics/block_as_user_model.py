@@ -7,7 +7,6 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver
-from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 
 
 vf1: VarFactory = VarFactory()
@@ -35,8 +34,7 @@ js2: Dict[str, Any] = json.loads(block_file_path.read_text(encoding="utf-8"))
 vf2: VarFactory = VarFactory()
 parser: BlockParser = BlockParser(
     var_factory=vf2,
-    logger=None,
-    procedural_logic_codec=ProceduralLogicCodec(),
+    logger=None
 )
 
 bl2: Block = parser.parse(data=js2)[0]

@@ -80,7 +80,7 @@ def audit_one(path: Path, run_step: bool = False) -> dict:
         finish('import', buses=len(grid.buses), generators=len(grid.generators),
                static_generators=len(grid.static_generators), templates=len(grid.rms_models), frequency_hz=grid.fBase)
         stage = 'load_flow'
-        pf = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9, max_iter=100, use_stored_guess=False))
+        pf = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9, max_iter=100, use_stored_guess=False, initialize_angles=True))
         if not pf.converged or not np.isfinite(pf.voltage).all():
             raise ValueError('Load flow did not produce a finite converged operating point')
         finish('load_flow', converged=True)

@@ -128,7 +128,9 @@
     "e:usetp",
     "e:phiini",
     "e:Kpf",
-    "e:scale0"
+    "e:scale0",
+    "e:uk",
+    "e:Pcu"
   ],
   "ElmLne": [
     "e:loc_name",

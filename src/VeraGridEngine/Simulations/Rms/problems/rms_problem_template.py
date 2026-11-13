@@ -372,9 +372,9 @@ class RmsProblemTemplate(ABC):
             bus_index = bus_dict[elm.bus]
             Vm = abs(self.power_flow_results.voltage[bus_index])
             scale = 1000.0 if elm.use_kw else 1.0
-            S0 = -elm.get_S_at(None) / scale / self.grid.Sbase
-            I0 = -elm.get_I_at(None) / scale / self.grid.Sbase
-            Y0 = -elm.get_Y_at(None) / scale / self.grid.Sbase
+            S0 = -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            I0 = -elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase
+            Y0 = -elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase
             return S0 + np.conj(I0 + Y0 * Vm) * Vm
         else:
             return complex(0.0, 0.0)
@@ -382,7 +382,7 @@ class RmsProblemTemplate(ABC):
     def get_external_grid_injection_data(self, elm: ALL_DEV_TYPES) -> complex:
         if elm.active:
             scale = 1000.0 if elm.use_kw else 1.0
-            return -elm.get_S_at(None) / scale / self.grid.Sbase
+            return -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
         else:
             return complex(0.0, 0.0)
 
@@ -390,7 +390,7 @@ class RmsProblemTemplate(ABC):
                                             bus_dict: Dict[Bus, int]) -> complex:
         if elm.active:
             scale = 1000.0 if elm.use_kw else 1.0
-            reference = elm.get_S_at(None) / scale / self.grid.Sbase
+            reference = elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
             if elm.control_mode == StaticGeneratorControlMode.QVDroop and elm.droop > 0.0:
                 voltage = self.power_flow_results.voltage[bus_dict[elm.bus]]
                 return static_generator_droop_power(
@@ -409,7 +409,7 @@ class RmsProblemTemplate(ABC):
             # The RMS problem stores power injected into the bus. A shunt
             # admittance consumes ``V * conj(Y * V)``, so its network injection
             # is the negative of that consumed complex power.
-            return -Vbus * np.conj((elm.get_Y_at(None) / scale / self.grid.Sbase) * Vbus)
+            return -Vbus * np.conj((elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase) * Vbus)
         else:
             return complex(0.0, 0.0)
 
@@ -421,7 +421,7 @@ class RmsProblemTemplate(ABC):
             bus_index = bus_dict[elm.bus]
             Vbus = self.power_flow_results.voltage[bus_index]
             scale = 1000.0 if elm.use_kw else 1.0
-            return -Vbus * np.conj(elm.get_I_at(None) / scale / self.grid.Sbase)
+            return -Vbus * np.conj(elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase)
         else:
             return complex(0.0, 0.0)
 

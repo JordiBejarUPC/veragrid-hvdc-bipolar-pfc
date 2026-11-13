@@ -104,4 +104,4 @@ def test_polar_rms_mapping_includes_the_same_clock_as_load_flow(reverse):
     assign_static_api_object_mapping_for_device(grid, transformer, model, mapping, None)
     owner = next(block for block in model.get_all_blocks() if ParamPowerFlowReferenceType.tap_phase in block.api_obj_mapping)
     parameter = owner.api_obj_mapping[ParamPowerFlowReferenceType.tap_phase]
-    assert mapping[parameter].value == pytest.approx(.03+transformer.get_vector_group_phase_shift())
+    assert mapping[parameter].value == pytest.approx(.03+transformer.get_clock_phase())

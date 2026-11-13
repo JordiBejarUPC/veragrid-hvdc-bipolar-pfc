@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Remove disconnected single-node islands from an RMS assessment."""
 
 from copy import copy
@@ -59,7 +63,7 @@ def exclude_single_node_islands(
     Island sizes are measured after reducible switches have merged their buses.
     All connected islands are retained, including those smaller than the main one.
     """
-    nc = compile_numerical_circuit_at(grid)
+    nc = compile_numerical_circuit_at(grid, scn_idx=0)
     islands = nc.split_into_islands(consider_hvdc_as_island_links=True)
     retained_representatives = {
         int(idx)

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import multiprocessing
@@ -163,6 +167,7 @@ def run_opf_time_series_qthread_flow(message_queue: Any) -> None:
             grid=grid,
             options=options,
             engine=EngineType.VeraGrid,
+            scn_idx=0,
         )
 
         message_queue.put("starting qthread opf time series")

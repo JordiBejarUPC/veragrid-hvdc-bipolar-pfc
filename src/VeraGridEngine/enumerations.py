@@ -3015,6 +3015,7 @@ class DeviceType(Enum):
 
     TimeDevice = 'Time'
     CircuitDevice = 'Circuit'
+    ScenarioDevice = 'Scenario'
     BusDevice = 'Bus'
     BranchDevice = 'Branch'
     BranchTypeDevice = 'Branch template'
@@ -3994,6 +3995,7 @@ class ResultTypes(Enum):
     # PF
     BusVoltageModule = 'V: Voltage module'
 
+    BusVoltageModuleABC = 'VABC: Voltage module ABC'
     BusVoltageModuleA = 'VA: Voltage module A'
     BusVoltageModuleB = 'VB: Voltage module B'
     BusVoltageModuleC = 'VC: Voltage module C'
@@ -6843,6 +6845,7 @@ class BlockType(Enum):
     MEASUREMENTS_CURRENT_FROM_PQ = "MEASUREMENTS_CURRENT_FROM_PQ"
     MEASUREMENTS_CURRENT_FROM_DC = "MEASUREMENTS_CURRENT_FROM_DC"
     MEASUREMENTS_CURRENT_PARK = "MEASUREMENTS_CURRENT_PARK"
+    INTERCONNECTION = "INTERCONNECTION"
     MEASUREMENTS_PLL = "MEASUREMENTS_PLL"
 
     def __str__(self) -> str:

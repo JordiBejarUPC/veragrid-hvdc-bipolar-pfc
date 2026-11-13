@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from typing import Tuple
 
 from PySide6 import QtCore, QtWidgets
@@ -109,7 +113,6 @@ def test_generated_main_window_exposes_splitters_used_by_main_gui(qt_app: object
     window, ui = build_main_window()
 
     assert ui.dataStructuresSplitter.count() >= 2
-    assert ui.simulationDataSplitter.count() >= 2
     assert ui.results_splitter.count() >= 2
     assert ui.diagram_selection_splitter.count() >= 2
 
@@ -137,7 +140,6 @@ def test_generated_main_window_exposes_main_actions(qt_app: object) -> None:
     assert ui.actionRun_Dynamic_EMT_Simulation.text() != ""
     assert ui.actionRun_Small_Signal_RMS_Simulation.text() != ""
     assert ui.actionRun_Small_Signal_EMT_Simulation.text() != ""
-    assert ui.actionDelete_selected.text() != ""
     assert ui.actionSync.text() != ""
 
     window.close()

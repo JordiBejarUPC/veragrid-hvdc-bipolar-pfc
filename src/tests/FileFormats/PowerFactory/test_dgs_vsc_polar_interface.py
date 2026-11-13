@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import build_dynamic_connection_map, DgsVariableCategory
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    _populate_direct_slot_connected_signals, extract_elmcomp_direct_instances,
+    extract_elmcomp_direct_instances,
 )
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dgs_objects import PowerFactoryVscType
@@ -79,8 +80,10 @@ def test_exact_native_offshore_slot_selects_magnitude_frequency_interface():
     source.parse_dgs(str(path))
     root = next(root for root in source.elmcomps if root.loc_name == 'Offshore Controller')
     entries = extract_elmcomp_direct_instances(source, root)
-    _populate_direct_slot_connected_signals(source, entries)
     entry = next(entry for entry in entries if entry.element_kind == 'ElmVsc')
+    connections = build_dynamic_connection_map(source)
+    entry.connected_inputs = list(connections.slot_signals.get(
+        ((root.ID, entry.slot_id), DgsVariableCategory.INPUT), ()))
     plan = NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, entry, PowerFactoryVscType.HalfBridgeMmc)
     assert _required_command_names(plan) == ('Pm_in', 'f0', 'cosref', 'sinref')
     grid = dgs_to_circuit(str(path), use_dynamic_information=False)

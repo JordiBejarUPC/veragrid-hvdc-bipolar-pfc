@@ -24,7 +24,9 @@ def helm_contingency_analysis(grid: MultiCircuit,
                               calling_class,
                               opf_results: VALID_OPF_RESULTS | None = None,
                               t: Union[int, None] = None,
-                              t_prob: float = 1.0) -> ContingencyAnalysisResults:
+                              t_prob: float = 1.0,
+                              *,
+                              scn_idx: int) -> ContingencyAnalysisResults:
     """
     Run N-1 simulation in series with HELM, non-linear solution
     :param grid:
@@ -32,12 +34,13 @@ def helm_contingency_analysis(grid: MultiCircuit,
     :param calling_class:
     :param opf_results: OPF results, to be used if not None
     :param t: time index, if None the snapshot is used
+    :param scn_idx: Stochastic scenario column to compile.
     :param t_prob: probability of te time
     :return: returns the results
     """
 
     # set the numerical circuit
-    nc = compile_numerical_circuit_at(grid,
+    nc = compile_numerical_circuit_at(grid, scn_idx=scn_idx,
                                       opf_results=opf_results,
                                       t_idx=t)
 

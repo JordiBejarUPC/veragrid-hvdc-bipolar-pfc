@@ -18,7 +18,7 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_descriptors,
@@ -105,13 +105,13 @@ from VeraGridEngine.enumerations import (
     InternationalStandardModel,
     ProceduralLogicType,
 )
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
 )
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition
-from VeraGridEngine.Templates.template_catalogue import (BASIC_BLOCK_CATALOGUE, build_dynamic_library_device_template,
-                                                       get_template_catalogue_entries)
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCK_CATALOGUE, get_template_catalogue_entries
+from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 
@@ -755,6 +755,11 @@ class DynamicEditorLibrary:
             LibraryLeafSpec("Measurements", BlockType.INPUT_CONN),
             LibraryLeafSpec("Generic device", BlockType.GENERIC),
         ))
+
+        if mode == DynamicSimulationMode.RMS:
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Interconnection", BlockType.INTERCONNECTION))
+        else:
+            pass
 
         if self.templates_list:
             self.tree_structure["Templates"] = dict((("Available", [LibraryLeafSpec(template.name, template, template.name) for template in
@@ -2231,6 +2236,8 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Configurable EMT short-circuit fault with selectable phases and ground connection"
     elif block_type == BlockType.SWITCH_EMT:
         description = "Controlled ideal electrical switch for opening or closing an EMT branch"
+    elif block_type == BlockType.INTERCONNECTION:
+        description = "Exposes selected variables from another device dynamic model"
     elif block_type.name.startswith("MEASUREMENTS_"):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:
@@ -2399,7 +2406,7 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))
-        elif payload == BlockType.INPUT_CONN or payload.name.startswith("MEASUREMENTS_"):
+        elif payload in (BlockType.INPUT_CONN, BlockType.INTERCONNECTION) or payload.name.startswith("MEASUREMENTS_"):
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))
         elif payload == BlockType.SUM:
             item.setIcon(QtGui.QIcon(":/Icons/icons/plus.png"))

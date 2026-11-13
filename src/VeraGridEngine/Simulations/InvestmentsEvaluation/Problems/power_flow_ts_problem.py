@@ -27,6 +27,7 @@ from VeraGridEngine.basic_structures import IntVec, Vec, StrVec
 
 def power_flow_ts_function(inv_list: List[Investment],
                            grid: MultiCircuit,
+                           scn_idx: int,
                            pf_options: PowerFlowOptions,
                            time_indices: IntVec,
                            opf_time_series_results: Union[None, OptimalPowerFlowTimeSeriesResults],
@@ -43,6 +44,7 @@ def power_flow_ts_function(inv_list: List[Investment],
     Compute the power flow of the grid given an investments group
     :param inv_list: list of Investments
     :param grid: MultiCircuit grid
+    :param scn_idx: Stochastic scenario column to compile
     :param pf_options: Power flow options
     :param time_indices: Time indices of the investments
     :param opf_time_series_results: Optimal power flow results
@@ -58,6 +60,7 @@ def power_flow_ts_function(inv_list: List[Investment],
     :return: InvestmentScores
     """
     driver = PowerFlowTimeSeriesDriver(grid=grid,
+                                       scn_idx=scn_idx,
                                        options=pf_options,
                                        time_indices=time_indices,
                                        opf_time_series_results=opf_time_series_results,
@@ -94,6 +97,7 @@ class TimeSeriesPowerFlowInvestmentProblem(BlackBoxProblemTemplate):
     """
     __slots__ = (
         "pf_options",
+        "scn_idx",
         "time_indices",
         "opf_time_series_results",
         "clustering_results",
@@ -114,11 +118,14 @@ class TimeSeriesPowerFlowInvestmentProblem(BlackBoxProblemTemplate):
                  time_indices: Union[IntVec, None],
                  clustering_results: Union[ClusteringResults, None] = None,
                  opf_time_series_results: Union[None, OptimalPowerFlowTimeSeriesResults] = None,
-                 engine: EngineType = EngineType.VeraGrid) -> None:
+                 engine: EngineType = EngineType.VeraGrid,
+                 *,
+                 scn_idx: int) -> None:
         """
         Constructor
         :param grid: MultiCircuit
         :param pf_options: PowerFlowOptions
+        :param scn_idx: Stochastic scenario column to compile
         :param time_indices: Time indices of the investments
         :param clustering_results: Clustering results
         :param opf_time_series_results: Optimal power flow results
@@ -132,6 +139,7 @@ class TimeSeriesPowerFlowInvestmentProblem(BlackBoxProblemTemplate):
 
         # options object
         self.pf_options = pf_options
+        self.scn_idx: int = scn_idx
         if time_indices is None:
             self.time_indices = grid.get_all_time_indices()
         else:
@@ -233,6 +241,7 @@ class TimeSeriesPowerFlowInvestmentProblem(BlackBoxProblemTemplate):
         try:
             scores = power_flow_ts_function(inv_list=inv_list,
                                             grid=self.grid,
+                                            scn_idx=self.scn_idx,
                                             pf_options=self.pf_options,
                                             time_indices=self.time_indices,
                                             opf_time_series_results=self.opf_time_series_results,

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Native ElmGenstat positive-sequence low-voltage blocking (PF2024 section 8)."""
 import math
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -6,8 +10,10 @@ from VeraGridEngine.Utils.procedural_logic import TimeDelayLogic, FlipFlopLogic
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 
 
-def apply_genstat_voltage_protection(block: Block, switch_off: float,
-                                     switch_on: float | None, restart_delay: float | None) -> Block:
+def apply_genstat_voltage_protection(block: Block,
+                                     switch_off: float,
+                                     switch_on: float | None,
+                                     restart_delay: float | None) -> Block:
     """Block terminal injection; keep controller states running during the outage.
 
     Reconnection requires voltage continuously above the switch-on threshold for

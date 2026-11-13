@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Contracts for catalogue actions derived from the dynamic Library."""
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ from PySide6 import QtWidgets
 import VeraGridEngine.api as vg
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_actions import CatalogueAction
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
     initialize_template_builder_from_block,
 )

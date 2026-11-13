@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Integration checks for engine-driven editing through the web gateway."""
 from __future__ import annotations
 
@@ -174,7 +178,7 @@ def test_typed_edits_references_and_stale_revisions(editor_client: TestClient) -
     response = editor_client.patch(url, json=dict(revision=table["revision"], edits=[
         dict(idtag=circuit.buses[0].idtag, property=enum_column["name"], value=choice)]))
     assert response.status_code == 200, response.text
-    assert circuit.buses[0].get_value(circuit.buses[0].registered_properties[enum_column["name"]], None).name == choice
+    assert circuit.buses[0].get_value(circuit.buses[0].registered_properties[enum_column["name"]], None, 0).name == choice
     assert columns["idtag"]["editable"] is False
 
 

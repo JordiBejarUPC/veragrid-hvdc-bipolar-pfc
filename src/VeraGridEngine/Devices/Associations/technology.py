@@ -109,9 +109,10 @@ class Technology(EditableDevice):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a reference_cost_prof')
 
-    def get_reference_cost_at(self, t: int | None) -> float:
+    def get_reference_cost_at(self, t: int | None, scn_idx: int) -> float:
         """
+        :param scn_idx:
         :param t:
         :return:
         """
-        return get_at(self.reference_cost, self.reference_cost_prof, t)
+        return get_at(self.reference_cost, self.reference_cost_prof, t, scn_idx)

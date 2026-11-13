@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -178,11 +182,13 @@ def test_gslv_power_flow_3ph_snapshot_matches_veragrid() -> None:
         grid=grid,
         options=options,
         engine=vg.EngineType.VeraGrid,
+        scn_idx=0,
     )
     gslv: PowerFlowResults3Ph = vg.power_flow3ph(
         grid=grid,
         options=options,
         engine=vg.EngineType.GSLV,
+        scn_idx=0,
     )
 
     # The two engines solve the same physical problem through different
@@ -211,12 +217,14 @@ def test_gslv_power_flow_3ph_time_series_matches_veragrid() -> None:
         options=options,
         time_indices=time_indices,
         engine=vg.EngineType.VeraGrid,
+        scn_idx=0,
     )
     gslv: PowerFlowTimeSeriesResults3Ph = vg.power_flow3ph_ts(
         grid=grid,
         options=options,
         time_indices=time_indices,
         engine=vg.EngineType.GSLV,
+        scn_idx=0,
     )
 
     # The time-series path reuses the same translated GSLV snapshot engine at

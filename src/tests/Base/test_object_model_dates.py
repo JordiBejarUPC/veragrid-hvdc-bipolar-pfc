@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import sys
 
 from PySide6 import QtCore, QtWidgets
@@ -10,7 +14,7 @@ class DummyDevice:
     def __init__(self, values):
         self.values = values
 
-    def get_value(self, prop, t_idx=None):
+    def get_value(self, prop, t_idx, scn_idx):
         return self.values[prop.name]
 
 
@@ -30,6 +34,7 @@ def _build_model(value):
     return ObjectsModel(objects=[device],
                         property_list=[prop],
                         time_index=None,
+                        scn_idx=0,
                         parent=view,
                         editable=False)
 

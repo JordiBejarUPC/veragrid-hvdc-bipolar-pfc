@@ -194,15 +194,17 @@ class _TimeSeriesDriverStub(OptimalPowerFlowTimeSeriesDriver):
             grid: MultiCircuit,
             options: OptimalPowerFlowOptions,
             engine: EngineType,
+            scn_idx: int,
     ) -> None:
         """Initialize the real driver with an instance-owned fallback flag.
 
         :param grid: Network passed through the production driver path.
         :param options: Time-series OPF options under test.
         :param engine: Requested execution engine.
+        :param scn_idx: Profile scenario selected for the test driver.
         :return: None.
         """
-        super().__init__(grid=grid, options=options, engine=engine)
+        super().__init__(grid=grid, options=options, engine=engine, scn_idx=scn_idx)
         self._native_opf_called: bool = False
 
     def get_native_opf_called(self) -> bool:
@@ -301,6 +303,7 @@ def test_gslv_nonlinear_opf_ts_falls_back_to_veragrid() -> None:
         grid=grid,
         options=options,
         engine=vg.EngineType.GSLV,
+        scn_idx=0,
     )
 
     driver.run()

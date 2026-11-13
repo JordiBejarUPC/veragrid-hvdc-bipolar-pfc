@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -188,7 +192,7 @@ def test_power_flow_3ph_time_series_driver_initializes_results_shell() -> None:
     grid.add_bus(bus_2)
     grid.add_line(vg.Line(name="Line 1", bus_from=bus_1, bus_to=bus_2, r=0.01, x=0.05, b=0.0, rate=100.0))
 
-    driver: PowerFlowTimeSeriesDriver3Ph = PowerFlowTimeSeriesDriver3Ph(grid=grid)
+    driver: PowerFlowTimeSeriesDriver3Ph = PowerFlowTimeSeriesDriver3Ph(grid=grid, scn_idx=0)
 
     assert driver.results is not None
     assert len(driver.results.time_array) == 2

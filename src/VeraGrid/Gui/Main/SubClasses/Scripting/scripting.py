@@ -40,13 +40,11 @@ class ScriptingMain(IoMain):
         self.ui.sourceCodeTreeView.setModel(self.python_fs_model)
         self.ui.sourceCodeTreeView.setRootIndex(self.python_fs_model.index(scripts_path()))
 
-        # actions ------------------------------------------------------------------------------------------------------
-        self.ui.actionReset_console.triggered.connect(self.reset_console)
-
         # button clicks ------------------------------------------------------------------------------------------------
         self.ui.runSourceCodeButton.clicked.connect(self.run_source_code)
         self.ui.saveSourceCodeButton.clicked.connect(self.save_source_code)
         self.ui.clearSourceCodeButton.clicked.connect(self.clear_source_code)
+        self.ui.resetConsoleButton.clicked.connect(self.reset_console)
         self.ui.clearConsoleButton.clicked.connect(self.reset_console)
 
         # double clicked -----------------------------------------------------------------------------------------------

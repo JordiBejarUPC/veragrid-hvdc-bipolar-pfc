@@ -742,9 +742,12 @@ class RmsProblemDae(RmsProblemTemplate):
                 # Such a value is not an electrical operating point. Use the
                 # bus's stored voltage guess, which is the same source used to
                 # seed a power-flow island before it is solved.
+                # RMS initialization is a snapshot read, so ``t_idx=None``
+                # ignores this required scenario argument.
                 operating_voltage: complex = complex(
                     elm.get_voltage_guess_at(
                         t_idx=None,
+                        scn_idx=0,
                         use_stored_guess=True,
                     )
                 )

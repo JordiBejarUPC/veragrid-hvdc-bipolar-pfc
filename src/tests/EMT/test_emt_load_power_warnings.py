@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Diagnostics for PF power omitted by a load's EMT parameter contract."""
 
 from types import MethodType, SimpleNamespace
@@ -105,7 +109,6 @@ def test_load_warns_for_wrong_reactive_component(model_type, reactive_demand, un
 def test_physical_component_interface_survives_renaming_and_storage(storage, component):
     from VeraGridEngine.enumerations import VarPowerFlowReferenceType
     from VeraGridEngine.Utils.Symbolic.block import Block
-    from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 
     vf = VarFactory()
     if component == "R":
@@ -127,7 +130,7 @@ def test_physical_component_interface_survives_renaming_and_storage(storage, com
     if storage == "copy":
         model = model.copy()
     elif storage == "serialized":
-        model = roundtrip_block(model, procedural_logic_codec=ProceduralLogicCodec())
+        model = roundtrip_block(model)
     physical_keys = {VarPowerFlowReferenceType[f"{part}_{phase}"] for part in "RLC" for phase in "ABC"}
     actual = {
         key for block in model.get_all_blocks() for key, var in block.external_mapping.items()

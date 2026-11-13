@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import pandas as pd
 from PySide6 import QtWidgets
@@ -30,7 +34,7 @@ class FakeProfile:
 
     __slots__ = ("_values",)
 
-    def __init__(self, values: list[float]) -> None:
+    def __init__(self, values: list[float] | list[list[float]]) -> None:
         """
         Store one profile array.
 
@@ -57,6 +61,37 @@ class FakeProfile:
         self._values = np.array(arr, dtype=float)
         return True
 
+    def __getitem__(self, key: int | tuple[int, int]) -> float:
+        """Get a deterministic or scenario-indexed profile value.
+
+        :param key: Time index or time/scenario index.
+        :return: Stored value.
+        """
+        if isinstance(key, tuple):
+            if self._values.ndim == 1:
+                assert key[1] == 0
+                return float(self._values[key[0]])
+            else:
+                return float(self._values[key])
+        else:
+            return float(self._values[key])
+
+    def __setitem__(self, key: int | tuple[int, int], value: float) -> None:
+        """Set a deterministic or scenario-indexed profile value.
+
+        :param key: Time index or time/scenario index.
+        :param value: New float value.
+        :return: None.
+        """
+        if isinstance(key, tuple):
+            if self._values.ndim == 1:
+                assert key[1] == 0
+                self._values[key[0]] = value
+            else:
+                self._values[key] = value
+        else:
+            self._values[key] = value
+
 
 class FakeElement:
     """
@@ -65,7 +100,7 @@ class FakeElement:
 
     __slots__ = ("name", "registered_properties", "_profile")
 
-    def __init__(self, name: str, values: list[float]) -> None:
+    def __init__(self, name: str, values: list[float] | list[list[float]]) -> None:
         """
         Store the element name and profile.
 
@@ -108,6 +143,7 @@ def build_profiles_model(table: QtWidgets.QTableView) -> ProfilesModel:
                          device_type=DeviceType.LoadDevice,
                          magnitude="P",
                          data_format=float,
+                         scn_idx=0,
                          dictionary_of_lists=None,
                          parent=table)
 
@@ -175,6 +211,40 @@ def test_profiles_paste_single_value_fills_selection(qt_app: object) -> None:
 
     assert np.array_equal(model.elements[0].get_profile("P").toarray(), np.array([9.5, 9.5, 3.0]))
     assert np.array_equal(model.elements[1].get_profile("P").toarray(), np.array([9.5, 9.5, 6.0]))
+
+    table.close()
+    table.deleteLater()
+
+
+def test_profiles_model_reads_and_writes_selected_scenario(qt_app: object) -> None:
+    """Check clipboard operations apply only to the selected scenario column.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    del qt_app
+    table: QtWidgets.QTableView = QtWidgets.QTableView()
+    time_array: pd.DatetimeIndex = pd.date_range("2026-01-01 00:00:00", periods=3, freq="h")
+    elements: list[FakeElement] = [
+        FakeElement(name="A", values=[[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]]),
+    ]
+    model: ProfilesModel = ProfilesModel(time_array=time_array,
+                                         elements=elements,
+                                         device_type=DeviceType.LoadDevice,
+                                         magnitude="P",
+                                         data_format=float,
+                                         scn_idx=1,
+                                         dictionary_of_lists=None,
+                                         parent=table)
+
+    assert model.copy_to_clipboard(cols=[0], rows=[1], include_headers=False)
+    assert QtWidgets.QApplication.clipboard().text() == "20.0\n"
+
+    QtWidgets.QApplication.clipboard().setText("99.5")
+    model.paste_from_clipboard(row_idx=1, col_idx=0, selected_rows=[1], selected_cols=[0])
+
+    profile_values: np.ndarray = elements[0].get_profile("P").toarray()
+    assert np.array_equal(profile_values, np.array([[1.0, 10.0], [2.0, 99.5], [3.0, 30.0]]))
 
     table.close()
     table.deleteLater()

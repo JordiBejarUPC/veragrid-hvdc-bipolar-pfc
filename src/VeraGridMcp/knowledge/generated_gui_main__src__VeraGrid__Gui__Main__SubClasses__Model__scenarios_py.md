@@ -23,7 +23,7 @@ No docstring provided.
   Summary: No docstring provided.
 - `circuit(self, val)`
   Summary: No docstring provided.
-- `get_selected_scenario_index(self)`
+- `get_selected_scn_idx(self)`
   Summary: Get the currently selected QModelIndex from the tree view.
 - `get_selected_scenario_node(self)`
   Summary: Get the currently selected ScenarioNode from the tree view.

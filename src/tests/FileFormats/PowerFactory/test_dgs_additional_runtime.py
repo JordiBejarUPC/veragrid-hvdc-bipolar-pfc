@@ -73,19 +73,23 @@ def test_native_invalid_empty_case_is_not_reported_as_successful_initialization(
 @pytest.mark.parametrize('filename', ['genstat_reactive_control.dgs','genstat_voltage_reactive_control.dgs'])
 def test_unresolved_controller_cannot_pass_as_full_model_support(filename):
     result = auditor.audit_one(ADDITIONAL / filename)
-    assert result['status'] == 'initializes_with_gaps'
-    assert result['stages']['algebraic_projection']['passed']
+    # The central source map preserves the unresolved measurement instead of
+    # replacing this controller with an initialized constant-power fallback.
+    assert result['status'] == 'failed'
+    assert result['stages']['load_flow']['converged']
+    assert not result['stages']['initialization_build']['passed']
+    assert "unresolved vars: P_meas" in result['stages']['initialization_build']['error']
     assert not result['coverage']['complete']
-    assert any('controller unavailable' in message for message in result['coverage']['gap_messages'])
+    assert 'DGS native RMS meter could not be resolved' in result['coverage']['gap_messages']
 
 
-def test_scpt_undeclared_macro_symbol_is_reported_explicitly():
+def test_scpt_macro_accepts_the_enclosing_ki1_parameter():
     circuit = DgsCircuit(); circuit.parse_dgs(str(ADDITIONAL / 'nine_bus_avr_scpt.dgs'))
     parsed = parse_dgs_block_definitions_from_circuit(circuit)
     macro = next(block for block in parsed.values() if block.blkdef.loc_name == 'mod(KpVt+jkiIt)')
     assert 'Ki1' not in macro.blkdef.params
-    assert macro.unsupported_lines == ['inc(ReVe)=Kp*u_r-Ki1*i_i', 'inc(ImVe)=Kp*u_i+Ki1*i_r',
-                                       'ReVe=Kp*u_r-Ki1*i_i', 'ImVe=Kp*u_i+Ki1*i_r']
+    assert not macro.unsupported_lines
+    assert any('Ki1' in definition.internals for definition in circuit.blkdefs)
 
 
 @pytest.mark.parametrize('filename', ['nine_bus_load_flow.dgs', 'nine_bus_avr_mag_a.dgs', 'nine_bus_avr_scpt.dgs'])
@@ -173,9 +177,9 @@ def test_native_ac_voltage_source_preserves_setpoint_and_ohmic_impedance(resista
     voltage_source=grid.external_grids[0]
     assert voltage_source.Vm == pytest.approx(1.03)
     assert voltage_source.Va == pytest.approx(math.radians(12.))
-    assert len(grid.lines) == int(bool(resistance or reactance))
-    if grid.lines:
-        impedance=grid.lines[0]
+    assert len(grid.series_reactances) == int(bool(resistance or reactance))
+    if grid.series_reactances:
+        impedance=grid.series_reactances[0]
         assert impedance.R == pytest.approx(resistance/4.)
         assert impedance.X == pytest.approx(reactance/4.)
         assert impedance.bus_from is voltage_source.bus and impedance.bus_to is bus
@@ -326,7 +330,7 @@ def test_other_native_models_do_not_hold_solved_control_signals(file):
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.enumerations import DynamicSimulationMode
     from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Var
-    grid=dgs_to_circuit(str(DATA/file),use_dynamic_information=True,
+    grid=dgs_to_circuit(str(ROOT/'trunk'/file if file.startswith('native_options_pf2024/') else DATA/file),use_dynamic_information=True,
                         dynamic_simulation_mode=DynamicSimulationMode.RMS)
     checked=0
     for device in grid.get_all_elements_iter():

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import VeraGridEngine.api as vge
 from VeraGridEngine import SolverType, ShuntControlMode, ConverterControlType
 import numpy as np
@@ -78,7 +82,7 @@ def test_discrete_shunt():
     #   Run Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([1.0, 0.96921, 0.88907])
 
@@ -99,7 +103,7 @@ def test_discrete_shunt_parse_powerfactory():
     #   Run Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([0.889074, 0.969204, 1.0])
 
@@ -144,7 +148,7 @@ def test_discrete_shunt_acdc():
     #   Run AC/DC Power Flow
     # ------------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([0.889074, 0.969204, 1.0, 1.0])
 

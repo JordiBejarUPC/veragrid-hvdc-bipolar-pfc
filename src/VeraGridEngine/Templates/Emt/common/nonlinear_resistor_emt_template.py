@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from typing import Sequence, Type
@@ -5,8 +9,8 @@ from typing import Sequence, Type
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import _build_unclipped_lookup_expression
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import _validate_lookup_points
+from VeraGridEngine.Templates.template_catalogue import _build_unclipped_lookup_expression
+from VeraGridEngine.Templates.template_catalogue import _validate_lookup_points
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import _attach_combo_editor_diagram
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import _build_external_mapping
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_ground_emt_template

@@ -104,7 +104,7 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
             cable: UndergroundCableType = self.cables[index.row()]
             prop: GCProp = self.properties[index.column()]
             if role in (QtCore.Qt.ItemDataRole.DisplayRole, QtCore.Qt.ItemDataRole.EditRole):
-                return str(cable.get_value(prop=prop, t_idx=None))
+                return str(cable.get_value(prop=prop, t_idx=None, scn_idx=0))
             elif role == QtCore.Qt.ItemDataRole.ToolTipRole:
                 return prop.definition
             elif role == QtCore.Qt.ItemDataRole.ForegroundRole and not cable.is_property_editable(prop):
@@ -130,7 +130,7 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
             cable: UndergroundCableType = self.cables[index.row()]
             prop: GCProp = self.properties[index.column()]
             try:
-                cable.set_value(prop=prop, t_idx=None, value=prop.tpe(value))
+                cable.set_value(prop=prop, t_idx=None, scn_idx=0, value=prop.tpe(value))
                 accepted: bool = True
             except (TypeError, ValueError):
                 accepted = False

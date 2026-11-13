@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Compiled loaded-network execution of reviewed compound excitation controllers."""
 from __future__ import annotations
@@ -48,7 +52,7 @@ def test_loaded_compound_exciter_runs_vectorized(model: InternationalStandardMod
     initialize_bus_rms(grid.buses[1],vf=grid.var_factory)
     set_rms_model(grid.lines[0],get_line_rms_template(grid.var_factory).block,grid.var_factory)
     set_rms_model(grid.loads[0],get_load_rms_template(grid.var_factory).block,grid.var_factory)
-    power_flow: gce.PowerFlowResults = gce.power_flow(grid,gce.PowerFlowOptions())
+    power_flow: gce.PowerFlowResults = gce.power_flow(grid,gce.PowerFlowOptions(), scn_idx=0)
     assert power_flow.converged
     driver: RmsSimulationDriver = RmsSimulationDriver(grid,gce.RmsOptions(time_step=.001,simulation_time=.03,
         initialization_method=RmsInitializationMethod.Explicit,problem_type=RmsProblemTypes.PowerBalanceVectorized,

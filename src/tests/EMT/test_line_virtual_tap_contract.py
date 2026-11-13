@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Power-preserving Line coordinates through EMT equations and native startup."""
 
 from pathlib import Path
@@ -159,10 +163,10 @@ def test_pi_line_pf_pf3_startup_and_steps(balanced_pf: bool, reverse: bool, freq
         pf: PowerFlowResults | None = None
         pf3: PowerFlowResults3Ph | None = None
         if balanced_pf:
-            pf = gce.power_flow(grid)
+            pf = gce.power_flow(grid, scn_idx=0)
             assert pf.converged
         else:
-            pf3 = gce.power_flow3ph(grid)
+            pf3 = gce.power_flow3ph(grid, scn_idx=0)
             assert pf3.converged
         problem: EmtProblemDae = EmtProblemDae(grid=grid, options=original.options, pf_results=pf, pf_results_3ph=pf3)
         assert problem.initialization_report is not None
@@ -265,7 +269,7 @@ def test_pi_line_port_damping_and_legacy_mapping(tmp_path: Path) -> None:
     # The fixture disables numerical damping for physical comparisons; restore
     # the builder's actual default for this independent native-startup check.
     runtime_line.emt_model.set_parameter_in_model(var_name="G_damp", new_value=damping)
-    pf: PowerFlowResults = gce.power_flow(runtime_grid)
+    pf: PowerFlowResults = gce.power_flow(runtime_grid, scn_idx=0)
     assert pf.converged
     problem: EmtProblemDae = EmtProblemDae(grid=runtime_grid, options=original.options, pf_results=pf)
     assert problem.initialization_report is not None

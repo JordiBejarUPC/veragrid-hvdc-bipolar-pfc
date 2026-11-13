@@ -2949,6 +2949,8 @@ def has_pmode3_control(nc: NumericalCircuit) -> bool:
 
 def run_linear_ntc_opf(grid: MultiCircuit,
                        t: Union[int, None],
+                       *,
+                       scn_idx: int,
                        solver_type: MIPSolvers = MIPSolvers.HIGHS,
                        zonal_grouping: ZonalGrouping = ZonalGrouping.NoGrouping,
                        skip_generation_limits: bool = False,
@@ -2976,6 +2978,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
 
     :param grid: MultiCircuit instance
     :param t: Time indices (in the general scheme)
+    :param scn_idx: Stochastic scenario column to optimize.
     :param solver_type: MIP solver to use
     :param zonal_grouping: Zonal grouping?
     :param skip_generation_limits: Skip the generation limits?
@@ -3036,7 +3039,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     # compile the circuit at the master time index ------------------------------------------------------------
     # note: There are very small chances of simplifying this step and experience shows it is not
     #        worth the effort, so compile every time step
-    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid,
+    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx,
                                                         t_idx=t,  # yes, this is not a bug
                                                         bus_dict=bus_dict,
                                                         areas_dict=areas_dict,
@@ -3456,7 +3459,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
             controlled_states.states.fill(None)
         else:
             pass  # no compact contingency states to release
-        return run_linear_ntc_opf(grid=grid, t=t, solver_type=solver_type,
+        return run_linear_ntc_opf(grid=grid, t=t, scn_idx=scn_idx, solver_type=solver_type,
                                   zonal_grouping=zonal_grouping,
                                   skip_generation_limits=skip_generation_limits,
                                   consider_contingencies=consider_contingencies,

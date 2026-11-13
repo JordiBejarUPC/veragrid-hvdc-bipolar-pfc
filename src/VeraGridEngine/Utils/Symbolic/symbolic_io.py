@@ -25,7 +25,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     require_declarative_record,
 )
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
-from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, ProceduralLogicCodec
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, procedural_logic_from_dict
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      dynamic_connection_intent_from_dict,
@@ -1031,20 +1031,17 @@ class BlockParser:
         "logger",
         "_var_identity_lookup",
         "_diff_var_identity_lookup",
-        "_procedural_logic_codec",
     )
 
     def __init__(
             self,
             var_factory: VarFactory,
             logger: Logger | None = None,
-            procedural_logic_codec: ProceduralLogicCodec | None = None,
     ) -> None:
         """Create a block parser bound to one symbolic variable factory.
 
         :param var_factory: Factory used to resolve persisted symbolic identities.
         :param logger: Optional logger receiving recoverable parsing warnings.
-        :param procedural_logic_codec: Explicit declarative logic codec.
         :return: None.
         """
         self.var_factory = var_factory
@@ -1055,9 +1052,6 @@ class BlockParser:
         )
         self._diff_var_identity_lookup: Dict[int, Var] = build_persisted_identity_lookup(
             var_dict=self.var_factory.get_diff_var_dict()
-        )
-        self._procedural_logic_codec: ProceduralLogicCodec | None = (
-            procedural_logic_codec
         )
 
     def _rebuild_persisted_identity_lookups(self) -> None:
@@ -2812,17 +2806,12 @@ class BlockParser:
         if len(procedural_logic_data) == 0:
             procedural_logic_entries: List[ProceduralLogicBase] = list()
         else:
-            if self._procedural_logic_codec is None:
-                raise ValueError(
-                    "Persisted procedural logic requires an explicit codec"
+            procedural_logic_entries = list(
+                procedural_logic_from_dict(
+                    entries=procedural_logic_data,
+                    var_factory=self.var_factory,
                 )
-            else:
-                procedural_logic_entries = list(
-                    self._procedural_logic_codec.parse_entries(
-                        entries=procedural_logic_data,
-                        var_factory=self.var_factory,
-                    )
-                )
+            )
 
         block = Block(
             state_vars=state_vars,
@@ -3306,7 +3295,7 @@ def _remember_condition_vars(
         _remember_expr_vars(condition, vars_by_non_mutable_uid)
 
 
-def _collect_block_vars_by_non_mutable_uid(
+def collect_block_vars_by_non_mutable_uid(
         block: Block,
         vars_by_non_mutable_uid: Dict[int, Var] | None = None,
 ) -> Dict[int, Var]:
@@ -3371,7 +3360,7 @@ def _collect_block_vars_by_non_mutable_uid(
 
     child: Block
     for child in block.children:
-        _collect_block_vars_by_non_mutable_uid(child, result)
+        collect_block_vars_by_non_mutable_uid(child, result)
 
     return result
 
@@ -3564,7 +3553,7 @@ def _duplicate_block(block: Block,
     :param old_to_new_block_uid: Source-to-clone block UID map shared across the block tree.
     :return: Duplicated block.
     """
-    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_vars_by_non_mutable_uid: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
     owned_vars_by_non_mutable_uid: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
 
     source_non_mutable_uid: int
@@ -4001,7 +3990,7 @@ def _duplicate_block_uid(
     :param source_non_mutable_uid_to_new_var: Editor variables keyed by stable identity.
     :return: Independent editor block preserving persistent identifiers.
     """
-    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_vars_by_non_mutable_uid: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
     source_consts_by_uid: Dict[int, Const] = _collect_block_consts_by_uid(block)
     source_uid_to_new_const: Dict[int, Const] = dict()
     source_var: Var

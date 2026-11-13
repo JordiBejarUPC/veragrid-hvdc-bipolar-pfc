@@ -11,18 +11,22 @@ from VeraGridEngine.Compilers.Gslv.conversion import to_gslv
 def gslv_linear_matrices(circuit: MultiCircuit,
                          distributed_slack=False,
                          correctValues=False,
-                         override_branch_controls=False) -> "pg.LinearAnalysis":
+                         override_branch_controls=False,
+                         *,
+                         scn_idx: int) -> "pg.LinearAnalysis":
     """
     Newton linear analysis
     :param circuit: MultiCircuit instance
     :param distributed_slack: distribute the PTDF slack
     :param correctValues: Correct nonsense values (outsie -1, 1) interval
     :param override_branch_controls: Override branch controls
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return: Newton LinearAnalysisMatrices object
     """
     gslv_circuit, _ = to_gslv(circuit=circuit,
                               use_time_series=False,
-                              override_branch_controls=override_branch_controls)
+                              override_branch_controls=override_branch_controls,
+                              scn_idx=scn_idx)
 
     options = pg.LinearAnalysisOptions(distribute_slack=distributed_slack,
                                        correct_values=correctValues,

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import faulthandler
@@ -421,7 +425,7 @@ def test_tower_saving_issue(qt_app: QtWidgets.QApplication, tmp_path: Path) -> N
         wait_for_file_save(gui=gui, app=app, timeout_s=30.0)
         assert output_file.exists()
 
-        power_flow_results: object = vge.power_flow(grid=gui.circuit, options=vge.PowerFlowOptions())
+        power_flow_results: object = vge.power_flow(grid=gui.circuit, options=vge.PowerFlowOptions(), scn_idx=0)
         voltage_frame: object = power_flow_results.get_voltage_df()
         assert voltage_frame is not None
     finally:
@@ -516,7 +520,7 @@ def run_original_honduras_tower_flow(working_file_name: str, status_queue: Any) 
 
     status_queue.put("reopening saved grid and solving")
     reopened_circuit: vge.MultiCircuit = FileOpen(str(working_file)).open()
-    power_flow_results: object = vge.power_flow(grid=reopened_circuit, options=vge.PowerFlowOptions())
+    power_flow_results: object = vge.power_flow(grid=reopened_circuit, options=vge.PowerFlowOptions(), scn_idx=0)
     voltage_frame: object = power_flow_results.get_voltage_df()
     assert voltage_frame is not None
 

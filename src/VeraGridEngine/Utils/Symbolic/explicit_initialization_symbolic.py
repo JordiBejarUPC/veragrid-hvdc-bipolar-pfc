@@ -230,6 +230,39 @@ Works for both RMS and EMT simulations since the symbolic block is the same.
 
 
 
+def _collect_zero_over_zero(
+        candidate: Expr,
+        uid_bindings: Dict[int, float],
+        indeterminate_divisions: Dict[Expr, Expr],
+) -> None:
+    """
+    Collect evaluable nested ``0/0`` binary divisions into ``indeterminate_divisions``.
+
+    :param candidate: Symbolic sub-expression to inspect.
+    :param uid_bindings: Variable UID bindings for numeric evaluation.
+    :param indeterminate_divisions: Output mapping from ``0/0`` division nodes to ``Const(0.0)``.
+    :return: None.
+    """
+    if isinstance(candidate, BinOp):
+        _collect_zero_over_zero(candidate.left, uid_bindings, indeterminate_divisions)
+        _collect_zero_over_zero(candidate.right, uid_bindings, indeterminate_divisions)
+        if candidate.op == "/":
+            try:
+                numerator_value = candidate.left.eval_uid(uid_bindings)
+                denominator_value = candidate.right.eval_uid(uid_bindings)
+            except (ValueError, ZeroDivisionError):
+                pass
+            else:
+                if numerator_value == 0.0 and denominator_value == 0.0:
+                    indeterminate_divisions[candidate] = Const(0.0)
+                else:
+                    pass
+        else:
+            pass
+    else:
+        pass
+
+
 def evaluate_explicit_init_equation(
         eq: Union[Expr, Const],
         event_params_array: np.ndarray,
@@ -299,32 +332,7 @@ def evaluate_explicit_init_equation(
             ) from exc
         except ZeroDivisionError as exc:
             indeterminate_divisions: Dict[Expr, Expr] = dict()
-
-            def collect_zero_over_zero(candidate: Expr) -> None:
-                """Collect evaluable nested ``0/0`` binary divisions."""
-                if isinstance(candidate, BinOp):
-                    collect_zero_over_zero(candidate.left)
-                    collect_zero_over_zero(candidate.right)
-                    if candidate.op == "/":
-                        try:
-                            numerator_value = candidate.left.eval_uid(
-                                uid_bindings
-                            )
-                            denominator_value = candidate.right.eval_uid(
-                                uid_bindings
-                            )
-                        except (ValueError, ZeroDivisionError):
-                            pass
-                        else:
-                            if (
-                                    numerator_value == 0.0
-                                    and denominator_value == 0.0
-                            ):
-                                indeterminate_divisions[candidate] = Const(0.0)
-                            else:
-                                pass
-
-            collect_zero_over_zero(eq)
+            _collect_zero_over_zero(eq, uid_bindings, indeterminate_divisions)
             if len(indeterminate_divisions) > 0:
                 try:
                     return eq.subs(indeterminate_divisions).eval_uid(uid_bindings)
@@ -1470,9 +1478,11 @@ def build_explicit_external_uid_values(
     :return: External values keyed by the exact variable UIDs used by the block.
     """
     external_uid_values: Dict[int, float] = dict()
+    equation_groups: List[List[Union[Expr, Const]]] = list()
+    procedural_initializers: Dict[Var, Union[Expr, Const]] = dict()
     runtime_block: Block
     for runtime_block in mdl.get_all_blocks():
-        equation_groups: List[List[Union[Expr, Const]]] = list([
+        equation_groups.extend((
             list(runtime_block.algebraic_eqs),
             list(runtime_block.state_eqs),
             list(runtime_block.differential_eqs),
@@ -1481,29 +1491,26 @@ def build_explicit_external_uid_values(
             list(runtime_block.event_dict.values()),
             list(runtime_block.mode_dict.values()),
             list(runtime_block.boolean_guards.values()),
-        ])
-        equation_group: List[Union[Expr, Const]]
-        equation: Union[Expr, Const]
-        equation_var: Var
-        for equation_group in equation_groups:
-            for equation in equation_group:
-                for equation_var in find_vars_order(equation):
-                    external_value: float | None = external_name_values.get(
-                        equation_var.name,
-                        None,
-                    )
-                    if external_value is None:
-                        pass
-                    else:
-                        external_uid_values[equation_var.uid] = float(external_value)
-                else:
+        ))
+        procedural_initializers.update(runtime_block.event_dict)
+        procedural_initializers.update(runtime_block.mode_dict)
+
+    # Use the same startup expressions as build_explicit_init_graph. A time
+    # dependency may exist only in procedural logic, while its mode declaration
+    # still contains a constant fallback. Do not mutate the model's modes here.
+    apply_procedural_initializers(mdl=mdl, init_event=procedural_initializers)
+    equation_groups.append(list(procedural_initializers.values()))
+    equation_group: List[Union[Expr, Const]]
+    equation: Union[Expr, Const]
+    equation_var: Var
+    for equation_group in equation_groups:
+        for equation in equation_group:
+            for equation_var in find_vars_order(equation):
+                external_value: float | None = external_name_values.get(equation_var.name, None)
+                if external_value is None:
                     pass
-            else:
-                pass
-        else:
-            pass
-    else:
-        pass
+                else:
+                    external_uid_values[equation_var.uid] = float(external_value)
 
     return external_uid_values
 

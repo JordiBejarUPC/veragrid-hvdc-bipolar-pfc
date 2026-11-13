@@ -91,7 +91,7 @@ from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import Bergero
 from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import PiLineEmtTemplate
 from VeraGridEngine.Templates.Emt.common.nonlinear_resistor_emt_template import NonLinearResistorEmtTemplate, get_nonlinear_resistor_emt_template
 from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import JmartiLineEmtTemplate
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.template_catalogue import (
     InverseLookupArrayLinearRuntimeTemplate,
     LookupArrayLinearRuntimeTemplate,
     LookupArrayLinearVariableRuntimeTemplate,

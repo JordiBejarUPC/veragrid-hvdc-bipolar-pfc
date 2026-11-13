@@ -27,7 +27,7 @@ def test_ieee14_islands():
     fname = os.path.join('data', 'grids', 'IEEE14 - multi-island hvdc.gridcal')
     main_circuit = FileOpen(fname).open()
 
-    numerical_circuit = compile_numerical_circuit_at(main_circuit, t_idx=None)
+    numerical_circuit = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
     computed_islands = find_islands(adj=numerical_circuit.compute_adjacency_matrix(),
                                     active=numerical_circuit.bus_data.active)
@@ -121,7 +121,7 @@ def test_islands():
     for fname in fnames:
         main_circuit = FileOpen(fname).open()
 
-        numerical_circuit = compile_numerical_circuit_at(main_circuit, t_idx=None)
+        numerical_circuit = compile_numerical_circuit_at(main_circuit, scn_idx=0, t_idx=None)
 
         A = numerical_circuit.compute_adjacency_matrix()
 

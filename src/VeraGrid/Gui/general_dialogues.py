@@ -907,12 +907,13 @@ class BusConnectionObject:
                                                  definition=f"Bus {bus_number}"))
                 self.selected_buses.append(None)
 
-    def get_value(self, prop: GCProp, t_idx: int | None) -> ALL_DEV_TYPES | None:
+    def get_value(self, prop: GCProp, t_idx: int | None, scn_idx: int) -> ALL_DEV_TYPES | None:
         """
         Get one bus property value.
 
         :param prop: Property descriptor.
         :param t_idx: Unused time index.
+        :param scn_idx: Unused scenario index.
         :return: Selected bus or None.
         """
         for i, local_prop in enumerate(self.property_list):
@@ -923,12 +924,17 @@ class BusConnectionObject:
 
         return None
 
-    def set_value(self, prop: GCProp, t_idx: int | None, value: ALL_DEV_TYPES | None) -> None:
+    def set_value(self,
+                  prop: GCProp,
+                  t_idx: int | None,
+                  scn_idx: int,
+                  value: ALL_DEV_TYPES | None) -> None:
         """
         Set one bus property value.
 
         :param prop: Property descriptor.
         :param t_idx: Unused time index.
+        :param scn_idx: Unused scenario index.
         :param value: Selected bus.
         :return: None.
         """
@@ -992,6 +998,7 @@ class NewConnectedDeviceDialogue(CenteredDialog):
             objects=[self.bus_connection],
             property_list=self.bus_connection.property_list,
             time_index=None,
+            scn_idx=0,
             parent=self.bus_table,
             editable=True,
             transposed=True,
@@ -1078,6 +1085,7 @@ class ElementsDialogue(CenteredDialog):
             if len(elements) > 0:
                 model = ObjectsModel(objects=elements,
                                      time_index=None,
+                                     scn_idx=0,
                                      property_list=list(elements[0].property_list),
                                      parent=self.objects_table,
                                      editable=False)

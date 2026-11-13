@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import VeraGridEngine.api as gce
@@ -61,7 +65,7 @@ def _build_minimal_pf_grid_with_generator(generator_block: Block) -> tuple[gce.M
         initialize_angles=False,
         generate_report=False,
     )
-    pf_results = gce.power_flow(grid, options=pf_options)
+    pf_results = gce.power_flow(grid, options=pf_options, scn_idx=0)
     return grid, pf_results
 
 

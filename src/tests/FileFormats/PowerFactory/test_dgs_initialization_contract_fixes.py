@@ -12,6 +12,8 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import build_dynamic_connection_map, DgsVariableCategory, DgsRelationKind
+from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsGraphicalInitialization
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_block
 from VeraGridEngine.IO.dgs.dgs_objects import StaVmea, StaImea, BlkSig, ElmSym, TypSym
@@ -30,7 +32,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsSlotSignalDirection, _populate_direct_slot_connected_signals, extract_elmcomp_direct_instances,
+    DgsSlotSignalDirection, extract_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit, build_standalone_blkdef_block_from_parsed_block,
     _internalize_initialized_dgs_slot_inputs, extract_root_slot_block_graphical_tree,
 )
@@ -39,7 +41,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimulationMode, RmsPhysicalMeterKind
 from VeraGridEngine.basic_structures import Logger
 
-DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_options_pf2024'
+DATA = Path(__file__).resolve().parents[4] / 'trunk/native_options_pf2024'
 
 
 def test_native_equipment_initialization_replaces_connected_controller_defaults():
@@ -200,10 +202,12 @@ def test_native_scalar_ordinals_normalize_semicolon_cell_without_losing_pins():
     entries = extract_elmcomp_direct_instances(source, root)
     capability = next(entry for entry in entries if entry.slot_name == 'Capb_block')
     assert len(capability.get_slot_signal_groups(DgsSlotSignalDirection.Input)) == 1
-    _populate_direct_slot_connected_signals(source, entries)
-    groups = capability.get_slot_signal_groups(DgsSlotSignalDirection.Input)
-    assert groups[9] == ['FRT_pos_flag'] and groups[10] == ['FRT_neg_flag']
-    assert len(groups) == 14
+    connections = build_dynamic_connection_map(source)
+    inputs = sorted((v for v in connections.variables
+                     if v.instance_path == (root.ID, capability.element_id)
+                     and v.category == DgsVariableCategory.INPUT), key=lambda v: v.position)
+    assert inputs[9].name == 'FRT_pos_flag' and inputs[10].name == 'FRT_neg_flag'
+    assert len(inputs) == 14
 
 
 def test_dc_shunt_exposes_conductive_power_without_reactive_power_or_angle():
@@ -281,19 +285,41 @@ def test_native_setpoint_inc_is_held_only_when_no_live_wire_addresses_it(wired_p
     source.parse_dgs(str(DATA / 'bess_coupled_converter.dgs'))
     root = next(root for root in source.elmcomps if root.loc_name == 'Grid Forming Converter')
     entries = extract_elmcomp_direct_instances(source, root)
-    _populate_direct_slot_connected_signals(source, entries)
     entry = next(entry for entry in entries if entry.slot_id == '958')
     parsed = parse_dgs_block_definitions_from_circuit(source)[entry.type_id]
     block = build_standalone_blkdef_block_from_parsed_block(parsed)
     reference = next(variable for variable in block.in_vars if variable.name == 'Vref')
     port = next(index for index, names in enumerate(entry.get_slot_signal_groups(
         DgsSlotSignalDirection.Input)) if 'Vref' in names)
+    # The central map also sees enclosing-frame supplies. Remove those exact
+    # cables to construct a genuinely unwired setpoint, not merely an unwired
+    # direct slot in an otherwise connected frame.
+    connections = build_dynamic_connection_map(source)
+    path = (root.ID, entry.element_id)
+    supplied_by = set()
+    for index, variable in enumerate(connections.variables):
+        if (variable.instance_path == path and variable.name == 'Vref'
+                and variable.category == DgsVariableCategory.INPUT):
+            for edge in connections.group_details[connections.group_by_variable[index]].connection_indices:
+                relation = connections.relations[edge]
+                if relation.kind == DgsRelationKind.CABLE:
+                    supplied_by.update(relation.source_ids)
+    source.blksigs = [wire for wire in source.blksigs if wire.ID not in supplied_by]
     if wired_port is not None:
         wire = BlkSig()
+        wire.ID = 'BROKEN_SETPOINT_WIRE'
+        wire.loc_name = 'Vref'
         wire.pnodfrom, wire.pnodto = 'producer', entry.slot_id
         wire.inodto = port if wired_port == 4 else wired_port
         source.blksigs.append(wire)
-    _internalize_initialized_dgs_slot_inputs(block, parsed, entry, source)
+    initialization = DgsGraphicalInitialization(build_dynamic_connection_map(source), (root.ID,))
+    if wired_port is not None:
+        # Broken exported wires are rejected by the central source map before
+        # initialization, rather than being mistaken for an unwired default.
+        with pytest.raises(ValueError, match='missing source FID'):
+            initialization.bindings.connection_map.get_graphical_nodes((root.ID,))
+        return
+    _internalize_initialized_dgs_slot_inputs(block, parsed, entry, initialization)
     assert (reference in block.event_dict) is held
     assert (reference in block.in_vars) is not held
     if held:

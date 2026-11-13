@@ -143,7 +143,8 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
 
         driver = CandidateGenerationDriver(grid=self.app.circuit,
                                            options=options,
-                                           pf_options=pf_options)
+                                           pf_options=pf_options,
+                                           scn_idx=self.app.get_time_series_scn_idx())
 
         QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(QtCore.Qt.CursorShape.WaitCursor))
         try:

@@ -77,7 +77,7 @@ class DcLineDeviceEditor(TemplateDeviceEditor):
     Specialized DC-line editor that extends ``TemplateDeviceEditor``.
     """
 
-    def __init__(self, api_object: DcLine, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: DcLine, circuit: MultiCircuit) -> None:
         """
         Build the DC-line editor.
 

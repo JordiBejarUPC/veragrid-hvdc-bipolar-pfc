@@ -20,6 +20,7 @@ class ReliabilityIterable:
         "grid",
         "nt",
         "t_idx",
+        "scn_idx",
         "logger",
         "pf_options",
         "p_up_branches",
@@ -34,6 +35,8 @@ class ReliabilityIterable:
         forced_mttf: Union[None, float] = None,
         forced_mttr: Union[None, float] = None,
         logger: Logger = Logger(),
+        *,
+        scn_idx: int,
     ) -> None:
         """
         ReliabilityIterable constructor.
@@ -42,6 +45,7 @@ class ReliabilityIterable:
         :param forced_mttf: Override the branches MTTF with this value
         :param forced_mttr: Override the branches MTTR with this value
         :param logger: Logger instance
+        :param scn_idx: Stochastic scenario column to simulate.
         """
         self.grid: MultiCircuit = grid
 
@@ -50,6 +54,7 @@ class ReliabilityIterable:
 
         # time index
         self.t_idx: int = 0
+        self.scn_idx: int = scn_idx
 
         self.logger: Logger = logger
 
@@ -57,7 +62,10 @@ class ReliabilityIterable:
         self.pf_options: PowerFlowOptions = PowerFlowOptions()
 
         # compile the time step
-        nc = compile_numerical_circuit_at(self.grid, t_idx=None, logger=logger)
+        nc = compile_numerical_circuit_at(self.grid,
+                                          scn_idx=self.scn_idx,
+                                          t_idx=None,
+                                          logger=logger)
 
         # compute the transition probabilities
         self.p_up_branches, self.p_dwn_branches = compute_transition_probabilities(
@@ -95,7 +103,10 @@ class ReliabilityIterable:
             pass
 
         # compile the time step
-        nc = compile_numerical_circuit_at(self.grid, t_idx=self.t_idx, logger=self.logger)
+        nc = compile_numerical_circuit_at(self.grid,
+                                          scn_idx=self.scn_idx,
+                                          t_idx=self.t_idx,
+                                          logger=self.logger)
 
         # determine the Markov states
         p = np.random.random(nc.nbr)

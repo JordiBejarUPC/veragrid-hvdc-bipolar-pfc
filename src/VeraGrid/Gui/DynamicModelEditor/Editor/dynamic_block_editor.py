@@ -47,8 +47,8 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
-from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import signal_pair
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
     build_exact_mathematical_block_template,
@@ -63,7 +63,7 @@ from VeraGridEngine.Templates.template_catalogue import (
     load_international_standard_template,
 )
 
-import VeraGridEngine.Templates.BasicBlockCatalog as BasicBlockTemplates
+import VeraGridEngine.Templates.template_catalogue as BasicBlockTemplates
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Utils.Symbolic.block import (Block,
                                                  find_connections,
@@ -87,6 +87,9 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     build_dynamic_library_device_template,
     is_supported_library_payload,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
+from VeraGridEngine.Devices.Dynamic.model_interconnections import add_interconnection_block
+from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
     is_measurement_reference_input,
     MeasurementsDialog,
@@ -105,7 +108,7 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicsResultsHandler,
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
     create_structural_template_builder,
@@ -2686,6 +2689,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: Scene y coordinate of the double-clicked measurement item.
         :return: None.
         """
+        if isinstance(source_item, graph.InterconnectionItem):
+            self.open_interconnection_editor(source_item, x_pos, y_pos)
+            return
+        else:
+            pass
+
         # Editing replaces the measurement block and would invalidate any
         # connections attached to its current ports. Require users to remove
         # those connections explicitly before changing the block structure.
@@ -2779,6 +2788,83 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 ref_outputs=outputs_list,
                 color=preserved_color,
             )
+        else:
+            pass
+
+    def create_interconnection_item(self, x_pos: float, y_pos: float,
+                                   device: DynamicDevice | None = None,
+                                   variables: List[Var] | None = None) -> graph.InterconnectionItem:
+        """Create symbolic, diagram and graphic state through the shared builder.
+
+        :param x_pos: Scene x coordinate.
+        :param y_pos: Scene y coordinate.
+        :param device: Selected source device.
+        :param variables: Selected source variables.
+        :return: Newly registered graphical item.
+        """
+        block: Block = add_interconnection_block(self.main_block, self.var_factory, device,
+                                                list() if variables is None else variables, x_pos, y_pos)
+        item: graph.InterconnectionItem = graph.InterconnectionItem(
+            var_factory=self.var_factory, name=block.name, editor=self, mode=self.mode,
+            api_object=self.api_object,
+            position_changed_callback=self.build_position_changed_callback(block.uid))
+        item.set_subsystem(block)
+        item.build_item()
+        item.recolour()
+        self.scene.add_block_item(block_uid=block.uid, item=item)
+        item.setPos(QPointF(x_pos, y_pos))
+        return item
+
+    def open_interconnection_editor(self, source_item: graph.InterconnectionItem,
+                                    x_pos: float, y_pos: float) -> None:
+        """Configure another device's variables using the measurement editing lifecycle.
+
+        :param source_item: Item being configured.
+        :param x_pos: Existing scene x coordinate.
+        :param y_pos: Existing scene y coordinate.
+        :return: None.
+        """
+        if source_item.has_connections():
+            QtWidgets.QMessageBox.warning(self, "Interconnection", "Remove item's connections to edit")
+            return
+        else:
+            pass
+        # Only materialized RMS models can expose executable variables.
+        devices: List[DynamicDevice] = list(device for device in self.circuit.get_all_elements_dict()[0].values()
+                                            if isinstance(device, DynamicDevice)
+                                            and device.idtag != self.api_object.idtag
+                                            and not device.rms_model.empty())
+        initial_device_id: str = ""
+        initial_variables: List[Var] = list()
+        if source_item.subsys is not None:
+            initial_variables = source_item.subsys.out_vars
+            source_node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(source_item.subsys.uid)
+            if source_node is not None:
+                initial_device_id = source_node.api_object_name
+            else:
+                pass
+        else:
+            pass
+        dialogue: InterconnectionDialog = InterconnectionDialog(devices, initial_device_id, initial_variables, self)
+        if exec_dialog_safely(dialogue) == QtWidgets.QDialog.DialogCode.Accepted:
+            color: str | None = None
+            if source_item.subsys is not None:
+                node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(source_item.subsys.uid)
+                if node is not None:
+                    color = node.color
+                else:
+                    pass
+            else:
+                pass
+            self.remove_block_item(source_item)
+            replacement: graph.InterconnectionItem = self.create_interconnection_item(x_pos, y_pos,
+                                                                                      dialogue.get_selected_device(),
+                                                                                      dialogue.get_variables())
+            if replacement.subsys is not None and color is not None:
+                self.diagram.node_data[replacement.subsys.uid].color = color
+                self.apply_diagram_node_color_to_block_item(replacement)
+            else:
+                pass
         else:
             pass
 
@@ -5604,6 +5690,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     graph.RoundBaseArithmeticOpItem,
                     graph.RectBaseArithmeticOpItem,
                     graph.UnOpItem,
+                    graph.InterconnectionItem,
                 ),
             )
             if is_supported_block and not isinstance(selected_item, graph.ProtectedConnectionBlockItem):
@@ -5690,6 +5777,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pasted_block: Block = duplicate_block(
                     block=clipboard_entry.get_block_snapshot(),
                     var_factory=self.var_factory,
+                    preserve_external_network_connections=source_node.tpe == BlockType.INTERCONNECTION.name,
                 )
                 # Only the node is added to the parent diagram. No connection
                 # record is copied, so pasted blocks never recreate arrows.
@@ -5867,6 +5955,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
                 else:
                     return None
+
+        elif isinstance(payload, BlockType) and payload == BlockType.INTERCONNECTION:
+            return self.create_interconnection_item(x_pos, y_pos)
 
         elif isinstance(payload, BlockType) and payload == BlockType.INPUT_CONN:
             return self.create_measurements_block_item(x_pos=x_pos, y_pos=y_pos)
@@ -10721,20 +10812,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                               BlockType.MEASUREMENTS_VOLTAGE_ANGLE,
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
-                              BlockType.MEASUREMENTS_PLL]:
+                              BlockType.MEASUREMENTS_PLL,
+                              BlockType.INTERCONNECTION]:
 
                 if block_model is not None:
 
                     if self.mode == DynamicSimulationMode.EMT:
                         self.ensure_correct_bus_variables(block_model)
 
-                    measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(
+                    measurements_item: graph.MeasurementsItem = (graph.InterconnectionItem(
+                        editor=self, var_factory=self.var_factory, name=block_model.name,
+                        mode=self.mode, api_object=self.api_object)
+                        if block_type == BlockType.INTERCONNECTION else graph.MeasurementsItem(
                         editor=self,
                         var_factory=self.var_factory,
                         name=block_model.name,
                         mode=self.mode,
                         api_object=self.api_object,
-                    )
+                    ))
                     measurements_item.set_subsystem(block_model)
                     measurements_item.position_changed_callback = self.build_position_changed_callback(uid)
                     measurements_item.build_item()

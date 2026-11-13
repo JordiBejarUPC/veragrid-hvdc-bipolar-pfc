@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from pathlib import Path
 from typing import Any
 
@@ -159,7 +163,7 @@ def test_sequence_template_compiles_total_per_unit_admittances(
         complex(conductance * 1e-6, susceptance) * other_projector
         + complex(zero_conductance * 1e-6, zero_susceptance) * zero_projector
     )
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
     np.testing.assert_allclose(numerical.passive_branch_data.G, conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(numerical.passive_branch_data.G0, zero_conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(numerical.passive_branch_data.Yff3, expected_series + expected_shunt / 2.0)
@@ -255,7 +259,7 @@ def test_direct_line_conductance_survives_compilation_and_persistence(
             else:
                 pass
             numerical: NumericalCircuit = compile_numerical_circuit_at(
-                circuit=circuit, fill_three_phase=True,
+                circuit=circuit, scn_idx=0, fill_three_phase=True,
             )
             np.testing.assert_allclose(numerical.passive_branch_data.G, expected_g, rtol=1e-10, atol=1e-12)
             np.testing.assert_allclose(numerical.passive_branch_data.G0, expected_g0, rtol=1e-10, atol=1e-12)
@@ -429,7 +433,7 @@ def test_physical_line_templates_with_zero_sequence_scalars_are_not_reduced() ->
         )
         grid.add_line(line)
 
-    numerical_circuit: Any = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical_circuit: Any = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
 
     np.testing.assert_array_equal(
         numerical_circuit.passive_branch_data.reducible,
@@ -558,7 +562,7 @@ def test_line_change_base_preserves_physical_equivalent(
         actual_y: np.ndarray = np.array((complex(line.G, line.B), complex(line.G0, line.B0), complex(line.G2, line.B2))) / zbase
         np.testing.assert_allclose(actual_z, physical_z, rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(actual_y, physical_y, rtol=1e-10, atol=1e-12)
-        numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+        numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
         np.testing.assert_allclose(numerical.passive_branch_data.G[0] / zbase, physical_y[0].real, rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(numerical.passive_branch_data.G0[0] / zbase, physical_y[1].real, rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(line.ys.values[1:, 1:] / zbase, physical_series, rtol=1e-10, atol=1e-12)

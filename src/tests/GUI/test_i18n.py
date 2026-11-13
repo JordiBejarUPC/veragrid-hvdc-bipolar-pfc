@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -389,7 +393,6 @@ def test_hindi_main_window_menu_titles_render_in_ui(qt_app: object) -> None:
     assert ui.menuActions.title() == "क्रियाएँ"
     assert ui.menuSimulations.title() == "सिमुलेशन"
     assert ui.menuModel.title() == "मॉडल"
-    assert ui.menuDiagrams.title() == "आरेख"
     assert ui.menuEvents.title() == "घटनाएँ"
     assert ui.menuAbout.title() == "मदद"
 

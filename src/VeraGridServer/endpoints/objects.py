@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Engine-derived object tables for server-owned interactive circuits."""
 from __future__ import annotations
 
@@ -161,7 +165,8 @@ def can_edit(device: EditableDevice, prop: GCProp) -> bool:
     :param prop: Registered property.
     :return: Whether the snapshot cell can be edited here.
     """
-    empty_bus: bool = prop.tpe == DeviceType.BusDevice and device.get_value(prop=prop, t_idx=None) is None
+    empty_bus: bool = (prop.tpe == DeviceType.BusDevice
+                       and device.get_value(prop=prop, t_idx=None, scn_idx=0) is None)
     return (prop.display and prop.name != "idtag" and get_cell_type(prop=prop) != CellType.STRUCTURED
             and ((prop.editable and device.is_property_editable(prop=prop)) or empty_bus))
 
@@ -245,7 +250,7 @@ def get_object_table(session_id: str, device_type: str, request: Request,
             values: dict[str, Any] = dict()
             editable: list[str] = list()
             for prop in properties:
-                values[prop.name] = encode_value(device.get_value(prop=prop, t_idx=None))
+                values[prop.name] = encode_value(device.get_value(prop=prop, t_idx=None, scn_idx=0))
                 if can_edit(device=device, prop=prop):
                     editable.append(prop.name)
                 else:
@@ -346,19 +351,20 @@ async def patch_object_table(session_id: str, device_type: str, request: Request
                 raise HTTPException(status_code=422, detail="Property is read-only")
             else:
                 value: Any = decode_value(circuit=circuit, template=template, prop=prop, value=edit.get("value", None))
-                changes.append((device, prop, value, device.get_value(prop=prop, t_idx=None)))
+                changes.append((device, prop, value,
+                                device.get_value(prop=prop, t_idx=None, scn_idx=0)))
         # Validate the entire batch first; restore prior values if an engine setter rejects it.
         applied: list[tuple[EditableDevice, GCProp, Any, Any]] = list()
         try:
             for device, prop, value, previous in changes:
                 if value != previous:
-                    device.set_value(prop=prop, t_idx=None, value=value)
+                    device.set_value(prop=prop, t_idx=None, scn_idx=0, value=value)
                     applied.append((device, prop, value, previous))
                 else:
                     pass
         except (ValueError, TypeError, AssertionError) as error:
             for device, prop, value, previous in reversed(applied):
-                device.set_value(prop=prop, t_idx=None, value=previous)
+                device.set_value(prop=prop, t_idx=None, scn_idx=0, value=previous)
             raise HTTPException(status_code=422, detail=str(error))
         session.invalidate_results()
         return dict(revision=session.revision)

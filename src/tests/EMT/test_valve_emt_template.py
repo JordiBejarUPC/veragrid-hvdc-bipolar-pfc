@@ -473,7 +473,7 @@ def _run_power_flow(grid: gce.MultiCircuit) -> Tuple[object, object]:
         control_taps_phase=False,
         orthogonalize_controls=False,
     )
-    pf_results: object = gce.power_flow(grid=grid, options=pf_options)
+    pf_results: object = gce.power_flow(grid=grid, options=pf_options, scn_idx=0)
 
     pf_options_3ph: PowerFlowOptions = PowerFlowOptions(
         solver_type=SolverType.NR,
@@ -521,7 +521,7 @@ def _run_balanced_power_flow(grid: gce.MultiCircuit) -> PowerFlowResults:
         control_taps_phase=False,
         orthogonalize_controls=False,
     )
-    return gce.power_flow(grid=grid, options=pf_options)
+    return gce.power_flow(grid=grid, options=pf_options, scn_idx=0)
 
 
 def _find_var_in_block_by_name(name: str, block: Block) -> Var | None:

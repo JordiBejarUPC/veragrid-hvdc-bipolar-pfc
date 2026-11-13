@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from pathlib import Path
@@ -338,7 +342,7 @@ def test_dynamic_plot_asset_roundtrip_preserves_semantic_fields(tmp_path: Path) 
     circuit.add_dynamic_plot_entry(obj=curve_asset)
 
     file_name: Path = tmp_path / "dynamic_plot_assets.veragrid"
-    options: FileSavingOptions = FileSavingOptions(file_type=FileType.VeraGrid)
+    options: FileSavingOptions = FileSavingOptions(file_type=FileType.VeraGrid, scn_idx=0)
     save_veragrid_circuit(circuit=circuit, file_name=str(file_name), options=options)
 
     loader: FileOpen = FileOpen(file_name=str(file_name))
@@ -550,7 +554,7 @@ def test_pre_simulation_dynamic_plot_assets_survive_roundtrip_without_results(tm
     assert handler.add_candidate_to_group(group_name="Plot 1", candidate=first_candidate) is True
 
     file_name: Path = tmp_path / "pre_simulation_dynamic_plot_assets.veragrid"
-    options: FileSavingOptions = FileSavingOptions(file_type=FileType.VeraGrid)
+    options: FileSavingOptions = FileSavingOptions(file_type=FileType.VeraGrid, scn_idx=0)
     save_veragrid_circuit(circuit=circuit, file_name=str(file_name), options=options)
 
     loader: FileOpen = FileOpen(file_name=str(file_name))

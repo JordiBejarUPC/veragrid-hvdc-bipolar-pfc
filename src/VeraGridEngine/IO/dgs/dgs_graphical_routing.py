@@ -1,11 +1,31 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Resolve graphical routing tags into exact DGS producer ports."""
 
 from __future__ import annotations
 
 import ast
+import re
+from typing import TYPE_CHECKING
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+if TYPE_CHECKING:
+    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+else:
+    pass
 from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, BlkGoto, BlkSig, IntGrf, IntGrfgroup, IntGrfnet
+
+
+def _routed_signal_name(label: str) -> str:
+    """Signal name of a cable label without PowerFactory's duplicate-name suffix.
+
+    PowerFactory names a second line carrying ``Vt_filt`` as ``Vt_filt(1)``.
+
+    :param label: Exported cable name.
+    :return: Signal name.
+    """
+    return re.sub(r"\(\d+\)$", "", label.strip())
 
 
 def build_graphical_node_scopes(circuit: DgsCircuit) -> dict[str, set[str]]:
@@ -175,7 +195,7 @@ def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
 class DgsGraphicalRoutingResolver:
     """Follow routing wires without treating their labels as global aliases."""
 
-    __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'incoming', 'gotos',
+    __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'cables', 'incoming', 'gotos',
                  'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owner_candidates')
 
     def __init__(self, circuit: DgsCircuit, root_id: str,
@@ -200,6 +220,7 @@ class DgsGraphicalRoutingResolver:
         for writer in circuit.blkgotos:
             self.nodes[writer.ID] = writer
         self.gotos: list[BlkGoto] = circuit.blkgotos
+        self.cables: list[BlkSig] = circuit.blksigs
         self.incoming: dict[str, list[BlkSig]] = dict()
         self.outgoing: dict[str, list[BlkSig]] = dict()
         self.adjacency: dict[str, set[str]] = dict()
@@ -272,6 +293,20 @@ class DgsGraphicalRoutingResolver:
         compatible: set[str] | None = self.component_owners[identifier]
         return compatible is None or len(compatible & expected) > 0
 
+    def get_compatible_scopes(self, identifier: str) -> set[str] | None:
+        """Inspect component ownership using the same evidence as routed wires.
+
+        :param identifier: Exact graphical node FID.
+        :return: Compatible definitions, or None when ownership is undeclared.
+        :raises ValueError: If connected records give contradictory ownership.
+        """
+        self._is_local(identifier, self.definitions)
+        owners: set[str] | None = self.component_owners[identifier]
+        if owners is None:
+            return None
+        else:
+            return set(owners)
+
     def expand_selected_nodes(self) -> set[str]:
         """Reach disconnected producer components through proven routing paths.
 
@@ -316,10 +351,11 @@ class DgsGraphicalRoutingResolver:
             self.selected.update(added)
         return self.selected
 
-    def resolve(self, cable: BlkSig) -> BlkSig:
+    def resolve(self, cable: BlkSig, provenance: list[str] | None = None) -> BlkSig:
         """Replace a routed source with its actual producer and original port.
 
         :param cable: Cable whose destination and descriptive label remain intact.
+        :param provenance: Optional destination for traversed route record FIDs.
         :return: Original cable or an independent resolved cable declaration.
         """
         current: BlkSig = cable
@@ -331,6 +367,10 @@ class DgsGraphicalRoutingResolver:
                 raise ValueError(f'Graphical DGS routing cycle in macro {self.root_id}: {sorted(visited)} -> {identifier}')
             else:
                 visited.add(endpoint_key)
+            if provenance is not None:
+                provenance.extend((current.ID, identifier))
+            else:
+                pass
             node: BlkFrom | BlkGoto = self.nodes[identifier]
             candidates: list[BlkSig] = list()
             if isinstance(node, BlkFrom):
@@ -349,16 +389,33 @@ class DgsGraphicalRoutingResolver:
                 for writer in self.gotos:
                     for incoming in self.incoming.get(writer.ID, list()):
                         # Older DGS exports omit sSig on Goto. In that case
-                        # its incoming cable supplies the routed tag.
+                        # the Goto name or its incoming cable supplies the routed
+                        # tag (GB: Goto "freeze_Voltage_Dip" fed by "Voltage_Dip(1)").
                         labels: list[str] = writer.signals
                         if len(labels) == 0:
-                            labels = list((incoming.loc_name.strip(),))
+                            labels = list((writer.loc_name.strip(), _routed_signal_name(incoming.loc_name)))
                         else:
                             pass
                         if tag in labels and self._is_local(writer.ID, expected):
                             candidates.append(incoming)
                         else:
                             pass
+                if len(candidates) == 0 and tag not in self.root_inputs:
+                    # Without a Goto, a From reads the named signal line of its own macro
+                    # instance (GB REEC_D: From "Ip_unlim" reads the cable "Ip_unlim" of its limiter)
+                    producers: dict[tuple[str, int], BlkSig] = dict()
+                    named: BlkSig
+                    for named in self.cables:
+                        producer: str = str(named.pnodfrom or '').lstrip('#')
+                        if (producer and producer not in self.nodes and producer in self.selected
+                                and _routed_signal_name(named.loc_name) == tag
+                                and self._is_local(producer, expected)):
+                            producers.setdefault((producer, int(named.inodfrom)), named)
+                        else:
+                            pass
+                    candidates = list(producers.values())
+                else:
+                    pass
                 if len(candidates) == 0 and tag in self.root_inputs:
                     # A From may read a declared macro input directly. Its
                     # exact boundary port is evidence, unlike an arbitrary alias.
@@ -376,6 +433,10 @@ class DgsGraphicalRoutingResolver:
                                  f'has {len(candidates)} producers: {[item.ID for item in candidates]}')
             else:
                 current = candidates[0]
+                if provenance is not None:
+                    provenance.extend((current.ID, str(current.pnodto or '').lstrip('#')))
+                else:
+                    pass
                 if not current.pnodfrom:
                     raise ValueError(f'Graphical DGS route {identifier} has a blank producer cable {current.ID}')
                 else:

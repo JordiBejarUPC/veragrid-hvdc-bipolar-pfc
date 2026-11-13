@@ -10,6 +10,7 @@ import numba as nb
 import numpy as np
 import scipy.sparse as sp
 
+from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Topology.topology import find_islands
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Mat, CxMat, StrVec, Logger
@@ -53,6 +54,82 @@ ALL_STRUCTS = Union[
     FluidP2XData,
     FluidPathData
 ]
+
+
+def _filter_branch_like(
+    idx_1: IntVec,
+    idx_2: IntVec,
+    f_1: IntVec,
+    t_1: IntVec,
+    f_2: IntVec,
+    t_2: IntVec,
+    bus_set_1: set[int],
+    bus_set_2: set[int],
+) -> tuple[IntVec, IntVec]:
+    """
+    Filter aligned branch-like element indices to pairs whose endpoints belong to the common bus sets.
+
+    :param idx_1: Common element indices in circuit 1
+    :param idx_2: Common element indices in circuit 2
+    :param f_1: From-bus indices in circuit 1
+    :param t_1: To-bus indices in circuit 1
+    :param f_2: From-bus indices in circuit 2
+    :param t_2: To-bus indices in circuit 2
+    :param bus_set_1: Common bus index set in circuit 1
+    :param bus_set_2: Common bus index set in circuit 2
+    :return: Filtered index arrays for circuits 1 and 2
+    """
+    keep_1: list[int] = list()
+    keep_2: list[int] = list()
+    for i_1, i_2 in zip(idx_1.tolist(), idx_2.tolist()):
+        if (
+            int(f_1[i_1]) in bus_set_1
+            and int(t_1[i_1]) in bus_set_1
+            and int(f_2[i_2]) in bus_set_2
+            and int(t_2[i_2]) in bus_set_2
+        ):
+            keep_1.append(i_1)
+            keep_2.append(i_2)
+        else:
+            pass
+    return np.array(keep_1, dtype=int), np.array(keep_2, dtype=int)
+
+
+def _filter_monopole_like(
+    idx_1: IntVec,
+    idx_2: IntVec,
+    bus_1: IntVec,
+    bus_2: IntVec,
+    bus_set_1: set[int],
+    bus_set_2: set[int],
+    ctrl_1: IntVec | None = None,
+    ctrl_2: IntVec | None = None,
+) -> tuple[IntVec, IntVec]:
+    """
+    Filter aligned single-terminal element indices to pairs whose terminal and control buses are common.
+
+    :param idx_1: Common element indices in circuit 1
+    :param idx_2: Common element indices in circuit 2
+    :param bus_1: Terminal bus indices in circuit 1
+    :param bus_2: Terminal bus indices in circuit 2
+    :param bus_set_1: Common bus index set in circuit 1
+    :param bus_set_2: Common bus index set in circuit 2
+    :param ctrl_1: Optional remote-control bus indices in circuit 1
+    :param ctrl_2: Optional remote-control bus indices in circuit 2
+    :return: Filtered index arrays for circuits 1 and 2
+    """
+    keep_1: list[int] = list()
+    keep_2: list[int] = list()
+    for i_1, i_2 in zip(idx_1.tolist(), idx_2.tolist()):
+        terminals_ok: bool = int(bus_1[i_1]) in bus_set_1 and int(bus_2[i_2]) in bus_set_2
+        ctrl_1_ok: bool = ctrl_1 is None or int(ctrl_1[i_1]) <= -1 or int(ctrl_1[i_1]) in bus_set_1
+        ctrl_2_ok: bool = ctrl_2 is None or int(ctrl_2[i_2]) <= -1 or int(ctrl_2[i_2]) in bus_set_2
+        if terminals_ok and ctrl_1_ok and ctrl_2_ok:
+            keep_1.append(i_1)
+            keep_2.append(i_2)
+        else:
+            pass
+    return np.array(keep_1, dtype=int), np.array(keep_2, dtype=int)
 
 
 @nb.jit(cache=True)
@@ -971,7 +1048,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + np.pi / 6.0 * self.passive_branch_data.vector_group_number,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),
@@ -991,7 +1068,7 @@ class NumericalCircuit:
             tap_module=self.active_branch_data.tap_module,
             vtap_f=self.passive_branch_data.virtual_tap_f,
             vtap_t=self.passive_branch_data.virtual_tap_t,
-            tap_angle=self.active_branch_data.tap_angle,
+            tap_angle=self.active_branch_data.tap_angle + np.pi / 6.0 * self.passive_branch_data.vector_group_number,
             Cf=self.passive_branch_data.Cf.tocsc(),
             Ct=self.passive_branch_data.Ct.tocsc(),
             Yshunt_bus=self.get_Yshunt_bus_pu(),
@@ -1388,66 +1465,48 @@ class NumericalCircuit:
         bus_set_1 = set(int(i) for i in bus_idx_1.tolist())
         bus_set_2 = set(int(i) for i in bus_idx_2.tolist())
 
-        def _filter_branch_like(idx_1: IntVec, idx_2: IntVec, f_1: IntVec, t_1: IntVec, f_2: IntVec, t_2: IntVec):
-            keep_1 = list()
-            keep_2 = list()
-            for i_1, i_2 in zip(idx_1.tolist(), idx_2.tolist()):
-                if (int(f_1[i_1]) in bus_set_1 and int(t_1[i_1]) in bus_set_1
-                        and int(f_2[i_2]) in bus_set_2 and int(t_2[i_2]) in bus_set_2):
-                    keep_1.append(i_1)
-                    keep_2.append(i_2)
-            return np.array(keep_1, dtype=int), np.array(keep_2, dtype=int)
-
-        def _filter_monopole_like(idx_1: IntVec, idx_2: IntVec, bus_1: IntVec, bus_2: IntVec,
-                                  ctrl_1: IntVec | None = None, ctrl_2: IntVec | None = None):
-            keep_1 = list()
-            keep_2 = list()
-            for i_1, i_2 in zip(idx_1.tolist(), idx_2.tolist()):
-                if int(bus_1[i_1]) not in bus_set_1 or int(bus_2[i_2]) not in bus_set_2:
-                    continue
-                if ctrl_1 is not None and int(ctrl_1[i_1]) > -1 and int(ctrl_1[i_1]) not in bus_set_1:
-                    continue
-                if ctrl_2 is not None and int(ctrl_2[i_2]) > -1 and int(ctrl_2[i_2]) not in bus_set_2:
-                    continue
-                keep_1.append(i_1)
-                keep_2.append(i_2)
-            return np.array(keep_1, dtype=int), np.array(keep_2, dtype=int)
-
         br_idx_1, br_idx_2 = self._get_common_indices_by_idtag(self.passive_branch_data.idtag,
                                                                nc_2.passive_branch_data.idtag)
         br_idx_1, br_idx_2 = _filter_branch_like(br_idx_1, br_idx_2,
                                                  self.passive_branch_data.F, self.passive_branch_data.T,
-                                                 nc_2.passive_branch_data.F, nc_2.passive_branch_data.T)
+                                                 nc_2.passive_branch_data.F, nc_2.passive_branch_data.T,
+                                                 bus_set_1, bus_set_2)
 
         hvdc_idx_1, hvdc_idx_2 = self._get_common_indices_by_idtag(self.hvdc_data.idtag, nc_2.hvdc_data.idtag)
         hvdc_idx_1, hvdc_idx_2 = _filter_branch_like(hvdc_idx_1, hvdc_idx_2,
                                                      self.hvdc_data.F, self.hvdc_data.T,
-                                                     nc_2.hvdc_data.F, nc_2.hvdc_data.T)
+                                                     nc_2.hvdc_data.F, nc_2.hvdc_data.T,
+                                                     bus_set_1, bus_set_2)
 
         vsc_idx_1, vsc_idx_2 = self._get_common_indices_by_idtag(self.vsc_data.idtag, nc_2.vsc_data.idtag)
         vsc_idx_1, vsc_idx_2 = _filter_branch_like(vsc_idx_1, vsc_idx_2,
                                                    self.vsc_data.F, self.vsc_data.T,
-                                                   nc_2.vsc_data.F, nc_2.vsc_data.T)
+                                                   nc_2.vsc_data.F, nc_2.vsc_data.T,
+                                                   bus_set_1, bus_set_2)
 
         load_idx_1, load_idx_2 = self._get_common_indices_by_idtag(self.load_data.idtag, nc_2.load_data.idtag)
         load_idx_1, load_idx_2 = _filter_monopole_like(load_idx_1, load_idx_2,
-                                                       self.load_data.bus_idx, nc_2.load_data.bus_idx)
+                                                       self.load_data.bus_idx, nc_2.load_data.bus_idx,
+                                                       bus_set_1, bus_set_2)
 
         gen_idx_1, gen_idx_2 = self._get_common_indices_by_idtag(self.generator_data.idtag, nc_2.generator_data.idtag)
         gen_idx_1, gen_idx_2 = _filter_monopole_like(gen_idx_1, gen_idx_2,
                                                      self.generator_data.bus_idx, nc_2.generator_data.bus_idx,
+                                                     bus_set_1, bus_set_2,
                                                      self.generator_data.controllable_bus_idx,
                                                      nc_2.generator_data.controllable_bus_idx)
 
         batt_idx_1, batt_idx_2 = self._get_common_indices_by_idtag(self.battery_data.idtag, nc_2.battery_data.idtag)
         batt_idx_1, batt_idx_2 = _filter_monopole_like(batt_idx_1, batt_idx_2,
                                                        self.battery_data.bus_idx, nc_2.battery_data.bus_idx,
+                                                       bus_set_1, bus_set_2,
                                                        self.battery_data.controllable_bus_idx,
                                                        nc_2.battery_data.controllable_bus_idx)
 
         shunt_idx_1, shunt_idx_2 = self._get_common_indices_by_idtag(self.shunt_data.idtag, nc_2.shunt_data.idtag)
         shunt_idx_1, shunt_idx_2 = _filter_monopole_like(shunt_idx_1, shunt_idx_2,
                                                          self.shunt_data.bus_idx, nc_2.shunt_data.bus_idx,
+                                                         bus_set_1, bus_set_2,
                                                          self.shunt_data.controllable_bus_idx,
                                                          nc_2.shunt_data.controllable_bus_idx)
 

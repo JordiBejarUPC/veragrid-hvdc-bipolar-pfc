@@ -222,6 +222,7 @@ class UcteExportDialogue(QtWidgets.QDialog):
                     file_type=FileType.UCTE,
                     ucte_export_mode=export_mode,
                     t_idx=selected_t_idx,
+                    scn_idx=self.app.get_time_series_scn_idx(),
                 )
             )
 

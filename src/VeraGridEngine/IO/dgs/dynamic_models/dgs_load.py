@@ -10,7 +10,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import ElmLod, TypLod
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
-from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType as Ref
+from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType, VarPowerFlowReferenceType as Ref
 
 RMS_FIELDS = ('lodst','i_nln','t1','tpu','tqu','tpf','tqf','kpf','kqf','udmin','udmax')
 
@@ -76,6 +76,7 @@ def build_dgs_load_template(vf, source: ElmLod, typ: TypLod | None,
     b.in_vars = [v, angle]; b.out_vars = [p,q]; b.algebraic_vars = [p,q]
     b.external_mapping = {Ref.P:p,Ref.Q:q,Ref.Vm:v,Ref.Va:angle}
     b.event_dict = {p0:p,q0:q,v0:v}
+    b.api_obj_mapping = {ParamPowerFlowReferenceType.Pl0:p0, ParamPowerFlowReferenceType.Ql0:q0}
     static = 1. if typ is None or typ.lodst is None else float(typ.lodst)/100.
     if not math.isfinite(static) or not 0. <= static <= 1.:
         raise ValueError('TypLod.lodst must be in [0,100]')

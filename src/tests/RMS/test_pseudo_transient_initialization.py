@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -502,7 +506,7 @@ def test_pseudo_transient_initializes_complete_generator_without_init_equations(
         control_q=False,
         distributed_slack=False,
     )
-    power_flow_results = gce.power_flow(grid, options=power_flow_options)
+    power_flow_results = gce.power_flow(grid, options=power_flow_options, scn_idx=0)
 
     assert bool(power_flow_results.converged)
 

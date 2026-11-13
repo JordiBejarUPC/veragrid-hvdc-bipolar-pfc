@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Regression tests for the modal Dynamic Editor block properties workflow."""
 
 from __future__ import annotations
@@ -61,8 +65,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     render_wrapped_equation,
     write_equation_pdf,
 )
-from VeraGridEngine.Templates.template_materialization import create_block_of_type
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.device_template_materialization import create_block_of_type
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
     get_blocktype2template_builder_dict,
     initialize_template_builder_from_block,
@@ -120,24 +124,23 @@ from VeraGridEngine.Utils.procedural_logic import (
     HardSaturationLogic,
     IeeeCigreDllSignalBinding,
     ManufacturerNativeControllerLogic,
-    ProceduralLogicCodec,
 )
 from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
-from VeraGridEngine.Templates.BasicBlockCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
-    get_editor_ready_basic_block_catalog_descriptors,
+    get_basic_block_catalog_descriptors,
     load_basic_block_catalog_template,
 )
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
-from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+from VeraGridEngine.Templates.template_catalogue import (
     build_lookup_array_spline_runtime_template,
     build_lookup_matrix_linear_runtime_template,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
+from VeraGridEngine.Templates.template_catalogue import generic
 from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
@@ -2589,7 +2592,7 @@ def test_cigre_surge_source_uses_its_catalogue_markdown() -> None:
 def test_every_basic_catalogue_template_resolves_its_own_markdown() -> None:
     """Require one type-id-specific online page for every draggable template."""
     descriptor: BasicBlockTemplateDescriptor
-    for descriptor in get_editor_ready_basic_block_catalog_descriptors():
+    for descriptor in get_basic_block_catalog_descriptors():
         template: EmtModelTemplate = load_basic_block_catalog_template(
             descriptor=descriptor,
             var_factory=VarFactory(),
@@ -4450,7 +4453,7 @@ def test_fault_builder_recovers_all_settings_after_block_roundtrip() -> None:
     source_builder.params_dict["command_threshold"].value = 0.61
     source_builder.params_dict["name"].value = "persisted_fault"
     generated_template: EmtModelTemplate = source_builder.eval()
-    restored_block: Block = roundtrip_block(generated_template.block, procedural_logic_codec=ProceduralLogicCodec())
+    restored_block: Block = roundtrip_block(generated_template.block)
 
     restored_builder: TemplateDefinition | None = create_default_template_builder(
         var_factory=VarFactory(),

@@ -14,10 +14,16 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling, convert_dgs_to_line
-from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType,
-                                         StaticGeneratorControlMode, ConverterControlType)
+from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
+                                               ElmStactrl, ElmSvs, ElmSym, ElmTerm, StaCubic, StaSwitch, TypTr2)
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
+                                                  _add_elmsvs_devices, _add_elmsym_generators,
+                                                  _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
+                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
+                                                  get_tap_dependent_impedance_factors)
+from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
+                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
+                                         TapModuleControl)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
@@ -132,6 +138,253 @@ def test_dgs_static_generator_voltage_control_mapping(
                 pass
 
 
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize(
+    "category,control_mode,controller_outserv,i_ctrl,source_outserv,option,expected_device,expected_mode",
+    (("Wind", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Solar", "constq", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Storage", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Wind", "vdroop", 1, 0, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 1, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 0, 0, 1, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Storage", "constq", 0, 0, 0, "", DeviceType.BatteryDevice, GeneratorControlMode.Q),
+     ("Wind", "vdroop", 0, 0, 0, "vsc", DeviceType.VscDevice, None),
+     ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
+     ("Wind", "vdroop", 0, 0, 0, "wecc", DeviceType.GeneratorDevice, GeneratorControlMode.Q)),
+)
+def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
+        category: str, control_mode: str, controller_outserv: int, i_ctrl: int, source_outserv: int,
+        option: str, expected_device: DeviceType,
+        expected_mode: GeneratorControlMode | StaticGeneratorControlMode | None,
+        parallel_count: int,
+) -> None:
+    """A voltage station controller has priority over the local mode of a static PV path (TechRef Static
+    Generator, 3.3); dynamic hosts keep their own law and a source outside the controller is unaffected.
+
+    :param category: Technology label in the DGS element.
+    :param control_mode: Local PowerFactory voltage/reactive-power mode of the source.
+    :param controller_outserv: Station controller out of service.
+    :param i_ctrl: Station controller mode, 0 for voltage control.
+    :param source_outserv: Source element out of service.
+    :param option: Import option: "" static, "vsc", "complete" models or "wecc" lookup.
+    :param expected_device: Expected VeraGrid device category of the controlled source.
+    :param expected_mode: Expected control mode, None when not checked.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "controlled-source"
+    source.loc_name = "Controlled source"
+    source.cCategory = category
+    source.av_mode = control_mode
+    source.outserv = source_outserv
+    source.ngnum = parallel_count
+    source.pgini, source.qgini, source.sgn, source.usetp = 19.2, 0.0, 50.0, 1.02
+    dgs_grid.elmgenstats.append(source)
+    free: ElmGenstat = ElmGenstat()
+    free.ID = "free-source"
+    free.loc_name = "Free source"
+    free.cCategory = category
+    free.av_mode = control_mode
+    free.pgini, free.qgini, free.sgn, free.usetp = 10.0, 0.0, 20.0, 1.0
+    dgs_grid.elmgenstats.append(free)
+    controller: ElmStactrl = ElmStactrl()
+    controller.ID = "station-controller"
+    controller.outserv = controller_outserv
+    controller.i_ctrl = i_ctrl
+    controller.psym = list(("controlled-source",))
+    dgs_grid.elmstactrls.append(controller)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))), (free.ID, list((0,))))),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+
+    devices: list = list(device for device in grid.get_elements_by_type(device_type=expected_device)
+                         if str(device.idtag).startswith(source.ID))
+    assert len(devices) == parallel_count
+    device: dev.Generator | dev.StaticGenerator | dev.VSC
+    for device in devices:
+        if expected_mode is None:
+            pass
+        else:
+            assert device.control_mode == expected_mode
+        if expected_mode == GeneratorControlMode.V:
+            assert device.Vset == source.usetp
+        else:
+            pass
+
+    # The source outside the controller maps exactly as it does without any station controller.
+    reference: dev.MultiCircuit = dev.MultiCircuit()
+    reference.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    alone: DgsCircuit = DgsCircuit()
+    alone.elmgenstats.append(free)
+    _add_elmgenstat_devices(
+        dgs_grid=alone, grid=reference,
+        stacubic_dict=dict(((free.ID, list((0,))),)),
+        use_vsc_for_injections=option == "vsc", logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+        use_complete_models_for_injections=option == "complete",
+        has_wecc_vdl_lookup=option == "wecc",
+    )
+    expected_free: list = list((type(d).__name__, str(d.control_mode)) for d in reference.get_injection_devices())
+    actual_free: list = list((type(d).__name__, str(d.control_mode)) for d in grid.get_injection_devices()
+                             if str(d.idtag).startswith(free.ID))
+    assert actual_free == expected_free
+
+
+def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
+    """Only the declared, non-empty source pointers of a station controller are kept.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0", header_map)
+    assert controller.ID == "4134" and controller.loc_name == "Zone 1"
+    assert controller.outserv == 0 and controller.i_ctrl == 0
+    assert controller.psym == ["3898"]
+
+
+@pytest.mark.parametrize(
+    "element_class,variant",
+    ((ElmSym, ""), (ElmSym, "parallel"), (ElmGenstat, ""), (ElmGenstat, "vsc"), (ElmGenstat, "battery"),
+     (ElmLod, ""), (ElmShnt, ""), (ElmShnt, "controllable"), (ElmSvs, ""), (ElmSvs, "droop")),
+)
+def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_class: type, variant: str) -> None:
+    """An open StaSwitch in the cubicle of an injection disconnects it, as it does for branches.
+
+    :param element_class: DGS injection class under test.
+    :param variant: Import path of the class: "" default, or parallel units, VSC, battery, controllable shunt, droop.
+    :return: None.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    sources: dict[str, DGSElement] = dict()
+    cubics_by_objid: dict[str, list[StaCubic]] = dict()
+    staswitches: list[StaSwitch] = list()
+    state: str
+    for state in ("open", "closed"):
+        source: DGSElement = element_class()
+        source.ID = f"{state}-source"
+        source.loc_name = f"{state} source"
+        sources[state] = source
+        cubicle: StaCubic = StaCubic()
+        cubicle.ID = f"{state}-cubicle"
+        cubicle.fold_id = "terminal"
+        cubicle.obj_id = source.ID
+        cubics_by_objid[source.ID] = list((cubicle,))
+        breaker: StaSwitch = StaSwitch()
+        breaker.fold_id = cubicle.ID
+        breaker.on_off = 0 if state == "open" else 1
+        staswitches.append(breaker)
+    for source in sources.values():
+        if element_class is ElmSym:
+            source.ngnum = 2 if variant == "parallel" else 1
+        elif element_class is ElmGenstat:
+            source.sgn = 10.0
+            if variant == "battery":
+                source.cCategory, source.av_mode = "Storage", "constq"
+            elif variant == "vsc":
+                source.cCategory, source.av_mode = "Wind", "constq"
+            else:
+                source.av_mode = "constv"
+        elif element_class is ElmShnt:
+            source.shtype, source.qtotn, source.ushnm, source.ncapa = 2, 10.0, 33.0, 1
+            source.ncapx = 2 if variant == "controllable" else 1
+        elif element_class is ElmSvs:
+            source.usetp = 1.0
+            if variant == "droop":
+                source.i_ctrl, source.i_droop, source.Srated, source.ddroop = 1, 1, 10.0, 4.0
+            else:
+                pass
+        else:
+            pass
+    dgs_grid.elmsyms = list(sources.values()) if element_class is ElmSym else list()
+    dgs_grid.elmgenstats = list(sources.values()) if element_class is ElmGenstat else list()
+    dgs_grid.elmlods = list(sources.values()) if element_class is ElmLod else list()
+    dgs_grid.elmshnts = list(sources.values()) if element_class is ElmShnt else list()
+    dgs_grid.elmsvss = list(sources.values()) if element_class is ElmSvs else list()
+    arguments: dict = dict(dgs_grid=dgs_grid, grid=grid, logger=Logger(),
+                           stacubic_dict=dict((source.ID, list((0,))) for source in sources.values()),
+                           cubics_by_objid=cubics_by_objid, bus_by_term_id=dict((("terminal", bus),)),
+                           switch_by_cubic_id=build_switch_by_cubic_id(staswitchs=staswitches))
+    if element_class is ElmSym:
+        _add_elmsym_generators(typsym_dict=dict(), baseMVA=100.0, **arguments)
+    elif element_class is ElmGenstat:
+        _add_elmgenstat_devices(use_vsc_for_injections=variant == "vsc", **arguments)
+    elif element_class is ElmLod:
+        _add_elmlod_loads(phase_map=dict(), **arguments)
+    elif element_class is ElmShnt:
+        _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
+    else:
+        _add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
+
+    devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
+                     + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))
+    opened: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("open"))
+    closed: list[bool] = list(bool(d.active) for d in devices if str(d.name).startswith("closed"))
+    expected_units: int = 2 if variant == "parallel" else 1
+    assert len(opened) == len(closed) == expected_units
+    assert not any(opened) and all(closed)
+
+
+@pytest.mark.parametrize(
+    "strn,pcutr,pcutmn,pcutmx,position,impedance_factor",
+    ((1700.0, 665.6155, 672.9383, 802.5306, 2, 1.1659),  # GAS ZONE 13, fitted to its PF flows
+     (5550.0, 1129.979, 1142.412, 1362.415, 5, 1.0579)),  # GAS ZONE 16
+)
+def test_dgs_tap_dependent_impedance_reproduces_powerfactory(strn: float, pcutr: float, pcutmn: float,
+                                                             pcutmx: float, position: int,
+                                                             impedance_factor: float) -> None:
+    """The natural spline over min, neutral and max tap gives the impedance that reproduces PowerFactory flows.
+
+    :param strn: Rated power in MVA.
+    :param pcutr: Copper losses at the neutral tap in kW.
+    :param pcutmn: Copper losses at the minimum tap in kW.
+    :param pcutmx: Copper losses at the maximum tap in kW.
+    :param position: PowerFactory operating tap.
+    :param impedance_factor: |z| at that tap over |z| at the neutral tap, fitted to the GB PF results.
+    :return: None.
+    """
+    typtr2: TypTr2 = TypTr2()
+    typtr2.strn, typtr2.uktr, typtr2.pcutr = strn, 17.0, pcutr
+    typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx = 20.5118, 22.423, pcutmn, pcutmx
+    typtr2.ntpmn, typtr2.nntap0, typtr2.ntpmx, typtr2.itapzdep = 1, 8, 19, 1
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    r0: float = pcutr / (10.0 * strn)
+    x0: float = float(np.sqrt(17.0 ** 2 - r0 ** 2))
+    index: int = position - 1
+    z_factor: float = abs(complex(r0 * correction_real[index], x0 * correction_imag[index])) / 17.0
+    assert z_factor == pytest.approx(impedance_factor, abs=1e-4)
+    assert correction_real[7] == pytest.approx(1.0) and correction_imag[7] == pytest.approx(1.0)
+
+    typtr2.itapzdep = 0
+    correction_real, correction_imag = get_tap_dependent_impedance_factors(typtr2=typtr2, total_positions=19)
+    assert np.all(correction_real == 1.0) and np.all(correction_imag == 1.0)
+
+
+def test_dgs_transformer_type_reads_its_tap_dependent_impedance() -> None:
+    """TypTr2 reads itapzdep and the min/max uk and copper losses, defaulting to no dependency when absent.
+
+    :return: None.
+    """
+    header: list[str] = ["FID", "loc_name", "uktr", "pcutr", "itapzdep", "uktmn", "uktmx", "pcutmn", "pcutmx"]
+    header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
+    typtr2: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23;17;628.9542;1;20.5118;22.423;636.4;758.9", header_map)
+    assert typtr2.itapzdep == 1
+    assert (typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx) == (20.5118, 22.423, 636.4, 758.9)
+    legacy: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23", dict((("FID", 0), ("loc_name", 1))))
+    assert legacy.itapzdep == 0 and legacy.uktmn == 0.0
+
+
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))
 @pytest.mark.parametrize("technology,neutral,connection",
                          ((0, 0, ShuntConnectionType.FloatingStar),
@@ -193,7 +446,7 @@ def test_dgs_generator_sequence_connection_and_bases(
             assert complex(gen.R0, gen.X0) == pytest.approx(0.10j * Sbase / 50.0)
         else:
             assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
     if connection is None or connection == ShuntConnectionType.NeutralStar:
         # Invalid source data or an explicit neutral must never become an implicit ground.
         with pytest.raises(ValueError, match='finite and nonzero|explicit neutral'):
@@ -247,7 +500,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
     assert bool(abs(complex(gen.R0, gen.X0)) >= 1e-12) == valid_zero
     assert bool(abs(complex(gen.R2, gen.X2)) >= 1e-12) == valid_negative
     assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
     with pytest.raises(ValueError, match='finite and nonzero'):
         PositiveSequenceControl(numerical, np.arange(4))
 
@@ -415,7 +668,7 @@ def test_roundtrip_raw_to_dgs_to_dgs_ieee_grids(tmp_path: Path) -> None:
                 '.raw',
                 f'__{solver_type.name}.dgs',
             )
-            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit)
+            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit, scn_idx=0)
             dgs.write_dgs(path=str(dgs_path))
 
             # import the same dgs and run again
@@ -478,8 +731,8 @@ def test_circuit_to_dgs_uses_profile_values_when_t_idx_is_provided() -> None:
     switch.active_prof = np.array([True, False])
     grid.add_switch(switch)
 
-    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None)
-    profile_export = circuit_to_dgs(grid=grid, t_idx=1)
+    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None, scn_idx=0)
+    profile_export = circuit_to_dgs(grid=grid, t_idx=1, scn_idx=0)
 
     snapshot_line_current: float = 100.0 / (np.sqrt(3.0) * 110.0)
     profile_line_current: float = 220.0 / (np.sqrt(3.0) * 110.0)
@@ -505,6 +758,24 @@ def test_circuit_to_dgs_uses_profile_values_when_t_idx_is_provided() -> None:
     assert np.isclose(profile_export.typswitches[0].InomA, profile_switch_current)
     assert snapshot_export.elmcoups[0].on_off == 1
     assert profile_export.elmcoups[0].on_off == 0
+
+
+def test_circuit_to_dgs_uses_selected_stochastic_scenario() -> None:
+    """DGS conversion must select the requested stochastic-scenario column."""
+
+    grid: dev.MultiCircuit = dev.MultiCircuit(name="dgs-scenario-export")
+    grid.add_scenario(dev.StochasticScenario(name="Alternative", probability=0.5))
+    bus: dev.Bus = dev.Bus(name="B1", Vnom=110.0)
+    grid.add_bus(bus)
+    load: dev.Load = dev.Load(name="LD1", P=10.0, Q=2.0)
+    load.P_prof = np.array([[11.0, 101.0]])
+    load.Q_prof = np.array([[3.0, 13.0]])
+    grid.add_load(bus=bus, api_obj=load)
+
+    dgs = circuit_to_dgs(grid=grid, t_idx=0, scn_idx=1)
+
+    assert dgs.elmlods[0].plini == 101.0
+    assert dgs.elmlods[0].qlini == 13.0
 
 
 @pytest.mark.skip(reason="Faulty implementation")
@@ -670,3 +941,312 @@ def test_dgs_sequence_sections_preserve_parameter_contract(
     # Section G/G0 aggregation is pre-existing import debt outside this API fix.
     # Changing tuple positions must neither invent that policy nor retain a shift.
     assert converted.G == 0.0 and converted.G0 == 0.0
+
+
+def _grid_with_an_exact_tap_table(table: np.ndarray, neutral: int = 8, hv_at_from: bool = True,
+                                  bus_voltages: tuple[float, float] = (132.0, 33.0),
+                                  tc_type: TapChangerTypes = TapChangerTypes.VoltageRegulation) -> dev.MultiCircuit:
+    """Two buses and a transformer on an exact table at position 12.
+
+    :param table: Exact table of the tap.
+    :param neutral: Neutral position.
+    :param hv_at_from: Whether the first bus is the from bus.
+    :param bus_voltages: Nominal voltages of the two buses.
+    :param tc_type: Tap changer type.
+    :return: The grid.
+    """
+    grid: dev.MultiCircuit = dev.MultiCircuit(name="signed-tap")
+    first: dev.Bus = dev.Bus(name="B1", Vnom=bus_voltages[0], is_slack=True)
+    second: dev.Bus = dev.Bus(name="B2", Vnom=bus_voltages[1])
+    grid.add_bus(first)
+    grid.add_bus(second)
+    transformer: dev.Transformer2W
+    if hv_at_from:
+        transformer = dev.Transformer2W(bus_from=first, bus_to=second, name="T1", HV=max(bus_voltages) + 1.5,
+                                        LV=min(bus_voltages), nominal_power=100.0, r=0.001, x=0.1)
+    else:
+        transformer = dev.Transformer2W(bus_from=second, bus_to=first, name="T1", HV=max(bus_voltages) + 1.5,
+                                        LV=min(bus_voltages), nominal_power=100.0, r=0.001, x=0.1)
+    grid.add_transformer2w(transformer)
+    transformer.tap_changer.total_positions = len(table)
+    transformer.tap_changer.neutral_position = neutral
+    transformer.tap_changer.dV = 0.0125
+    transformer.tap_changer.tc_type = tc_type
+    assert transformer.tap_changer.set_tap_module_phase_values(tap_modules=table, tap_phases=np.zeros(len(table)))
+    transformer.tap_changer.tap_position = 12
+    transformer.tap_module = table[12]
+    return grid
+
+
+def _table(shape: str, neutral: int) -> np.ndarray:
+    """A 17 position table of one shape around a neutral.
+
+    :param shape: Shape of the table.
+    :param neutral: Neutral position.
+    :return: The table.
+    """
+    offsets: np.ndarray = np.arange(17) - neutral
+    if shape == "rising":
+        return 1.0 + 0.0125 * offsets
+    elif shape == "falling":
+        return 1.0 - 0.0125 * offsets
+    elif shape == "falling_on_the_to_bus":
+        return 1.0 / (1.0 + 0.0125 * offsets)
+    else:
+        return 1.0 / (1.0 - 0.0125 * offsets)
+
+
+def _assert_the_table_survives_a_dgs_file(tmp_path: Path, grid: dev.MultiCircuit, table: np.ndarray) -> None:
+    """Write a grid to a DGS file and read its transformer back.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param grid: Grid with one transformer at position 12.
+    :param table: Exact table of the tap.
+    :return: None.
+    """
+    path: Path = tmp_path / "signed_tap.dgs"
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs.write_dgs(path=str(path))
+    imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
+
+    assert not dgs.logger.has_logs()
+    assert imported.tap_changer.tap_position == 12
+    assert imported.tap_module == pytest.approx(table[12])
+    assert imported.tap_module_control_mode == TapModuleControl.fixed
+    assert imported.tap_changer.tap_modules_array == pytest.approx(table)
+
+
+@pytest.mark.parametrize("neutral", [8, 5])
+@pytest.mark.parametrize("hv_at_from", [True, False])
+@pytest.mark.parametrize("shape", ["rising", "falling", "falling_on_the_to_bus", "rising_on_the_to_bus"])
+def test_exported_dgs_keeps_an_exact_tap_table(tmp_path: Path, shape: str, hv_at_from: bool, neutral: int) -> None:
+    """A DGS round trip keeps the table, the position and the frozen control of a signed tap.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param shape: Shape of the table.
+    :param hv_at_from: Whether the high voltage bus is the from bus.
+    :param neutral: Neutral position.
+    :return: None.
+    """
+    table: np.ndarray = _table(shape=shape, neutral=neutral)
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=table, neutral=neutral, hv_at_from=hv_at_from)
+    _assert_the_table_survives_a_dgs_file(tmp_path=tmp_path, grid=grid, table=table)
+
+
+@pytest.mark.parametrize("shape", ["rising", "falling", "falling_on_the_to_bus", "rising_on_the_to_bus"])
+def test_exported_dgs_keeps_a_table_between_equal_bus_voltages(tmp_path: Path, shape: str) -> None:
+    """The buses decide the tap side as in the importer, whatever voltages the transformer declares.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param shape: Shape of the table.
+    :return: None.
+    """
+    table: np.ndarray = _table(shape=shape, neutral=8)
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=table, bus_voltages=(33.0, 33.0))
+    _assert_the_table_survives_a_dgs_file(tmp_path=tmp_path, grid=grid, table=table)
+
+
+@pytest.mark.parametrize("amplitude", [5e-4, 1e-7])
+@pytest.mark.parametrize("shape", ["falling", "falling_on_the_to_bus"])
+def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law(tmp_path: Path, shape: str,
+                                                                    amplitude: float) -> None:
+    """A table close to a law but off it keeps its operating module, and the export says so.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param shape: Shape the table stays close to.
+    :param amplitude: Distance of the table from that law.
+    :return: None.
+    """
+    table: np.ndarray = _table(shape=shape, neutral=8) + amplitude * np.sin(np.arange(17))
+    path: Path = tmp_path / "signed_tap.dgs"
+    dgs: DgsCircuit = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=table), scn_idx=0)
+    dgs.write_dgs(path=str(path))
+
+    assert dgs.logger.has_logs()
+    assert FileOpen(str(path)).open().transformers2w[0].tap_module == pytest.approx(table[12])
+
+
+@pytest.mark.parametrize("slope, neutral, keeps_the_direction",
+                         [(0.0125, 8, True), (0.0125, 0, False), (0.0125, 16, True),
+                          (-0.0125, 8, True), (-0.0125, 0, True), (-0.0125, 16, False)])
+def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law_at_its_neutral(tmp_path: Path, slope: float,
+                                                                                  neutral: int,
+                                                                                  keeps_the_direction: bool) -> None:
+    """A neutral whose module is not 1 cannot carry it, so the position beside takes the neutral, in range and on
+    the side that keeps the direction of the table unless the table ends there.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param slope: Slope of the table.
+    :param neutral: Neutral position, where the tap sits.
+    :param keeps_the_direction: Whether the side that keeps the direction is in range.
+    :return: None.
+    """
+    table: np.ndarray = 1.02 + slope * (np.arange(17) - neutral)
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=table, neutral=neutral)
+    grid.transformers2w[0].tap_changer.tap_position = neutral
+    grid.transformers2w[0].tap_module = table[neutral]
+    path: Path = tmp_path / "signed_tap.dgs"
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs.write_dgs(path=str(path))
+    tap_type: TypTr2 = dgs.typtr2s[0]
+    imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
+
+    assert dgs.logger.has_logs()
+    assert tap_type.ntpmn <= tap_type.nntap0 <= tap_type.ntpmx
+    assert abs(tap_type.nntap0 - neutral) == 1
+    assert imported.tap_module == pytest.approx(1.02)
+    modules: np.ndarray = imported.tap_changer.tap_modules_array
+    assert ((modules[-1] > modules[0]) == (slope > 0.0)) == keeps_the_direction
+
+
+def test_exported_dgs_warns_about_a_module_off_its_table_position() -> None:
+    """DGS carries the position, so a module the table does not hold there is reported.
+
+    :return: None.
+    """
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=_table(shape="rising", neutral=8))
+    grid.transformers2w[0].tap_module = 1.043
+
+    assert circuit_to_dgs(grid=grid, scn_idx=0).logger.has_logs()
+
+
+def test_exported_dgs_writes_a_flat_table_at_zero_degrees() -> None:
+    """A flat table has no direction and stays on the high voltage side.
+
+    :return: None.
+    """
+    tap_type: TypTr2 = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=np.ones(17)), scn_idx=0).typtr2s[0]
+
+    assert tap_type.phitr == 0.0
+    assert tap_type.dutap == 0.0
+    assert tap_type.tap_side == 0
+
+
+@pytest.mark.parametrize("tc_type", [TapChangerTypes.VoltageRegulation, TapChangerTypes.NoRegulation])
+@pytest.mark.parametrize("dv, phase", [(0.0125, 0.0), (-0.0125, 180.0)])
+def test_exported_dgs_writes_a_generic_tap_as_a_positive_step(dv: float, phase: float,
+                                                              tc_type: TapChangerTypes) -> None:
+    """A tap on the generic law has no table to read, and its step leaves positive with its angle.
+
+    :param dv: Step of the generic law.
+    :param phase: Angle it leaves with.
+    :param tc_type: Tap changer type, frozen or regulating.
+    :return: None.
+    """
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
+    grid.transformers2w[0].tap_changer.dV = dv
+
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+
+    assert tap_type.dutap == pytest.approx(1.25)
+    assert tap_type.phitr == phase
+    assert tap_type.tap_side == 0
+
+
+def test_exported_dgs_takes_an_exact_table_of_one_position() -> None:
+    """One position has no slope, so the tap keeps its step.
+
+    :return: None.
+    """
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17))
+    tap_changer: dev.TapChanger = grid.transformers2w[0].tap_changer
+    tap_changer.total_positions = 1
+    tap_changer.neutral_position = 0
+    assert tap_changer.set_tap_module_phase_values(tap_modules=np.array([1.0]), tap_phases=np.zeros(1))
+
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+
+    assert tap_type.dutap == pytest.approx(1.25)
+
+
+def test_exported_dgs_reads_the_table_of_voltage_regulating_taps_only() -> None:
+    """A changer with no voltage regulation writes its own step.
+
+    :return: None.
+    """
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=1.0 + 0.02 * (np.arange(17) - 8),
+                                                           tc_type=TapChangerTypes.NoRegulation)
+
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+
+    assert tap_type.dutap == pytest.approx(1.25)
+
+
+@pytest.mark.parametrize("tc_type, phase", [(TapChangerTypes.Asymmetrical, 30.0), (TapChangerTypes.Symmetrical, 180.0)])
+def test_exported_dgs_keeps_the_angle_of_a_phase_shifting_tap(tc_type: TapChangerTypes, phase: float) -> None:
+    """A phase shifting tap keeps its own step and angle, out of the signed step of a voltage tap.
+
+    :param tc_type: Phase shifting tap changer type.
+    :param phase: Angle it leaves with.
+    :return: None.
+    """
+    grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
+    grid.transformers2w[0].tap_changer.asymmetry_angle = 30.0
+
+    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+
+    assert tap_type.dutap == pytest.approx(1.25)
+    assert tap_type.phitr == phase
+
+
+def test_circuit_to_dgs_exports_static_generators_and_batteries(tmp_path: Path) -> None:
+    """The injections written as ElmGenstat carry their scaling column in the file.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :return: None.
+    """
+    grid: dev.MultiCircuit = dev.MultiCircuit(name="genstat")
+    bus: dev.Bus = dev.Bus(name="B1", Vnom=33.0)
+    grid.add_bus(bus)
+    grid.add_static_generator(bus, dev.StaticGenerator(name="G1", P=10.0, Q=1.0))
+    grid.add_battery(bus, dev.Battery(name="BESS1", P=5.0))
+
+    path: Path = tmp_path / "genstat.dgs"
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs.write_dgs(path=str(path))
+
+    assert sorted(genstat.loc_name for genstat in dgs.elmgenstats) == ["BESS1", "G1"]
+    assert all(genstat.scale0 == 1.0 for genstat in dgs.elmgenstats)
+    lines: list[str] = path.read_text(encoding="utf-8").splitlines()
+    header: str = next(line for line in lines if line.startswith("$$ElmGenstat"))
+    assert "scale0" in header
+    assert ElmGenstat().scale0 == 1.0
+
+
+@pytest.mark.parametrize("uset_mode, node, expected_vset, controls_node", [
+    (1, "node", 1.0, True),
+    (0, "node", 1.03, True),
+    (1, "", 1.03, False),
+])
+def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expected_vset: float,
+                                                controls_node: bool) -> None:
+    """A voltage-controlled ElmSvs with droop keeps the PowerFactory band, slope and setpoint (TechRef SVS eq. 15-16).
+
+    :param uset_mode: PowerFactory setpoint source
+    :param node: Controlled node reference, empty for none
+    :param expected_vset: Setpoint the shunt must take
+    :param controls_node: Whether the shunt must control the node bus
+    """
+    elmsvs = ElmSvs()
+    elmsvs.ID, elmsvs.loc_name = "svs", "SVS"
+    elmsvs.i_ctrl, elmsvs.i_droop = 1, 1
+    elmsvs.qmin, elmsvs.nxcap, elmsvs.nncap = -100.0, 4, 2
+    elmsvs.tcrmax, elmsvs.tcrqact = 150.0, 30.0
+    elmsvs.Qfixcap, elmsvs.nfixcap = -10.0, 1
+    elmsvs.Srated, elmsvs.ddroop, elmsvs.usetp = 400.0, 4.0, 1.03
+    elmsvs.uset_mode, elmsvs.cpCtrlNode = uset_mode, node
+    terminal = ElmTerm()
+    terminal.ID, terminal.vtarget = "node", 1.0
+    own_bus, node_bus = dev.Bus(name="own"), dev.Bus(name="node")
+
+    shunt = convert_dgs_svs_to_droop_shunt(elmsvs=elmsvs, bus=own_bus, terms_by_id={"node": terminal},
+                                           bus_by_term_id={"node": node_bus})
+
+    assert shunt.control_mode == ShuntControlMode.QVDroop
+    assert shunt.Bmin == pytest.approx(-140.0)  # -(tcrmax + Qfixcap * nfixcap)
+    assert shunt.Bmax == pytest.approx(410.0)  # -(qmin * nxcap + Qfixcap * nfixcap)
+    assert shunt.B == pytest.approx(180.0)  # -(qmin * nncap + tcrqact + Qfixcap * nfixcap)
+    assert shunt.Qdroop == pytest.approx(10000.0)  # Srated * 100 / ddroop
+    assert shunt.Vset == pytest.approx(expected_vset)
+    assert shunt.control_bus is (node_bus if controls_node else own_bus)
+    assert shunt.conn == ShuntConnectionType.Delta

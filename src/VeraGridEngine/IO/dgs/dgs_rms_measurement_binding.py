@@ -982,13 +982,13 @@ def _build_voltage_alias_expressions(
         native_channel = output_channels.get(signal_name, signal_name) if output_channels else signal_name
         normalized_name = native_channel.lower()
         native_name = next((name for name in native_outputs if name.lower() == normalized_name), None)
-        if native_name is not None and normalized_name not in ('fe', 'fref'):
+        if native_name is not None and normalized_name not in ("fe", "fref"):
             alias_expressions[signal_name] = native_outputs[native_name]
             continue
-        if "u1r" in normalized_name or normalized_name == "ur":
+        if "u1r" in normalized_name or normalized_name in ("ur", "xr_pos", "alpha"):
             source_expression = native_outputs["ur"]
         else:
-            if "u1i" in normalized_name or normalized_name == "ui":
+            if "u1i" in normalized_name or normalized_name in ("ui", "xi_pos", "beta"):
                 source_expression = native_outputs["ui"]
             else:
                 if normalized_name.startswith("cosphi") or normalized_name == "cosref":
@@ -1265,10 +1265,10 @@ def _build_current_alias_expressions(
         if native_name is not None:
             alias_expressions[signal_name] = Const(current_scale) * native_outputs[native_name]
             continue
-        if "i1r" in normalized_name or normalized_name == "ir":
+        if "i1r" in normalized_name or normalized_name in ("ir", "xr_pos", "alpha"):
             alias_expressions[signal_name] = Const(current_scale) * native_outputs["ir"]
         else:
-            if "i1i" in normalized_name or normalized_name == "ii":
+            if "i1i" in normalized_name or normalized_name in ("ii", "xi_pos", "beta"):
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["ii"]
             else:
                 alias_expressions[signal_name] = Const(current_scale) * native_outputs["i"]
@@ -2742,6 +2742,33 @@ def bind_dgs_rms_measurements(
                                 signal_names = list([implicit_target_name])
                     else:
                         pass
+                    # A centrally assembled meter can already own the exact
+                    # runtime outputs consumed by this host. Rebinding by display
+                    # aliases would duplicate its state or change its units.
+                    if isinstance(meter_element, ElmPhi):
+                        kind = (RmsPhysicalMeterKind.VOLTAGE if isinstance(meter_element, StaVmea)
+                                else RmsPhysicalMeterKind.CURRENT if isinstance(meter_element, StaImea)
+                                else RmsPhysicalMeterKind.POWER if isinstance(meter_element, StaPqmea)
+                                else RmsPhysicalMeterKind.PHASE_LOCKED_LOOP)
+                        early_name = _get_veragrid_meter_name(kind, str(meter_element.ID))
+                        early_blocks = [block for block in host_model.get_all_blocks() if block.name == early_name]
+                        if len(early_blocks) == 1:
+                            early = early_blocks[0]
+                            consumed = {variable.uid for block in host_model.get_all_blocks() if block is not early
+                                        for equation in list(block.algebraic_eqs) + list(block.state_eqs)
+                                        for variable in equation.get_vars()}
+                            for block in host_model.get_all_blocks():
+                                if block is early:
+                                    continue
+                                consumed.update(variable.uid for variable in block.in_vars)
+                                for expression in (list(block.init_eqs.values()) + list(block.event_dict.values())
+                                                   + list(block.mode_dict.values())):
+                                    if isinstance(expression, Expr):
+                                        consumed.update(variable.uid for variable in expression.get_vars())
+                            connected = sum(variable.uid in consumed for variable in early.out_vars)
+                            if connected:
+                                report.record_bound_meter(connected)
+                                continue
                     alias_expressions: Dict[str, Expr] = dict()
                     prepared_meter_block: Block | None = None
                     meter_target_fid: str | None = None

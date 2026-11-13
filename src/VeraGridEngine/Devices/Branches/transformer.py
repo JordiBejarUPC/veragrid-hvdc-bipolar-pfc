@@ -481,6 +481,17 @@ class Transformer2W(ControllableBranchParent):
 
         return tpe_f_v, tpe_t_v, hv_at_from
 
+    def get_clock_phase(self) -> float:
+        """Return the fixed from-to clock displacement, independently of the tap.
+
+        :return: Clock angle in radians, positive for an HV-to-LV branch.
+        """
+        if self.bus_from is not None and self.bus_to is not None:
+            _, _, hv_at_from = self.get_from_to_nominal_voltages()
+        else:
+            hv_at_from = True
+        return np.deg2rad(self.vector_group_number * 30.0) * (1 if hv_at_from else -1)
+
     def get_virtual_taps(self) -> Tuple[float, float]:
         """
         Get the branch virtual taps
@@ -1056,12 +1067,8 @@ class Transformer2W(ControllableBranchParent):
 
         # The clock specifies the total HV-to-LV lag, including the winding rotation.
         # Rotate opposite sequences oppositely and leave the zero-sequence path intact.
-        if self.bus_from is not None and self.bus_to is not None:
-            _, _, hv_at_from = self.get_from_to_nominal_voltages()
-        else:
-            hv_at_from = True
         if clock_phase is None:
-            clock_phase = np.deg2rad(self.vector_group_number * 30.0) * (1 if hv_at_from else -1)
+            clock_phase = self.get_clock_phase()
         else:
             pass
         correction: complex = np.exp(1j * (clock_phase - winding_phase))

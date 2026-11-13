@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Independent reactor equations and accepted-step blocking/reconnection behavior."""
 import math
 import numpy as np
@@ -89,8 +93,7 @@ def test_protection_persists_and_clones_with_canonical_mode_uids():
     from tests.symbolic_block_roundtrip import roundtrip_block
     b=build_dgs_elmgenstat_voltage_source_block(100.,25.,10.,0.)
     apply_genstat_voltage_protection(b,.2,.3,.1)
-    from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
-    restored=roundtrip_block(b, procedural_logic_codec=ProceduralLogicCodec())
+    restored=roundtrip_block(b)
     assert len(restored.procedural_logic)==2
     assert {logic.output_var_uid for logic in restored.procedural_logic}=={v.uid for v in restored.mode_dict}
 

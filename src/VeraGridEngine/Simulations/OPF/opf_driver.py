@@ -137,6 +137,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             # DC optimal power flow
             opf_vars, model = run_linear_opf_ts(
                 grid=self.grid,
+                scn_idx=0,
                 time_indices=None,
                 dispatch_mode=self.options.dispatch_mode,
                 solver_type=self.options.mip_solver,
@@ -255,6 +256,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             res = run_nonlinear_opf(grid=self.grid,
                                     opf_options=self.options,
                                     t_idx=None,
+                                    scn_idx=0,
                                     logger=self.logger)
 
             Sbase = self.grid.Sbase
@@ -307,7 +309,8 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
                         opf_options=self.options,
                         time_series=False,
                         time_indices=None,
-                        logger=self.logger)
+                        logger=self.logger,
+                        scn_idx=0)
 
     def run(self):
         """

@@ -27,7 +27,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ifelse,
     lastvalue,
     picdro,
-    ProceduralLogicCodec,
+    procedural_logic_from_dict,
     ProceduralExpressionMode,
     hard_saturation,
     reset,
@@ -714,9 +714,8 @@ def _run_benchmark_simulation(
     solver: JitSymbolicSolver,
     logic_snapshot: list[dict[str, object]],
 ) -> Dict[str, object]:
-    problem.sys_block.procedural_logic = Block.reconstruct_procedural_logic_entries(
-        data=logic_snapshot,
-        procedural_logic_codec=ProceduralLogicCodec(),
+    problem.sys_block.procedural_logic = procedural_logic_from_dict(
+        entries=logic_snapshot,
     )
     updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(problem)
 
@@ -819,7 +818,7 @@ def test_block_roundtrip_preserves_procedural_logic() -> None:
     vf = VarFactory()
     block, _ = create_integrator_trip_system_with_logic(vf)
 
-    restored = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
+    restored = roundtrip_block(block)
 
     assert len(restored.procedural_logic) == 1
     logic = restored.procedural_logic[0]
@@ -967,7 +966,7 @@ def test_sampled_value_uses_declarative_atan2_argument_order(
             u_max=Const(math.pi),
         ),))
     block.unify_blocks()
-    block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
+    block = roundtrip_block(block)
     problem: GenericEmtProblem = GenericEmtProblem(
         sys_block=block,
         glob_time=vf.add_var("t_glob_atan2"),

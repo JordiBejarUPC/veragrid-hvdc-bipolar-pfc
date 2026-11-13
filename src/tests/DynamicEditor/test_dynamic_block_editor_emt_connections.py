@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import gc
@@ -24,7 +28,7 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_bl
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models as dialog_models
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
-from VeraGridEngine.Templates.template_materialization import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
     initialize_template_builder_from_block,
 )

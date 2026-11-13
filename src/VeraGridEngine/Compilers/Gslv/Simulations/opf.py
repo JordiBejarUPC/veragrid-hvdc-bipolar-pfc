@@ -131,7 +131,9 @@ def gslv_opf(circuit: MultiCircuit,
              opf_options: OptimalPowerFlowOptions,
              time_series: bool = False,
              time_indices: Union[IntVec, None] = None,
-             logger: Logger = Logger()) -> "pg.OptimalPowerFlowResults":
+             logger: Logger = Logger(),
+             *,
+             scn_idx: int) -> "pg.OptimalPowerFlowResults":
     """
     GSLV power flow
     :param logger:
@@ -139,27 +141,30 @@ def gslv_opf(circuit: MultiCircuit,
     :param opf_options: Power Flow Options
     :param time_series: Compile with VeraGrid time series?
     :param time_indices: Array of time indices
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return: GSLV Power flow results object
     """
     gslv_grid, _ = to_gslv(circuit,
                            use_time_series=time_series,
-                           time_indices=None,
+                           time_indices=time_indices,
                            override_branch_controls=False,
-                           opf_results=None)
+                           opf_results=None,
+                           scn_idx=scn_idx)
 
     run_nonlinear: bool = opf_options.solver == SolverType.NONLINEAR_OPF and not time_series
     opf_options = get_gslv_opf_options(opf_options, circuit, gslv_grid)
+    gslv_time_indices: list[int]
 
     if time_series:
-        # Keep the GSLV grid at the circuit time resolution and ask the solver
-        # for the requested global time indices explicitly.
+        # Profile export compacts requested source instants, so the native solver
+        # must address the resulting local timeline rather than source indices.
         if time_indices is None:
-            time_indices = [i for i in range(circuit.get_time_number())]
+            gslv_time_indices = [i for i in range(circuit.get_time_number())]
         else:
-            time_indices = list(time_indices)
+            gslv_time_indices = [i for i in range(len(time_indices))]
         n_threads = 0  # max threads
     else:
-        time_indices = [0]
+        gslv_time_indices = [0]
         n_threads = 1
 
     t0 = time.time()
@@ -175,7 +180,7 @@ def gslv_opf(circuit: MultiCircuit,
             grid=gslv_grid,
             options=opf_options,
             n_threads=n_threads,
-            time_indices=time_indices,
+            time_indices=gslv_time_indices,
         )
 
     logger.add_info("gslv time", value=f"{(time.time() - t0)} s")

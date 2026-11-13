@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Regression tests for searchable foreign-key device selectors."""
 
 from typing import Dict, List
@@ -98,6 +102,7 @@ def test_generator_bus_selector_remains_type_specific(
         objects=[generator],
         property_list=generator.property_list,
         time_index=None,
+        scn_idx=0,
         parent=table_view,
         editable=True,
         dictionary_of_lists=dictionary_of_lists,
@@ -145,6 +150,7 @@ def test_remedial_action_group_selector_filters_devices_and_properties(
         objects=[group],
         property_list=group.property_list,
         time_index=None,
+        scn_idx=0,
         parent=table_view,
         editable=True,
         dictionary_of_lists=dictionary_of_lists,

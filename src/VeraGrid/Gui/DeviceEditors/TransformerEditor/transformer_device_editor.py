@@ -69,7 +69,7 @@ class TransformerDeviceEditor(TemplateDeviceEditor):
     Specialized transformer editor that extends ``TemplateDeviceEditor``.
     """
 
-    def __init__(self, api_object: Transformer2W, circuit: MultiCircuit | None = None) -> None:
+    def __init__(self, api_object: Transformer2W, circuit: MultiCircuit) -> None:
         """
         Build the transformer editor.
 

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import pytest
 import numpy as np
 import os
@@ -42,7 +46,7 @@ def find_switch(grid):
 
 def run_ts_pf_and_get_sf(grid):
     """Runs the time series power flow and returns the Sf results."""
-    pf_ts_driver = gce.PowerFlowTimeSeriesDriver(grid)
+    pf_ts_driver = gce.PowerFlowTimeSeriesDriver(grid, scn_idx=0)
     pf_ts_driver.run()
     # Order: [Line 1, Line 2, Switch]
     return pf_ts_driver.results.Sf

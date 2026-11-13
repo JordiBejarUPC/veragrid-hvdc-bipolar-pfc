@@ -222,6 +222,7 @@ class MatpowerExportDialogue(QtWidgets.QDialog):
                     file_type=FileType.Matpower,
                     matpower_export_mode=export_mode,
                     t_idx=selected_t_idx,
+                    scn_idx=self.app.get_time_series_scn_idx(),
                 )
             )
 

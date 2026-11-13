@@ -1137,14 +1137,14 @@ def _resolve_direct_phase_power_value(
         explicit_phase_is_meaningful = True
 
     if explicit_phase_is_meaningful:
-        return device.get_value_by_name(prop_name=property_name, t_idx=None) / Sbase
+        return device.get_value_by_name(prop_name=property_name, t_idx=None, scn_idx=0) / Sbase
     else:
         # Preserve phase MW and other ZIP/device units; normalize only Load P/Q totals.
         unit_scale: float = 1000.0 if (
                 isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
         ) else 1.0
 
-        return (device.get_value_by_name(prop_name=str(total_property_name), t_idx=None)
+        return (device.get_value_by_name(prop_name=str(total_property_name), t_idx=None, scn_idx=0)
                 / (3.0 * Sbase * unit_scale))
 
 
@@ -1388,7 +1388,7 @@ def assign_direct_dyn_ref_properties_for_device(
             if prop is None:
                 pass
             else:
-                raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
+                raw_value: Any = device.get_property_value(prop=prop, t_idx=None, scn_idx=0)
                 resolved_value: float | None = resolve_direct_dyn_ref_value(
                     Sbase=grid.Sbase,
                     device=device,
@@ -3585,10 +3585,8 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_phase,
-        value=(transformer.tap_phase + transformer.get_vector_group_phase_shift()
-               if VarPowerFlowReferenceType.Vaf in mdl.external_mapping
-               and VarPowerFlowReferenceType.Vat in mdl.external_mapping
-               else transformer.tap_phase),
+        # RMS branch equations need the complete oriented phase shift already used by the PF admittance.
+        value=transformer.tap_phase + transformer.get_clock_phase(),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -4179,45 +4177,49 @@ def assign_series_reactance_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
 ) -> None:
-    """Assign the series admittance requested by an RMS branch template."""
+    """Map a series reactor to its physical RMS series admittance.
+
+    :param series_reactance: Static reactor on the circuit per-unit base.
+    :param mdl: Symbolic block exposing the requested static parameters.
+    :param problem_mapping: Resolved parameter initial values.
+    :param logger: Optional initialization diagnostics.
+    :return: None.
+    """
     device_name: str = str(series_reactance.name)
     resistance: float = float(series_reactance.R)
     reactance: float = float(series_reactance.X)
-    impedance_squared: float = resistance * resistance + reactance * reactance
-
+    impedance_square: float = resistance * resistance + reactance * reactance
     assign_common_branch_static_api_mapping(
-        device=series_reactance,
-        mdl=mdl,
-        problem_mapping=problem_mapping,
-        logger=logger,
-    )
-    tap_from, tap_to = series_reactance.get_virtual_taps()
+        device=series_reactance, mdl=mdl, problem_mapping=problem_mapping, logger=logger)
+    # Series reactors have no shunt admittance or nominal-voltage tap ratio.
+    # Populate only requested keys, preserving the shared mapper's ownership checks.
+    key: ParamPowerFlowReferenceType
+    value: float
     for key, value in (
-        (ParamPowerFlowReferenceType.vtap_f, float(tap_from)),
-        (ParamPowerFlowReferenceType.vtap_t, float(tap_to)),
-    ):
+            (ParamPowerFlowReferenceType.r, resistance),
+            (ParamPowerFlowReferenceType.l, reactance),
+            (ParamPowerFlowReferenceType.bsh, 0.0),
+            (ParamPowerFlowReferenceType.shunt_g_pu, 0.0),
+            (ParamPowerFlowReferenceType.vtap_f, 1.0),
+            (ParamPowerFlowReferenceType.vtap_t, 1.0)):
         assign_api_mapping_value_if_present(
             mdl=mdl, key=key, value=value, logger=logger,
-            device_name=device_name, problem_mapping=problem_mapping,
-        )
-    if impedance_squared <= 1.0e-24:
-        if logger is not None:
-            logger.add_warning(
-                "Series reactance has zero impedance; scalar admittance mapping skipped",
-                device=device_name,
-            )
-        return
-
-    for key, value in (
-        (ParamPowerFlowReferenceType.g, resistance / impedance_squared),
-        (ParamPowerFlowReferenceType.b, -reactance / impedance_squared),
-        (ParamPowerFlowReferenceType.bsh, 0.0),
-        (ParamPowerFlowReferenceType.shunt_g_pu, 0.0),
-    ):
-        assign_api_mapping_value_if_present(
-            mdl=mdl, key=key, value=value, logger=logger,
-            device_name=device_name, problem_mapping=problem_mapping,
-        )
+            device_name=device_name, problem_mapping=problem_mapping)
+    if impedance_square > 0.0:
+        for key, value in (
+                (ParamPowerFlowReferenceType.g, resistance / impedance_square),
+                (ParamPowerFlowReferenceType.b, -reactance / impedance_square)):
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=key, value=value, logger=logger,
+                device_name=device_name, problem_mapping=problem_mapping)
+    elif logger is not None and api_mapping_has_any_key(
+            mdl, list((ParamPowerFlowReferenceType.g, ParamPowerFlowReferenceType.b))):
+        # A zero-impedance branch needs the ideal-connector equations; a finite
+        # admittance fallback would silently change the physical circuit.
+        logger.add_error(msg="Zero-impedance series reactor requires an ideal connector model",
+                         device=device_name)
+    else:
+        pass
 
 
 def assign_switch_static_api_mapping(

@@ -2160,7 +2160,7 @@ def get_gcdev_buses(cgmes_model: CgmesCircuit,
         for slack_tp_uuid in slack_tp_uuid_set:
             slack_bus = calc_node_dict.get(slack_tp_uuid, None)
             if slack_bus is not None:
-                slack_bus.set_is_slack_at(t=None, val=True)
+                slack_bus.set_is_slack_at(t=None, val=True, scn_idx=0)
                 matched_slack_uuid_set.add(slack_tp_uuid)
 
         if len(slack_tp_uuid_set) > 0 and len(matched_slack_uuid_set) == 0:
@@ -3885,10 +3885,12 @@ def apply_ratio_tap_changer_table_points(tap_changer: CGMES_ASSETS,
         idx = int(point_step) - low_step
         if 0 <= idx < len(modules):
             modules[idx] = float(point_ratio)
+            # CIM TapChangerTablePoint r and x are deviations in percent of the nominal value:
+            # calculated r = r(nominal) * (1 + r/100); the TapChanger stores the multiplier
             if getattr(point, "r", None) is not None:
-                k_re[idx] = float(point.r)
+                k_re[idx] = 1.0 + float(point.r) / 100.0
             if getattr(point, "x", None) is not None:
-                k_im[idx] = float(point.x)
+                k_im[idx] = 1.0 + float(point.x) / 100.0
             applied = True
 
     if applied:
