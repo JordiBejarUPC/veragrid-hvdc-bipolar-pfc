@@ -1475,6 +1475,11 @@ def get_dynamic_library_procedural_descriptors() -> Sequence[ProceduralBlockTemp
                                           ("Sampling and history",), ("u",), ("y",),
                                           (ProceduralBlockParameterSpec("delay", 0.0),
                                            ProceduralBlockParameterSpec("window", 0.01))),
+        ProceduralBlockTemplateDescriptor(ProceduralLogicType.DelayedStepControl,
+                                          "Delayed step control", ("Controls and switching",),
+                                          ("direction",), ("step",),
+                                          (ProceduralBlockParameterSpec("delay", 1.0),
+                                           ProceduralBlockParameterSpec("maximum_step", 1.0)), True),
         ProceduralBlockTemplateDescriptor(ProceduralLogicType.WrappedDerivative, "Wrapped derivative",
                                           ("Measurements and Units", "Frequency measurement"),
                                           ("angle_rad",), ("rate_rad_per_s",),
@@ -1779,6 +1784,8 @@ def get_basic_procedural_category_path(
         category_path = ("Memory and discrete-time", "Exact time delay")
     elif logic_tpe == ProceduralLogicType.MovingAverage:
         category_path = ("Memory and discrete-time", "Moving average")
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        category_path = None
     elif logic_tpe == ProceduralLogicType.WrappedDerivative:
         category_path = ("Measurements and conversions", "Electrical measurements")
     elif logic_tpe == ProceduralLogicType.HardSaturation:
