@@ -1,0 +1,312 @@
+{
+  "case": "pulse",
+  "file": "vsc_complete_measurements.dgs",
+  "sha256": "87ed7b5d5d452543dcb6914486429a199def047ef3b79ab59553cdc84b87998b",
+  "requested_duration_s": 1.0,
+  "time_step_s": 0.001,
+  "stage": "complete",
+  "import_gaps": [
+    {
+      "device": "Conv_Offshore",
+      "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+      "detail": "i_acdc=0"
+    },
+    {
+      "device": "WTG_Ctrl_1",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_10",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_11",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_12",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_13",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_14",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_2",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_3",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_4",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_5",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_6",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_7",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_8",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_9",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    }
+  ],
+  "converters": [
+    {
+      "name": "Conv_Offshore",
+      "active": false
+    },
+    {
+      "name": "Conv_Onshore",
+      "active": true
+    }
+  ],
+  "load_flow_converged": true,
+  "reference": {
+    "name": "Qref",
+    "initial": 1.0,
+    "pulse_delta": 0.02,
+    "start_s": 0.1,
+    "restore_s": 0.2
+  },
+  "dimensions": {
+    "states": 185,
+    "algebraic_variables": 1744,
+    "algebraic_equations": 1742
+  },
+  "interrupted_for_diagnostics": true,
+  "initialized": true,
+  "converged": false,
+  "reached_time_s": 0.27,
+  "samples": 271,
+  "finite": true,
+  "reached_end": false,
+  "event_reached": true,
+  "restore_reached": true,
+  "channels": {
+    "Vdc": {
+      "initial": 0.006500004775044767,
+      "final": 0.0065000047235919955,
+      "minimum": 0.006499781463394658,
+      "maximum": 0.00650009810212329
+    },
+    "Vm": {
+      "initial": 0.8708272782297118,
+      "final": 0.974668236667742,
+      "minimum": 0.8708272782297118,
+      "maximum": 0.974668236667742
+    },
+    "Va": {
+      "initial": 0.06548389966708403,
+      "final": 0.0006389651512712794,
+      "minimum": -0.006714054249959124,
+      "maximum": 0.06548389966708403
+    },
+    "iDC": {
+      "initial": 0.007433633490023288,
+      "final": 0.002869264009375559,
+      "minimum": -0.0007476013617740144,
+      "maximum": 0.007433633490023288
+    },
+    "Ucap": {
+      "initial": 146.10000006748652,
+      "final": 146.1315851374364,
+      "minimum": 143.51863084226486,
+      "maximum": 146.67152880064103
+    },
+    "Pdc": {
+      "initial": -0.016290807817636765,
+      "final": -0.006289351474473541,
+      "minimum": -0.016290807817636765,
+      "maximum": 0.0016171294778150422
+    },
+    "Pac": {
+      "initial": -1.543034077768853,
+      "final": 0.013708483896520239,
+      "minimum": -1.543034077768853,
+      "maximum": 0.26387221412408063
+    },
+    "Qac": {
+      "initial": 3.2676643154534006,
+      "final": 0.718255081430024,
+      "minimum": 0.718255081430024,
+      "maximum": 3.2676643154534006
+    },
+    "Iac": {
+      "initial": 4.1496935182938515,
+      "final": 0.7370568376481322,
+      "minimum": 0.7370568376481322,
+      "maximum": 4.1496935182938515
+    },
+    "Idc_network": {
+      "initial": -0.016725675352552403,
+      "final": -0.006455844021095008,
+      "minimum": -0.016725675352552403,
+      "maximum": 0.001682103063991528
+    },
+    "ElmVsc_iDC_equipment": {
+      "initial": 0.007433633490023288,
+      "final": 0.0028692640093755575,
+      "minimum": -0.0007476013617740152,
+      "maximum": 0.007433633490023288
+    },
+    "id": {
+      "initial": 0.337720966643321,
+      "final": -0.0031344536530022917,
+      "minimum": -0.060328165523487805,
+      "maximum": 0.337720966643321
+    },
+    "iq": {
+      "initial": 0.8580866858724019,
+      "final": 0.16376041346939413,
+      "minimum": 0.16376041346939413,
+      "maximum": 0.8580866858724019
+    },
+    "Pmr": {
+      "initial": 0.5409117173904744,
+      "final": 1.09733648028774,
+      "minimum": 0.5409117173904744,
+      "maximum": 1.09733648028774
+    },
+    "Pmi": {
+      "initial": 0.27932754118711345,
+      "final": -0.0010203723241045451,
+      "minimum": -0.044506622826770675,
+      "maximum": 0.27932754118711345
+    },
+    "Onshore Controller / Ucap": {
+      "initial": 146.10000006748652,
+      "final": 146.1315851374364,
+      "minimum": 143.51863084226486,
+      "maximum": 146.67152880064103
+    },
+    "1/(1+sT) / 1/(1+sT)__x": {
+      "initial": 0.9999960273795415,
+      "final": 0.9743058419292663,
+      "minimum": 0.941865017539831,
+      "maximum": 0.9999960273795415
+    },
+    "Ftl_Detect / Ftl_Detect__Uo": {
+      "initial": 0.9999960273795415,
+      "final": 0.9998331106064607,
+      "minimum": 0.9998331106064607,
+      "maximum": 0.9999960273795415
+    },
+    "PI_Udc / PI_Udc__x": {
+      "initial": -0.0066667212035453425,
+      "final": -0.003998686723659687,
+      "minimum": -0.010502003820782528,
+      "maximum": -0.003998686723659687
+    },
+    "{Kp+sKd+Ki/s} / {Kp+sKd+Ki/s}__x1": {
+      "initial": 1.0,
+      "final": 0.2876398146698435,
+      "minimum": 0.2876398146698435,
+      "maximum": 1.0
+    },
+    "{Kp+sKd+Ki/s} / {Kp+sKd+Ki/s}__x2": {
+      "initial": 6.938893903907228e-17,
+      "final": -0.01052958430580085,
+      "minimum": -0.04611348684339916,
+      "maximum": 6.938893903907228e-17
+    },
+    "chopper trigger / chopper trigger__xc": {
+      "initial": 0.0,
+      "final": 0.0,
+      "minimum": 0.0,
+      "maximum": 0.0
+    },
+    "Pm_PI_Controller / Pm_PI_Controller__x": {
+      "initial": -0.004102495396703816,
+      "final": -0.0016951724506308193,
+      "minimum": -0.02640821774014576,
+      "maximum": 0.05006427608813097
+    },
+    "Phase meter 723 / phase_Phase meter 723": {
+      "initial": -0.0007333300455058979,
+      "final": 0.000584316035024905,
+      "minimum": -0.0007333300455058979,
+      "maximum": 0.001227064492860813
+    },
+    "Phase meter 723 / phase_error_integral_Phase meter 723": {
+      "initial": 0.0,
+      "final": 4.256936050812661e-05,
+      "minimum": 0.0,
+      "maximum": 6.500503840478603e-05
+    }
+  },
+  "largest_state_excursions": [
+    {
+      "name": "If_dc",
+      "max_change": 0.01403786185604847
+    },
+    {
+      "name": "Vdc",
+      "max_change": 0.01720935147979441
+    },
+    {
+      "name": "{Kp+sKd+Ki/s}__x2",
+      "max_change": 0.04611348684339923
+    },
+    {
+      "name": "Pm_PI_Controller__x",
+      "max_change": 0.054166771484834786
+    },
+    {
+      "name": "1/(1+sT)__x",
+      "max_change": 0.058131009839710535
+    },
+    {
+      "name": "1/(1+sT)__x",
+      "max_change": 0.3073660478680491
+    },
+    {
+      "name": "Pm_PI_Controller__x",
+      "max_change": 0.45306346923027196
+    },
+    {
+      "name": "{Kp+sKd+Ki/s}__x1",
+      "max_change": 0.7123601853301564
+    },
+    {
+      "name": "Ucap",
+      "max_change": 0.9000726442584437
+    },
+    {
+      "name": "Ucap",
+      "max_change": 2.581369225221664
+    }
+  ],
+  "elapsed_seconds": 188.22688967200065
+}

@@ -1,0 +1,52 @@
+{
+  "file": "src/tests/data/grids/DGS/native_options_pf2024/bess_coupled_converter.dgs",
+  "frequency_hz": 50.0,
+  "load_flow_converged": true,
+  "initial_finite": true,
+  "initial_vector_size": 347,
+  "projection_converged": false,
+  "projection_residual": 314.1592653589793,
+  "largest_residuals": [
+    {
+      "index": 220,
+      "residual": -1.0,
+      "equation": "(VMVlow) - ((((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVhigh))) * (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVhigh))) - (0.0)))) + ((0.0) * ((1) - (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVhigh))) - (0.0))))))"
+    },
+    {
+      "index": 219,
+      "residual": -1.0,
+      "equation": "(VMVhigh) - ((((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) * (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) - (0.0)))) + ((0.0) * ((1) - (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) - (0.0))))))"
+    },
+    {
+      "index": 303,
+      "residual": -1.0,
+      "equation": "(grid_alive) - (Islanding__P_gridAlive)"
+    },
+    {
+      "index": 182,
+      "residual": -1.0,
+      "equation": "(ImaxInductive) - (((-(yo)) * (heaviside((-(yo)) - (((MV_voltage_limit__i_ind) * (heaviside((yo) - (MV_voltage_limit__i_ind)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_ind))))))))) + ((((MV_voltage_limit__i_ind) * (heaviside((yo) - (MV_voltage_limit__i_ind)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_ind)))))) * ((1) - (heaviside((-(yo)) - (((MV_voltage_limit__i_ind) * (heaviside((yo) - (MV_voltage_limit__i_ind)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_ind)))))))))))"
+    },
+    {
+      "index": 103,
+      "residual": 1.4142135623730951,
+      "equation": "(VSC Measurements__Ic) - (sqrt(((icr) * (icr)) + ((ici) * (ici))))"
+    },
+    {
+      "index": 102,
+      "residual": 1.4142135623730951,
+      "equation": "(VSC Measurements__Ib) - (sqrt(((ibr) * (ibr)) + ((ibi) * (ibi))))"
+    },
+    {
+      "index": 101,
+      "residual": 1.4142135623730951,
+      "equation": "(VSC Measurements__Ia) - (sqrt(((iar) * (iar)) + ((iai) * (iai))))"
+    },
+    {
+      "index": 129,
+      "residual": 314.1592653589793,
+      "equation": "(w2) - (1/2Hs__xw)"
+    }
+  ],
+  "state_equilibrium_residual": 98381.88474553461
+}

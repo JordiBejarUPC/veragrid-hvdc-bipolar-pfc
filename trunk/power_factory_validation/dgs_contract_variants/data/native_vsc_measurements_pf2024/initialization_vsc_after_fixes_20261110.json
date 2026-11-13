@@ -1,0 +1,58 @@
+{
+  "file": "src/tests/data/grids/DGS/native_vsc_measurements_pf2024/vsc_complete_measurements.dgs",
+  "frequency_hz": 50.0,
+  "load_flow_converged": true,
+  "initial_finite": true,
+  "initial_vector_size": 1891,
+  "projection_converged": true,
+  "projection_residual": 1.8910921406600778e-07,
+  "largest_residuals": [
+    {
+      "index": 391,
+      "residual": -3.2791442977631036e-08,
+      "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 379,
+      "residual": -3.478168006387783e-08,
+      "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 369,
+      "residual": -8.03229609951453e-08,
+      "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 381,
+      "residual": -8.305111911036112e-08,
+      "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 382,
+      "residual": 1.8800179502065362e-07,
+      "equation": "(Pt) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / ((vtap_t) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 380,
+      "residual": -1.8815508218139598e-07,
+      "equation": "(Pf) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) - (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 370,
+      "residual": 1.889567782242807e-07,
+      "equation": "(Pt) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / ((vtap_t) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 368,
+      "residual": -1.8910921406600778e-07,
+      "equation": "(Pf) - ((((((Vm) ** (2)) * (((gFe) / (2)) + (g))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos(((Va) - (Va)) - (phi))))) - (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin((((Va) - (Va)) - (phi)) - (0)))))"
+    }
+  ],
+  "state_equilibrium_residual": 35958.28186565162,
+  "first_step": {
+    "initialized": true,
+    "converged": true,
+    "finite": true,
+    "samples": 2
+  }
+}

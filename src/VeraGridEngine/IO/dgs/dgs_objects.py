@@ -209,6 +209,16 @@ class DGSElement:
 
     def __init_subclass__(cls):
         cls.properties = {p.name: p for p in cls.properties_list}
+        slots = {slot for base in cls.__mro__ for slot in base.__dict__.get('__slots__', ())}
+        if '__dict__' in cls.__dict__:
+            return
+        for prop in cls.properties_list:
+            if prop.py_name in slots:
+                continue
+            parts = prop.name.split(':')
+            if len(parts) > 1 and all(part.isdigit() for part in parts[1:]) and parts[0] in slots:
+                continue
+            raise TypeError(f"{cls.__name__}: DGS field {prop.name} has no declared attribute")
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> "BlkSlot":
@@ -254,7 +264,23 @@ class DGSElement:
         Create DGS line
         :return:
         """
-        return ';'.join(p.format(getattr(self, p.py_name)) for p in self.properties_list)
+        values = []
+        slots = {slot for base in type(self).__mro__ for slot in base.__dict__.get('__slots__', ())}
+        for prop in self.properties_list:
+            parts = prop.name.split(':')
+            indexed_aggregate = (len(parts) > 1 and all(part.isdigit() for part in parts[1:])
+                                 and prop.py_name not in slots and parts[0] in slots)
+            if not indexed_aggregate:
+                value = object.__getattribute__(self, prop.py_name)
+            else:
+                value = object.__getattribute__(self, parts[0])
+                for index in parts[1:]:
+                    if int(index) >= len(value):
+                        value = prop.default_value
+                        break
+                    value = value[int(index)]
+            values.append(prop.format(value))
+        return ';'.join(values)
 
     def __repr__(self):
         """
@@ -262,9 +288,9 @@ class DGSElement:
         :return:
         """
         if hasattr(self, "loc_name"):
-            return getattr(self, "loc_name")
+            return self.loc_name
         else:
-            return getattr(self, "ID")
+            return self.ID
 
 
 class ChaRef(DGSElement):
@@ -1196,6 +1222,7 @@ class ElmGenstat(DGSElement):
         "cosn",
         "ngnum",
         "pgini",
+        "load_flow_p_mw", "load_flow_q_mvar",
         "qgini",
         "av_mode",
         "mode_inp",
@@ -1238,6 +1265,8 @@ class ElmGenstat(DGSElement):
         DgsProperty('sgn', 'r', 'Rated Apparent Power in MVA', py_name='sgn'),
         DgsProperty('cosn', 'r', 'Rated Power Factor', py_name='cosn'),
         DgsProperty('ngnum', 'i', 'Number of Parallel Units', py_name='ngnum'),
+        DgsProperty('m:P:bus1', 'r', 'Native solved total active power (MW)', py_name='load_flow_p_mw', optional=True),
+        DgsProperty('m:Q:bus1', 'r', 'Native solved total reactive power (Mvar)', py_name='load_flow_q_mvar', optional=True),
         DgsProperty('pgini', 'r', 'Active Power Setpoint in MW', py_name='pgini'),
         DgsProperty('qgini', 'r', 'Reactive Power Setpoint in MVAr', py_name='qgini'),
         DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
@@ -1281,6 +1310,8 @@ class ElmGenstat(DGSElement):
         self.cosn: float = 0.0
         self.ngnum: int = 0
         self.pgini: float = 0.0
+        self.load_flow_p_mw: float | None = None
+        self.load_flow_q_mvar: float | None = None
         self.qgini: float = 0.0
         self.av_mode: str = ""
         self.mode_inp: str = ""
@@ -1348,6 +1379,7 @@ class ElmVsc(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "phisetp",
         "i_ctrl",
         "i_mod",
         "iVIsource",
@@ -1395,6 +1427,7 @@ class ElmVsc(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("phisetp", "r", "AC terminal phase setpoint in degrees", py_name="phisetp", optional=True),
         DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
@@ -1451,6 +1484,7 @@ class ElmVsc(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.phisetp: float | None = None
         self.i_ctrl: int | None = None
         self.i_mod: int | None = None
         self.iVIsource: int | None = None
@@ -1501,6 +1535,7 @@ class ElmVscmono(DGSElement):
         "vsctype",
         "Cdc",
         "i_acdc",
+        "phisetp",
         "i_ctrl",
         "i_mod",
         "iVIsource",
@@ -1548,6 +1583,7 @@ class ElmVscmono(DGSElement):
         DgsProperty("vsctype", "i", "Native converter topology selector", py_name="vsctype", optional=True),
         DgsProperty("Cdc", "r", "Two-level DC-link capacitance in uF", py_name="Cdc", optional=True),
         DgsProperty("i_acdc", "i", "Native AC/DC control-mode selector", py_name="i_acdc"),
+        DgsProperty("phisetp", "r", "AC terminal phase setpoint in degrees", py_name="phisetp", optional=True),
         DgsProperty("i_ctrl", "i", "Use integrated current controller", py_name="i_ctrl", optional=True),
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
@@ -1610,6 +1646,7 @@ class ElmVscmono(DGSElement):
         self.vsctype: int | None = None
         self.Cdc: float | None = None
         self.i_acdc: int = 5
+        self.phisetp: float | None = None
         self.i_ctrl: int | None = None
         self.i_mod: int | None = None
         self.iVIsource: int | None = None
@@ -1628,6 +1665,7 @@ class ElmVscmono(DGSElement):
 
 class ElmLne(DGSElement):
     __slots__ = (
+        "R1", "X1", "G1", "B1", "R0", "X0", "G0", "B0",
         "ID",
         "loc_name",
         "fold_id",
@@ -1646,6 +1684,15 @@ class ElmLne(DGSElement):
     )
     element_type = 'ElmLne'
     properties_list = [
+        DgsProperty('R1', 'r', 'Native total line R1 (Ohm)', py_name='R1', optional=True),
+        DgsProperty('X1', 'r', 'Native total line X1 (Ohm)', py_name='X1', optional=True),
+        DgsProperty('G1', 'r', 'Native total line G1 (microSiemens)', py_name='G1', optional=True),
+        DgsProperty('B1', 'r', 'Native total line B1 (microSiemens)', py_name='B1', optional=True),
+        DgsProperty('R0', 'r', 'Native total line R0 (Ohm)', py_name='R0', optional=True),
+        DgsProperty('X0', 'r', 'Native total line X0 (Ohm)', py_name='X0', optional=True),
+        DgsProperty('G0', 'r', 'Native total line G0 (microSiemens)', py_name='G0', optional=True),
+        DgsProperty('B0', 'r', 'Native total line B0 (microSiemens)', py_name='B0', optional=True),
+
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -1664,6 +1711,15 @@ class ElmLne(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.R1: float | None = None
+        self.X1: float | None = None
+        self.G1: float | None = None
+        self.B1: float | None = None
+        self.R0: float | None = None
+        self.X0: float | None = None
+        self.G0: float | None = None
+        self.B0: float | None = None
+
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
@@ -4996,6 +5052,18 @@ class TypLne(DGSElement):
 
 class TypLod(DGSElement):
     __slots__ = (
+        "lodst",
+        "loddy",
+        "i_nln",
+        "t1",
+        "tpf",
+        "tqf",
+        "tpu",
+        "tqu",
+        "kpf",
+        "kqf",
+        "udmin",
+        "udmax",
         "ID",
         "loc_name",
         "fold_id",
@@ -5015,6 +5083,19 @@ class TypLod(DGSElement):
     )
     element_type = 'TypLod'
     properties_list = [
+        DgsProperty('lodst', 'r', 'Native RMS load parameter', py_name='lodst', optional=True),
+        DgsProperty('loddy', 'r', 'Native RMS load parameter', py_name='loddy', optional=True),
+        DgsProperty('i_nln', 'i', 'Native RMS load parameter', py_name='i_nln', optional=True),
+        DgsProperty('t1', 'r', 'Native RMS load parameter', py_name='t1', optional=True),
+        DgsProperty('tpf', 'r', 'Native RMS load parameter', py_name='tpf', optional=True),
+        DgsProperty('tqf', 'r', 'Native RMS load parameter', py_name='tqf', optional=True),
+        DgsProperty('tpu', 'r', 'Native RMS load parameter', py_name='tpu', optional=True),
+        DgsProperty('tqu', 'r', 'Native RMS load parameter', py_name='tqu', optional=True),
+        DgsProperty('kpf', 'r', 'Native RMS load parameter', py_name='kpf', optional=True),
+        DgsProperty('kqf', 'r', 'Native RMS load parameter', py_name='kqf', optional=True),
+        DgsProperty('udmin', 'r', 'Native RMS load parameter', py_name='udmin', optional=True),
+        DgsProperty('udmax', 'r', 'Native RMS load parameter', py_name='udmax', optional=True),
+
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'DGS field loc_name (a:40)', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'DGS field fold_id (p)', py_name='fold_id'),
@@ -5034,6 +5115,18 @@ class TypLod(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.lodst: float | None = None
+        self.loddy: float | None = None
+        self.i_nln: int | None = None
+        self.t1: float | None = None
+        self.tpf: float | None = None
+        self.tqf: float | None = None
+        self.tpu: float | None = None
+        self.tqu: float | None = None
+        self.kpf: float | None = None
+        self.kqf: float | None = None
+        self.udmin: float | None = None
+        self.udmax: float | None = None
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""

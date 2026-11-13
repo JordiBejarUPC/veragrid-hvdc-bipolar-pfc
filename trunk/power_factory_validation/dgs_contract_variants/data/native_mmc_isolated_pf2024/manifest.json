@@ -1,0 +1,12 @@
+{
+  "job_id": "8af4c1a0177f436697c86c9d7f55c91c",
+  "source_project": "VeraGrid MMC isolated 20261110",
+  "files": [
+    {
+      "file": "mmc_isolated_load.dgs",
+      "sha256": "d8672456e952ccf809014f9a50763626324b96e6ba8b1c45eb8871813c1ee6d9",
+      "export_code": 0
+    }
+  ],
+  "native_initialization_code": 0
+}

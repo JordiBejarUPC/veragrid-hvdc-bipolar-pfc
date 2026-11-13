@@ -1,0 +1,14 @@
+{
+  "export_job": "38ab8d41c1ff44d184dd77431955dccc",
+  "control_reference_job": "26c69a41fea049338794439a3ce16d88",
+  "source_project": "VeraGrid Native HVDC_Offshore_Wind 20261",
+  "study_case": "01_Base_Case",
+  "files": [
+    {
+      "file": "vsc_complete_measurements.dgs",
+      "sha256": "ddd7f217ef67e50bab4e53e9e22316f72394968937848fcd0f2e2ffbec7eef5c",
+      "export_code": 0
+    }
+  ],
+  "change": "Add exported e:phisetp for ElmVsc and ElmVscmono; no native network/selector changes."
+}

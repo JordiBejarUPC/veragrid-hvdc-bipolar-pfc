@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Tuple, Callable, List, Any, Dict, Union, Set, Optional
 import time
 import hashlib
+import os
 
 import numpy as np
 import numba as nb
@@ -54,6 +55,7 @@ from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.basic_structures import IntVec, Vec, Mat
+from VeraGridEngine.Simulations.EMT.solvers.structural_ad_tape import build_structural_ad_tape
 
 
 DenseFactorization = Tuple[Any, Any]
@@ -869,7 +871,7 @@ class SparseADJacobian:
         'verbose', 'equations', 'variables', 'parameters', 'method', 'dtype',
         'n_rows', 'n_cols', 'var_map', 'col_rows', 'J', 'colors', 'n_colors',
         'color_groups', 'color_ptr', 'color_cols', 'col_ptr', 'row_idx', 'data_idx',
-        '_compiler', '_ad_kernel', '_master_dispatcher', '_seed_matrix', '_jvp_work_buffer', '_data_buffer'
+        '_compiler', '_ad_kernel', '_master_dispatcher', '_seed_matrix', '_jvp_work_buffer', '_data_buffer', '_tape'
     ]
     def __init__(
             self,
@@ -991,17 +993,54 @@ class SparseADJacobian:
         self.color_ptr, self.color_cols = color_ptr, np.asarray(color_cols, dtype=np.int32)
         self.col_ptr, self.row_idx, self.data_idx = col_ptr, row_idx, data_idx
 
+        # Large generated AD functions compile slowly and their Python fallback
+        # repeats the entire expression graph for each color. A compact tape
+        # shares one compiled interpreter across models and evaluates all colors
+        # together. Keep explicitly requested chunked compilation available.
+        chunk_rows = int(os.environ.get("VERAGRID_EMT_AD_CHUNK_ROWS", "0"))
+        self._tape = (build_structural_ad_tape(
+            equations, variables, parameters, self.colors, self.J, method)
+            if self.n_rows >= 20 and chunk_rows == 0 else None)
+        if self._tape is not None:
+            self._compiler = self._ad_kernel = self._master_dispatcher = None
+            self._seed_matrix = np.empty((0, 0), dtype=self.dtype)
+            self._jvp_work_buffer = np.empty((0, 0), dtype=self.dtype)
+            self._data_buffer = self.J.data
+            return
+
         # Compile the generic eager AD kernel once and reuse it across graph colors.
+        # Splitting the generated function is opt-in so a large DAE can trade a
+        # few Python dispatches per color for much smaller Numba compilations.
         self._compiler: EagerEquationCompiler = EagerEquationCompiler(
             variables=variables, parameters=parameters, method=method)
-        k_name = f"advec_step_generic_{method.name}_{self.n_rows}_{self.n_cols}"
-        py_ad, signature_tpe = self._compiler.compile_ad_kernel(
-            equations,
-            func_name=k_name,
-            use_cse=use_cse,
-            active_indices=None,
-        )
-        self._ad_kernel = _safe_njit(py_ad, cache=True, fastmath=True, signature=signature_tpe)
+        if chunk_rows > 0 and chunk_rows < self.n_rows:
+            chunks = []
+            for start in range(0, self.n_rows, chunk_rows):
+                stop = min(start + chunk_rows, self.n_rows)
+                py_ad, signature_tpe = self._compiler.compile_ad_kernel(
+                    equations[start:stop],
+                    func_name=f"advec_{method.name}_{start}_{stop}",
+                    use_cse=use_cse,
+                    active_indices=None,
+                )
+                chunks.append((start, stop, _safe_njit(
+                    py_ad, cache=True, fastmath=True, signature=signature_tpe)))
+
+            def chunked_ad(states, seeds, params, history, d_history, h, data_out, history2):
+                for start, stop, kernel in chunks:
+                    kernel(states, seeds, params, history, d_history, h,
+                           data_out[start:stop], history2)
+
+            self._ad_kernel = chunked_ad
+        else:
+            k_name = f"advec_step_generic_{method.name}_{self.n_rows}_{self.n_cols}"
+            py_ad, signature_tpe = self._compiler.compile_ad_kernel(
+                equations,
+                func_name=k_name,
+                use_cse=use_cse,
+                active_indices=None,
+            )
+            self._ad_kernel = _safe_njit(py_ad, cache=True, fastmath=True, signature=signature_tpe)
 
         self._seed_matrix = np.zeros((self.n_colors, self.n_cols), dtype=self.dtype)
         for c in range(self.n_colors):
@@ -1062,6 +1101,9 @@ class SparseADJacobian:
                  history2: Vec | None = None) -> csc_matrix:
         if history2 is None:
             history2 = history
+
+        if self._tape is not None:
+            return self._tape.jacobian(states, params, history, d_history, h, history2)
 
         self._master_dispatcher(
             states,
@@ -1359,7 +1401,18 @@ class StructuralVectorizedSolver:
 
         residual_compile_t0: float = time.perf_counter()
 
-        if use_direct_residual:
+        jacobian_build_t0 = time.perf_counter()
+        if method not in self.jit_jacobians_ad:
+            self.jit_jacobians_ad[method] = SparseADJacobian(
+                full_eq_list, self.sorted_vars, all_params, method, verbose=self.verbose
+            )
+        self.vec_jacobian = self.jit_jacobians_ad[method]
+        jacobian_build_s = time.perf_counter() - jacobian_build_t0
+
+        if self.vec_jacobian._tape is not None:
+            self.fused_residual = DirectResidualDispatcher(self.vec_jacobian._tape.residual)
+            self.vec_kernels = list()
+        elif use_direct_residual:
             direct_name: str = f"structural_vectorized_residual_{backend_cache_token}"
             py_func: Callable[..., Any]
             signature_tpe: Any
@@ -1398,7 +1451,7 @@ class StructuralVectorizedSolver:
 
             self.fused_residual = FusedResidualDispatcher(self.vec_kernels)
 
-        residual_compile_s: float = time.perf_counter() - residual_compile_t0
+        residual_compile_s: float = time.perf_counter() - residual_compile_t0 - jacobian_build_s
 
         # -----------------------------
         # PHASE 4: DISPATCHER SETUP
@@ -1413,14 +1466,6 @@ class StructuralVectorizedSolver:
         # -----------------------------
         # PHASE 5: JACOBIAN SETUP
         # -----------------------------
-        jacobian_build_t0: float = time.perf_counter()
-
-        if method not in self.jit_jacobians_ad:
-            self.jit_jacobians_ad[method] = SparseADJacobian(
-                full_eq_list, self.sorted_vars, all_params, method, verbose=self.verbose
-            )
-
-        self.vec_jacobian = self.jit_jacobians_ad[method]
         self._sparse_factorization_manager = StructuralCompiledSparseFactorizationManager(
             self.vec_jacobian.get_matrix(),
             self.vec_jacobian.get_data_buffer(),
@@ -1428,7 +1473,6 @@ class StructuralVectorizedSolver:
         )
         self._has_factorization_parameter_snapshot = False
         self.vectorized_ready = True
-        jacobian_build_s: float = time.perf_counter() - jacobian_build_t0
 
         self._backend_build_stats = dict(
             grouping_s=grouping_s,

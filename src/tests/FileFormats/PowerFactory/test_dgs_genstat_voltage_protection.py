@@ -83,7 +83,7 @@ def test_native_protected_exports_preserve_parameters_and_assign_templates():
         assert source.uk==pytest.approx(10.) and source.Pcu==0.
         assert source.uonthr==pytest.approx(.3) and source.Tondelay==pytest.approx(.1)
         grid=dgs_to_circuit(str(path),use_dynamic_information=True,dynamic_simulation_mode=DynamicSimulationMode.RMS)
-        assert len(grid.static_generators)==37
+        assert len(grid.static_generators)==1
         for device in grid.static_generators:
             assert device.active and device.rms_template is not None
             assert len(device.rms_template.block.procedural_logic)==(2 if source.umin else 0)

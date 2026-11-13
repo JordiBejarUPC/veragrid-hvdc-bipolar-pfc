@@ -1,0 +1,188 @@
+{
+  "file": "vsc_complete_measurements.dgs",
+  "sha256": "87ed7b5d5d452543dcb6914486429a199def047ef3b79ab59553cdc84b87998b",
+  "domain": "RMS balanced positive sequence",
+  "stage": "complete",
+  "ready_for_steady_validation": false,
+  "converters": [
+    {
+      "name": "Conv_Offshore",
+      "active": false,
+      "template": "Offshore Controller"
+    },
+    {
+      "name": "Conv_Onshore",
+      "active": true,
+      "template": "Onshore Controller"
+    }
+  ],
+  "import_gaps": [
+    {
+      "device": "Conv_Offshore",
+      "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+      "detail": "i_acdc=0"
+    },
+    {
+      "device": "WTG_Ctrl_1",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_10",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_11",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_12",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_13",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_14",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_2",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_3",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_4",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_5",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_6",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_7",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_8",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "device": "WTG_Ctrl_9",
+      "message": "DGS dynamic root could not be materialized",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    }
+  ],
+  "load_flow_converged": true,
+  "initial_finite": true,
+  "initial_vector_size": 1929,
+  "initial_jacobian_finite": true,
+  "nonfinite_jacobian_rows": [],
+  "projection_attempted": true,
+  "projection_converged": true,
+  "projection_residual": 2.3092638912203256e-14,
+  "largest_algebraic_residuals": [
+    {
+      "index": 17,
+      "residual": -1.2285311656867748e-14,
+      "equation": "(Qf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 7,
+      "residual": -1.3888196148670318e-14,
+      "equation": "(Qt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 26,
+      "residual": 1.5330943979596778e-14,
+      "equation": "(Pt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 20,
+      "residual": -1.5759366468054425e-14,
+      "equation": "(Pf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 22,
+      "residual": 1.6041096402574784e-14,
+      "equation": "(Pt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 1,
+      "residual": -1.642436187054841e-14,
+      "equation": "(Qf) - ((u) * ((((((Vm) / (vtap_f)) ** (2)) * (((-(bsh)) / (2)) - (b))) - ((((g) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_f))) * ((Vm) / (vtap_t))) * (sin(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 38,
+      "residual": -1.66447530671604e-14,
+      "equation": "(Pt) - ((u) * ((((((Vm) / (vtap_t)) ** (2)) * ((g) + ((gsh) / (2)))) - ((((g) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos((Va) - (Va))))) + ((((b) * ((Vm) / (vtap_t))) * ((Vm) / (vtap_f))) * (cos(((Va) - (Va)) + (1.5707963267948966))))))"
+    },
+    {
+      "index": 635,
+      "residual": -2.3092638912203256e-14,
+      "equation": "(Iac) - ((sqrt((((Pac) * (Pac)) + ((Qac) * (Qac))) + (1e-09))) / ((Vm) + (1e-09)))"
+    }
+  ],
+  "state_equilibrium_residual": 3582.6337412307034,
+  "state_equilibrium": false,
+  "largest_state_residuals": [
+    {
+      "name": "Ucap",
+      "residual": -4.5312711187985935
+    },
+    {
+      "name": "1/(1+sT)__x",
+      "residual": -12.916874914982944
+    },
+    {
+      "name": "1/(1+sT)__x",
+      "residual": -33.333333333333336
+    },
+    {
+      "name": "Vdc",
+      "residual": -45.9171625762117
+    },
+    {
+      "name": "Pm_PI_Controller__x",
+      "residual": 141.91331412759885
+    },
+    {
+      "name": "Vdc",
+      "residual": 147.68728300581367
+    },
+    {
+      "name": "Pm_PI_Controller__x",
+      "residual": -344.38768784686584
+    },
+    {
+      "name": "Ucap",
+      "residual": -3582.6337412307034
+    }
+  ],
+  "first_step": {
+    "initialized": true,
+    "converged": true,
+    "finite": true,
+    "samples": 2
+  }
+}

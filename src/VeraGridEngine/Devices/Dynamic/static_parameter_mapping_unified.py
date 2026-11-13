@@ -53,6 +53,7 @@ from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Templates.Emt.line.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,

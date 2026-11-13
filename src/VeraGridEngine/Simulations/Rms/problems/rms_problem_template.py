@@ -10,6 +10,9 @@ import numpy as np
 import scipy.sparse as sp
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.enumerations import StaticGeneratorControlMode
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
@@ -54,6 +57,21 @@ def rectangular_current_from_power(
         current_real = 0.0
         current_imaginary = 0.0
     return current_real, current_imaginary
+
+
+
+def static_generator_droop_power(reference: complex, voltage: complex,
+                                 snom: float, droop: float, vset: float,
+                                 vmin: float, vmax: float, sbase: float) -> complex:
+    """Return the solved AC injection in system pu for one Q-V droop device.
+
+    ``reference`` is its saved P/Q setpoint in system pu. The underlying VSC
+    curve uses absorbed Q, while a static generator uses injected Q.
+    """
+    return complex(reference.real, -voltage_q_droop(
+        ut=voltage, u_setpoint_min=vmin, u_setpoint_max=vmax,
+        u_setpoint=vset, Q_setpoint=-reference.imag,
+        S_r=snom, droop=droop, Q_min=-np.inf, Q_max=np.inf, S_base=sbase))
 
 
 class CompiledScalarRmsProblem:
@@ -371,10 +389,18 @@ class RmsProblemTemplate(ABC):
         else:
             return complex(0.0, 0.0)
 
-    def get_static_generator_injection_data(self, elm: ALL_DEV_TYPES) -> complex:
+    def get_static_generator_injection_data(self, elm: StaticGenerator,
+                                            bus_dict: Dict[Bus, int]) -> complex:
         if elm.active:
             scale = 1000.0 if elm.use_kw else 1.0
-            return elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            reference = elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            if elm.control_mode == StaticGeneratorControlMode.QVDroop and elm.droop > 0.0:
+                voltage = self.power_flow_results.voltage[bus_dict[elm.bus]]
+                return static_generator_droop_power(
+                    reference=reference, voltage=voltage, snom=elm.Snom / scale,
+                    droop=elm.droop, vset=elm.Vset, vmin=elm.Vset_min,
+                    vmax=elm.Vset_max, sbase=self.grid.Sbase)
+            return reference
         else:
             return complex(0.0, 0.0)
 
@@ -422,7 +448,7 @@ class RmsProblemTemplate(ABC):
             injection_init_data[elm.idtag] = Sdev
 
         for elm in self.grid.get_static_generators():
-            Sdev = self.get_static_generator_injection_data(elm=elm)
+            Sdev = self.get_static_generator_injection_data(elm=elm, bus_dict=bus_dict)
             injection_init_data[elm.idtag] = Sdev
 
         for elm in self.grid.get_shunts():

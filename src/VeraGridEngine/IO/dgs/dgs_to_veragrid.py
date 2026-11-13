@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+import copy
 import numpy as np
 from scipy.interpolate import CubicSpline
 from typing import Set, Tuple, TypeVar
@@ -225,8 +226,8 @@ def _get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
     used_indices: Set[int] = set()
     phases: List[int] = []
 
-    for attribute in ("it2p1", "it2p2", "it2p3"):
-        local_index = int(getattr(cubic, attribute))
+    for local_index in (cubic.it2p1, cubic.it2p2, cubic.it2p3):
+        local_index = int(local_index)
         if local_index in active_indices and local_index not in used_indices:
             used_indices.add(local_index)
             phase = phase_map.get((terminal_id, local_index))
@@ -3561,6 +3562,26 @@ def convert_dgs_to_line(
     else:
         pass
 
+    # Native total line parameters are authoritative for balanced sequence
+    # calculations, including typeless cables and evaluated tower types.
+    # These fields already include length; G/B are exported in microSiemens.
+    positive = (lne.R1, lne.X1, lne.G1, lne.B1)
+    if all(value is not None and math.isfinite(float(value)) for value in positive):
+        zbase = line.get_max_bus_nominal_voltage() ** 2 / baseMVA
+        if zbase <= 0.0:
+            raise ValueError('Native line totals require a positive voltage base')
+        # Native totals aggregate nlnum parallel circuits. The importer expands
+        # them into physical lines, so undo aggregation on each instance.
+        line.R, line.X = float(lne.R1) * parallel_count / zbase, float(lne.X1) * parallel_count / zbase
+        line.G, line.B = float(lne.G1) * 1e-6 * zbase / parallel_count, float(lne.B1) * 1e-6 * zbase / parallel_count
+        zero = (lne.R0, lne.X0, lne.G0, lne.B0)
+        if all(value is not None and math.isfinite(float(value)) for value in zero):
+            line.R0, line.X0 = float(lne.R0) * parallel_count / zbase, float(lne.X0) * parallel_count / zbase
+            line.G0, line.B0 = float(lne.G0) * 1e-6 * zbase / parallel_count, float(lne.B0) * 1e-6 * zbase / parallel_count
+    elif not applied_template:
+        logger.add_warning('DGS line electrical parameters missing; default line is not a native equivalent',
+                           device=line.name, device_class='ElmLne')
+
     if applied_template:
         line.rate = float(line.rate) * float(lne.fline)
     else:
@@ -5070,21 +5091,31 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
         cshunt.step = int(initial_step)
 
     elif elmshnt.i_cont == 0:  # Discrete
-
-        g_mw, b_mvar = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
-
-        cshunt: dev.ControllableShunt = dev.ControllableShunt(
-            name=name,
-            idtag=_ref_id(elmshnt.ID),
-            number_of_steps=elmshnt.ncapx,
-            step=elmshnt.ncapa,
-            g_per_step=g_mw,
-            b_per_step=b_mvar,
-            active=(elmshnt.outserv == 0),
-            vmax=elmshnt.usetp_mx,
-            vmin=elmshnt.usetp_mn,
-            control_mode=ShuntControlMode.Discrete
+        # Native ncapa counts connected units; VeraGrid step is a zero-based
+        # cumulative index. Include OFF explicitly and initialize B/G after
+        # installing the arrays so RMS and load flow use the same bank.
+        count = max(1, int(elmshnt.ncapx))
+        connected = min(count, max(0, int(elmshnt.ncapa)))
+        rated_source = elmshnt
+        if connected == 0 and float(elmshnt.qtotn) == 0.0:
+            rated_source = copy.copy(elmshnt)
+            rated_source.qtotn = abs(float(elmshnt.qcapn)) or abs(float(elmshnt.qrean))
+        g_mw, b_mvar = _extract_shunt_gb(elmshnt=rated_source, f=frequency, logger=logger)
+        # _extract_shunt_gb uses the total rating of the currently connected bank.
+        denominator = max(1, connected)
+        g_step, b_step = g_mw / denominator, b_mvar / denominator
+        cshunt = dev.ControllableShunt(
+            name=name, idtag=_ref_id(elmshnt.ID), number_of_steps=count + 1,
+            step=connected, active=(elmshnt.outserv == 0),
+            vmax=elmshnt.usetp_mx, vmin=elmshnt.usetp_mn,
+            Gmin=min(0., count*g_step), Gmax=max(0., count*g_step),
+            Bmin=min(0., count*b_step), Bmax=max(0., count*b_step),
+            control_mode=ShuntControlMode.Discrete if int(elmshnt.iswitch) != 0 else ShuntControlMode.Locked,
         )
+        cshunt.g_steps = np.r_[0., np.full(count, g_step)]
+        cshunt.b_steps = np.r_[0., np.full(count, b_step)]
+        cshunt.active_steps = np.ones(count + 1, dtype=int)
+        cshunt.step = connected
 
     return bus, cshunt
 
@@ -6285,8 +6316,18 @@ def _get_native_vsc_controls(
         dc_voltage_target = float(source.usetpdc)
     ac_voltage_target: float = float(source.usetp)
 
-    if mode == 3:
-        control1: ConverterControlType = ConverterControlType.Vm_dc
+    if mode in (0, 1) and source.phisetp is not None and math.isfinite(source.phisetp):
+        # PF2024 PWM section 2: Vac-phi and Vdc-phi refer to the AC
+        # terminal phase, exported in degrees. VeraGrid stores angle targets
+        # in radians. Missing phase data cannot establish this contract.
+        control1: ConverterControlType = (ConverterControlType.Vm_ac if mode == 0
+                                          else ConverterControlType.Vm_dc)
+        control1_value: float = ac_voltage_target if mode == 0 else dc_voltage_target
+        control2: ConverterControlType = ConverterControlType.Va_ac
+        control2_value: float = math.radians(float(source.phisetp))
+        is_exact: bool = True
+    elif mode == 3:
+        control1 = ConverterControlType.Vm_dc
         control1_value: float = dc_voltage_target
         control2: ConverterControlType = ConverterControlType.Qac
         control2_value: float = reactive_power_target
@@ -6845,6 +6886,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             use_complete_models_for_injections: bool = False,
                             has_wecc_vdl_lookup: bool = False,
                             complete_injection_hosts: List[dev.DynamicDevice] | None = None,
+                            aggregate_native_sources: bool = False,
                             switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmgenstat devices.
@@ -6860,7 +6902,27 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     station_controlled: Set[str] = _get_voltage_station_controlled_ids(dgs_grid=dgs_grid)
+    controlled_sources = {str(fid).lstrip('#') for root in dgs_grid.elmcomps
+                          for fid in root.pelm if fid is not None}
     for elmgenstat in dgs_grid.elmgenstats:
+        if elmgenstat.load_flow_p_mw is not None and elmgenstat.load_flow_q_mvar is not None:
+            elmgenstat = copy.copy(elmgenstat)
+            unit_count = max(1, int(elmgenstat.ngnum))
+            elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
+            elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
+        if (aggregate_native_sources and not use_vsc_for_injections
+                and elmgenstat.ID in controlled_sources and elmgenstat.ngnum > 1):
+            # One native common model controls the aggregate parallel source.
+            # Keep its exact FID and total rating/injections instead of inventing
+            # independent controller state copies for each static expansion.
+            unit_count = int(elmgenstat.ngnum)
+            elmgenstat = copy.copy(elmgenstat)
+            elmgenstat.ngnum = 1
+            elmgenstat.pgini *= unit_count
+            elmgenstat.qgini *= unit_count
+            elmgenstat.sgn *= unit_count
+            if elmgenstat.Pcu is not None:
+                elmgenstat.Pcu *= unit_count
         # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
         # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
         voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
@@ -7651,11 +7713,11 @@ def _build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
             if len(cubicle_sides) < 2:
                 continue
 
-            for attribute in ("it2p1", "it2p2", "it2p3"):
+            for attribute, slot in (("it2p1", 0), ("it2p2", 1), ("it2p3", 2)):
                 connected_nodes: List[Tuple[str, int]] = []
 
                 for cubic, terminal_id, active_indices in cubicle_sides:
-                    local_index = int(getattr(cubic, attribute))
+                    local_index = int((cubic.it2p1, cubic.it2p2, cubic.it2p3)[slot])
                     if local_index in active_indices:
                         connected_nodes.append((terminal_id, local_index))
 
@@ -8965,6 +9027,7 @@ def dgs_to_circuit(path: str,
         use_complete_models_for_injections=use_complete_models_for_injections,
         complete_injection_hosts=complete_injection_hosts,
         has_wecc_vdl_lookup=has_wecc_vdl_lookup,
+        aggregate_native_sources=use_dynamic_information,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,

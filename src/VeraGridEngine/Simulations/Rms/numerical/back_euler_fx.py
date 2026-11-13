@@ -323,6 +323,9 @@ class BackEulerImplicitIntegration:
                 value=initial_residual,
                 expected_value=self.tol,
             )
+            self.t[0] = self.t0
+            self.y[0, :] = x0
+            return self.t[:1].copy(), self.y[:1, :].copy(), False, False
 
         # timing accumulators
         self._timings = {
