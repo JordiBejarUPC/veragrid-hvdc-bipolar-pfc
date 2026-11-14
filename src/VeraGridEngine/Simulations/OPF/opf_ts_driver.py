@@ -148,6 +148,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.battery_power = opf_vars.batt_vars.p
         self.results.battery_energy = opf_vars.batt_vars.e
+        self.results.battery_energy_value = opf_vars.batt_vars.energy_value
 
         self.results.generator_power = opf_vars.gen_vars.p
         self.results.generator_shedding = opf_vars.gen_vars.shedding
@@ -246,6 +247,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.battery_power[result_indices, :] = opf_vars.batt_vars.p
         self.results.battery_energy[result_indices, :] = opf_vars.batt_vars.e
+        self.results.battery_energy_value[result_indices, :] = opf_vars.batt_vars.energy_value
 
         self.results.generator_power[result_indices, :] = opf_vars.gen_vars.p
         self.results.generator_shedding[result_indices, :] = opf_vars.gen_vars.shedding

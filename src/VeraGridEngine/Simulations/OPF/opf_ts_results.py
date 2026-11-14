@@ -82,6 +82,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='shunt_like_reactive_power', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='battery_power', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='battery_energy', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='battery_energy_value', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='battery_invested', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='system_fuel', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='system_emissions', tpe=Mat, old_names=list(), expandable=True),
@@ -142,6 +143,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "shunt_like_reactive_power",
         "battery_power",
         "battery_energy",
+        "battery_energy_value",
         "battery_invested",
         "fluid_node_current_level",
         "fluid_node_fluid_value",
@@ -220,6 +222,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
 
                                                     ResultTypes.BatteryResults: [ResultTypes.BatteryPower,
                                                                                  ResultTypes.BatteryEnergy,
+                                                                                 ResultTypes.BatteryEnergyValue,
                                                                                  ResultTypes.BatteryInvested, ],
 
                                                     ResultTypes.LoadResults: [ResultTypes.LoadPower,
@@ -339,6 +342,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
 
         self.battery_power = np.zeros((nt, nbat), dtype=float)
         self.battery_energy = np.zeros((nt, nbat), dtype=float)
+        self.battery_energy_value = np.zeros((nt, nbat), dtype=float)
         self.battery_invested = np.zeros((nt, nbat), dtype=bool)
 
         self.fluid_node_current_level = np.zeros((nt, n_fluid_node), dtype=float)
@@ -834,6 +838,18 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                 ylabel='(MWh)',
                                 xlabel='',
                                 units='(MWh)')
+
+        elif result_type == ResultTypes.BatteryEnergyValue:
+
+            return ResultsTable(data=self.battery_energy_value,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.battery_names,
+                                cols_device_type=DeviceType.BatteryDevice,
+                                title=str(result_type.value),
+                                ylabel='(currency / MWh)',
+                                xlabel='',
+                                units='(currency / MWh)')
 
         elif result_type == ResultTypes.BatteryInvested:
 

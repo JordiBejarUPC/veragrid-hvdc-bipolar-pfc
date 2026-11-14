@@ -3332,6 +3332,7 @@ class StudyResultsType(Enum):
     RmsSimulation = "RmsSimulation"
     EmtSimulation = "EmtSimulation"
     SmallSignalStability = "SmallSignalStability"
+    Sddp = "Sddp"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -4039,6 +4040,7 @@ class ResultTypes(Enum):
     BatteryReactivePowerC = 'Battery reactive power C'
 
     BatteryInvested = 'Battery invested'
+    BatteryEnergyValue = 'Battery energy value'
 
     ShuntReactivePower = 'Shunt reactive power'
     ShuntReactivePowerA = 'Shunt reactive power A'
@@ -4136,6 +4138,12 @@ class ResultTypes(Enum):
 
     FluidFlowPath = 'Flow in the river'
     FluidFlowInjection = 'Flow circulating in the device'
+
+    # SDDP
+    SddpBendersCuts = 'SDDP Benders cuts'
+    SddpConvergence = 'SDDP convergence'
+    SddpStageWaterValue = 'SDDP stage water value'
+    SddpStageBatteryValue = 'SDDP stage battery value'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"
@@ -4444,6 +4452,7 @@ class SimulationTypes(Enum):
     RmsSmallSignal_run = "RMS Small Signal stability"
     EmtDynamic_run = "EMT Dynamic"
     EmtSmallSignal_run = "EMT Small Signal stability"
+    SDDP_run = "Stochastic Dual Dynamic Programming"
 
     FileOpen = "file open"
     FileSave = "file save"
