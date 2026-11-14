@@ -4144,6 +4144,7 @@ class ResultTypes(Enum):
     SddpConvergence = 'SDDP convergence'
     SddpStageWaterValue = 'SDDP stage water value'
     SddpStageBatteryValue = 'SDDP stage battery value'
+    SddpBidCurves = 'SDDP bid curves'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"

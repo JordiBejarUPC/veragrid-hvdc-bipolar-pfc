@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 from typing import Tuple, Union
+import numpy as np
+from VeraGridEngine.basic_structures import Mat
 from VeraGridEngine.enumerations import (
     DeviceType,
     MIPFramework,
@@ -37,6 +39,12 @@ class SddpOptions(OptionsTemplate):
         "risk_measure_lambda",
         "cvar_alpha",
         "discount_factor",
+        "terminal_water_value",
+        "terminal_battery_value",
+        "cyclic_horizon",
+        "prune_cuts",
+        "max_cuts_per_stage",
+        "transition_matrix",
         "random_seed",
         "verbose",
         "opf_options",
@@ -55,6 +63,11 @@ class SddpOptions(OptionsTemplate):
         GCProp(key="risk_measure_lambda", tpe=float),
         GCProp(key="cvar_alpha", tpe=float),
         GCProp(key="discount_factor", tpe=float),
+        GCProp(key="terminal_water_value", tpe=float),
+        GCProp(key="terminal_battery_value", tpe=float),
+        GCProp(key="cyclic_horizon", tpe=bool),
+        GCProp(key="prune_cuts", tpe=bool),
+        GCProp(key="max_cuts_per_stage", tpe=int),
         GCProp(key="random_seed", tpe=int),
         GCProp(key="verbose", tpe=int),
         GCProp(key="opf_options", tpe=DeviceType.SimulationOptionsDevice),
@@ -74,6 +87,12 @@ class SddpOptions(OptionsTemplate):
         risk_measure_lambda: float = 0.0,
         cvar_alpha: float = 0.15,
         discount_factor: float = 1.0,
+        terminal_water_value: float = 0.0,
+        terminal_battery_value: float = 0.0,
+        cyclic_horizon: bool = False,
+        prune_cuts: bool = True,
+        max_cuts_per_stage: int = 100,
+        transition_matrix: Union[Mat, None] = None,
         random_seed: int = 42,
         verbose: int = 0,
         opf_options: Union[OptimalPowerFlowOptions, None] = None,
@@ -93,6 +112,12 @@ class SddpOptions(OptionsTemplate):
         :param risk_measure_lambda: Weight in [0, 1] blending risk-neutral expectation (0.0) and CVaR (1.0).
         :param cvar_alpha: Tail probability mass in (0, 1] for Conditional Value-at-Risk (CVaR).
         :param discount_factor: Per-stage discount factor in (0, 1].
+        :param terminal_water_value: Salvage water value at the end of stage S-1 in LP cost units / m3.
+        :param terminal_battery_value: Salvage battery value at the end of stage S-1 in currency / MWh.
+        :param cyclic_horizon: If True, wraps Stage-0 Benders cuts around as terminal cuts at Stage S-1.
+        :param prune_cuts: If True, prunes dominated Benders cuts when a stage exceeds max_cuts_per_stage.
+        :param max_cuts_per_stage: Maximum number of Benders cuts retained per stage when prune_cuts is True.
+        :param transition_matrix: Optional (n_scenarios, n_scenarios) Markov transition matrix P[w_prev, w_next].
         :param random_seed: Seed for reproducible Monte Carlo scenario sampling in forward passes.
         :param verbose: Verbosity level.
         :param opf_options: Optional embedded OptimalPowerFlowOptions instance.
@@ -112,6 +137,15 @@ class SddpOptions(OptionsTemplate):
         self.risk_measure_lambda: float = float(min(1.0, max(0.0, risk_measure_lambda)))
         self.cvar_alpha: float = float(min(1.0, max(1e-6, cvar_alpha)))
         self.discount_factor: float = float(min(1.0, max(0.0, discount_factor)))
+        self.terminal_water_value: float = float(max(0.0, terminal_water_value))
+        self.terminal_battery_value: float = float(max(0.0, terminal_battery_value))
+        self.cyclic_horizon: bool = bool(cyclic_horizon)
+        self.prune_cuts: bool = bool(prune_cuts)
+        self.max_cuts_per_stage: int = int(max(1, max_cuts_per_stage))
+        if transition_matrix is not None:
+            self.transition_matrix: Union[Mat, None] = np.array(transition_matrix, dtype=float, copy=True)
+        else:
+            self.transition_matrix = None
         self.random_seed: int = int(random_seed)
         self.verbose: int = int(verbose)
 

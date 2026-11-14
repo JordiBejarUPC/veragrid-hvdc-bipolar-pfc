@@ -399,6 +399,228 @@ def plot_stochastic_scenarios_fan(output_dir: str) -> str:
     return out_path
 
 
+def plot_coupled_opf_and_bid_curves(output_dir: str) -> str:
+    """
+    Generate Chart 4:
+    - Panel A: Coupling SDDP Benders Cuts into Short-Term OPF & Cyclic Horizon Boundary Condition
+      (preventing myopic end-of-horizon reservoir & battery emptying).
+    - Panel B: Opportunity-Cost Market Bid Curves under IID vs. Persistent Markov Transition Matrix.
+
+    :param output_dir: Directory where the PNG figure will be saved.
+    :return: Absolute path to the generated PNG file.
+    """
+    grid_det: MultiCircuit = build_hydro_battery_grid(n_hours=24, n_scenarios=1)
+    turbine_eff_mwh_per_m3: float = 1.0 / 3600.0
+    discharge_eff: float = 0.95
+
+    # 1. Standard 4-Stage SDDP (non-cyclic)
+    sddp_std_opts: SddpOptions = SddpOptions(
+        time_grouping=TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=20,
+        n_forward_samples=1,
+        convergence_tol=1e-5,
+        cyclic_horizon=False,
+    )
+    sddp_std_drv: SddpDriver = SddpDriver(grid=grid_det, options=sddp_std_opts)
+    sddp_std_drv.run()
+
+    # 2. Cyclic-Horizon 4-Stage SDDP (prevents end-of-day emptying at hour 24)
+    sddp_cyc_opts: SddpOptions = SddpOptions(
+        time_grouping=TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=20,
+        n_forward_samples=1,
+        convergence_tol=1e-5,
+        cyclic_horizon=True,
+    )
+    sddp_cyc_drv: SddpDriver = SddpDriver(grid=grid_det, options=sddp_cyc_opts)
+    sddp_cyc_drv.run()
+
+    # 3. Short-Term 12-Hour OPF WITHOUT SDDP Cuts (myopic) vs WITH SDDP Stage-1 Cuts
+    idx_12h: np.ndarray = np.arange(0, 12, dtype=int)
+    myopic_12h_opts: OptimalPowerFlowOptions = OptimalPowerFlowOptions(
+        zonal_grouping=ZonalGrouping.NoGrouping,
+        time_grouping=TimeGrouping.NoGrouping,
+        mip_solver=MIPSolvers.HIGHS,
+        sddp_cuts=None,
+    )
+    myopic_12h_drv: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid_det,
+        options=myopic_12h_opts,
+        time_indices=idx_12h,
+        scn_idx=0,
+    )
+    myopic_12h_drv.run()
+
+    coupled_12h_opts: OptimalPowerFlowOptions = OptimalPowerFlowOptions(
+        zonal_grouping=ZonalGrouping.NoGrouping,
+        time_grouping=TimeGrouping.NoGrouping,
+        mip_solver=MIPSolvers.HIGHS,
+        sddp_cuts=sddp_std_drv.results.export_cuts_for_stage(stage_idx=1),
+        sddp_discount_factor=1.0,
+    )
+    coupled_12h_drv: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid_det,
+        options=coupled_12h_opts,
+        time_indices=idx_12h,
+        scn_idx=0,
+    )
+    coupled_12h_drv.run()
+
+    std_24h_deliv: np.ndarray = (
+        sddp_std_drv.results.fluid_node_current_level[:, 0] * turbine_eff_mwh_per_m3
+        + sddp_std_drv.results.battery_energy[:, 0] * discharge_eff
+    )
+    cyc_24h_deliv: np.ndarray = (
+        sddp_cyc_drv.results.fluid_node_current_level[:, 0] * turbine_eff_mwh_per_m3
+        + sddp_cyc_drv.results.battery_energy[:, 0] * discharge_eff
+    )
+    myopic_12h_deliv: np.ndarray = (
+        myopic_12h_drv.results.fluid_node_current_level[:, 0] * turbine_eff_mwh_per_m3
+        + myopic_12h_drv.results.battery_energy[:, 0] * discharge_eff
+    )
+    coupled_12h_deliv: np.ndarray = (
+        coupled_12h_drv.results.fluid_node_current_level[:, 0] * turbine_eff_mwh_per_m3
+        + coupled_12h_drv.results.battery_energy[:, 0] * discharge_eff
+    )
+
+    # Panel B Data: 3-Scenario Markov Transition Bid Curves vs IID Bid Curves
+    grid_stoch: MultiCircuit = build_hydro_battery_grid(n_hours=24, n_scenarios=3)
+    trans_mat: np.ndarray = np.array(
+        [
+            [0.75, 0.20, 0.05],
+            [0.20, 0.60, 0.20],
+            [0.05, 0.20, 0.75],
+        ],
+        dtype=float,
+    )
+    iid_opts: SddpOptions = SddpOptions(
+        time_grouping=TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=25,
+        n_forward_samples=6,
+        convergence_tol=1e-3,
+        risk_measure_lambda=0.6,
+        cvar_alpha=0.25,
+        transition_matrix=None,
+        cyclic_horizon=False,
+        random_seed=123,
+    )
+    iid_drv: SddpDriver = SddpDriver(grid=grid_stoch, options=iid_opts)
+    iid_drv.run()
+
+    markov_opts: SddpOptions = SddpOptions(
+        time_grouping=TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=25,
+        n_forward_samples=6,
+        convergence_tol=1e-3,
+        risk_measure_lambda=0.6,
+        cvar_alpha=0.25,
+        transition_matrix=trans_mat,
+        cyclic_horizon=True,
+        random_seed=123,
+    )
+    markov_drv: SddpDriver = SddpDriver(grid=grid_stoch, options=markov_opts)
+    markov_drv.run()
+
+    bid_markov_df: pd.DataFrame = markov_drv.results.to_bid_curves(stage_idx=0, n_blocks=16)
+    bid_iid_df: pd.DataFrame = iid_drv.results.to_bid_curves(stage_idx=0, n_blocks=16)
+    res_markov_bids: pd.DataFrame = bid_markov_df[bid_markov_df["DeviceIndex"] == 0.0]
+    res_iid_bids: pd.DataFrame = bid_iid_df[bid_iid_df["DeviceIndex"] == 0.0]
+    bat_markov_bids: pd.DataFrame = bid_markov_df[bid_markov_df["DeviceIndex"] == 2.0]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.2), dpi=160)
+
+    # Panel A: Short-term OPF coupling & Cyclic Horizon
+    ax0 = axes[0]
+    hours_24: np.ndarray = np.arange(24, dtype=int)
+    hours_12: np.ndarray = np.arange(12, dtype=int)
+    ax0.plot(
+        hours_24,
+        cyc_24h_deliv,
+        color="#1b9e77",
+        linewidth=2.6,
+        label="24h SDDP with Cyclic Horizon (preserves end-of-day storage)",
+    )
+    ax0.plot(
+        hours_24,
+        std_24h_deliv,
+        color="#2b5c8f",
+        linewidth=2.2,
+        linestyle="--",
+        label="24h SDDP Finite Horizon (no terminal salvage)",
+    )
+    ax0.plot(
+        hours_12,
+        coupled_12h_deliv,
+        color="#e7298a",
+        marker="o",
+        markersize=4.5,
+        linewidth=2.0,
+        label="12h Short-Term OPF + SDDP Cuts (exact match)",
+    )
+    ax0.plot(
+        hours_12,
+        myopic_12h_deliv,
+        color="#d95f02",
+        marker="s",
+        markersize=4.2,
+        linewidth=2.0,
+        linestyle=":",
+        label="12h Myopic OPF without SDDP Cuts (premature depletion)",
+    )
+    ax0.axvline(x=11.0, color="#666666", linestyle="-.", linewidth=1.1, alpha=0.7, label="12h Short-Term OPF Boundary")
+    ax0.set_title("A. Coupling SDDP Cuts into Short-Term OPF & Cyclic Horizon", fontsize=11.5, fontweight="bold")
+    ax0.set_xlabel("Hour of Day $t$ [h]", fontsize=10.5)
+    ax0.set_ylabel("Deliverable Stored Energy [MWh]", fontsize=10.5)
+    ax0.grid(True, linestyle=":", alpha=0.6)
+    ax0.legend(loc="lower left", frameon=True, fontsize=8.5)
+
+    # Panel B: Opportunity-Cost Bid Curves (Reservoir & Battery across 16 Discretized Blocks)
+    ax1 = axes[1]
+    blocks_x: np.ndarray = res_markov_bids["StorageMidpoint"].to_numpy()
+    blocks_iid_x: np.ndarray = res_iid_bids["StorageMidpoint"].to_numpy()
+    ax1.step(
+        blocks_x,
+        res_markov_bids["MarginalValue_Currency_per_MWh"].to_numpy(),
+        where="mid",
+        color="#1b9e77",
+        linewidth=2.5,
+        label="Hydro Bid Curve: Markov + Cyclic Horizon [EUR/MWh]",
+    )
+    ax1.step(
+        blocks_iid_x,
+        res_iid_bids["MarginalValue_Currency_per_MWh"].to_numpy(),
+        where="mid",
+        color="#2b5c8f",
+        linewidth=2.3,
+        linestyle="-.",
+        label="Hydro Bid Curve: IID Finite Horizon [EUR/MWh]",
+    )
+    ax1.step(
+        blocks_x,
+        bat_markov_bids["MarginalValue_Currency_per_MWh"].to_numpy(),
+        where="mid",
+        color="#d95f02",
+        linewidth=2.1,
+        linestyle="--",
+        label="Battery Marginal Value at Reference SoC [EUR/MWh]",
+    )
+    ax1.set_title("B. Exported Market Bid Curves (`results.to_bid_curves`)", fontsize=11.5, fontweight="bold")
+    ax1.set_xlabel("Reservoir Storage Volume $v_0$ [$\\mathrm{hm}^3$]", fontsize=10.5)
+    ax1.set_ylabel("Marginal Opportunity Bid Price [EUR / MWh]", fontsize=10.5)
+    ax1.grid(True, linestyle=":", alpha=0.6)
+    ax1.legend(loc="upper right", frameon=True, fontsize=8.5)
+
+    fig.tight_layout()
+    out_path: str = os.path.join(output_dir, "sddp_terminal_cuts_and_bid_curves.png")
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def generate_all_sddp_charts() -> List[str]:
     """
     Generate all SDDP documentation charts into ``doc/md_source/figures/sddp/``.
@@ -413,6 +635,7 @@ def generate_all_sddp_charts() -> List[str]:
     paths.append(plot_convergence_and_verification(figures_dir))
     paths.append(plot_fcf_cuts_and_marginal_values(figures_dir))
     paths.append(plot_stochastic_scenarios_fan(figures_dir))
+    paths.append(plot_coupled_opf_and_bid_curves(figures_dir))
     return paths
 
 

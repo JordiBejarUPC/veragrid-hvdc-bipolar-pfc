@@ -465,6 +465,75 @@ def run_stochastic_sddp_example() -> None:
     print(cuts_df.tail(8).to_string(index=False))
 
 
+def run_advanced_sddp_features() -> None:
+    """
+    Example 3: Advanced SDDP Workflows:
+    - Coupling learned SDDP Benders cuts into a short-term (6-hour) OptimalPowerFlowTimeSeriesDriver
+    - Persistent Markov-Chain Scenario Transition Matrix + Cyclic Horizon + Cut Pruning
+    - Opportunity-Cost Market Bid Curve export via ``results.to_bid_curves(...)``
+
+    :return: None.
+    """
+    print("\n" + "=" * 84)
+    print("EXAMPLE 3: Coupled Short-Term OPF, Markov Transitions, Cyclic Horizon & Bid Curves")
+    print("=" * 84)
+
+    grid: MultiCircuit = build_hydro_battery_grid(n_hours=24, n_scenarios=3)
+    trans_mat: np.ndarray = np.array(
+        [
+            [0.75, 0.20, 0.05],
+            [0.20, 0.60, 0.20],
+            [0.05, 0.20, 0.75],
+        ],
+        dtype=float,
+    )
+
+    adv_opts: SddpOptions = SddpOptions(
+        time_grouping=TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=20,
+        n_forward_samples=6,
+        convergence_tol=1e-3,
+        risk_measure_lambda=0.6,
+        cvar_alpha=0.25,
+        cyclic_horizon=True,
+        prune_cuts=True,
+        max_cuts_per_stage=25,
+        transition_matrix=trans_mat,
+        random_seed=42,
+    )
+    adv_drv: SddpDriver = SddpDriver(grid=grid, options=adv_opts)
+    adv_drv.run()
+
+    # 1. Couple Stage-0 Benders cuts into a 6-hour Short-Term OPF run
+    idx_6h: np.ndarray = np.arange(0, 6, dtype=int)
+    coupled_opf_opts: OptimalPowerFlowOptions = OptimalPowerFlowOptions(
+        zonal_grouping=ZonalGrouping.NoGrouping,
+        time_grouping=TimeGrouping.NoGrouping,
+        mip_solver=MIPSolvers.HIGHS,
+        sddp_cuts=adv_drv.results.export_cuts_for_stage(stage_idx=0, scn_idx=0),
+        sddp_discount_factor=1.0,
+    )
+    coupled_opf_drv: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid,
+        options=coupled_opf_opts,
+        time_indices=idx_6h,
+        scn_idx=0,
+    )
+    coupled_opf_drv.run()
+    print(
+        f"Coupled 6h Short-Term OPF Terminal Reservoir Volume (h=5): "
+        f"{coupled_opf_drv.results.fluid_node_current_level[-1, 0] / 1e6:.4f} hm3, "
+        f"Battery SoC: {coupled_opf_drv.results.battery_energy[-1, 0]:.2f} MWh"
+    )
+
+    # 2. Export Opportunity-Cost Bid Curves at Stage 0
+    bid_df: pd.DataFrame = adv_drv.results.to_bid_curves(stage_idx=0, n_blocks=6)
+    print("\nExported Opportunity-Cost Market Bid Curves (Stage 0):")
+    print(bid_df.to_string(index=False))
+
+
 if __name__ == "__main__":
     run_deterministic_verification()
     run_stochastic_sddp_example()
+    run_advanced_sddp_features()

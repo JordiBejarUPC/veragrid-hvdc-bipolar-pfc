@@ -184,13 +184,23 @@ cuts_df = driver.results.cuts_to_dataframe()
 
 ![SDDP Stochastic Scenarios Fan](../../doc/md_source/figures/sddp/sddp_stochastic_scenarios_fan.png)
 
+### 5.4 Coupled Short-Term OPF (`opf_options.sddp_cuts`), Cyclic Horizon & Market Bid Curves (`to_bid_curves`)
+
+![SDDP Coupled OPF and Market Bid Curves](../../doc/md_source/figures/sddp/sddp_terminal_cuts_and_bid_curves.png)
+
 ---
 
-## 6. Future Extensions Roadmap
+## 6. Implemented Production Capabilities & Roadmap
 
-1. **Markov-Chain / PAR($p$) Scenario Transition Matrices:**
-   - Extend `SddpOptions` to accept an optional stage-to-stage Markov transition matrix $P^{(s)} \in \mathbb{R}^{\Omega \times \Omega}$ so wet/dry hydrological persistence is captured via state-conditional cut families $\{\mathcal{C}_{s, \omega}\}$.
-2. **SDDiP (Stochastic Dual Dynamic Integer Programming):**
+1. **Markov-Chain Scenario Transition Matrices (`SddpOptions.transition_matrix`):**
+   - Implemented: Supports stage-to-stage Markov transition matrices $P \in \mathbb{R}^{\Omega \times \Omega}$ with state-conditional Benders cut families `results.scenario_stage_cuts[scn][stage]`.
+2. **Terminal Boundary Conditions & Cyclic Horizon (`terminal_water_value`, `terminal_battery_value`, `cyclic_horizon`):**
+   - Implemented: Supports explicit terminal salvage values and cyclic wrap-around of Stage-0 marginal storage subgradients to Stage $S-1$.
+3. **Dominated Benders Cut Pruning (`prune_cuts`, `max_cuts_per_stage`):**
+   - Implemented: Retains cuts that are active across visited trial states to bound LP size during long runs.
+4. **Coupling Learned SDDP Cuts into Short-Term OPF (`opf_options.sddp_cuts`):**
+   - Implemented: `OptimalPowerFlowOptions.sddp_cuts` and `sddp_discount_factor` allow any short-term `OptimalPowerFlowTimeSeriesDriver` run to attach exported SDDP Benders cuts at its terminal step.
+5. **Opportunity-Cost Bid Curve Export (`SddpResults.to_bid_curves`, `ResultTypes.SddpBidCurves`):**
+   - Implemented: Converts `stage_cuts[s]` into piecewise-constant opportunity-cost bid blocks in $\text{currency}/\text{MWh}$ across storage fill levels for all hydro reservoirs and batteries.
+6. **Future Extension — SDDiP (Stochastic Dual Dynamic Integer Programming):**
    - Support binary unit-commitment state transfer and non-convex hydro production curves via binary expansion of coupling states and Lagrangian/strengthened Benders cuts.
-3. **Opportunity-Cost Bid Curve Export for Day-Ahead / Real-Time OPF:**
-   - Provide a helper on `SddpResults` that converts `stage_cuts[s]` into piecewise-linear offer curves (MW blocks with marginal cost steps in $\text{currency}/\text{MWh}$) for direct injection into single-snapshot or short-horizon Day-Ahead OPF runs.

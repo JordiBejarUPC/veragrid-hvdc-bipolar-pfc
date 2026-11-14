@@ -19,7 +19,13 @@ from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import (
     get_time_increment_seconds,
     run_linear_opf_ts,
 )
-from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, compute_cvar_weights, evaluate_fcf_cuts
+from VeraGridEngine.Simulations.Sddp.sddp_cut import (
+    SddpCut,
+    compute_cvar_weights,
+    create_terminal_salvage_cut,
+    evaluate_fcf_cuts,
+    prune_dominated_cuts,
+)
 from VeraGridEngine.Simulations.Sddp.sddp_options import SddpOptions
 from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 
@@ -121,6 +127,73 @@ def get_initial_storage_states(grid: MultiCircuit) -> Tuple[Vec, Vec]:
         fluid_0[f_idx] = 1e6 * float(fnode.initial_level)
 
     return energy_0, fluid_0
+
+
+def get_storage_bounds(grid: MultiCircuit) -> Tuple[Vec, Vec, Vec, Vec]:
+    """
+    Extract deliverable minimum and maximum storage bounds for all batteries (in MWh)
+    and all fluid nodes (in m3).
+
+    :param grid: MultiCircuit instance.
+    :return: Tuple ``(batt_min_mwh, batt_max_mwh, fluid_min_m3, fluid_max_m3)``.
+    """
+    n_batt: int = grid.get_batteries_number()
+    n_fluid: int = grid.get_fluid_nodes_number()
+
+    batt_min: Vec = np.zeros(n_batt, dtype=float)
+    batt_max: Vec = np.zeros(n_batt, dtype=float)
+    b_idx: int
+    for b_idx in range(n_batt):
+        batt = grid.batteries[b_idx]
+        enom: float = float(batt.Enom)
+        batt_min[b_idx] = float(batt.min_soc) * enom
+        batt_max[b_idx] = float(batt.max_soc) * enom
+
+    fluid_min: Vec = np.zeros(n_fluid, dtype=float)
+    fluid_max: Vec = np.zeros(n_fluid, dtype=float)
+    f_idx: int
+    for f_idx in range(n_fluid):
+        fnode = grid.fluid_nodes[f_idx]
+        min_lvl_m3: float = 1e6 * float(fnode.min_level)
+        max_lvl_m3: float = 1e6 * float(fnode.max_level)
+        fluid_min[f_idx] = max(min_lvl_m3, float(fnode.min_soc) * max_lvl_m3)
+        fluid_max[f_idx] = min(max_lvl_m3, float(fnode.max_soc) * max_lvl_m3)
+
+    return batt_min, batt_max, fluid_min, fluid_max
+
+
+def get_normalized_transition_matrix(
+    transition_matrix: Union[Mat, None],
+    base_probs: Vec,
+) -> Tuple[bool, Mat]:
+    """
+    Validate and row-normalize an optional Markov scenario transition matrix.
+    If ``transition_matrix`` is ``None`` or does not match ``(n_scn, n_scn)``,
+    returns ``(False, P_iid)`` where every row of ``P_iid`` equals ``base_probs``.
+
+    :param transition_matrix: Optional ``(n_scn, n_scn)`` matrix where row ``w`` gives ``P(w_next | w)``.
+    :param base_probs: Normalized 1D scenario probability vector of shape ``(n_scn,)``.
+    :return: Tuple ``(use_markov, normalized_matrix)``.
+    """
+    n_scn: int = int(base_probs.size)
+    p_iid: Mat = np.tile(base_probs, (n_scn, 1))
+    if transition_matrix is None:
+        return False, p_iid
+    else:
+        mat: Mat = np.asarray(transition_matrix, dtype=float)
+        if mat.ndim != 2 or mat.shape[0] != n_scn or mat.shape[1] != n_scn:
+            return False, p_iid
+        else:
+            norm_mat: Mat = np.zeros((n_scn, n_scn), dtype=float)
+            row_i: int
+            for row_i in range(n_scn):
+                row_vec: Vec = np.maximum(0.0, mat[row_i, :])
+                row_sum: float = float(np.sum(row_vec))
+                if row_sum <= 0.0:
+                    norm_mat[row_i, :] = base_probs
+                else:
+                    norm_mat[row_i, :] = row_vec / row_sum
+            return True, norm_mat
 
 
 def get_normalized_scenario_probabilities(grid: MultiCircuit) -> Vec:
@@ -495,15 +568,70 @@ class SddpDriver(TimeSeriesDriverTemplate):
         sbase: float = float(self.grid.Sbase)
 
         base_probs: Vec = get_normalized_scenario_probabilities(grid=self.grid)
+        use_markov: bool
+        trans_mat: Mat
+        use_markov, trans_mat = get_normalized_transition_matrix(
+            transition_matrix=self.options.transition_matrix,
+            base_probs=base_probs,
+        )
+
         energy_0_init: Vec
         fluid_0_init: Vec
         energy_0_init, fluid_0_init = get_initial_storage_states(grid=self.grid)
+
+        batt_min: Vec
+        batt_max: Vec
+        fluid_min: Vec
+        fluid_max: Vec
+        batt_min, batt_max, fluid_min, fluid_max = get_storage_bounds(grid=self.grid)
+
+        self.results.sbase = sbase
+        self.results.battery_min_energy_mwh = batt_min.copy()
+        self.results.battery_max_energy_mwh = batt_max.copy()
+        self.results.fluid_min_level_m3 = fluid_min.copy()
+        self.results.fluid_max_level_m3 = fluid_max.copy()
 
         # Record stage index boundaries in results
         s_idx: int
         for s_idx in range(n_stages):
             self.results.stage_start_indices[s_idx] = int(stage_result_list[s_idx][0])
             self.results.stage_end_indices[s_idx] = int(stage_result_list[s_idx][-1])
+
+        # Initialize optional terminal salvage value cut at the final stage S-1
+        if self.options.terminal_water_value > 0.0 or self.options.terminal_battery_value > 0.0:
+            term_cut: SddpCut = create_terminal_salvage_cut(
+                stage_idx=n_stages - 1,
+                sbase=sbase,
+                max_battery_energy_mwh=energy_0_init,
+                max_fluid_level_m3=fluid_0_init,
+                terminal_battery_value=self.options.terminal_battery_value,
+                terminal_water_value=self.options.terminal_water_value,
+            )
+            self.results.stage_cuts[n_stages - 1].append(term_cut)
+            scn_term: int
+            for scn_term in range(n_scn):
+                self.results.scenario_stage_cuts[n_stages - 1][scn_term].append(term_cut)
+        else:
+            pass
+
+        if self.options.cyclic_horizon:
+            zero_cut: SddpCut = SddpCut(
+                stage_idx=n_stages - 1,
+                iteration=-1,
+                trial_idx=0,
+                sbase=sbase,
+                expected_lp_cost=0.0,
+                lp_pi_battery_pu=np.zeros(n_batt, dtype=float),
+                lp_pi_fluid=np.zeros(n_fluid, dtype=float),
+                trial_battery_energy_mwh=energy_0_init.copy(),
+                trial_fluid_level_m3=fluid_0_init.copy(),
+            )
+            self.results.stage_cuts[n_stages - 1].append(zero_cut)
+            scn_z: int
+            for scn_z in range(n_scn):
+                self.results.scenario_stage_cuts[n_stages - 1][scn_z].append(zero_cut)
+        else:
+            pass
 
         rng: np.random.Generator = np.random.default_rng(self.options.random_seed)
 
@@ -545,6 +673,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                     curr_e: Vec = energy_0_init.copy()
                     curr_v: Vec = fluid_0_init.copy()
                     discount_acc: float = 1.0
+                    prev_scn: int = 0
 
                     stage_i: int
                     for stage_i in range(n_stages):
@@ -553,15 +682,28 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         elif sample_idx < n_scn and it == 0:
                             # Ensure first iteration deterministically covers distinct scenarios
                             sampled_scn = sample_idx
-                        else:
+                        elif stage_i == 0 or not use_markov:
                             sampled_scn = int(rng.choice(n_scn, p=base_probs))
+                        else:
+                            sampled_scn = int(rng.choice(n_scn, p=trans_mat[prev_scn, :]))
+
+                        prev_scn = sampled_scn
+
+                        active_forward_cuts: List[SddpCut]
+                        if (
+                            use_markov
+                            and len(self.results.scenario_stage_cuts[stage_i][sampled_scn]) > 0
+                        ):
+                            active_forward_cuts = self.results.scenario_stage_cuts[stage_i][sampled_scn]
+                        else:
+                            active_forward_cuts = self.results.stage_cuts[stage_i]
 
                         f_vars: OpfVars = self._solve_stage_subproblem(
                             stage_time_indices=stage_global_list[stage_i],
                             scn_idx=sampled_scn,
                             energy_0=curr_e,
                             fluid_level_0=curr_v,
-                            fcf_cuts=self.results.stage_cuts[stage_i],
+                            fcf_cuts=active_forward_cuts,
                         )
 
                         # Stage immediate operating LP cost = total LP objective minus future cost variable
@@ -606,12 +748,21 @@ class SddpDriver(TimeSeriesDriverTemplate):
 
                         omega: int
                         for omega in range(n_scn):
+                            active_back_cuts: List[SddpCut]
+                            if (
+                                use_markov
+                                and len(self.results.scenario_stage_cuts[back_stage][omega]) > 0
+                            ):
+                                active_back_cuts = self.results.scenario_stage_cuts[back_stage][omega]
+                            else:
+                                active_back_cuts = self.results.stage_cuts[back_stage]
+
                             b_vars: OpfVars = self._solve_stage_subproblem(
                                 stage_time_indices=stage_global_list[back_stage],
                                 scn_idx=omega,
                                 energy_0=trial_e,
                                 fluid_level_0=trial_v,
-                                fcf_cuts=self.results.stage_cuts[back_stage],
+                                fcf_cuts=active_back_cuts,
                             )
                             scn_objectives[omega] = b_vars.fobj_value
 
@@ -658,18 +809,147 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         )
                         self.results.stage_cuts[parent_stage].append(new_cut)
 
+                        # When Markov transitions are enabled, also build scenario-conditional cuts
+                        if use_markov:
+                            w_prev: int
+                            for w_prev in range(n_scn):
+                                row_weights: Vec = compute_cvar_weights(
+                                    base_probabilities=trans_mat[w_prev, :],
+                                    scenario_costs=scn_objectives,
+                                    risk_lambda=self.options.risk_measure_lambda,
+                                    cvar_alpha=self.options.cvar_alpha,
+                                )
+                                cond_q: float = float(np.dot(row_weights, scn_objectives))
+                                cond_pi_batt: Vec = np.dot(row_weights, scn_pi_batt)
+                                cond_pi_fluid: Vec = np.dot(row_weights, scn_pi_fluid)
+                                cond_cut: SddpCut = SddpCut(
+                                    stage_idx=parent_stage,
+                                    iteration=it,
+                                    trial_idx=trial_m,
+                                    sbase=sbase,
+                                    expected_lp_cost=cond_q,
+                                    lp_pi_battery_pu=cond_pi_batt,
+                                    lp_pi_fluid=cond_pi_fluid,
+                                    trial_battery_energy_mwh=trial_e,
+                                    trial_fluid_level_m3=trial_v,
+                                )
+                                self.results.scenario_stage_cuts[parent_stage][w_prev].append(cond_cut)
+                        else:
+                            w_copy: int
+                            for w_copy in range(n_scn):
+                                self.results.scenario_stage_cuts[parent_stage][w_copy].append(new_cut)
+
+                    if self.options.prune_cuts:
+                        self.results.stage_cuts[parent_stage] = prune_dominated_cuts(
+                            cuts=self.results.stage_cuts[parent_stage],
+                            max_cuts=self.options.max_cuts_per_stage,
+                        )
+                        w_prune: int
+                        for w_prune in range(n_scn):
+                            self.results.scenario_stage_cuts[parent_stage][w_prune] = prune_dominated_cuts(
+                                cuts=self.results.scenario_stage_cuts[parent_stage][w_prune],
+                                max_cuts=self.options.max_cuts_per_stage,
+                            )
+                    else:
+                        pass
+
+                # Optional cyclic wrap-around: wrap Stage-0 subgradients onto terminal Stage S-1
+                if self.options.cyclic_horizon:
+                    first_t_s0: int = int(stage_global_list[0][0])
+                    trial_c: int
+                    for trial_c in range(n_samples):
+                        term_trial_e: Vec = trial_batt_states[trial_c, n_stages - 1, :].copy()
+                        term_trial_v: Vec = trial_fluid_states[trial_c, n_stages - 1, :].copy()
+                        s0_pi_b: Mat = np.zeros((n_scn, n_batt), dtype=float)
+                        s0_pi_f: Mat = np.zeros((n_scn, n_fluid), dtype=float)
+                        s0_objs: Vec = np.zeros(n_scn, dtype=float)
+
+                        w_c: int
+                        for w_c in range(n_scn):
+                            c_vars: OpfVars = self._solve_stage_subproblem(
+                                stage_time_indices=stage_global_list[0],
+                                scn_idx=w_c,
+                                energy_0=term_trial_e,
+                                fluid_level_0=term_trial_v,
+                                fcf_cuts=self.results.stage_cuts[0],
+                            )
+                            s0_objs[w_c] = c_vars.fobj_value
+                            if n_batt > 0:
+                                s0_pi_b[w_c, :] = -c_vars.batt_vars.energy_value[0, :]
+                            else:
+                                pass
+                            if n_fluid > 0:
+                                rem_c: Vec = get_stage_initial_remaining_factors(
+                                    grid=self.grid,
+                                    first_global_t_idx=first_t_s0,
+                                    scn_idx=w_c,
+                                )
+                                s0_pi_f[w_c, :] = -rem_c * c_vars.fluid_node_vars.fluid_value[0, :]
+                            else:
+                                pass
+
+                        c_weights: Vec = compute_cvar_weights(
+                            base_probabilities=base_probs,
+                            scenario_costs=s0_objs,
+                            risk_lambda=self.options.risk_measure_lambda,
+                            cvar_alpha=self.options.cvar_alpha,
+                        )
+                        cyc_pi_b: Vec = np.dot(c_weights, s0_pi_b)
+                        cyc_pi_f: Vec = np.dot(c_weights, s0_pi_f)
+                        # Anchor at zero penalty at (energy_0_init, fluid_0_init) so cyclic horizon restores initial storage
+                        cyc_penalty_at_trial: float = 0.0
+                        if n_batt > 0 and sbase > 0.0:
+                            cyc_penalty_at_trial += float(
+                                np.dot(-cyc_pi_b, (energy_0_init - term_trial_e) / sbase)
+                            )
+                        else:
+                            pass
+                        if n_fluid > 0:
+                            cyc_penalty_at_trial += float(
+                                np.dot(-cyc_pi_f, (fluid_0_init - term_trial_v))
+                            )
+                        else:
+                            pass
+
+                        cyc_cut: SddpCut = SddpCut(
+                            stage_idx=n_stages - 1,
+                            iteration=it,
+                            trial_idx=trial_c,
+                            sbase=sbase,
+                            expected_lp_cost=cyc_penalty_at_trial,
+                            lp_pi_battery_pu=cyc_pi_b,
+                            lp_pi_fluid=cyc_pi_f,
+                            trial_battery_energy_mwh=term_trial_e,
+                            trial_fluid_level_m3=term_trial_v,
+                        )
+                        self.results.stage_cuts[n_stages - 1].append(cyc_cut)
+                        w_cyc: int
+                        for w_cyc in range(n_scn):
+                            self.results.scenario_stage_cuts[n_stages - 1][w_cyc].append(cyc_cut)
+                else:
+                    pass
+
                 # =========================================================================
                 # STEP 3: STAGE-0 LOWER BOUND EVALUATION & CONVERGENCE CHECK
                 # =========================================================================
                 stage0_costs: Vec = np.zeros(n_scn, dtype=float)
                 omega_0: int
                 for omega_0 in range(n_scn):
+                    s0_cuts: List[SddpCut]
+                    if (
+                        use_markov
+                        and len(self.results.scenario_stage_cuts[0][omega_0]) > 0
+                    ):
+                        s0_cuts = self.results.scenario_stage_cuts[0][omega_0]
+                    else:
+                        s0_cuts = self.results.stage_cuts[0]
+
                     s0_vars: OpfVars = self._solve_stage_subproblem(
                         stage_time_indices=stage_global_list[0],
                         scn_idx=omega_0,
                         energy_0=energy_0_init,
                         fluid_level_0=fluid_0_init,
-                        fcf_cuts=self.results.stage_cuts[0],
+                        fcf_cuts=s0_cuts,
                     )
                     stage0_costs[omega_0] = s0_vars.fobj_value
 
@@ -770,12 +1050,21 @@ class SddpDriver(TimeSeriesDriverTemplate):
 
             st_eval: int
             for st_eval in range(n_stages):
+                eval_cuts: List[SddpCut]
+                if (
+                    use_markov
+                    and len(self.results.scenario_stage_cuts[st_eval][scn_eval]) > 0
+                ):
+                    eval_cuts = self.results.scenario_stage_cuts[st_eval][scn_eval]
+                else:
+                    eval_cuts = self.results.stage_cuts[st_eval]
+
                 eval_vars: OpfVars = self._solve_stage_subproblem(
                     stage_time_indices=stage_global_list[st_eval],
                     scn_idx=scn_eval,
                     energy_0=curr_e_eval,
                     fluid_level_0=curr_v_eval,
-                    fcf_cuts=self.results.stage_cuts[st_eval],
+                    fcf_cuts=eval_cuts,
                 )
                 if not eval_vars.acceptable_solution:
                     all_acceptable = False

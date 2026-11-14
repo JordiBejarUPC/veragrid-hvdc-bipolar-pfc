@@ -651,3 +651,32 @@ def clustering(circuit: MultiCircuit, n_points: int = 100, *, scn_idx: int) -> C
     drv = ClusteringDriver(grid=circuit, options=opts, scn_idx=scn_idx)
     drv.run()
     return drv.results
+
+
+def sddp(
+    grid: MultiCircuit,
+    options: Union[SddpOptions, None] = None,
+    time_indices: Union[IntVec, None] = None,
+) -> SddpResults:
+    """
+    Run Stochastic Dual Dynamic Programming (SDDP) to compute future water values,
+    battery electricity values, and multi-stage stochastic dispatch.
+
+    :param grid: MultiCircuit instance with time series and optional stochastic scenarios.
+    :param options: SddpOptions configuration (optional).
+    :param time_indices: Optional subset of time indices to simulate.
+    :return: SddpResults instance.
+    """
+    opts: SddpOptions
+    if options is None:
+        opts = SddpOptions()
+    else:
+        opts = options
+
+    drv: SddpDriver = SddpDriver(
+        grid=grid,
+        options=opts,
+        time_indices=time_indices,
+    )
+    drv.run()
+    return drv.results

@@ -43,9 +43,15 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
     __slots__ = (
         "n_stages",
         "n_scenarios",
+        "sbase",
         "stage_start_indices",
         "stage_end_indices",
         "stage_cuts",
+        "scenario_stage_cuts",
+        "battery_min_energy_mwh",
+        "battery_max_energy_mwh",
+        "fluid_min_level_m3",
+        "fluid_max_level_m3",
         "lower_bounds",
         "upper_bounds",
         "stage_water_values",
@@ -132,6 +138,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
 
         self.n_stages: int = int(max(1, n_stages))
         self.n_scenarios: int = int(max(1, n_scenarios))
+        self.sbase: float = 100.0
 
         n_fluid_node: int = len(fluid_node_names)
         nbat: int = len(battery_names)
@@ -139,11 +146,22 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         self.stage_start_indices: IntVec = np.zeros(self.n_stages, dtype=int)
         self.stage_end_indices: IntVec = np.zeros(self.n_stages, dtype=int)
 
-        # Initialize the per-stage Benders cuts lists
+        self.battery_min_energy_mwh: Vec = np.zeros(nbat, dtype=float)
+        self.battery_max_energy_mwh: Vec = np.full(nbat, 100.0, dtype=float)
+        self.fluid_min_level_m3: Vec = np.zeros(n_fluid_node, dtype=float)
+        self.fluid_max_level_m3: Vec = np.full(n_fluid_node, 1e7, dtype=float)
+
+        # Initialize the per-stage Benders cuts lists and scenario-conditional cut lists
         self.stage_cuts: List[List[SddpCut]] = list()
+        self.scenario_stage_cuts: List[List[List[SddpCut]]] = list()
         s_idx: int
+        scn_i: int
         for s_idx in range(self.n_stages):
             self.stage_cuts.append(list())
+            scn_lists: List[List[SddpCut]] = list()
+            for scn_i in range(self.n_scenarios):
+                scn_lists.append(list())
+            self.scenario_stage_cuts.append(scn_lists)
 
         self.lower_bounds: Vec = np.zeros(0, dtype=float)
         self.upper_bounds: Vec = np.zeros(0, dtype=float)
@@ -169,14 +187,42 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         # Register SDDP-specific result tables
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBendersCuts)
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpConvergence)
+        self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBidCurves)
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpStageWaterValue)
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpStageBatteryValue)
+
+    def export_cuts_for_stage(
+        self,
+        stage_idx: int = 0,
+        scn_idx: Union[int, None] = None,
+    ) -> List[SddpCut]:
+        """
+        Return a copy of the learned Benders cuts at ``stage_idx`` suitable for passing
+        into ``OptimalPowerFlowOptions(sddp_cuts=...)`` to couple short-term OPF dispatch
+        with the long-term SDDP Future Cost Function.
+
+        :param stage_idx: Stage index in ``0 .. n_stages - 1``.
+        :param scn_idx: Optional Markov scenario index when ``transition_matrix`` was used.
+        :return: List of ``SddpCut`` objects.
+        """
+        if not (0 <= stage_idx < self.n_stages):
+            return list()
+        else:
+            if (
+                scn_idx is not None
+                and 0 <= scn_idx < self.n_scenarios
+                and len(self.scenario_stage_cuts[stage_idx][scn_idx]) > 0
+            ):
+                return list(self.scenario_stage_cuts[stage_idx][scn_idx])
+            else:
+                return list(self.stage_cuts[stage_idx])
 
     def evaluate_storage_values(
         self,
         stage_idx: int,
         battery_energy_mwh: Vec,
         fluid_level_m3: Vec,
+        scn_idx: Union[int, None] = None,
     ) -> Tuple[float, Vec, Vec]:
         """
         Evaluate the learned Future Cost Function (FCF) at the end of ``stage_idx`` for any
@@ -186,11 +232,13 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         :param stage_idx: Stage index in ``0 .. n_stages - 1``.
         :param battery_energy_mwh: Battery energy vector in MWh of shape ``(n_batt,)``.
         :param fluid_level_m3: Reservoir fluid level vector in m3 of shape ``(n_fluid_node,)``.
+        :param scn_idx: Optional scenario index when Markov transition cuts are used.
         :return: Tuple ``(future_lp_cost, water_values_per_m3, battery_values_per_mwh)``.
         """
-        if 0 <= stage_idx < len(self.stage_cuts):
+        cuts_to_eval: List[SddpCut] = self.export_cuts_for_stage(stage_idx=stage_idx, scn_idx=scn_idx)
+        if len(cuts_to_eval) > 0:
             return evaluate_fcf_cuts(
-                cuts=self.stage_cuts[stage_idx],
+                cuts=cuts_to_eval,
                 battery_energy_mwh=battery_energy_mwh,
                 fluid_level_m3=fluid_level_m3,
             )
@@ -200,6 +248,151 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 np.zeros(len(self.fluid_node_names), dtype=float),
                 np.zeros(len(self.battery_names), dtype=float),
             )
+
+    def to_bid_curves(
+        self,
+        stage_idx: int = 0,
+        n_blocks: int = 10,
+        reference_battery_energy_mwh: Union[Vec, None] = None,
+        reference_fluid_level_m3: Union[Vec, None] = None,
+        turbine_efficiency_mwh_per_m3: float = 1.0 / 3600.0,
+        use_visited_range: bool = True,
+    ) -> pd.DataFrame:
+        """
+        Convert the learned Benders cuts at ``stage_idx`` into piecewise-constant
+        opportunity-cost bid curves across storage blocks for every hydro reservoir
+        and battery in the grid.
+
+        :param stage_idx: Stage index in ``0 .. n_stages - 1`` (default 0).
+        :param n_blocks: Number of storage discretization blocks between min and max storage.
+        :param reference_battery_energy_mwh: Baseline battery energy vector when sweeping other devices.
+        :param reference_fluid_level_m3: Baseline reservoir volume vector when sweeping other devices.
+        :param turbine_efficiency_mwh_per_m3: Conversion factor in MWh/m3 for expressing Water Value in currency/MWh.
+        :param use_visited_range: If True, bound the upper sweep limit to the active range visited by Benders cuts.
+        :return: Pandas DataFrame of opportunity-cost bid blocks.
+        """
+        nbat: int = len(self.battery_names)
+        n_fluid: int = len(self.fluid_node_names)
+        n_steps: int = max(2, int(n_blocks))
+
+        if reference_battery_energy_mwh is not None:
+            ref_bat: Vec = np.array(reference_battery_energy_mwh, dtype=float, copy=True)
+        else:
+            ref_bat = 0.5 * (self.battery_min_energy_mwh + self.battery_max_energy_mwh)
+
+        if reference_fluid_level_m3 is not None:
+            ref_fluid: Vec = np.array(reference_fluid_level_m3, dtype=float, copy=True)
+        else:
+            ref_fluid = 0.5 * (self.fluid_min_level_m3 + self.fluid_max_level_m3)
+
+        columns: List[str] = [
+            "Stage",
+            "DeviceIndex",
+            "Block",
+            "StorageFrom",
+            "StorageTo",
+            "StorageMidpoint",
+            "FutureCost_Currency",
+            "MarginalValue_Currency_per_MWh",
+            "MarginalValue_LP_per_Unit",
+        ]
+        rows: List[List[float]] = list()
+
+        conv_mwh: float = max(1e-12, float(turbine_efficiency_mwh_per_m3))
+        cuts_at_stage: List[SddpCut] = (
+            self.stage_cuts[stage_idx]
+            if (0 <= stage_idx < len(self.stage_cuts))
+            else list()
+        )
+
+        # 1. Sweep each FluidNode reservoir from min_level to max_level
+        m_idx: int
+        for m_idx in range(n_fluid):
+            v_min: float = float(self.fluid_min_level_m3[m_idx])
+            v_max: float = float(self.fluid_max_level_m3[m_idx])
+            if use_visited_range and len(cuts_at_stage) > 0:
+                visited_vals: List[float] = [
+                    float(c.trial_fluid_level_m3[m_idx])
+                    for c in cuts_at_stage
+                    if m_idx < c.trial_fluid_level_m3.size and float(c.trial_fluid_level_m3[m_idx]) > v_min
+                ]
+                if len(visited_vals) > 0:
+                    max_visited: float = max(visited_vals)
+                    v_max = min(v_max, max(v_min * 1.25, max_visited * 1.35))
+                else:
+                    pass
+            else:
+                pass
+            if v_max <= v_min:
+                v_max = v_min + 1.0
+            else:
+                pass
+            edges: Vec = np.linspace(v_min, v_max, n_steps + 1)
+            b_idx: int
+            for b_idx in range(n_steps):
+                v_lo: float = float(edges[b_idx])
+                v_hi: float = float(edges[b_idx + 1])
+                v_mid: float = 0.5 * (v_lo + v_hi)
+                cand_fluid: Vec = ref_fluid.copy()
+                cand_fluid[m_idx] = v_mid
+                fcf_lp, wv_vec, _ = self.evaluate_storage_values(
+                    stage_idx=stage_idx,
+                    battery_energy_mwh=ref_bat,
+                    fluid_level_m3=cand_fluid,
+                )
+                wv_lp: float = float(wv_vec[m_idx]) if m_idx < wv_vec.size else 0.0
+                wv_eur_mwh: float = (wv_lp * self.sbase) / conv_mwh
+                rows.append([
+                    float(stage_idx),
+                    float(m_idx),
+                    float(b_idx + 1),
+                    v_lo / 1e6,
+                    v_hi / 1e6,
+                    v_mid / 1e6,
+                    float(fcf_lp * self.sbase),
+                    wv_eur_mwh,
+                    wv_lp,
+                ])
+
+        # 2. Sweep each Battery from min_energy to max_energy
+        k_idx: int
+        for k_idx in range(nbat):
+            e_min: float = float(self.battery_min_energy_mwh[k_idx])
+            e_max: float = float(self.battery_max_energy_mwh[k_idx])
+            if e_max <= e_min:
+                e_max = e_min + 1.0
+            else:
+                pass
+            edges_b: Vec = np.linspace(e_min, e_max, n_steps + 1)
+            b_idx_b: int
+            for b_idx_b in range(n_steps):
+                e_lo: float = float(edges_b[b_idx_b])
+                e_hi: float = float(edges_b[b_idx_b + 1])
+                e_mid: float = 0.5 * (e_lo + e_hi)
+                cand_bat: Vec = ref_bat.copy()
+                cand_bat[k_idx] = e_mid
+                fcf_lp_b, _, bv_vec = self.evaluate_storage_values(
+                    stage_idx=stage_idx,
+                    battery_energy_mwh=cand_bat,
+                    fluid_level_m3=ref_fluid,
+                )
+                bv_val: float = float(bv_vec[k_idx]) if k_idx < bv_vec.size else 0.0
+                rows.append([
+                    float(stage_idx),
+                    float(n_fluid + k_idx),
+                    float(b_idx_b + 1),
+                    e_lo,
+                    e_hi,
+                    e_mid,
+                    float(fcf_lp_b * self.sbase),
+                    bv_val,
+                    bv_val,
+                ])
+
+        if len(rows) == 0:
+            return pd.DataFrame(np.zeros((0, len(columns)), dtype=float), columns=columns)
+        else:
+            return pd.DataFrame(np.array(rows, dtype=float), columns=columns)
 
     def cuts_to_dataframe(self) -> pd.DataFrame:
         """
@@ -310,6 +503,21 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 ylabel="",
                 xlabel="",
                 units="",
+            )
+
+        elif result_type == ResultTypes.SddpBidCurves:
+            bid_df: pd.DataFrame = self.to_bid_curves(stage_idx=0)
+            bid_labels: List[str] = [f"Offer {i}" for i in range(len(bid_df))]
+            return ResultsTable(
+                data=bid_df.to_numpy(dtype=float),
+                index=np.array(bid_labels, dtype=str),
+                idx_device_type=DeviceType.NoDevice,
+                columns=np.array(list(bid_df.columns), dtype=str),
+                cols_device_type=DeviceType.NoDevice,
+                title=str(result_type.value),
+                ylabel="(currency / MWh)",
+                xlabel="Storage Block",
+                units="(currency / MWh)",
             )
 
         else:

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Tuple, Dict, Any
 import numpy as np
 from VeraGridEngine.basic_structures import Vec, IntVec
 
@@ -134,6 +134,160 @@ class SddpCut:
             pass
 
         return val
+
+    def to_dict(self) -> Dict[str, Any]:
+        """
+        Serialize the Benders cut to a dictionary of plain Python types.
+
+        :return: Dictionary representation of the cut.
+        """
+        return {
+            "stage_idx": int(self.stage_idx),
+            "iteration": int(self.iteration),
+            "trial_idx": int(self.trial_idx),
+            "sbase": float(self.sbase),
+            "expected_lp_cost": float(self.expected_lp_cost),
+            "lp_intercept": float(self.lp_intercept),
+            "lp_pi_battery_pu": self.lp_pi_battery_pu.tolist(),
+            "lp_pi_fluid": self.lp_pi_fluid.tolist(),
+            "trial_battery_energy_mwh": self.trial_battery_energy_mwh.tolist(),
+            "trial_fluid_level_m3": self.trial_fluid_level_m3.tolist(),
+        }
+
+    @staticmethod
+    def from_dict(data: Dict[str, Any]) -> SddpCut:
+        """
+        Reconstruct an ``SddpCut`` instance from a dictionary created by ``to_dict()``.
+
+        :param data: Dictionary representation of the cut.
+        :return: Reconstructed ``SddpCut`` instance.
+        """
+        return SddpCut(
+            stage_idx=int(data["stage_idx"]),
+            iteration=int(data["iteration"]),
+            trial_idx=int(data["trial_idx"]),
+            sbase=float(data["sbase"]),
+            expected_lp_cost=float(data["expected_lp_cost"]),
+            lp_pi_battery_pu=np.asarray(data["lp_pi_battery_pu"], dtype=float),
+            lp_pi_fluid=np.asarray(data["lp_pi_fluid"], dtype=float),
+            trial_battery_energy_mwh=np.asarray(data["trial_battery_energy_mwh"], dtype=float),
+            trial_fluid_level_m3=np.asarray(data["trial_fluid_level_m3"], dtype=float),
+        )
+
+
+def create_terminal_salvage_cut(
+    stage_idx: int,
+    sbase: float,
+    max_battery_energy_mwh: Vec,
+    max_fluid_level_m3: Vec,
+    terminal_battery_value: float,
+    terminal_water_value: float,
+) -> SddpCut:
+    """
+    Create a boundary Benders cut for the final stage ``stage_idx`` representing a linear
+    salvage value for stored water and battery energy at the end of the horizon, anchored
+    at zero penalty when storage reaches ``(max_battery_energy_mwh, max_fluid_level_m3)``
+    so that the epigraph variable ``theta >= 0`` is never clipped.
+
+    :param stage_idx: Index of the final stage ``S - 1``.
+    :param sbase: System base power in MVA.
+    :param max_battery_energy_mwh: Maximum deliverable energy vector for batteries in MWh.
+    :param max_fluid_level_m3: Maximum reservoir volume vector for fluid nodes in m3.
+    :param terminal_battery_value: Terminal marginal battery value in currency / MWh.
+    :param terminal_water_value: Terminal marginal water value in LP cost units / m3.
+    :return: ``SddpCut`` encoding the terminal storage valuation.
+    """
+    n_batt: int = int(max_battery_energy_mwh.size)
+    n_fluid: int = int(max_fluid_level_m3.size)
+    pi_batt: Vec = np.full(n_batt, -float(max(0.0, terminal_battery_value)), dtype=float)
+    pi_fluid: Vec = np.full(n_fluid, -float(max(0.0, terminal_water_value)), dtype=float)
+    return SddpCut(
+        stage_idx=stage_idx,
+        iteration=-1,
+        trial_idx=0,
+        sbase=sbase,
+        expected_lp_cost=0.0,
+        lp_pi_battery_pu=pi_batt,
+        lp_pi_fluid=pi_fluid,
+        trial_battery_energy_mwh=max_battery_energy_mwh.copy(),
+        trial_fluid_level_m3=max_fluid_level_m3.copy(),
+    )
+
+
+def prune_dominated_cuts(
+    cuts: List[SddpCut],
+    max_cuts: int,
+    rel_tol: float = 1e-6,
+) -> List[SddpCut]:
+    """
+    Prune dominated Benders cuts by evaluating all cuts across the set of visited
+    trial states and retaining every cut that is active (within ``rel_tol``) at one
+    or more trial points, plus the most recent cuts up to ``max_cuts``.
+
+    :param cuts: Current list of Benders cuts for a stage.
+    :param max_cuts: Threshold count above which dominated cuts are pruned.
+    :param rel_tol: Relative tolerance for considering a cut active at a trial point.
+    :return: Pruned list of ``SddpCut`` objects.
+    """
+    n_cuts: int = len(cuts)
+    if max_cuts <= 0 or n_cuts <= max_cuts:
+        return list(cuts)
+    else:
+        # Evaluate matrix V[c, p] = value of cut c at trial point of cut p
+        val_matrix: np.ndarray = np.zeros((n_cuts, n_cuts), dtype=float)
+        c_idx: int
+        p_idx: int
+        for c_idx in range(n_cuts):
+            cut_c: SddpCut = cuts[c_idx]
+            for p_idx in range(n_cuts):
+                cut_p: SddpCut = cuts[p_idx]
+                val_matrix[c_idx, p_idx] = cut_c.evaluate_lp_cost(
+                    battery_energy_mwh=cut_p.trial_battery_energy_mwh,
+                    fluid_level_m3=cut_p.trial_fluid_level_m3,
+                )
+
+        max_per_point: Vec = np.max(val_matrix, axis=0)
+        keep_flags: List[bool] = [False] * n_cuts
+
+        # Always retain boundary/salvage cuts (iteration < 0)
+        for c_idx in range(n_cuts):
+            if cuts[c_idx].iteration < 0:
+                keep_flags[c_idx] = True
+            else:
+                pass
+
+        # Retain cuts that achieve the envelope maximum at any visited trial point
+        for p_idx in range(n_cuts):
+            env_val: float = float(max_per_point[p_idx])
+            tol: float = max(1e-9, abs(env_val) * rel_tol)
+            best_c: int = int(np.argmax(val_matrix[:, p_idx]))
+            keep_flags[best_c] = True
+            for c_idx in range(n_cuts):
+                if val_matrix[c_idx, p_idx] >= env_val - tol:
+                    keep_flags[c_idx] = True
+                else:
+                    pass
+
+        active_indices: List[int] = [i for i in range(n_cuts) if keep_flags[i]]
+        if len(active_indices) > max_cuts:
+            # Keep the highest-scoring cuts at their own trial points and the newest cuts
+            active_indices = active_indices[-max_cuts:]
+        elif len(active_indices) < max_cuts:
+            # Fill remaining budget with the most recent cuts
+            for c_idx in range(n_cuts - 1, -1, -1):
+                if len(active_indices) >= max_cuts:
+                    break
+                else:
+                    if not keep_flags[c_idx]:
+                        keep_flags[c_idx] = True
+                        active_indices.append(c_idx)
+                    else:
+                        pass
+            active_indices.sort()
+        else:
+            pass
+
+        return [cuts[i] for i in active_indices]
 
 
 def evaluate_fcf_cuts(

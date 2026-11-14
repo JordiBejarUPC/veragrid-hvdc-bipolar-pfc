@@ -177,19 +177,50 @@ This formulation preserves 100% LP linearity in every stage while systematically
 
 ---
 
-### 2.5 SDDP Forward-Backward Algorithm
+### 2.5 Markov-Chain Scenario Persistence (`transition_matrix`)
+
+Hydrological inflows and multi-day weather regimes exhibit strong serial correlation (a dry week is more likely to be followed by another dry week than by a wet flood week). When a row-stochastic transition matrix $P \in \mathbb{R}^{\Omega \times \Omega}$ (`SddpOptions.transition_matrix`) is provided, where $P_{i, j} = \mathbb{P}(\omega_{s+1} = j \mid \omega_s = i)$:
+
+1. **Forward Pass Sampling**: Given current stage scenario $\omega_{s-1} = i$, the next stage scenario $\omega_s$ is sampled according to row $P_{i, :}$.
+2. **State-Conditional Benders Cuts**: In the backward pass at stage $s$, each parent scenario $i \in \{0, \dots, \Omega-1\}$ forms its own risk-adjusted probability distribution $\tilde{p}^{(i)} = \text{CVaR}_{\lambda, \alpha}(P_{i, :})$ over child scenarios $j \in \{0, \dots, \Omega-1\}$ and appends a scenario-conditional cut to $\mathcal{C}_{s-1, i}$ (`results.scenario_stage_cuts[i][s-1]`), while also updating the unconditional expected cut family $\mathcal{C}_{s-1}$.
+
+---
+
+### 2.6 End-of-Horizon Boundary Conditions, Cyclic Horizon & Cut Pruning
+
+Without a terminal boundary condition at the final stage $S-1$ ($\mathcal{Q}_S \equiv 0$), a finite-horizon optimization will naturally draw reservoirs and batteries down to their minimum operating bounds at the last time step. VeraGrid provides two mechanisms in `SddpOptions` to prevent artificial end-of-horizon emptying:
+
+1. **Explicit Terminal Salvage Values (`terminal_water_value`, `terminal_battery_value`)**:
+   Injects a terminal hyperplane at stage $S-1$ that credits terminal storage above the initial reference level at user-specified marginal water values ($\text{LP units}/\text{m}^3$) and battery values ($\text{currency}/\text{MWh}$).
+2. **Steady-State Cyclic Horizon (`cyclic_horizon=True`)**:
+   Wraps the Stage-0 marginal storage subgradients around to the end of stage $S-1$, anchoring a terminal Benders cut at the initial storage state $(e_{\text{init}}, v_{\text{init}})$ together with a non-negativity floor $\theta_{S-1} \ge 0$. Any net storage depletion over the horizon below $(e_{\text{init}}, v_{\text{init}})$ is penalized at the learned Stage-0 marginal storage price.
+3. **Dominated Benders Cut Pruning (`prune_cuts=True`, `max_cuts_per_stage`)**:
+   Periodically evaluates all accumulated cuts at the visited trial states `(trial_battery_energy_mwh, trial_fluid_level_m3)` and retains only cuts that are active (within numerical tolerance) at one or more trial states, keeping stage LPs compact over long multi-iteration runs.
+
+---
+
+### 2.7 Coupling Learned SDDP Cuts into Short-Term OPF & Market Bid Curves
+
+Once a medium- or long-term SDDP run has converged, its polyhedral Future Cost Function at any stage $s$ can be exported and injected directly into a high-resolution short-term `OptimalPowerFlowTimeSeriesDriver` run via `opf_options.sddp_cuts = sddp_results.export_cuts_for_stage(stage_idx=s)`. The short-term Linear OPF appends the auxiliary epigraph variable $\theta_{\text{FCF}}$ and the Benders cut hyperplanes to its terminal time step $T-1$, ensuring that short-term hourly or 15-minute dispatch values end-of-horizon water and battery storage identically to the long-term stochastic policy.
+
+In addition, `sddp_results.to_bid_curves(stage_idx=s, n_blocks=...)` discretizes the Future Cost Function across storage blocks to produce piecewise-constant opportunity-cost market offer curves ($\text{currency}/\text{MWh}$) for both hydro reservoirs and batteries.
+
+---
+
+### 2.8 SDDP Forward-Backward Algorithm
 
 ```mermaid
 flowchart TD
-    INIT["1. Initialize Stage Partitioning & Initial Storage State (e_0, v_0)"] --> FW
+    INIT["1. Initialize Stage Partitioning, Initial Storage (e_0, v_0) & Terminal Salvage Cuts"] --> FW
     subgraph LOOP["Iterative Forward-Backward SDDP Loop"]
-        FW["2. Forward Pass (Monte Carlo Simulation)\nSample K scenario paths (omega_0, ..., omega_{S-1})\nSolve Stage 0 .. S-1 forward using current cuts\nRecord trial states (e_s^m, v_s^m) & Upper Bound"]
-        BW["3. Backward Pass (Benders Cut Generation)\nFor stage s = S-1 down to 1 and each trial state m:\nSolve all scenarios omega = 0 .. Omega-1\nCompute CVaR weights & append SddpCut to Stage s-1"]
-        LB["4. Lower Bound & Convergence Check\nSolve Stage 0 across all scenarios with updated cuts\nEvaluate Lower Bound & check stopping tolerance"]
-        FW --> BW --> LB
+        FW["2. Forward Pass (Monte Carlo Simulation)\nSample K scenario paths (IID or Markov P)\nSolve Stage 0 .. S-1 forward using current cuts\nRecord trial states (e_s^m, v_s^m) & Upper Bound"]
+        BW["3. Backward Pass (Benders Cut Generation)\nFor stage s = S-1 down to 1 and each trial state m:\nSolve all scenarios omega = 0 .. Omega-1\nCompute CVaR / Markov weights & append SddpCut to Stage s-1"]
+        PR["4. Cyclic Wrap-Around & Dominated Cut Pruning\nOptionally wrap Stage-0 subgradients to Stage S-1\nand prune inactive cuts"]
+        LB["5. Lower Bound & Convergence Check\nSolve Stage 0 across all scenarios with updated cuts\nEvaluate Lower Bound & check stopping tolerance"]
+        FW --> BW --> PR --> LB
     end
     LB -->|"Not converged & it < max_iterations"| FW
-    LB -->|"Converged"| EVAL["5. Final Policy Evaluation\nSimulate converged policy across all scenarios\nPopulate expected 2D & scenario 3D results"]
+    LB -->|"Converged"| EVAL["6. Final Policy Evaluation\nSimulate converged policy across all scenarios\nPopulate expected 2D, scenario 3D & bid curve results"]
 ```
 
 ---
@@ -216,7 +247,7 @@ SDDP builds directly on three standard `MultiCircuit` structures:
 
 ### 3.2 `SddpOptions`
 
-`SddpOptions` (in `VeraGridEngine.Simulations.Sddp.sddp_options`) configures the stage partitioning, solver, sampling, convergence, and risk parameters:
+`SddpOptions` (in `VeraGridEngine.Simulations.Sddp.sddp_options`) configures the stage partitioning, solver, sampling, convergence, boundary conditions, Markov transitions, cut pruning, and risk parameters:
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -232,6 +263,12 @@ SDDP builds directly on three standard `MultiCircuit` structures:
 | `risk_measure_lambda` | `float` | `0.0` | Weight $\lambda \in [0, 1]$ blending Risk-Neutral expectation ($\lambda = 0$) and $\text{CVaR}_\alpha$ ($\lambda = 1$). |
 | `cvar_alpha` | `float` | `0.15` | Tail probability quantile $\alpha \in (0, 1]$ for Conditional Value-at-Risk ($\text{CVaR}_\alpha$). |
 | `discount_factor` | `float` | `1.0` | Per-stage discount factor $\gamma \in (0, 1]$. |
+| `terminal_water_value` | `float \| Vec \| None` | `None` | Optional end-of-horizon salvage water value in `LP cost units / m3` applied at final stage $S-1$. |
+| `terminal_battery_value` | `float \| Vec \| None` | `None` | Optional end-of-horizon salvage battery value in `currency / MWh` applied at final stage $S-1$. |
+| `cyclic_horizon` | `bool` | `False` | When `True`, wraps Stage-0 storage subgradients around to the end of Stage $S-1$ to prevent end-of-horizon storage depletion. |
+| `prune_cuts` | `bool` | `False` | When `True`, periodically prunes dominated (inactive) Benders cuts at visited trial states. |
+| `max_cuts_per_stage` | `int` | `0` | Maximum cuts retained per stage when `prune_cuts=True` (`0` = keep all cuts active at trial points). |
+| `transition_matrix` | `Mat \| None` | `None` | Optional row-stochastic Markov transition matrix $P \in \mathbb{R}^{\Omega \times \Omega}$ across scenarios. |
 | `random_seed` | `int` | `42` | Random seed for reproducible Monte Carlo scenario sampling. |
 | `verbose` | `int` | `0` | Verbosity level (`> 0` prints iteration bounds). |
 | `opf_options` | `OptimalPowerFlowOptions` | `None` | Embedded `OptimalPowerFlowOptions` instance for intra-stage OPF settings. |
@@ -240,12 +277,12 @@ SDDP builds directly on three standard `MultiCircuit` structures:
 
 ### 3.3 `SddpCut`
 
-Each Benders cut generated in the backward pass is stored as an `SddpCut` object (in `VeraGridEngine.Simulations.Sddp.sddp_cut`):
+Each Benders cut generated in the backward pass is stored as an `SddpCut` object (in `VeraGridEngine.Simulations.Sddp.sddp_cut`) and supports dictionary serialization via `to_dict()` and `SddpCut.from_dict(...)`:
 
 | Attribute / Property | Type | Description |
 | :--- | :--- | :--- |
 | `stage_idx` | `int` | Stage index $s$ whose terminal state $(e_s, v_s)$ is constrained by this cut. |
-| `iteration` | `int` | SDDP iteration index (0-based) that produced the cut. |
+| `iteration` | `int` | SDDP iteration index (0-based) that produced the cut (`-1` for terminal boundary cuts). |
 | `trial_idx` | `int` | Forward trial sample index (0-based) around which the cut was linearized. |
 | `sbase` | `float` | System base power $S_{\text{base}}$ in MVA. |
 | `expected_lp_cost` | `float` | Risk-weighted expected stage-$s+1$ LP objective value $\bar{Q}_{s+1}$ at the trial state. |
@@ -285,6 +322,7 @@ Each Benders cut generated in the backward pass is stored as an `SddpCut` object
 | `scenario_battery_value` | `NDArray` | 3D scenario-resolved battery energy values of shape `(nt, n_batt, n_scenarios)` in `currency / MWh`. |
 | `scenario_total_cost` | `Mat` | 2D scenario-resolved system operating cost per step of shape `(nt, n_scenarios)`. |
 | `stage_cuts` | `List[List[SddpCut]]` | Learned Benders cuts per stage (`stage_cuts[s]` holds all cuts for the end of stage `s`). |
+| `scenario_stage_cuts` | `List[List[List[SddpCut]]]` | Scenario-conditional Benders cuts (`scenario_stage_cuts[scn][s]`) when `transition_matrix` is active. |
 
 <!-- END RESULTS REGISTERED PROPERTIES -->
 
@@ -298,6 +336,7 @@ In addition to all standard `OptimalPowerFlowTimeSeriesResults` tables (`BusShad
 - `ResultTypes.SddpStageBatteryValue`: Stage-boundary battery energy values `(n_stages, n_batt)`.
 - `ResultTypes.SddpConvergence`: Iteration-by-iteration Lower Bound and Upper Bound convergence table `(n_iterations, 2)`.
 - `ResultTypes.SddpBendersCuts`: Complete table of learned Benders cuts across all stages and iterations.
+- `ResultTypes.SddpBidCurves`: Piecewise-constant opportunity-cost market bid curves across discretized storage blocks for every hydro reservoir and battery.
 
 ---
 
@@ -611,4 +650,77 @@ conv_table = ra_driver.results.mdl(ResultTypes.SddpConvergence)
 wv_stage_table = ra_driver.results.mdl(ResultTypes.SddpStageWaterValue)
 bv_stage_table = ra_driver.results.mdl(ResultTypes.SddpStageBatteryValue)
 cuts_table = ra_driver.results.mdl(ResultTypes.SddpBendersCuts)
+bid_table = ra_driver.results.mdl(ResultTypes.SddpBidCurves)
 ```
+
+---
+
+### 5.5 Coupled Short-Term OPF (`opf_options.sddp_cuts`), Markov Transitions, Cyclic Horizon & Market Bid Curves
+
+The example below demonstrates four production workflows:
+1. Calling the top-level convenience function `gce.sddp(grid, options=...)` with a Markov-chain transition matrix (`transition_matrix`), steady-state cyclic boundary conditions (`cyclic_horizon=True`), and dominated cut pruning (`prune_cuts=True`).
+2. Exporting the learned Benders cuts at the end of Stage 1 (`sddp_res.export_cuts_for_stage(stage_idx=1)`) and injecting them into a short-term 12-hour `OptimalPowerFlowTimeSeriesDriver` via `opf_options.sddp_cuts`.
+3. Generating discretized opportunity-cost market bid curves via `sddp_res.to_bid_curves(stage_idx=0, n_blocks=16)`.
+
+```python
+import numpy as np
+import VeraGridEngine.api as gce
+
+# 1. Solve 3-scenario SDDP with Markov persistence, Cyclic Horizon, and Cut Pruning
+grid = build_hydro_battery_grid(n_hours=24, n_scenarios=3)
+
+# Row-stochastic Markov transition matrix across (Dry, Normal, Wet)
+transition_matrix = np.array(
+    [
+        [0.75, 0.20, 0.05],  # Dry -> (75% Dry, 20% Normal, 5% Wet)
+        [0.20, 0.60, 0.20],  # Normal -> (20% Dry, 60% Normal, 20% Wet)
+        [0.05, 0.20, 0.75],  # Wet -> (5% Dry, 20% Normal, 75% Wet)
+    ],
+    dtype=float,
+)
+
+sddp_options = gce.SddpOptions(
+    time_grouping=gce.TimeGrouping.NoGrouping,
+    stage_length=6,
+    max_iterations=25,
+    n_forward_samples=6,
+    convergence_tol=1e-3,
+    risk_measure_lambda=0.6,
+    cvar_alpha=0.25,
+    transition_matrix=transition_matrix,
+    cyclic_horizon=True,
+    prune_cuts=True,
+    max_cuts_per_stage=20,
+    random_seed=123,
+)
+
+sddp_res = gce.sddp(grid=grid, options=sddp_options)
+
+# 2. Couple learned Stage-1 Benders cuts into a short-term 12-hour OPF run
+short_term_opf_opts = gce.OptimalPowerFlowOptions(
+    zonal_grouping=gce.ZonalGrouping.NoGrouping,
+    time_grouping=gce.TimeGrouping.NoGrouping,
+    mip_solver=gce.MIPSolvers.HIGHS,
+    sddp_cuts=sddp_res.export_cuts_for_stage(stage_idx=1, scenario_idx=0),
+    sddp_discount_factor=1.0,
+)
+short_term_drv = gce.OptimalPowerFlowTimeSeriesDriver(
+    grid=grid,
+    options=short_term_opf_opts,
+    time_indices=np.arange(0, 12, dtype=int),
+    scn_idx=0,
+)
+short_term_drv.run()
+
+# 3. Export piecewise-constant opportunity-cost market bid curves
+bid_curves_df = sddp_res.to_bid_curves(stage_idx=0, n_blocks=16)
+print(bid_curves_df.head(10))
+```
+
+![](figures/sddp/sddp_terminal_cuts_and_bid_curves.png)
+
+- **Panel A (Coupling SDDP Cuts into Short-Term OPF & Cyclic Horizon)**: Compares four storage trajectories:
+  - A **12-hour Myopic OPF without SDDP Cuts** (orange dotted) sees zero value beyond hour 11 and prematurely depletes deliverable storage down to the minimum operating reserve ($283\,\text{MWh}$).
+  - A **12-hour Short-Term OPF coupled with SDDP Stage-1 Cuts** (`opf_options.sddp_cuts`, magenta circles) reproduces the exact first 12 hours of the **24-hour SDDP Finite Horizon** trajectory (blue dashed), preserving $528\,\text{MWh}$ at hour 11 to cover evening peak load.
+  - Enabling **Steady-State Cyclic Horizon (`cyclic_horizon=True`)** (green solid) wraps Stage-0 marginal storage values around to Stage $S-1$, preventing end-of-day storage drawdown and restoring end-of-day deliverable storage to $\sim 636\,\text{MWh}$.
+- **Panel B (Exported Market Bid Curves via `results.to_bid_curves`)**: Displays the staircase opportunity-cost bid curves ($\text{EUR/MWh}$) across 16 discretized reservoir volume blocks $v_0 \in [1.0, 3.6]\,\text{hm}^3$. Under the **IID Finite Horizon** policy (blue dash-dot), marginal opportunity cost steps down from $98.9\,\text{EUR/MWh}$ at low storage through $68.0\,\text{EUR/MWh}$ and $54.8\,\text{EUR/MWh}$ down to $33.4\,\text{EUR/MWh}$ at high storage. Under **Markov Persistence + Cyclic Horizon** (green solid), multi-stage drought persistence and end-of-day replenish requirements keep the hydro opportunity-cost bid curve elevated between $84.9\,\text{EUR/MWh}$ and $94.8\,\text{EUR/MWh}$.
