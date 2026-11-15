@@ -1864,11 +1864,11 @@ class DiagramsMain(ServerMain):
                 if allow_popups:
                     self.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
 
-        elif normalized_current_study == sim.OptimalPowerFlowTimeSeriesDriver.tpe:
+        elif normalized_current_study in (sim.OptimalPowerFlowTimeSeriesDriver.tpe, sim.SddpDriver.tpe):
 
             if t_idx is not None:
                 results: sim.OptimalPowerFlowTimeSeriesResults = self.session.get_results(
-                    SimulationTypes.OPFTimeSeries_run
+                    normalized_current_study
                 )
                 if results.Sbus.shape[0] > 0:
                     self.opf_ts_colouring(t_idx=t_idx,

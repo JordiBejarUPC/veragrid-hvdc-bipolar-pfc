@@ -342,23 +342,77 @@ In addition to all standard `OptimalPowerFlowTimeSeriesResults` tables (`BusShad
 
 ## 4. GUI Usage
 
-To run an SDDP study and inspect Water Values and Battery Electricity Values in VeraGrid:
+Running a multi-stage Stochastic Dual Dynamic Programming (SDDP) study and inspecting the resulting Water Values, Battery Electricity Values, Benders Cuts, and Opportunity-Cost Market Bid Curves in the VeraGrid GUI follows a four-step workflow:
 
-1. **Configure Time Series and Scenarios**:
-   - Define the study time horizon (`time_profile`) and, for stochastic studies, add scenarios (`Dry`, `Normal`, `Wet`, etc.) with their probabilities in the **Scenarios** manager.
-   - Populate scenario-dependent profiles such as reservoir inflows (`FluidNode.inflow_prof`), renewable generation, and electrical load (`Load.P_prof`).
-2. **Configure Hydro and Battery Storage Assets**:
+### 4.1 Step 1 — Configure Time Series, Scenarios, and Storage Assets
+
+1. **Time Horizon and Stochastic Scenarios**:
+   - Define the study time horizon (`time_profile`) and, for stochastic studies, add scenarios (`Dry`, `Normal`, `Wet`, etc.) along with their occurrence probabilities in the **Scenarios** manager.
+   - Populate scenario-dependent profiles such as reservoir natural inflows (`FluidNode.inflow_prof`), renewable generation, and electrical load (`Load.P_prof`).
+2. **Hydro Reservoirs and Battery Storage**:
    - In the **Fluid Nodes** table, set `min_level` ($\text{hm}^3$), `max_level` ($\text{hm}^3$), `initial_level` ($\text{hm}^3$), `min_soc`, `max_soc`, and `inflow` ($\text{m}^3/\text{s}$).
    - Connect each reservoir's `FluidTurbine` (and optional `FluidPump` / `FluidP2x`) to its corresponding electrical `Generator` and connect downstream river discharge paths via `FluidPath`.
    - In the **Batteries** table, verify `Enom` ($\text{MWh}$), `Pmin` ($\text{MW}$), `Pmax` ($\text{MW}$), `soc_0`, `min_soc`, `max_soc`, `charge_efficiency`, and `discharge_efficiency`.
-3. **Configure SDDP Settings**:
-   - Select the **Stage Grouping** (`Daily`, `Weekly`, `Monthly`, or a fixed `stage_length` in steps).
-   - Choose the **Zonal Grouping** (`NoGrouping` for nodal DC-OPF with transmission constraints, or `All` for copper-plate hydrothermal coordination).
-   - Set **Max Iterations**, **Forward Samples**, and **Risk Aversion** (`risk_measure_lambda` and `cvar_alpha`).
-4. **Inspect Results in the Results Tab**:
-   - **Fluid Node Results** $\rightarrow$ `Fluid node fluid value` (hourly/chronological water values) and `SDDP stage water value` (stage-boundary water values).
-   - **Battery Results** $\rightarrow$ `Battery energy value` (hourly/chronological marginal value of battery SoC in $\text{currency}/\text{MWh}$) and `SDDP stage battery value`.
-   - **Reports Results** $\rightarrow$ `SDDP convergence` (plot Lower Bound and Upper Bound convergence across iterations) and `SDDP Benders cuts` (inspect the hyperplane intercepts and slopes).
+
+---
+
+### 4.2 Step 2 — Configure the Dedicated `Sddp` Settings Tab
+
+Open the **Settings** top tab and select the **Sddp** sub-tab at the bottom bar (`Settings` $\rightarrow$ `Sddp`). All SDDP preferences are automatically persisted in `gui_config.json` across sessions and are grouped into three panels:
+
+![](figures/sddp/sddp_gui_settings_tab.png)
+
+- **Stage and solver settings**:
+  - **Time grouping**: Selects the calendar stage partitioning (`Daily`, `Weekly`, `Monthly`, `Hourly`, or `NoGrouping` for single-step stages).
+  - **Stage length (0=Auto)**: Overrides calendar grouping when `> 0` by slicing the horizon into fixed blocks of $L$ time steps per stage.
+  - **Zone grouping**: Selects full nodal DC-OPF with branch flow limits (`No grouping`) or copper-plate balance (`All`).
+  - **Dispatch mode**: Selects the intra-stage dispatch mode (`Normal`, `UnitCommitment`, `InterAreaRedispatch`, `GenerationExpansionPlanning`).
+  - Intra-stage linear/MIP solver settings (`MIP framework`, `MIP solver`, slack distribution, ramps, etc.) are shared with the `Opf` settings tab.
+- **Algorithm and convergence**:
+  - **Max iterations**: Maximum number of forward-backward SDDP iterations.
+  - **Forward samples**: Number of Monte Carlo scenario paths sampled per forward pass.
+  - **Convergence tol.**: Relative stopping tolerance ($10^{-k}$) on lower-bound stabilization.
+  - **Discount factor ($\gamma$)**: Per-stage discount factor $\gamma \in (0, 1]$.
+  - **Random seed**: Seed for reproducible Monte Carlo scenario sampling.
+- **Risk, boundary and cut pruning**:
+  - **Risk aversion ($\lambda$)** and **CVaR quantile ($\alpha$)**: Convex combination weight $\lambda \in [0, 1]$ and tail probability quantile $\alpha \in (0, 1]$ for coherent $(1-\lambda)\,\mathbb{E} + \lambda\,\text{CVaR}_\alpha$ risk-averse backward cuts.
+  - **Terminal water value** and **Terminal battery value**: Explicit end-of-horizon salvage values ($\text{LP units}/\text{m}^3$ and $\text{currency}/\text{MWh}$) appended after the final stage.
+  - **Max cuts/stage (0=All)**: Upper cap on retained Benders cuts per stage when pruning is enabled.
+  - **Cyclic horizon**: Wraps Stage-0 storage subgradients around to the final stage to prevent artificial end-of-horizon storage emptying.
+  - **Prune dominated cuts**: Periodically removes inactive Benders cuts across visited trial states.
+
+---
+
+### 4.3 Step 3 — Launch the SDDP Simulation
+
+Trigger the SDDP driver using either:
+- **Main Toolbar**: Click the **OPF** dropdown menu button (green optimal power flow icon) and choose **Stochastic Dual Dynamic Programming (SDDP)**, or
+- **Top Menu Bar**: Select **Simulations** $\rightarrow$ **Optimal power flow** $\rightarrow$ **Stochastic Dual Dynamic Programming (SDDP)**.
+
+During execution, the status bar displays iteration progress (`SDDP iteration k/N: solving backward Benders cuts...`) and updates the diagram colouring upon completion.
+
+---
+
+### 4.4 Step 4 — Inspect Water Values, Benders Cuts, and Bid Curves in the `Results` Tab
+
+Switch to the **Results** top tab and expand **Stochastic Dual Dynamic Programming** in the left results tree:
+
+1. **Reservoir Water Values & Battery Energy Values (`Fluid nodes` / `Batteries`)**:
+   - Select **Fluid nodes** $\rightarrow$ **Fluid value** for the chronological marginal water value trajectory `(nt, n_fluid_node)` or **SDDP stage water value** for the stage-boundary water values `(n_stages, n_fluid_node)`.
+   - Select **Batteries** $\rightarrow$ **Battery energy value** or **SDDP stage battery value** for the marginal value of stored battery energy in $\text{currency}/\text{MWh}$.
+
+![](figures/sddp/sddp_gui_results_water_values.png)
+
+2. **Learned Benders Cuts & Convergence (`Reports` $\rightarrow$ `SDDP Benders cuts` / `SDDP convergence`)**:
+   - Select **Reports** $\rightarrow$ **SDDP Benders cuts** to inspect the full polyhedral Future Cost Function table (stage index, iteration, trial index, LP hyperplane intercept $\alpha_s$, expected future cost $\bar{Q}_{s+1}$, and per-reservoir / per-battery marginal slopes).
+   - Select **Reports** $\rightarrow$ **SDDP convergence** to inspect or plot the iteration-by-iteration Bellman Lower Bound and Monte Carlo Upper Bound trajectories.
+
+![](figures/sddp/sddp_gui_results_benders_cuts.png)
+
+3. **Opportunity-Cost Market Bid Curves (`Reports` $\rightarrow$ `SDDP bid curves`)**:
+   - Select **Reports** $\rightarrow$ **SDDP bid curves** to view the piecewise-constant opportunity-cost offer blocks discretized across storage levels (`Block`, `StorageFrom`, `StorageTo`, `StorageMidpoint`, `FutureCost Currency`, `MarginalValue Currency per MWh`, and `MarginalValue LP per Unit`).
+
+![](figures/sddp/sddp_gui_results_bid_curves.png)
 
 ---
 

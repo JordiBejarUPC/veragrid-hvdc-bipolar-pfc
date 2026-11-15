@@ -32,6 +32,8 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis_ts_driver import (
 from VeraGridEngine.Simulations.OPF.opf_driver import OptimalPowerFlowDriver, OptimalPowerFlowResults
 from VeraGridEngine.Simulations.OPF.opf_ts_driver import (OptimalPowerFlowTimeSeriesDriver,
                                                           OptimalPowerFlowTimeSeriesResults)
+from VeraGridEngine.Simulations.Sddp.sddp_driver import SddpDriver
+from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph, PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_driver_3ph import (
@@ -744,6 +746,16 @@ class SimulationSession:
         :return:
         """
         drv, results = self.get_driver_results(SimulationTypes.OPFTimeSeries_run)
+        return drv, results
+
+    @property
+    def sddp(self) -> Tuple[SddpDriver, SddpResults]:
+        """
+        Get SDDP driver and results pair.
+
+        :return: Tuple of (SddpDriver, SddpResults)
+        """
+        drv, results = self.get_driver_results(SimulationTypes.SDDP_run)
         return drv, results
 
     @property
