@@ -13,7 +13,12 @@ from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, Mat
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsProperty
 from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
-from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, evaluate_fcf_cuts
+from VeraGridEngine.Simulations.Sddp.sddp_cut import (
+    SddpCut,
+    evaluate_fcf_cuts,
+    load_cuts_from_json,
+    save_cuts_to_json,
+)
 from VeraGridEngine.enumerations import DeviceType, ResultTypes, StudyResultsType
 
 if TYPE_CHECKING:
@@ -38,6 +43,9 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         ResultsProperty(name="upper_bounds", tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name="stage_water_values", tpe=Mat, old_names=list(), expandable=False),
         ResultsProperty(name="stage_battery_values", tpe=Mat, old_names=list(), expandable=False),
+        ResultsProperty(name="scenario_total_cost", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="stage_start_indices", tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name="stage_end_indices", tpe=IntVec, old_names=list(), expandable=False),
     )
 
     __slots__ = (
@@ -189,7 +197,30 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpConvergence)
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBidCurves)
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpStageWaterValue)
+        self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioFluidLevelFan)
+        self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioWaterValueFan)
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpStageBatteryValue)
+        self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpScenarioBatteryEnergyFan)
+
+    def save_cuts_json(self, file_path: str) -> None:
+        """
+        Save all learned per-stage Benders cuts to a JSON file.
+
+        :param file_path: Destination JSON file path.
+        :return: None.
+        """
+        save_cuts_to_json(stage_cuts=self.stage_cuts, file_path=file_path)
+
+    def load_cuts_json(self, file_path: str) -> List[List[SddpCut]]:
+        """
+        Load per-stage Benders cuts from a JSON file into ``self.stage_cuts``.
+
+        :param file_path: Source JSON file path.
+        :return: Loaded nested list of ``SddpCut`` objects.
+        """
+        loaded: List[List[SddpCut]] = load_cuts_from_json(file_path=file_path)
+        self.stage_cuts = loaded
+        return loaded
 
     def export_cuts_for_stage(
         self,
@@ -520,5 +551,97 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 units="(currency / MWh)",
             )
 
+        elif result_type == ResultTypes.SddpScenarioFluidLevelFan:
+            fan_data_f, fan_cols_f = self._compute_scenario_fan_matrix(
+                arr_3d=self.scenario_fluid_level,
+                device_names=self.fluid_node_names,
+                scale=1e-6,
+            )
+            return ResultsTable(
+                data=fan_data_f,
+                index=pd.to_datetime(self.time_array),
+                idx_device_type=DeviceType.TimeDevice,
+                columns=fan_cols_f,
+                cols_device_type=DeviceType.NoDevice,
+                title=str(result_type.value),
+                ylabel="(hm3)",
+                xlabel="",
+                units="(hm3)",
+            )
+
+        elif result_type == ResultTypes.SddpScenarioWaterValueFan:
+            fan_data_wv, fan_cols_wv = self._compute_scenario_fan_matrix(
+                arr_3d=self.scenario_fluid_value,
+                device_names=self.fluid_node_names,
+                scale=1.0,
+            )
+            return ResultsTable(
+                data=fan_data_wv,
+                index=pd.to_datetime(self.time_array),
+                idx_device_type=DeviceType.TimeDevice,
+                columns=fan_cols_wv,
+                cols_device_type=DeviceType.NoDevice,
+                title=str(result_type.value),
+                ylabel="(currency / m3)",
+                xlabel="",
+                units="(currency / m3)",
+            )
+
+        elif result_type == ResultTypes.SddpScenarioBatteryEnergyFan:
+            fan_data_b, fan_cols_b = self._compute_scenario_fan_matrix(
+                arr_3d=self.scenario_battery_energy,
+                device_names=self.battery_names,
+                scale=1.0,
+            )
+            return ResultsTable(
+                data=fan_data_b,
+                index=pd.to_datetime(self.time_array),
+                idx_device_type=DeviceType.TimeDevice,
+                columns=fan_cols_b,
+                cols_device_type=DeviceType.NoDevice,
+                title=str(result_type.value),
+                ylabel="(MWh)",
+                xlabel="",
+                units="(MWh)",
+            )
+
         else:
             return super().mdl(result_type=result_type)
+
+    @staticmethod
+    def _compute_scenario_fan_matrix(
+        arr_3d: npt.NDArray[np.float64],
+        device_names: StrVec,
+        scale: float = 1.0,
+    ) -> Tuple[Mat, StrVec]:
+        """
+        Compute P10, P50, P90, and Mean trajectories across scenarios for each device
+        from a 3D scenario array of shape ``(nt, n_elm, n_scenarios)``.
+
+        :param arr_3d: 3D numpy array of shape ``(nt, n_elm, n_scenarios)``.
+        :param device_names: Names of the devices along axis 1.
+        :param scale: Multiplicative scaling factor (e.g. ``1e-6`` for m3 -> hm3).
+        :return: Tuple ``(fan_matrix, column_names)``.
+        """
+        if arr_3d.ndim != 3 or arr_3d.shape[1] == 0 or arr_3d.shape[2] == 0:
+            nt_empty: int = arr_3d.shape[0] if arr_3d.ndim >= 1 else 0
+            return np.zeros((nt_empty, 0), dtype=float), np.zeros(0, dtype=str)
+        else:
+            nt: int = int(arr_3d.shape[0])
+            n_elm: int = int(arr_3d.shape[1])
+            scaled: npt.NDArray[np.float64] = arr_3d * float(scale)
+            cols_list: List[str] = list()
+            mat: Mat = np.zeros((nt, n_elm * 4), dtype=float)
+            j: int
+            for j in range(n_elm):
+                name_j: str = str(device_names[j]) if j < len(device_names) else f"Device {j}"
+                slice_2d: Mat = scaled[:, j, :]
+                mat[:, 4 * j + 0] = np.percentile(slice_2d, 10.0, axis=1)
+                mat[:, 4 * j + 1] = np.percentile(slice_2d, 50.0, axis=1)
+                mat[:, 4 * j + 2] = np.percentile(slice_2d, 90.0, axis=1)
+                mat[:, 4 * j + 3] = np.mean(slice_2d, axis=1)
+                cols_list.append(f"{name_j} P10")
+                cols_list.append(f"{name_j} P50")
+                cols_list.append(f"{name_j} P90")
+                cols_list.append(f"{name_j} Mean")
+            return mat, np.array(cols_list, dtype=str)

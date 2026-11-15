@@ -4145,6 +4145,9 @@ class ResultTypes(Enum):
     SddpStageWaterValue = 'SDDP stage water value'
     SddpStageBatteryValue = 'SDDP stage battery value'
     SddpBidCurves = 'SDDP bid curves'
+    SddpScenarioFluidLevelFan = 'SDDP scenario fluid level fan (P10/P50/P90)'
+    SddpScenarioWaterValueFan = 'SDDP scenario water value fan (P10/P50/P90)'
+    SddpScenarioBatteryEnergyFan = 'SDDP scenario battery energy fan (P10/P50/P90)'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"

@@ -202,5 +202,15 @@ cuts_df = driver.results.cuts_to_dataframe()
    - Implemented: `OptimalPowerFlowOptions.sddp_cuts` and `sddp_discount_factor` allow any short-term `OptimalPowerFlowTimeSeriesDriver` run to attach exported SDDP Benders cuts at its terminal step.
 5. **Opportunity-Cost Bid Curve Export (`SddpResults.to_bid_curves`, `ResultTypes.SddpBidCurves`):**
    - Implemented: Converts `stage_cuts[s]` into piecewise-constant opportunity-cost bid blocks in $\text{currency}/\text{MWh}$ across storage fill levels for all hydro reservoirs and batteries.
-6. **Future Extension — SDDiP (Stochastic Dual Dynamic Integer Programming):**
-   - Support binary unit-commitment state transfer and non-convex hydro production curves via binary expansion of coupling states and Lagrangian/strengthened Benders cuts.
+6. **Periodic Autoregressive $\text{PAR}(p)$ & Markov Regime Inflow Scenario Generator (`fit_and_generate_par_inflow_scenarios`):**
+   - Implemented: Fits seasonal means, standard deviations, and periodic autoregressive $\text{PAR}(p)$ parameters to historical or baseline reservoir inflows, generates synthetic hydrological regime trajectories (`grid.scenarios` and 2D `FluidNode.inflow_prof`), and returns a calibrated row-stochastic Markov transition matrix.
+7. **Cascaded Multi-Reservoir Hydraulic Delay (`SddpOptions.path_delay_steps`):**
+   - Implemented: Supports integer time-step river transport delays $\tau_{\text{delay}} \ge 0$ per `FluidPath` in `add_hydro_formulation()` and across SDDP stages.
+8. **Benders Cut JSON Persistence & Warm-Starting (`save_cuts_json`, `load_cuts_from_json`, `SddpOptions.initial_cuts`):**
+   - Implemented: Exports learned Benders cuts to JSON and imports them to warm-start SDDP runs or couple into short-term OPF Time Series.
+9. **Scenario Quantile Fan Tables (`SddpScenarioFluidLevelFan`, `SddpScenarioWaterValueFan`, `SddpScenarioBatteryEnergyFan`):**
+   - Implemented: Exposes $P_{10}$, $P_{50}$, $P_{90}$, and $\text{Mean}$ trajectories across stochastic scenarios directly in `SddpResults.mdl()`.
+10. **Dedicated GUI Tab, Settings Persistence & Coupled OPF Controls:**
+    - Implemented: Dedicated `Sddp` settings tab in `MainWindow.ui`, persisted in `configuration.py`, with one-click cut export/import, $\text{PAR}(p)$ scenario generation, and automatic coupling into GUI OPF Time Series runs.
+11. **Future Extension — SDDiP (Stochastic Dual Dynamic Integer Programming):**
+    - Support binary unit-commitment state transfer and non-convex hydro production curves via binary expansion of coupling states and Lagrangian/strengthened Benders cuts.

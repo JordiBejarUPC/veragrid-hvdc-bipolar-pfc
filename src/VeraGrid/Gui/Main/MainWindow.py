@@ -3081,9 +3081,63 @@ class Ui_mainWindow(object):
 
         self.gridLayout_sddp_stage.addWidget(self.sddp_dispatch_mode_comboBox, 3, 1, 1, 1)
 
+        self.sddp_use_cuts_in_opf_checkBox = QCheckBox(self.groupBox_sddp_stage)
+        self.sddp_use_cuts_in_opf_checkBox.setObjectName(u"sddp_use_cuts_in_opf_checkBox")
+        self.sddp_use_cuts_in_opf_checkBox.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_use_cuts_in_opf_checkBox, 4, 0, 1, 2)
+
+        self.label_sddp_opf_cut_stage = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_opf_cut_stage.setObjectName(u"label_sddp_opf_cut_stage")
+        self.label_sddp_opf_cut_stage.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_opf_cut_stage, 5, 0, 1, 1)
+
+        self.sddp_opf_cut_stage_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_opf_cut_stage_spinBox.setObjectName(u"sddp_opf_cut_stage_spinBox")
+        self.sddp_opf_cut_stage_spinBox.setFont(font6)
+        self.sddp_opf_cut_stage_spinBox.setMinimum(0)
+        self.sddp_opf_cut_stage_spinBox.setMaximum(10000)
+        self.sddp_opf_cut_stage_spinBox.setValue(0)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_opf_cut_stage_spinBox, 5, 1, 1, 1)
+
+        self.sddp_export_cuts_pushButton = QPushButton(self.groupBox_sddp_stage)
+        self.sddp_export_cuts_pushButton.setObjectName(u"sddp_export_cuts_pushButton")
+        self.sddp_export_cuts_pushButton.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_export_cuts_pushButton, 6, 0, 1, 1)
+
+        self.sddp_import_cuts_pushButton = QPushButton(self.groupBox_sddp_stage)
+        self.sddp_import_cuts_pushButton.setObjectName(u"sddp_import_cuts_pushButton")
+        self.sddp_import_cuts_pushButton.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_import_cuts_pushButton, 6, 1, 1, 1)
+
+        self.label_sddp_par_scenarios = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_par_scenarios.setObjectName(u"label_sddp_par_scenarios")
+        self.label_sddp_par_scenarios.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_par_scenarios, 7, 0, 1, 1)
+
+        self.sddp_par_scenarios_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_par_scenarios_spinBox.setObjectName(u"sddp_par_scenarios_spinBox")
+        self.sddp_par_scenarios_spinBox.setFont(font6)
+        self.sddp_par_scenarios_spinBox.setMinimum(1)
+        self.sddp_par_scenarios_spinBox.setMaximum(100)
+        self.sddp_par_scenarios_spinBox.setValue(3)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_par_scenarios_spinBox, 7, 1, 1, 1)
+
+        self.sddp_generate_par_scenarios_pushButton = QPushButton(self.groupBox_sddp_stage)
+        self.sddp_generate_par_scenarios_pushButton.setObjectName(u"sddp_generate_par_scenarios_pushButton")
+        self.sddp_generate_par_scenarios_pushButton.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_generate_par_scenarios_pushButton, 8, 0, 1, 2)
+
         self.verticalSpacer_sddp_stage = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.gridLayout_sddp_stage.addItem(self.verticalSpacer_sddp_stage, 4, 0, 1, 1)
+        self.gridLayout_sddp_stage.addItem(self.verticalSpacer_sddp_stage, 9, 0, 1, 1)
 
 
         self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_stage, 2, 1, 1, 1)
@@ -6376,6 +6430,30 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(tooltip)
         self.sddp_dispatch_mode_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Select how the generation dispatch should behave inside each SDDP stage", None))
 #endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_use_cuts_in_opf_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_use_cuts_in_opf_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use SDDP cuts in OPF TS", None))
+        self.label_sddp_opf_cut_stage.setText(QCoreApplication.translate("mainWindow", u"OPF cut stage", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_opf_cut_stage_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Stage index whose learned Benders cuts are injected into OPF Time Series", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_export_cuts_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Export learned SDDP Benders cuts to a JSON file", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_export_cuts_pushButton.setText(QCoreApplication.translate("mainWindow", u"Export cuts...", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_import_cuts_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Import SDDP Benders cuts from a JSON file for warm-starting SDDP or OPF TS", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_import_cuts_pushButton.setText(QCoreApplication.translate("mainWindow", u"Import cuts...", None))
+        self.label_sddp_par_scenarios.setText(QCoreApplication.translate("mainWindow", u"PAR(p) scenarios", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_par_scenarios_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Number of hydrological inflow regimes to generate with the PAR(p) generator", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_generate_par_scenarios_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Fit a Periodic Autoregressive PAR(p) model to reservoir inflows and generate stochastic scenarios", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_generate_par_scenarios_pushButton.setText(QCoreApplication.translate("mainWindow", u"Generate PAR(p) inflow scenarios", None))
         self.groupBox_sddp_algorithm.setTitle(QCoreApplication.translate("mainWindow", u"Algorithm and convergence", None))
         self.label_sddp_max_iter.setText(QCoreApplication.translate("mainWindow", u"Max iterations", None))
 #if QT_CONFIG(tooltip)

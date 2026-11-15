@@ -269,6 +269,8 @@ SDDP builds directly on three standard `MultiCircuit` structures:
 | `prune_cuts` | `bool` | `False` | When `True`, periodically prunes dominated (inactive) Benders cuts at visited trial states. |
 | `max_cuts_per_stage` | `int` | `0` | Maximum cuts retained per stage when `prune_cuts=True` (`0` = keep all cuts active at trial points). |
 | `transition_matrix` | `Mat \| None` | `None` | Optional row-stochastic Markov transition matrix $P \in \mathbb{R}^{\Omega \times \Omega}$ across scenarios. |
+| `initial_cuts` | `List[List[SddpCut]] \| None` | `None` | Optional pre-existing Benders cuts per stage (`initial_cuts[s]`) used to warm-start SDDP from a previous run or JSON export. |
+| `path_delay_steps` | `Dict[int, int] \| IntVec \| None` | `None` | Optional integer time-step river transport delay $\tau_{\text{delay}} \ge 0$ per `FluidPath` index for cascaded multi-reservoir hydro networks. |
 | `random_seed` | `int` | `42` | Random seed for reproducible Monte Carlo scenario sampling. |
 | `verbose` | `int` | `0` | Verbosity level (`> 0` prints iteration bounds). |
 | `opf_options` | `OptimalPowerFlowOptions` | `None` | Embedded `OptimalPowerFlowOptions` instance for intra-stage OPF settings. |
@@ -337,6 +339,9 @@ In addition to all standard `OptimalPowerFlowTimeSeriesResults` tables (`BusShad
 - `ResultTypes.SddpConvergence`: Iteration-by-iteration Lower Bound and Upper Bound convergence table `(n_iterations, 2)`.
 - `ResultTypes.SddpBendersCuts`: Complete table of learned Benders cuts across all stages and iterations.
 - `ResultTypes.SddpBidCurves`: Piecewise-constant opportunity-cost market bid curves across discretized storage blocks for every hydro reservoir and battery.
+- `ResultTypes.SddpScenarioFluidLevelFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of reservoir storage trajectories across scenarios `(nt, 4 * n_fluid_node)`.
+- `ResultTypes.SddpScenarioWaterValueFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of reservoir water value trajectories across scenarios `(nt, 4 * n_fluid_node)`.
+- `ResultTypes.SddpScenarioBatteryEnergyFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of battery energy trajectories across scenarios `(nt, 4 * n_batt)`.
 
 ---
 
@@ -367,6 +372,9 @@ Open the **Settings** top tab and select the **Sddp** sub-tab at the bottom bar 
   - **Stage length (0=Auto)**: Overrides calendar grouping when `> 0` by slicing the horizon into fixed blocks of $L$ time steps per stage.
   - **Zone grouping**: Selects full nodal DC-OPF with branch flow limits (`No grouping`) or copper-plate balance (`All`).
   - **Dispatch mode**: Selects the intra-stage dispatch mode (`Normal`, `UnitCommitment`, `InterAreaRedispatch`, `GenerationExpansionPlanning`).
+  - **Use SDDP cuts in OPF TS** and **OPF cut stage**: When checked, automatically injects the learned SDDP Benders cuts at the selected stage boundary into `OptimalPowerFlowOptions.sddp_cuts` whenever an OPF Time Series simulation is launched from the GUI.
+  - **Export cuts (JSON)** and **Import cuts (JSON)**: Saves learned Benders cuts to a JSON file (`results.save_cuts_json(...)`) or loads a previously saved JSON cut file (`load_cuts_from_json(...)`) to warm-start SDDP (`SddpOptions.initial_cuts`) or couple into OPF Time Series.
+  - **PAR(p) scenarios** and **Generate PAR(p) scenarios**: Fits a Periodic Autoregressive $\text{PAR}(p)$ model to the existing `FluidNode` inflow profiles, populates `grid.scenarios` and 2D `FluidNode.inflow_prof` trajectories, and calibrates the Markov regime transition matrix (`fit_and_generate_par_inflow_scenarios`).
   - Intra-stage linear/MIP solver settings (`MIP framework`, `MIP solver`, slack distribution, ramps, etc.) are shared with the `Opf` settings tab.
 - **Algorithm and convergence**:
   - **Max iterations**: Maximum number of forward-backward SDDP iterations.
@@ -778,3 +786,62 @@ print(bid_curves_df.head(10))
   - A **12-hour Short-Term OPF coupled with SDDP Stage-1 Cuts** (`opf_options.sddp_cuts`, magenta circles) reproduces the exact first 12 hours of the **24-hour SDDP Finite Horizon** trajectory (blue dashed), preserving $528\,\text{MWh}$ at hour 11 to cover evening peak load.
   - Enabling **Steady-State Cyclic Horizon (`cyclic_horizon=True`)** (green solid) wraps Stage-0 marginal storage values around to Stage $S-1$, preventing end-of-day storage drawdown and restoring end-of-day deliverable storage to $\sim 636\,\text{MWh}$.
 - **Panel B (Exported Market Bid Curves via `results.to_bid_curves`)**: Displays the staircase opportunity-cost bid curves ($\text{EUR/MWh}$) across 16 discretized reservoir volume blocks $v_0 \in [1.0, 3.6]\,\text{hm}^3$. Under the **IID Finite Horizon** policy (blue dash-dot), marginal opportunity cost steps down from $98.9\,\text{EUR/MWh}$ at low storage through $68.0\,\text{EUR/MWh}$ and $54.8\,\text{EUR/MWh}$ down to $33.4\,\text{EUR/MWh}$ at high storage. Under **Markov Persistence + Cyclic Horizon** (green solid), multi-stage drought persistence and end-of-day replenish requirements keep the hydro opportunity-cost bid curve elevated between $84.9\,\text{EUR/MWh}$ and $94.8\,\text{EUR/MWh}$.
+
+---
+
+### 5.6 `PAR(p)` Hydro Inflow Generator, River Transport Delay, JSON Cut Persistence & Scenario Quantile Fans
+
+The example below demonstrates:
+1. Fitting a Periodic Autoregressive $\text{PAR}(2)$ model to baseline reservoir inflows via `gce.fit_and_generate_par_inflow_scenarios(...)` to automatically populate `grid.scenarios`, 2D `FluidNode.inflow_prof`, and a row-stochastic Markov regime transition matrix.
+2. Modeling cascaded river transport travel time (`path_delay_steps={0: 2}`) between upstream and downstream `FluidNode` reservoirs.
+3. Saving learned Benders cuts to JSON (`sddp_res.save_cuts_json(...)`), loading them back (`gce.load_cuts_from_json(...)`), and warm-starting a subsequent SDDP run (`initial_cuts=loaded_cuts`).
+4. Querying scenario quantile fan tables (`P10`, `P50`, `P90`, `Mean`) via `ResultTypes.SddpScenarioFluidLevelFan`, `ResultTypes.SddpScenarioWaterValueFan`, and `ResultTypes.SddpScenarioBatteryEnergyFan`.
+
+```python
+import VeraGridEngine.api as gce
+
+# 1. Start from a 1-scenario grid and generate 3 PAR(2) inflow scenarios + Markov matrix
+grid = build_hydro_battery_grid(n_hours=24, n_scenarios=1)
+transition_matrix = gce.fit_and_generate_par_inflow_scenarios(
+    grid=grid,
+    n_scenarios=3,
+    ar_order=2,
+    period=6,
+    cv=0.30,
+    persistence=0.65,
+    random_seed=99,
+)
+
+# 2. Solve SDDP with a 2-step river travel time delay on FluidPath 0
+opts = gce.SddpOptions(
+    time_grouping=gce.TimeGrouping.NoGrouping,
+    stage_length=6,
+    max_iterations=15,
+    n_forward_samples=4,
+    transition_matrix=transition_matrix,
+    path_delay_steps={0: 2},
+    random_seed=99,
+)
+sddp_res = gce.sddp(grid=grid, options=opts)
+
+# 3. Export cuts to JSON and warm-start a new SDDP run
+sddp_res.save_cuts_json("sddp_benders_cuts.json")
+loaded_cuts = gce.load_cuts_from_json("sddp_benders_cuts.json")
+
+warm_opts = gce.SddpOptions(
+    time_grouping=gce.TimeGrouping.NoGrouping,
+    stage_length=6,
+    max_iterations=5,
+    n_forward_samples=4,
+    transition_matrix=transition_matrix,
+    path_delay_steps={0: 2},
+    initial_cuts=loaded_cuts,
+    random_seed=99,
+)
+warm_res = gce.sddp(grid=grid, options=warm_opts)
+
+# 4. Extract P10 / P50 / P90 / Mean scenario fan tables
+level_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioFluidLevelFan)
+wv_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioWaterValueFan)
+batt_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioBatteryEnergyFan)
+```

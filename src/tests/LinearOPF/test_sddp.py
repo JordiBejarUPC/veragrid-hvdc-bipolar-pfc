@@ -457,3 +457,81 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
         scn_idx=0,
     )
     assert isinstance(drv, gce.SddpDriver)
+
+
+def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
+    """
+    Verify Periodic Autoregressive PAR(p) inflow scenario generation, cascaded river
+    transport delay (`path_delay_steps`), JSON cut persistence (`save_cuts_json` /
+    `load_cuts_json`), warm-starting via `SddpOptions(initial_cuts=...)`, and
+    scenario quantile fan result tables (`P10`, `P50`, `P90`, `Mean`).
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=24, n_scenarios=1)
+
+    # 1. Fit PAR(2) model to baseline inflows and generate 3 synthetic scenarios + Markov matrix
+    trans_mat: np.ndarray = gce.fit_and_generate_par_inflow_scenarios(
+        grid=grid,
+        n_scenarios=3,
+        ar_order=2,
+        period=6,
+        cv=0.30,
+        persistence=0.65,
+        random_seed=99,
+    )
+    assert len(grid.scenarios) == 3
+    assert trans_mat.shape == (3, 3)
+    assert np.allclose(np.sum(trans_mat, axis=1), 1.0)
+    assert grid.fluid_nodes[0].inflow_prof.shape == (24, 3)
+
+    # 2. Run SDDP with a 2-step river travel time delay on the spillway path (index 0)
+    opts: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=8,
+        n_forward_samples=3,
+        convergence_tol=1e-3,
+        transition_matrix=trans_mat,
+        path_delay_steps={0: 2},
+        random_seed=99,
+    )
+    res: gce.SddpResults = gce.sddp(grid=grid, options=opts)
+    assert len(res.stage_cuts) == 4
+    assert len(res.stage_cuts[0]) > 0
+
+    # 3. Verify Scenario Quantile Fan Tables (P10 / P50 / P90 / Mean)
+    for fan_rtype in (
+        gce.ResultTypes.SddpScenarioFluidLevelFan,
+        gce.ResultTypes.SddpScenarioWaterValueFan,
+        gce.ResultTypes.SddpScenarioBatteryEnergyFan,
+    ):
+        fan_tbl = res.mdl(fan_rtype)
+        assert fan_tbl is not None
+        assert fan_tbl.data.shape[0] == 24
+        assert fan_tbl.data.shape[1] % 4 == 0
+
+    # 4. Save cuts to JSON and warm-start a new SDDP run from loaded cuts
+    cuts_json_path: str = str(tmp_path / "sddp_cuts.json")
+    res.save_cuts_json(cuts_json_path)
+    loaded_cuts = gce.load_cuts_from_json(cuts_json_path)
+    assert len(loaded_cuts) == len(res.stage_cuts)
+    assert len(loaded_cuts[0]) == len(res.stage_cuts[0])
+
+    warm_opts: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=2,
+        n_forward_samples=3,
+        convergence_tol=1e-3,
+        transition_matrix=trans_mat,
+        path_delay_steps={0: 2},
+        initial_cuts=loaded_cuts,
+        random_seed=99,
+    )
+    warm_res: gce.SddpResults = gce.sddp(grid=grid, options=warm_opts)
+    assert len(warm_res.stage_cuts[0]) >= len(loaded_cuts[0])
+    assert warm_res.lower_bounds[0] >= res.lower_bounds[0] - 1e-6
+
+    # 5. Verify session persistence declarations in SddpResults.data_variables
+    for prop_name in ("lower_bounds", "upper_bounds", "stage_water_values", "stage_battery_values"):
+        assert prop_name in warm_res.data_variables
+

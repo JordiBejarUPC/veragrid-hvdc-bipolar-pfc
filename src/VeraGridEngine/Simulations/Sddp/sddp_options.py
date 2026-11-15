@@ -4,9 +4,10 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Tuple, Union
+from typing import Dict, List, Tuple, Union
 import numpy as np
-from VeraGridEngine.basic_structures import Mat
+from VeraGridEngine.basic_structures import IntVec, Mat
+from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
 from VeraGridEngine.enumerations import (
     DeviceType,
     MIPFramework,
@@ -45,6 +46,8 @@ class SddpOptions(OptionsTemplate):
         "prune_cuts",
         "max_cuts_per_stage",
         "transition_matrix",
+        "initial_cuts",
+        "path_delay_steps",
         "random_seed",
         "verbose",
         "opf_options",
@@ -93,6 +96,8 @@ class SddpOptions(OptionsTemplate):
         prune_cuts: bool = True,
         max_cuts_per_stage: int = 100,
         transition_matrix: Union[Mat, None] = None,
+        initial_cuts: Union[List[List[SddpCut]], None] = None,
+        path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
         random_seed: int = 42,
         verbose: int = 0,
         opf_options: Union[OptimalPowerFlowOptions, None] = None,
@@ -146,6 +151,11 @@ class SddpOptions(OptionsTemplate):
             self.transition_matrix: Union[Mat, None] = np.array(transition_matrix, dtype=float, copy=True)
         else:
             self.transition_matrix = None
+        if initial_cuts is not None:
+            self.initial_cuts: Union[List[List[SddpCut]], None] = [list(stage_c) for stage_c in initial_cuts]
+        else:
+            self.initial_cuts = None
+        self.path_delay_steps: Union[Dict[int, int], IntVec, None] = path_delay_steps
         self.random_seed: int = int(random_seed)
         self.verbose: int = int(verbose)
 

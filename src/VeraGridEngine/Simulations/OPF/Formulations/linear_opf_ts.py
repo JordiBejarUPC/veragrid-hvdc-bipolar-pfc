@@ -2945,7 +2945,9 @@ def add_hydro_formulation(t: Union[int, None],
                           generator_vars: GenerationVars,
                           fluid_level_0: Vec,
                           prob: LpModel,
-                          logger: Logger):
+                          logger: Logger,
+                          path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
+                          delayed_path_flows_0: Union[Mat, None] = None):
     """
     Formulate the branches
     :param t: local time index
@@ -2965,6 +2967,8 @@ def add_hydro_formulation(t: Union[int, None],
     :param fluid_level_0: Initial node level
     :param prob: OR problem
     :param logger: log of the LP
+    :param path_delay_steps: Optional per-FluidPath integer transport delay in time steps.
+    :param delayed_path_flows_0: Optional matrix of shape ``(max_delay, n_fluid_path)`` with in-transit flows from prior stage.
     :return objective function
     """
 
@@ -3003,13 +3007,30 @@ def add_hydro_formulation(t: Union[int, None],
         # flow: amount of fluid flowing through the river in m3/s
         loss_factor: float = path_data.loss_factor[m]
         remaining_factor: float = max(0.0, 1.0 - loss_factor)
-        # PyPSA Link uses an oriented linear terminal equation: p1 is always
-        # efficiency times p0 with the opposite terminal sign. Retain that
-        # exact affine convention even when p0 may become negative. A physical
-        # symmetric bidirectional pipe is a different model and needs a binary
-        # direction choice; PyPSA does not impose that disjunction.
+        delay_m: int = 0
+        if path_delay_steps is not None and t is not None:
+            if isinstance(path_delay_steps, dict):
+                delay_m = max(0, int(path_delay_steps.get(m, 0)))
+            elif m < len(path_delay_steps):
+                delay_m = max(0, int(path_delay_steps[m]))
+            else:
+                delay_m = 0
+        else:
+            pass
+
         node_vars.flow_out[t, path_data.source_idx[m]] += path_vars.flow[t, m]
-        node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t, m]
+        if delay_m == 0 or t is None:
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t, m]
+        elif t >= delay_m:
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t - delay_m, m]
+        elif (
+            delayed_path_flows_0 is not None
+            and t < delayed_path_flows_0.shape[0]
+            and m < delayed_path_flows_0.shape[1]
+        ):
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * float(delayed_path_flows_0[t, m])
+        else:
+            pass
 
     for m in range(turbine_data.nelm):
         gen_idx = turbine_data.generator_idx[m]
@@ -3206,6 +3227,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       fluid_level_0: Union[Vec, None] = None,
                       fcf_cuts: Union[List[SddpCut], None] = None,
                       discount_factor: float = 1.0,
+                      path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
+                      delayed_path_flows_0: Union[Mat, None] = None,
                       nodal_capacity_sign: float = 1.0,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       use_glsk_as_cost: bool = False,
@@ -3758,7 +3781,9 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                generator_vars=mip_vars.gen_vars,
                                                fluid_level_0=fluid_level_0,
                                                prob=lp_model,
-                                               logger=logger)
+                                               logger=logger,
+                                               path_delay_steps=path_delay_steps,
+                                               delayed_path_flows_0=delayed_path_flows_0)
 
         elif zonal_grouping == ZonalGrouping.All:
             # this is the copper plate approach
@@ -3791,7 +3816,9 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                generator_vars=mip_vars.gen_vars,
                                                fluid_level_0=fluid_level_0,
                                                prob=lp_model,
-                                               logger=logger)
+                                               logger=logger,
+                                               path_delay_steps=path_delay_steps,
+                                               delayed_path_flows_0=delayed_path_flows_0)
             else:
                 pass
 

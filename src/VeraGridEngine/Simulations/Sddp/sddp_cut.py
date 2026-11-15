@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+import json
 from typing import List, Tuple, Dict, Any
 import numpy as np
 from VeraGridEngine.basic_structures import Vec, IntVec
@@ -386,3 +387,49 @@ def compute_cvar_weights(
                 pass
 
         return (1.0 - clamped_lambda) * nominal_probs + clamped_lambda * cvar_probs
+
+
+def save_cuts_to_json(
+    stage_cuts: List[List[SddpCut]],
+    file_path: str,
+) -> None:
+    """
+    Serialize a per-stage list of ``SddpCut`` objects to a JSON file for warm-starting
+    subsequent SDDP or short-term OPF time-series runs.
+
+    :param stage_cuts: Nested list ``stage_cuts[stage_idx]`` of ``SddpCut`` objects.
+    :param file_path: Destination JSON file path.
+    :return: None.
+    """
+    payload: Dict[str, Any] = {
+        "n_stages": len(stage_cuts),
+        "stage_cuts": [
+            [cut.to_dict() for cut in stage_list]
+            for stage_list in stage_cuts
+        ],
+    }
+    with open(file_path, "w", encoding="utf-8") as fp:
+        json.dump(payload, fp, indent=2)
+
+
+def load_cuts_from_json(file_path: str) -> List[List[SddpCut]]:
+    """
+    Load a per-stage list of ``SddpCut`` objects from a JSON file written by
+    ``save_cuts_to_json()``.
+
+    :param file_path: Source JSON file path.
+    :return: Nested list ``stage_cuts[stage_idx]`` of reconstructed ``SddpCut`` objects.
+    """
+    with open(file_path, "r", encoding="utf-8") as fp:
+        payload: Dict[str, Any] = json.load(fp)
+
+    raw_stages: List[List[Dict[str, Any]]] = payload.get("stage_cuts", list())
+    stage_cuts: List[List[SddpCut]] = list()
+    stage_list: List[Dict[str, Any]]
+    for stage_list in raw_stages:
+        reconstructed_stage: List[SddpCut] = list()
+        cut_dict: Dict[str, Any]
+        for cut_dict in stage_list:
+            reconstructed_stage.append(SddpCut.from_dict(cut_dict))
+        stage_cuts.append(reconstructed_stage)
+    return stage_cuts

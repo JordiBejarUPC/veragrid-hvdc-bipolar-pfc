@@ -383,6 +383,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
             fluid_level_0=fluid_level_0,
             fcf_cuts=fcf_cuts,
             discount_factor=self.options.discount_factor,
+            path_delay_steps=self.options.path_delay_steps,
             use_glsk_as_cost=self.options.opf_options.use_glsk_as_cost,
             add_losses_approximation=self.options.opf_options.add_losses_approximation,
             logger=self.logger,
@@ -596,6 +597,19 @@ class SddpDriver(TimeSeriesDriverTemplate):
         for s_idx in range(n_stages):
             self.results.stage_start_indices[s_idx] = int(stage_result_list[s_idx][0])
             self.results.stage_end_indices[s_idx] = int(stage_result_list[s_idx][-1])
+
+        # Warm-start from initial Benders cuts when provided
+        if self.options.initial_cuts is not None:
+            for s_idx in range(min(n_stages, len(self.options.initial_cuts))):
+                init_stage_list: List[SddpCut] = self.options.initial_cuts[s_idx]
+                cut_init: SddpCut
+                for cut_init in init_stage_list:
+                    self.results.stage_cuts[s_idx].append(cut_init)
+                    scn_init: int
+                    for scn_init in range(n_scn):
+                        self.results.scenario_stage_cuts[s_idx][scn_init].append(cut_init)
+        else:
+            pass
 
         # Initialize optional terminal salvage value cut at the final stage S-1
         if self.options.terminal_water_value > 0.0 or self.options.terminal_battery_value > 0.0:
