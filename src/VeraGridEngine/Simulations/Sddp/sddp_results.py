@@ -69,6 +69,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         "scenario_battery_energy",
         "scenario_battery_value",
         "scenario_total_cost",
+        "_converged_vec",
     )
 
     def __init__(
@@ -119,6 +120,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         :param clustering_results: Optional clustering results.
         :return: None.
         """
+        self._converged_vec: npt.NDArray[np.bool_] = np.empty(nt, dtype=bool)
         OptimalPowerFlowTimeSeriesResults.__init__(
             self,
             bus_names=bus_names,
@@ -201,6 +203,32 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioWaterValueFan)
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpStageBatteryValue)
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpScenarioBatteryEnergyFan)
+
+    @property
+    def converged(self) -> bool:
+        """
+        Return True when all modeled SDDP stages and time steps converged.
+
+        :return: Boolean convergence status.
+        """
+        if self._converged_vec is None or len(self._converged_vec) == 0:
+            return False
+        else:
+            return bool(np.all(self._converged_vec))
+
+    @converged.setter
+    def converged(self, value: Union[bool, npt.NDArray[np.bool_]]) -> None:
+        """
+        Set the convergence status from either a scalar boolean or a 1D boolean array.
+
+        :param value: Boolean scalar or 1D array of booleans.
+        :return: None.
+        """
+        if isinstance(value, (bool, np.bool_)):
+            n_t: int = len(self._converged_vec) if self._converged_vec is not None else 1
+            self._converged_vec = np.full(max(1, n_t), bool(value), dtype=bool)
+        else:
+            self._converged_vec = np.asarray(value, dtype=bool)
 
     def save_cuts_json(self, file_path: str) -> None:
         """
