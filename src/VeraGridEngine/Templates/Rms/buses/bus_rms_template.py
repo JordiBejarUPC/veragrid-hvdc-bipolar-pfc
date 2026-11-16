@@ -216,7 +216,6 @@ def dc_bus_rms_model_has_capacitive_state(bus_rms_model: Block) -> bool:
             and len(bus_rms_model.diff_vars) == 1
             and bus_rms_model.diff_vars[0] is vdc_derivative
             and vdc_derivative.base_var is vdc
-            and vdc.diff_var is vdc_derivative
             and len(bus_rms_model.algebraic_vars) == 1
             and bus_rms_model.algebraic_vars[0] is active_power
         )
