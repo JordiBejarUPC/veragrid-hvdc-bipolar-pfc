@@ -25,7 +25,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
-    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_source_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
+    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
@@ -394,7 +394,7 @@ def construct_native_dgs_equipment(
                 raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
             if source.uk is None or source.Pcu is None:
                 raise ValueError("ElmGenstat voltage source requires exported uk and Pcu")
-            block = build_dgs_elmgenstat_voltage_source_block(
+            block = build_dgs_elmgenstat_voltage_block(
                 system_base_mva, equipment_base, source.uk, source.Pcu * max(1, int(source.ngnum)))
             return apply_genstat_voltage_protection(block, source.umin or 0., source.uonthr, source.Tondelay)
         commands = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
