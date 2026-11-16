@@ -11,9 +11,6 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var, get_expression_vars
-from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.Injections.generator import Generator
-from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from trunk.power_factory_validation.elmsym_validation_20261110.validate_elmsym import run
 
@@ -38,14 +35,6 @@ def test_native_avr_held_inputs_have_one_storage_owner(relative_path: str) -> No
     """
     root: Path = Path(__file__).resolve().parents[3]
     grid: MultiCircuit = dgs_to_circuit(str(root/'src/tests/data/grids/DGS'/relative_path),
-def test_native_avr_held_inputs_have_one_storage_owner(relative_path: str) -> None:
-    """Canonical held UIDs cannot also survive as graphical unknown declarations.
-
-    :param relative_path: Fixture path from the repository root.
-    :return: None.
-    """
-    root: Path = Path(__file__).resolve().parents[3]
-    grid: MultiCircuit = dgs_to_circuit(str(root/relative_path),
                           use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS)
     host: Generator = next(device for device in grid.generators if device.name == 'G2')
@@ -54,10 +43,6 @@ def test_native_avr_held_inputs_have_one_storage_owner(relative_path: str) -> No
     parameters: set[int] = set(variable.uid for block in blocks
                                for collection in (block.event_dict, block.parameters, block.mode_dict)
                                for variable in collection)
-    algebraic: set[int] = set(variable.uid for block in blocks for variable in block.algebraic_vars)
-    host: Generator = next(device for device in grid.generators if device.name == 'G2')
-    blocks: list[Block] = host.rms_model.get_all_blocks()
-    parameters: set[int] = set(variable.uid for block in blocks for variable in block.event_dict)
     algebraic: set[int] = set(variable.uid for block in blocks for variable in block.algebraic_vars)
     assert parameters.isdisjoint(algebraic)
     held_names: set[str] = set(variable.name for block in blocks for variable in block.event_dict)
@@ -103,8 +88,8 @@ def test_native_avr_held_inputs_have_one_storage_owner(relative_path: str) -> No
 
 
 @pytest.mark.parametrize('relative_path,scenario', [
-    ('native_additional_pf2024/nine_bus_avr_mag_a.dgs', 'excitation_step'),
-    ('native_additional_pf2024/nine_bus_avr_scpt.dgs', 'cleared_fault'),
+    ('native_additional_pf2024/nine_bus_avr_mag_a.dgs', SynchronousScenario.ExcitationStep),
+    ('native_additional_pf2024/nine_bus_avr_scpt.dgs', SynchronousScenario.ClearedFault),
 ])
 def test_native_elmsym_disturbance_finishes(relative_path: str, scenario: SynchronousScenario, tmp_path: Path) -> None:
     """Require physical response and completion at unchanged solver tolerances.
@@ -115,7 +100,7 @@ def test_native_elmsym_disturbance_finishes(relative_path: str, scenario: Synchr
     :return: None.
     """
     root: Path = Path(__file__).resolve().parents[3]
-    result: dict[str, Any] = run(root/relative_path, scenario.value, .001, tmp_path)
+    result: dict[str, Any] = run(root/'src/tests/data/grids/DGS'/relative_path, scenario.value, .001, tmp_path)
     assert result['passed'], result
     assert result['compiled_storage_conflicts'] == 0
     assert result['final_time_s'] == pytest.approx(.5)

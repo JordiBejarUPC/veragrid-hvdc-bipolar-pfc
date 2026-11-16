@@ -5141,23 +5141,6 @@ def _internalize_initialized_dgs_slot_inputs(
     if initialization is not None and initialization.bindings is not None:
         bindings = initialization.bindings
         path = instance_path or bindings.assembly_path + (str(entry.element_id),)
-        # A declared port without a cable can hold its exported inc() value.
-        # Broken cables remain public; they must not become silent defaults.
-        # Generic slots may expose signals absent from the concrete controller.
-        # Those interface differences do not invalidate its other initialized
-        # inputs; diagnostics inside the concrete instance still block defaults.
-        malformed: bool = any(
-            diagnostic.instance_path == path
-            or (str(entry.slot_id) in diagnostic.source_ids
-                and diagnostic.issue != DgsConnectionIssue.INTERFACE_MISMATCH)
-            for diagnostic in bindings.connection_map.diagnostics)
-        if not malformed:
-            slot_input_names = bindings.connected_input_names(path)
-            slot_input_names.update(bindings.connection_map.unresolved_inputs.get(path, ()))
-        else:
-            pass
-    else:
-        pass
         # Resolve ownership per live signal. A frame slot may expose extra
         # ports absent from this concrete controller definition; diagnostics on
         # those unused ports must not disable inc() defaults for every input.

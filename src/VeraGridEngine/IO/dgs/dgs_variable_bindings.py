@@ -352,10 +352,6 @@ class DgsVariableBindings:
             # exported inc() value from becoming a held startup default.
             # Broken references are tracked separately as unresolved inputs.
             if declaration.category == DgsVariableCategory.INPUT and supplied and any(
-            # Empty optional slots declare graphical outputs without producing
-            # runtime values. Let initialized receivers retain their inc() value
-            # unless an executable producer or the assembly interface supplies it.
-            if declaration.category == DgsVariableCategory.INPUT and supplied and any(
                     self.connection_map.relations[edge].kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS)
                     for edge in self.connection_map.group_details[group].connection_indices):
                 names.add(declaration.name)
