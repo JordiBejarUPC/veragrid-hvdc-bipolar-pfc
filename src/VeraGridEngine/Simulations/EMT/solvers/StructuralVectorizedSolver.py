@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Tuple, Callable, List, Any, Dict, Union, Set, Optional
 import time
 import hashlib
-import os
 
 import numpy as np
 import numba as nb
@@ -882,7 +881,21 @@ class SparseADJacobian:
             use_cse: bool = True,
             dtype: Any = np.float64,
             verbose: bool = False,
+            ad_chunk_rows: int = 0,
     ) -> None:
+        """Build the sparse AD Jacobian evaluator.
+
+        :param equations: Residual equations, one per row.
+        :param variables: Ordered unknowns, one per column.
+        :param parameters: Runtime parameters read by the equations.
+        :param method: Integration method that defines the residual history.
+        :param use_cse: Apply common subexpression elimination in generated AD.
+        :param dtype: Numeric type of the Jacobian data.
+        :param verbose: Print compilation details.
+        :param ad_chunk_rows: Rows per generated AD kernel; 0 selects the
+            automatic compact tape for large systems and one kernel otherwise.
+        :return: None.
+        """
         self.verbose = verbose
         self.equations = equations
         self.variables = variables
@@ -997,7 +1010,7 @@ class SparseADJacobian:
         # repeats the entire expression graph for each color. A compact tape
         # shares one compiled interpreter across models and evaluates all colors
         # together. Keep explicitly requested chunked compilation available.
-        chunk_rows = int(os.environ.get("VERAGRID_EMT_AD_CHUNK_ROWS", "0"))
+        chunk_rows: int = int(ad_chunk_rows)
         self._tape = (build_structural_ad_tape(
             equations, variables, parameters, self.colors, self.J, method)
             if self.n_rows >= 20 and chunk_rows == 0 else None)
@@ -1155,7 +1168,7 @@ class StructuralVectorizedSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer', '_residual_buffer',
         '_trial_state_buffer', '_trial_residual_buffer', '_trial_residual_evaluator',
         '_backend_build_stats', '_last_runtime_stats', '_sparse_solver_backend_provider', '_sparse_factorization_manager', '_cancel_checker', '_progress_signal',
-        '_diff_base_var_indices', '_use_compiled_runtime_parameters',
+        '_diff_base_var_indices', '_use_compiled_runtime_parameters', '_ad_chunk_rows',
         '_last_factorization_parameter_snapshot', '_has_factorization_parameter_snapshot', '_last_macro_newton_iterations',
         '_confirming_base_state', '_last_factorization_step'
     ]
@@ -1176,7 +1189,8 @@ class StructuralVectorizedSolver:
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
                  newton_tolerance: float = 1.0e-6,
-                 use_compiled_runtime_parameters: bool = True)-> None:
+                 use_compiled_runtime_parameters: bool = True,
+                 ad_chunk_rows: int = 0)-> None:
         """
         :param problem: The DAE problem definition.
         :param t0: Initial time.
@@ -1195,9 +1209,11 @@ class StructuralVectorizedSolver:
         :type progress_signal: DummySignal | None
         :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at
             the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.
+        :param ad_chunk_rows: Rows per generated AD Jacobian kernel; 0 keeps the automatic backend.
         """
         self.problem = problem
         self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
+        self._ad_chunk_rows: int = int(ad_chunk_rows)
         self.t0 = t0
         self.t_end = t_end
         self.h = h
@@ -1404,7 +1420,8 @@ class StructuralVectorizedSolver:
         jacobian_build_t0 = time.perf_counter()
         if method not in self.jit_jacobians_ad:
             self.jit_jacobians_ad[method] = SparseADJacobian(
-                full_eq_list, self.sorted_vars, all_params, method, verbose=self.verbose
+                full_eq_list, self.sorted_vars, all_params, method, verbose=self.verbose,
+                ad_chunk_rows=self._ad_chunk_rows
             )
         self.vec_jacobian = self.jit_jacobians_ad[method]
         jacobian_build_s = time.perf_counter() - jacobian_build_t0

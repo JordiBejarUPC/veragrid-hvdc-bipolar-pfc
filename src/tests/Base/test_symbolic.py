@@ -8,6 +8,7 @@ import copy
 import json
 import pytest
 import math
+import time
 import numpy as np
 from typing import Any, Callable, Dict
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -38,7 +39,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, aflipflop
+from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, SampledValueLogic, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from tests.symbolic_block_roundtrip import parse_saved_blocks
 
@@ -1036,6 +1037,105 @@ def test_runtime_duplication_retains_only_explicit_external_network_edges() -> N
     assert measured.uid == remote.uid
 
 
+def _registry_edges_into(factory: VarFactory, substituted_vars: Dict[int, sym.Var]) -> list[tuple[int, int]]:
+    """Traverse the whole connection registry, keeping the edges into the given variables.
+
+    :param factory: Factory owning the registry.
+    :param substituted_vars: Variables keyed by stable identity.
+    :return: (incoming, substituted) stable-identity pairs in registry order.
+    """
+    edges: list[tuple[int, int]] = list()
+    for incoming_uid, connections in factory.get_connections_dict().items():
+        for connection in connections:
+            if connection.non_mutable_uid in substituted_vars:
+                edges.append((incoming_uid, connection.non_mutable_uid))
+    return edges
+
+
+def test_incoming_connections_follow_registry_order() -> None:
+    """The indexed lookup returns the same edges, in the same order, as a full registry traversal.
+
+    Removing and re-adding an incoming key moves it to the end of the registry,
+    duplicated records are kept, a key replaced outside the factory still
+    comes back in registry order, and a key deleted outside it is skipped.
+
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    v: list[sym.Var] = [factory.add_var(name=f"v{i}") for i in range(8)]
+    factory.add_connection(var_to_subs=v[4], incoming_var=v[0])
+    factory.add_connection(var_to_subs=v[5], incoming_var=v[1])
+    factory.add_network_connection(var_to_subs=v[6], incoming_var=v[2])
+    factory.add_connection(var_to_subs=v[7], incoming_var=v[3])
+    factory.add_connection(var_to_subs=v[5], incoming_var=v[3])
+    # v0 leaves the registry and comes back after v3.
+    factory.remove_connection(var_to_disconnect=v[4], outgoing_var=v[0])
+    factory.add_connection(var_to_subs=v[4], incoming_var=v[0])
+    factory.add_connection(var_to_subs=v[7], incoming_var=v[0])
+    # A duplicated record, as left by older restore cycles.
+    factory.parse_connections_dict({v[1].non_mutable_uid: [
+        {"type": "Connection", "non_mutable_uid": v[5].non_mutable_uid, "name": "v5", "uid": v[5].uid}]})
+    owned: Dict[int, sym.Var] = {var.non_mutable_uid: var for var in (v[4], v[5], v[7])}
+
+    assert factory.get_incoming_connections(owned) == _registry_edges_into(factory, owned)
+    assert [incoming for incoming, _ in factory.get_incoming_connections(owned)] == [
+        v[1].non_mutable_uid, v[1].non_mutable_uid, v[3].non_mutable_uid, v[3].non_mutable_uid,
+        v[0].non_mutable_uid, v[0].non_mutable_uid]
+
+    # A key deleted and re-created outside the factory moves to the end.
+    registry: Dict[int, list[Connection]] = factory.get_connections_dict()
+    moved: list[Connection] = registry.pop(v[1].non_mutable_uid)
+    registry[v[1].non_mutable_uid] = list(moved)
+
+    assert factory.get_incoming_connections(owned) == _registry_edges_into(factory, owned)
+    assert factory.get_incoming_connections(owned)[-1][0] == v[1].non_mutable_uid
+
+    # A key deleted outside the factory drops out of the result.
+    del registry[v[3].non_mutable_uid]
+    fed_by_v3_and_v0: Dict[int, sym.Var] = {v[7].non_mutable_uid: v[7]}
+
+    assert factory.get_incoming_connections(owned) == _registry_edges_into(factory, owned)
+    assert factory.get_incoming_connections(fed_by_v3_and_v0) == [(v[0].non_mutable_uid, v[7].non_mutable_uid)]
+
+
+def test_runtime_duplication_cost_does_not_grow_with_the_registry() -> None:
+    """Duplicating one device model must not traverse the whole circuit factory.
+
+    A circuit import duplicates one template per device into the same factory,
+    so a per-call cost proportional to the factory makes the import quadratic.
+
+    :return: None.
+    """
+
+    def median_ms(unrelated: int) -> float:
+        factory: VarFactory = VarFactory()
+        remote: sym.Var = factory.add_var("remote_bus_voltage")
+        measured: sym.Var = factory.add_var("measurement_input")
+        internal: sym.Var = factory.add_var("internal_input")
+        output: sym.Var = factory.add_var("measured_output")
+        source: Block = Block(in_vars=list((measured, internal)), algebraic_vars=list((output,)),
+                              algebraic_eqs=list((output - measured - internal,)), out_vars=list((output,)))
+        factory.add_network_connection(measured, remote)
+        factory.add_connection(internal, output)
+        for i in range(unrelated):
+            a: sym.Var = factory.add_var(f"a{i}")
+            if i % 4 == 0:
+                factory.add_connection(factory.add_var(f"b{i}"), a)
+
+        samples: list[float] = list()
+        for _ in range(15):
+            t0: float = time.perf_counter()
+            runtime: Block = duplicate_block(source, factory, preserve_external_network_connections=True)
+            samples.append(1000.0 * (time.perf_counter() - t0))
+            assert runtime.in_vars[0].uid == remote.uid
+        return float(np.median(samples))
+
+    small: float = median_ms(unrelated=100)
+    large: float = median_ms(unrelated=100_000)
+
+    assert large < 5.0 * small + 1.0, (small, large)
+
+
 def test_block_diagram_parse_accepts_empty_legacy_payload() -> None:
     """
     Check that empty legacy diagram payloads load as empty diagrams.
@@ -1657,6 +1757,65 @@ def test_block_update_model_replaces_complete_symbolic_interface() -> None:
     assert child_block.var_mapping["signal"] is replacement_var
     assert original_var not in child_block.algebraic_eqs[0].get_vars()
     assert replacement_var in child_block.algebraic_eqs[0].get_vars()
+
+
+def _selector_block() -> tuple[Block, sym.Var, sym.Var]:
+    """Build a selector whose condition is one block's output, beside an unrelated variable of the same name.
+
+    Graphical DSL macros give many outputs the same port name (``yo``), so two different variables
+    in one model can share a name.
+
+    :return: Block, the condition variable and the unrelated namesake.
+    """
+    condition: sym.Var = sym.Var(name="yo")
+    namesake: sym.Var = sym.Var(name="yo")
+    selector: sym.Var = sym.Var(name="selector")
+    block: Block = Block(
+        name="filter",
+        in_vars=list((condition,)),
+        algebraic_vars=list((namesake,)),
+        algebraic_eqs=list((namesake - sym.Const(1.0),)),
+        procedural_logic=list((SampledValueLogic(output_var_name=selector.name, output_var_uid=selector.uid,
+                                                 source_expr=condition - sym.Const(0.5), name=selector.name),)),
+    )
+    return block, condition, namesake
+
+
+def test_replacing_a_variable_keeps_procedural_logic_on_its_namesake() -> None:
+    """Replacing one variable must not rewire procedural logic that reads another variable of the same name.
+
+    :return: None.
+    """
+    block, condition, namesake = _selector_block()
+    replacement: sym.Var = sym.Var(name="iqref")
+    hash_before: str = block.content_hash
+
+    block.update_model(old=namesake, new=replacement)
+
+    source_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+    assert source_uids == {condition.uid}
+    assert block.content_hash != hash_before
+
+
+def test_bulk_replacement_keeps_procedural_logic_on_its_namesake() -> None:
+    """The bulk replacement must rewire procedural logic by identity only, like the single one.
+
+    :return: None.
+    """
+    block, condition, namesake = _selector_block()
+    replacement: sym.Var = sym.Var(name="iqref")
+    measured: sym.Var = sym.Var(name="measured")
+
+    hash_before: str = block.content_hash
+    block.update_model_bulk({namesake: replacement})
+    unchanged_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+    hash_after_namesake: str = block.content_hash
+    block.update_model_bulk({condition: measured})
+    rewired_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+
+    assert unchanged_uids == {condition.uid}
+    assert rewired_uids == {measured.uid}
+    assert len({hash_before, hash_after_namesake, block.content_hash}) == 3
 
 
 # -----------------------------------------------------------------------------

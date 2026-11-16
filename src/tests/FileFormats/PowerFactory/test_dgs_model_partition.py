@@ -5,6 +5,7 @@
 """Check deterministic DGS ownership and cross-device symbolic connections."""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -31,7 +32,7 @@ from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from scipy.sparse import csc_matrix
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType
 
@@ -246,37 +247,49 @@ def test_partitioned_models_survive_native_archive(tmp_path: Path) -> None:
     assert len(second.rms_model.diagram.con_data) > 0
 
 
+def _dfig_export_variant(path: Path, reactor_values: tuple[str, str] | None) -> Path:
+    """Write the tracked DFIG re-export with its ElmGenstat uk/Pcu columns replaced or removed.
+
+    :param path: Destination of the variant; the tracked fixture stays intact.
+    :param reactor_values: (uk, Pcu) text for every ElmGenstat row, or None to drop both
+        columns as in the original PowerFactory export.
+    :return: The written path.
+    """
+    source: Path = Path(__file__).resolve().parents[2] / "data" / "grids" / "DGS" / "DFIG_RMS_v5_Export.dgs"
+    rows: list[str] = list()
+    columns: list[int] = list()
+    row: str
+    for row in source.read_bytes().decode("latin-1").splitlines():
+        fields: list[str] = row.split(";")
+        if row.startswith("$$"):
+            # Header fields start with the table name; data fields start with the ID.
+            columns = (list(index - 1 for index, name in enumerate(fields) if name.split("(")[0] in ("uk", "Pcu"))
+                       if fields[0] == "$$ElmGenstat" else list())
+            if columns and reactor_values is None:
+                fields = list(name for index, name in enumerate(fields) if index - 1 not in columns)
+            else:
+                pass
+        elif columns and row.lstrip()[:1].isdigit():
+            if reactor_values is None:
+                fields = list(value for index, value in enumerate(fields) if index not in columns)
+            else:
+                fields[columns[0]], fields[columns[1]] = reactor_values
+        else:
+            pass
+        rows.append(";".join(fields))
+    path.write_bytes(("\n".join(rows) + "\n").encode("latin-1"))
+    return path
+
+
 def test_dfig_import_activates_both_devices_and_preserves_measurement_locations(tmp_path: Path) -> None:
     """Exercise file-open wiring with explicit native reactor test parameters.
 
-    :param tmp_path: Temporary completed fixture; the original export stays intact.
+    :param tmp_path: Temporary completed fixture; the tracked export stays intact.
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / "trunk/dynamics/DFIG_RMS_v5_Export.dgs"
-    if not path.is_file():
-        pytest.skip("Local PowerFactory DFIG export is unavailable")
-    else:
-        pass
-    # This wiring/initialization fixture supplies the reactor data now required
-    # by the native voltage-source contract. These are explicit test values,
-    # not defaults inferred for the original user export.
-    rows: list[str] = list()
-    in_genstat: bool = False
-    row: str
-    for row in path.read_text().splitlines():
-        if row.startswith("$$"):
-            in_genstat = row.startswith("$$ElmGenstat;")
-            if in_genstat:
-                row += ";uk(r);Pcu(r)"
-            else:
-                pass
-        elif in_genstat and row.lstrip()[:1].isdigit():
-            row += ";10;0"
-        else:
-            pass
-        rows.append(row)
-    complete_path: Path = tmp_path / "dfig_with_explicit_reactors.dgs"
-    complete_path.write_text("\n".join(rows) + "\n")
+    # Explicit series-reactor test values (uk=10 %, Pcu=0) on the tracked
+    # re-export, so the voltage sources carry a non-ideal impedance.
+    complete_path: Path = _dfig_export_variant(tmp_path / "dfig_with_explicit_reactors.dgs", ("10", "0"))
     logger: Logger = Logger()
     grid: MultiCircuit = dgs_to_circuit(str(complete_path), use_dynamic_information=True,
                                        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
@@ -374,6 +387,51 @@ def test_native_voltage_source_obeys_voltage_commands_and_power_base() -> None:
     assert block.algebraic_eqs[-2].eval_uid(bindings) == pytest.approx(-0.01)
 
 
+def test_dfig_export_without_series_reactor_assembles_ideal_sources_and_initializes() -> None:
+    """Import the PF DFIG re-export whose iSimModel=2 sources declare uk=0, Pcu=0.
+
+    The tracked fixture is checked against its sha256 record. Both sources must
+    be active ideal voltage sources whose explicit start satisfies their own
+    rows. The network-level initial residual is pre-existing controller data
+    and is only required to be finite here.
+
+    :return: None.
+    """
+    folder: Path = Path(__file__).resolve().parents[2] / "data" / "grids" / "DGS"
+    path: Path = folder / "DFIG_RMS_v5_Export.dgs"
+    expected_hash: str = (folder / "DFIG_RMS_v5_Export.dgs.sha256").read_text().split()[0]
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_hash
+    logger: Logger = Logger()
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+                                       dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    assert not any("kept inactive" in entry.msg for entry in logger.entries), str(logger)
+    devices: list[StaticGenerator] = list(device for device in grid.static_generators if device.idtag in ("965", "966"))
+    assert len(devices) == 2
+    assert all(device.active and device.rms_template is not None for device in devices)
+    sources: list[Block] = list(block for device in devices for block in device.rms_model.get_all_blocks()
+                                if list(variable.name for variable in block.algebraic_vars)
+                                == list(("Pg", "Qg", "Pe", "Qgen", "Vt_r", "Vt_i", "It_r", "It_i")))
+    assert len(sources) == 2
+    pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
+    assert pf.converged
+    problem: RmsProblemDae = RmsProblemDae(
+        grid, RmsOptions(time_step=0.001, simulation_time=0.001), pf, logger=logger)
+    problem.set_events_group(None)
+    initial: np.ndarray = problem.get_x0()
+    differentials: np.ndarray = np.zeros(problem.get_diff_var_number())
+    assert np.all(np.isfinite(initial))
+    assert np.all(np.isfinite(problem.get_j22(initial, differentials, 0.001).data))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        residual: np.ndarray = problem.rhs_algebraic(initial, differentials)
+    assert np.isfinite(np.linalg.norm(residual, np.inf))
+    bindings: dict[int, float] = dict((uid, float(initial[index])) for uid, index in problem.uid2idx_vars.items())
+    source: Block
+    equation: Expr
+    for source in sources:
+        for equation in source.algebraic_eqs:
+            assert equation.eval_uid(bindings) == pytest.approx(0.0, abs=1e-9)
+
+
 @pytest.mark.parametrize("blocked", ("service", "selection"))
 def test_partition_respects_native_service_and_selected_root(blocked: str) -> None:
     """Reject a composite whose native hosts do not all select the active root.
@@ -434,16 +492,13 @@ def test_partition_owns_procedural_logic_once_and_finalization_is_idempotent() -
     assert list(len(device.rms_model.children) for device in grid.generators) == before
 
 
-def test_legacy_dfig_missing_reactor_parameters_is_reported_without_wrong_equipment() -> None:
+def test_legacy_dfig_missing_reactor_parameters_is_reported_without_wrong_equipment(tmp_path: Path) -> None:
     """Keep an incomplete voltage-source export inspectable without guessing Z.
 
+    :param tmp_path: Temporary export without the uk/Pcu columns, as older PF exports.
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / "trunk/dynamics/DFIG_RMS_v5_Export.dgs"
-    if not path.is_file():
-        pytest.skip("Local PowerFactory DFIG export is unavailable")
-    else:
-        pass
+    path: Path = _dfig_export_variant(tmp_path / "dfig_without_reactor_columns.dgs", None)
     logger: Logger = Logger()
     grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
         dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)

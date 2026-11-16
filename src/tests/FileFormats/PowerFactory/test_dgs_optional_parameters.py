@@ -168,7 +168,7 @@ def _dgs_record(values):
 
 
 def _partial_native_load_fixture(destination,omitted=(),replacements=None):
-    source = Path(__file__).resolve().parents[4]/'trunk/power_factory_validation/dgs_contract_variants/data/native_elmlod_pf2024/load_nonlinear_delay.dgs'
+    source = Path(__file__).resolve().parents[2]/'data/grids/DGS/native_elmlod_pf2024/load_nonlinear_delay.dgs'
     lines = []
     columns = []
     selected = False

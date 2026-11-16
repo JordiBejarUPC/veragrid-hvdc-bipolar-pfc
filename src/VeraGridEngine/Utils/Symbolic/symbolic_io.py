@@ -4147,35 +4147,25 @@ def duplicate_block(block: Block, var_factory: VarFactory,
     # Find that boundary before reading the circuit-wide connection registry.
     owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
     external_source_vars: Dict[int, Var] = dict()
+    external_source: Var | None
 
     # Freeze only edges which can be replayed on this clone. Default device
-    # preparation copies thousands of small blocks into a large shared factory;
-    # copying every unrelated edge and variable for each block is quadratic.
+    # preparation copies thousands of small blocks into a large shared factory,
+    # so the factory hands back only the edges into this block's variables.
     original_connections: List[tuple[int, int]] = list()
     incoming_non_mutable_uid: int
-    connections: List[Connection]
-    connection: Connection
-    owned_target: Var | None
-    registered_source: Var | None
-    for incoming_non_mutable_uid, connections in var_factory.get_connections_dict().items():
+    substituted_non_mutable_uid: int
+    for incoming_non_mutable_uid, substituted_non_mutable_uid in var_factory.get_incoming_connections(
+            owned_source_vars):
         if incoming_non_mutable_uid in owned_source_vars:
-            for connection in connections:
-                if connection.non_mutable_uid in owned_source_vars:
-                    original_connections.append((incoming_non_mutable_uid, connection.non_mutable_uid))
-                else:
-                    pass
-        elif preserve_external_network_connections:
-            for connection in connections:
-                owned_target = owned_source_vars.get(connection.non_mutable_uid, None)
-                if owned_target is not None and owned_target.network_conn:
-                    registered_source = var_factory.get_vars_dict().get(incoming_non_mutable_uid, None)
-                    if registered_source is not None:
-                        external_source_vars[incoming_non_mutable_uid] = registered_source
-                        original_connections.append((incoming_non_mutable_uid, connection.non_mutable_uid))
-                    else:
-                        pass
-                else:
-                    pass
+            original_connections.append((incoming_non_mutable_uid, substituted_non_mutable_uid))
+        elif preserve_external_network_connections and owned_source_vars[substituted_non_mutable_uid].network_conn:
+            external_source = var_factory.get_vars_dict().get(incoming_non_mutable_uid, None)
+            if external_source is not None:
+                external_source_vars[incoming_non_mutable_uid] = external_source
+                original_connections.append((incoming_non_mutable_uid, substituted_non_mutable_uid))
+            else:
+                pass
         else:
             pass
 
@@ -4194,7 +4184,6 @@ def duplicate_block(block: Block, var_factory: VarFactory,
     # Restore every connection whose source and substituted target both belong
     # to the duplicated tree. The registry key is the incoming variable that
     # remains intact; each Connection identifies the variable whose UID changes.
-    substituted_non_mutable_uid: int
     cloned_incoming_var: Var | None
     cloned_var_to_substitute: Var | None
     for incoming_non_mutable_uid, substituted_non_mutable_uid in original_connections:
@@ -4222,7 +4211,7 @@ def duplicate_block(block: Block, var_factory: VarFactory,
             else:
                 pass
         elif preserve_external_network_connections and substituted_non_mutable_uid in owned_source_vars:
-            external_source: Var | None = external_source_vars.get(incoming_non_mutable_uid, None)
+            external_source = external_source_vars.get(incoming_non_mutable_uid, None)
             cloned_external_target: Var | None = source_non_mutable_uid_to_new_var.get(substituted_non_mutable_uid,
                                                                                        None)
             # Only explicit network edges may cross a runtime instance's
@@ -4262,20 +4251,15 @@ def duplicate_block_across_factories(
     owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
     source_connections: List[tuple[int, int]] = list()
     incoming_non_mutable_uid: int
-    connection_records: List[Connection]
-    connection_record: Connection
-    for incoming_non_mutable_uid, connection_records in (
-            source_var_factory.get_connections_dict().items()
+    substituted_non_mutable_uid: int
+    for incoming_non_mutable_uid, substituted_non_mutable_uid in (
+            source_var_factory.get_incoming_connections(owned_source_vars)
     ):
         if incoming_non_mutable_uid in owned_source_vars:
-            for connection_record in connection_records:
-                if connection_record.non_mutable_uid in owned_source_vars:
-                    source_connections.append((
-                        incoming_non_mutable_uid,
-                        connection_record.non_mutable_uid,
-                    ))
-                else:
-                    pass
+            source_connections.append((
+                incoming_non_mutable_uid,
+                substituted_non_mutable_uid,
+            ))
         else:
             pass
 
@@ -4363,28 +4347,20 @@ def duplicate_block_vars_uid(
     source_non_mutable_uid: int
     source_connections: List[Connection]
     source_connection: Connection
-    duplicated_connections: List[Connection]
-    target_connection_graph: Dict[int, List[Connection]] = target_var_factory.get_connections_dict()
 
     # Copy only edges fully contained in the duplicated tree. A device block is
     # not allowed to import foreign variables into the editor-owned factory.
     for source_non_mutable_uid, source_connections in source_var_factory.get_connections_dict().items():
         if source_non_mutable_uid in source_non_mutable_uid_to_new_var:
-            duplicated_connections = list()
             for source_connection in source_connections:
                 if source_connection.non_mutable_uid in source_non_mutable_uid_to_new_var:
-                    duplicated_connections.append(Connection(
+                    target_var_factory.append_connection_record(source_non_mutable_uid, Connection(
                         non_mutable_uid=source_connection.non_mutable_uid,
                         name=source_connection.name,
                         uid=source_connection.uid,
                     ))
                 else:
                     pass
-
-            if len(duplicated_connections) > 0:
-                target_connection_graph[source_non_mutable_uid] = duplicated_connections
-            else:
-                pass
         else:
             pass
 

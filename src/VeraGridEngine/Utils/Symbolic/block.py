@@ -2520,10 +2520,11 @@ class Block:
                 pass
 
         if self.procedural_logic:
-            procedural_var_mapping: Dict[Expr | str, Expr] = dict((
-                (old, new),
-                (old.name, new),
-            ))
+            # Identity only: models built from graphical macros hold many
+            # variables with the same port name, so a name key would rewire
+            # procedural logic that reads an unrelated namesake. Stored output
+            # names still follow the Var pair (old.name -> new.name).
+            procedural_var_mapping: Dict[Expr | str, Expr] = dict(((old, new),))
             self.procedural_logic = list(
                 entry.remap(procedural_var_mapping)
                 for entry in self.procedural_logic
@@ -2602,13 +2603,14 @@ class Block:
         var_pf_ref: VarPowerFlowReferenceType
         mdl_var: Var | None
 
+        # Identity only, as in update_equations: a name key would also rewire
+        # unrelated namesakes read by procedural logic.
         substitutions: Dict[Expr | str, Expr] = dict()
         for old_var, new_var in var_mapping.items():
             substitutions[old_var] = new_var
 
         for old_var, replacement_var in var_mapping.items():
             procedural_var_mapping[old_var] = replacement_var
-            procedural_var_mapping[old_var.name] = replacement_var
 
         for i, eq in enumerate(self.algebraic_eqs):
             self.algebraic_eqs[i] = eq.subs(substitutions)

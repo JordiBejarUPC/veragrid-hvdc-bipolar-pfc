@@ -9,7 +9,7 @@ from typing import Dict, List, Set
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_source_block
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
@@ -709,7 +709,7 @@ def build_dgs_elmgenstat_fallback(
                 device=device.name, device_class='ElmGenstat', value=f'iSimModel={model}')
         try:
             if model == 2:
-                block = build_dgs_elmgenstat_voltage_source_block(
+                block = build_dgs_elmgenstat_voltage_block(
                     circuit.Sbase, source.sgn * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1),
                     source.uk, source.Pcu * (max(1, int(source.ngnum)) if device.idtag == source.ID else 1))
                 # No executable controller: hold its voltage boundary at the

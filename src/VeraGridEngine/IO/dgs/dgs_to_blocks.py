@@ -24,6 +24,8 @@ from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
     DgsConnectionIssue, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
 )
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import (
+    DgsSharedInstance, DgsSharedInstanceRole, build_dgs_shared_instances)
 from VeraGridEngine.IO.dgs.dgs_events import (
     DgsEventAdapter, DgsEventDeclaration, DgsEventSource, DgsEventTemporalTrigger,
     read_dgs_event, split_dgs_call_arguments,
@@ -2811,6 +2813,8 @@ class DgsGraphicalIndexes:
     :param node_by_id: Graphical objects keyed by DGS identifier.
     :param node_signals: Signal names attached to each graphical object.
     :param element_by_id: Parsed DGS elements keyed by identifier.
+    :param shared_instances: DSL instances read by composites that do not own them, keyed by (composite FID,
+        element FID).
     """
 
     __slots__ = (
@@ -2819,6 +2823,7 @@ class DgsGraphicalIndexes:
         "node_signals",
         "element_by_id",
         "connection_map",
+        "shared_instances",
     )
 
     def __init__(
@@ -2827,6 +2832,7 @@ class DgsGraphicalIndexes:
         node_by_id: Dict[str, object],
         node_signals: Dict[str, Set[str]],
         element_by_id: Dict[str, object],
+        shared_instances: Dict[Tuple[str, str], DgsSharedInstance] | None = None,
     ) -> None:
         """Store the indexes reused by graphical slot materialization.
 
@@ -2835,6 +2841,7 @@ class DgsGraphicalIndexes:
         :param node_by_id: Graphical objects keyed by DGS identifier.
         :param node_signals: Signal names attached to each graphical object.
         :param element_by_id: Parsed DGS elements keyed by identifier.
+        :param shared_instances: DSL instances read by composites that do not own them.
         :return: None.
         """
         self.adjacency: Dict[str, Set[str]] = adjacency
@@ -2842,6 +2849,8 @@ class DgsGraphicalIndexes:
         self.node_signals: Dict[str, Set[str]] = node_signals
         self.element_by_id: Dict[str, object] = element_by_id
         self.connection_map: DgsDynamicConnectionMap | None = None
+        self.shared_instances: Dict[Tuple[str, str], DgsSharedInstance] = (
+            dict() if shared_instances is None else shared_instances)
 
 
 class DgsDirectRootBuildResult:
@@ -5722,6 +5731,16 @@ def build_direct_root_elmcomp_block(
                     else:
                         pass
         else:
+            shared: DgsSharedInstance | None = graphical_indexes.shared_instances.get(
+                (_normalize_dgs_pointer_id(result.root_element.ID), str(entry.element_id)), None)
+            if shared is not None and shared.role == DgsSharedInstanceRole.OwnerMismatch:
+                raise ValueError(f"Shared DSL instance owner differs from the composite wiring it: "
+                                 f"{shared.describe()}")
+            elif shared is not None and shared.role == DgsSharedInstanceRole.Reference:
+                # The owner builds the instance; bind_dgs_shared_instances links its outputs here.
+                continue
+            else:
+                pass
             if entry.type_id is None:
                 raise ValueError(
                     "Direct dynamic instance has no resolved BlkDef FID"
@@ -6494,6 +6513,7 @@ def build_dgs_graphical_indexes(
             circuit=circuit,
             excluded_element_ids=excluded_element_ids,
         ),
+        shared_instances=build_dgs_shared_instances(circuit=circuit),
     )
 
 

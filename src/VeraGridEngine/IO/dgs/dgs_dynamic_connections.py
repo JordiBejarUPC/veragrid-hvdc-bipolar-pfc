@@ -1117,7 +1117,14 @@ class _ConnectionBuilder:
             slot_id: str | None
             equipment_id: str | None
             for slot_id, equipment_id in zip(composite.pblk, composite.pelm):
-                slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                if _normalize_dgs_pointer_id(slot_id):
+                    slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                else:
+                    # An element listed in a composite row whose frame slot is empty has no
+                    # interface in the frame, so it carries no signal.
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
+                        path, (composite.ID, _normalize_dgs_pointer_id(equipment_id)),
+                        'Composite element without a frame slot is ignored'))
             selected.update(slots)
             # Public labels classify native adapters; private slot names retain
             # the executable interface. Both come from the same source plan.
@@ -1336,6 +1343,19 @@ class _ConnectionBuilder:
             elif target in nodes:
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
                     path, (cable.ID, _normalize_dgs_pointer_id(cable.pnodfrom)), 'Cable producer is absent from the current instance'))
+                # A cable naming an absent producer FID is broken. When the
+                # concrete definition declares its receiving input, that input
+                # stays a live unresolved input instead of a silent inc() held
+                # default. Ports absent from the definition resolve to no
+                # declaration; an empty source is a disconnected input instead.
+                if target != definition_id and cable.iconto in (0, 1) and _normalize_dgs_pointer_id(cable.pnodfrom):
+                    member: int
+                    for member in nodes[target].ports.get((DgsVariableCategory.INPUT, cable.inodto), tuple()):
+                        receiver: DgsDynamicVariable = self.variables[member]
+                        pending: tuple[str, ...] = self.unresolved_inputs.get(receiver.instance_path, tuple())
+                        self.unresolved_inputs[receiver.instance_path] = tuple(sorted(set(pending + (receiver.name,))))
+                else:
+                    pass
             else:
                 pass
         if composite is not None:

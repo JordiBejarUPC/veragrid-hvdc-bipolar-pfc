@@ -11,7 +11,6 @@ from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType,
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, cos, sin
 from VeraGridEngine.Utils.Symbolic.block import Block
-import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
 def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template") -> RmsModelTemplate:
@@ -59,28 +58,30 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
 
     block.event_dict[u] = vfactory.add_const(1)
 
-    block.algebraic_vars = list((Pf, Pt, Qf, Qt))
+    # Preserve the established trajectory layout while pairing each unknown
+    # with its own terminal residual below.
+    block.algebraic_vars = [Pf, Pt, Qf, Qt]
 
 
     # Physical shunt loss is split equally between the two terminal powers.
     pi2: float = np.pi / 2
     voltage_from: Expr = inputs[0] / tap_from
     voltage_to: Expr = inputs[2] / tap_to
-    block.algebraic_eqs = list((
+    block.algebraic_eqs = [
         Pf - u * (voltage_from ** 2 * (g + gsh / 2) - g * voltage_from * voltage_to * cos(inputs[1] - inputs[3]) + b * voltage_from * voltage_to * cos(inputs[1] - inputs[3] + pi2)),
-        Qf - u * (voltage_from ** 2 * (-bsh / 2 - b) - g * voltage_from * voltage_to * sin(inputs[1] - inputs[3]) + b * voltage_from * voltage_to * sin(inputs[1] - inputs[3] + pi2)),
         Pt - u * (voltage_to ** 2 * (g + gsh / 2) - g * voltage_to * voltage_from * cos(inputs[3] - inputs[1]) + b * voltage_to * voltage_from * cos(inputs[3] - inputs[1] + pi2)),
+        Qf - u * (voltage_from ** 2 * (-bsh / 2 - b) - g * voltage_from * voltage_to * sin(inputs[1] - inputs[3]) + b * voltage_from * voltage_to * sin(inputs[1] - inputs[3] + pi2)),
         Qt - u * (voltage_to ** 2 * (-bsh / 2 - b) - g * voltage_to * voltage_from * sin(inputs[3] - inputs[1]) + b * voltage_to * voltage_from * sin(inputs[3] - inputs[1] + pi2)),
-    ))
+    ]
 
     block.in_vars = inputs
-    block.out_vars = list((Pf, Pt, Qf, Qt))
+    block.out_vars = [Pf, Pt, Qf, Qt]
 
     block.name = name
 
     templ.block.children.append(block)
 
-    templ.block.external_mapping = dict({
+    templ.block.external_mapping = {
         VarPowerFlowReferenceType.Vaf: inputs[1],
         VarPowerFlowReferenceType.Vat: inputs[3],
         VarPowerFlowReferenceType.Vmf: inputs[0],
@@ -89,22 +90,22 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
         VarPowerFlowReferenceType.Pt: Pt,
         VarPowerFlowReferenceType.Qf: Qf,
         VarPowerFlowReferenceType.Qt: Qt,
-    })
+    }
 
     # Static mappings belong to the same child that declares their parameter
     # targets. The root only exposes the external terminal interface, while the
     # recursive RMS/EMT mapper visits this physical line block directly.
-    block.api_obj_mapping = dict({
+    block.api_obj_mapping = {
         ParamPowerFlowReferenceType.g: g,
         ParamPowerFlowReferenceType.b: b,
         ParamPowerFlowReferenceType.bsh: bsh,
         ParamPowerFlowReferenceType.shunt_g_pu: gsh,
         ParamPowerFlowReferenceType.vtap_f: tap_from,
         ParamPowerFlowReferenceType.vtap_t: tap_to,
-    })
+    }
 
     templ.block.in_vars = inputs
-    templ.block.out_vars = list((Pf, Pt, Qf, Qt))
+    templ.block.out_vars = [Pf, Pt, Qf, Qt]
 
     templ.comment = 'AC line RMS pi-equivalent model'
     return templ
@@ -295,7 +296,10 @@ def get_ideal_ac_connector_rms_template(
         reference=VarPowerFlowReferenceType.Qt,
     )
     conduction_status: Var = vfactory.add_var("u")
-    topology_constraint_status: Var = vfactory.add_var("c_topology")
+    topology_constraint_status: Var = vfactory.add_var(
+        "c_topology",
+        reference=VarPowerFlowReferenceType.topology_constraint_status,
+    )
     constraint_mode: Expr = conduction_status * topology_constraint_status
 
     # Closed connectors conserve P/Q and contract both polar-voltage
@@ -344,6 +348,8 @@ def get_ideal_ac_connector_rms_template(
         VarPowerFlowReferenceType.Pt: active_power_to,
         VarPowerFlowReferenceType.Qf: reactive_power_from,
         VarPowerFlowReferenceType.Qt: reactive_power_to,
+        # Published by reference so the RMS assembler never relies on its name.
+        VarPowerFlowReferenceType.topology_constraint_status: topology_constraint_status,
     })
     template.block.api_obj_mapping = dict()
     template.block.in_vars = inputs
