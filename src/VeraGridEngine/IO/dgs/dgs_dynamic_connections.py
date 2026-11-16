@@ -1117,7 +1117,14 @@ class _ConnectionBuilder:
             slot_id: str | None
             equipment_id: str | None
             for slot_id, equipment_id in zip(composite.pblk, composite.pelm):
-                slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                if _normalize_dgs_pointer_id(slot_id):
+                    slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                else:
+                    # An element listed in a composite row whose frame slot is empty has no
+                    # interface in the frame, so it carries no signal.
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
+                        path, (composite.ID, _normalize_dgs_pointer_id(equipment_id)),
+                        'Composite element without a frame slot is ignored'))
             selected.update(slots)
             # Public labels classify native adapters; private slot names retain
             # the executable interface. Both come from the same source plan.

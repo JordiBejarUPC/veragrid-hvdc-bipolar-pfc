@@ -405,6 +405,44 @@ def test_missing_reference_and_unknown_native_interface_are_reported() -> None:
     assert any(item.issue == DgsConnectionIssue.MISSING_REFERENCE for item in result.diagnostics)
 
 
+def test_composite_element_without_frame_slot_is_ignored_and_reported() -> None:
+    """A composite row with an empty pblk keeps the rest of the circuit buildable.
+
+    The DFIG RSC composite lists the MechPower ElmDsl against an empty slot. That
+    element has no frame interface, so native command binding must not look it up.
+
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    source.blkdefs.extend((_definition('frame'), _definition('control', outputs=('x',))))
+    composite: ElmComp = ElmComp()
+    composite.ID = 'model'
+    composite.typ_id = 'frame'
+    composite.pblk = ['', 'controller_slot', 'meter_slot']
+    composite.pelm = ['orphan', 'controller', 'meter']
+    source.elmcomps.append(composite)
+    identifier: str
+    for identifier in ('orphan', 'controller'):
+        controller: ElmDsl = ElmDsl()
+        controller.ID = identifier
+        controller.typ_id = 'control'
+        source.elmdsls.append(controller)
+    meter: StaVmea = StaVmea()
+    meter.ID = 'meter'
+    source.stavmeas.append(meter)
+    controller_slot: BlkSlot = BlkSlot()
+    controller_slot.ID = 'controller_slot'
+    controller_slot.outputs = ['x']
+    meter_slot: BlkSlot = BlkSlot()
+    meter_slot.ID = 'meter_slot'
+    meter_slot.inputs = ['x']
+    source.blkslots.extend((controller_slot, meter_slot))
+    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    assert any(item.issue == DgsConnectionIssue.MISSING_REFERENCE and item.source_ids == ('model', 'orphan')
+               for item in result.diagnostics)
+    assert not any(variable.instance_path[-1:] == ('orphan',) for variable in result.variables)
+
+
 def test_nested_alias_chain_is_transitive_before_symbolic_creation() -> None:
     """Three lexical names referring to one nested state form one group.
 
