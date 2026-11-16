@@ -198,9 +198,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBendersCuts)
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpConvergence)
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBidCurves)
+
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpStageWaterValue)
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioFluidLevelFan)
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioWaterValueFan)
+
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpStageBatteryValue)
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpScenarioBatteryEnergyFan)
 
