@@ -3007,14 +3007,22 @@ class RmsProblemDae(RmsProblemTemplate):
         for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
             if not device.active:
                 continue
+            mapping = device.rms_model.external_mapping
+            # The template publishes forest membership by typed reference; it
+            # is distinct from conduction (u), which a redundant chord keeps at 1.
+            topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
             topology_status: float | None = None
-            for child in device.rms_model.children:
-                for parameter, value in child.event_dict.items():
-                    if parameter.name == "c_topology" and isinstance(value, Const):
-                        topology_status = float(value.value)
+            if topology_parameter is not None:
+                for child in device.rms_model.get_all_blocks():
+                    for parameter, value in child.event_dict.items():
+                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
+                            topology_status = float(value.value)
+                        else:
+                            pass
+            else:
+                pass
             if topology_status != 1.0:
                 continue
-            mapping = device.rms_model.external_mapping
             pf = mapping.get(VarPowerFlowReferenceType.Pf)
             pt = mapping.get(VarPowerFlowReferenceType.Pt)
             qf = mapping.get(VarPowerFlowReferenceType.Qf)

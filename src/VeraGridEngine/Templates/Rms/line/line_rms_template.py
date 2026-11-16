@@ -295,7 +295,10 @@ def get_ideal_ac_connector_rms_template(
         reference=VarPowerFlowReferenceType.Qt,
     )
     conduction_status: Var = vfactory.add_var("u")
-    topology_constraint_status: Var = vfactory.add_var("c_topology")
+    topology_constraint_status: Var = vfactory.add_var(
+        "c_topology",
+        reference=VarPowerFlowReferenceType.topology_constraint_status,
+    )
     constraint_mode: Expr = conduction_status * topology_constraint_status
 
     # Closed connectors conserve P/Q and contract both polar-voltage
@@ -344,6 +347,8 @@ def get_ideal_ac_connector_rms_template(
         VarPowerFlowReferenceType.Pt: active_power_to,
         VarPowerFlowReferenceType.Qf: reactive_power_from,
         VarPowerFlowReferenceType.Qt: reactive_power_to,
+        # Published by reference so the RMS assembler never relies on its name.
+        VarPowerFlowReferenceType.topology_constraint_status: topology_constraint_status,
     })
     template.block.api_obj_mapping = dict()
     template.block.in_vars = inputs
