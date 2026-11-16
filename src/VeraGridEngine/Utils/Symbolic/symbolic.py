@@ -220,14 +220,12 @@ class Expr:
         return self
 
     def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
+        """Substitute expressions while preserving shared subexpressions.
+
+        :param mapping: Expressions or variable names and their replacements.
+        :return: Substituted expression with each source node copied once.
         """
-        substitute variables
-        :param mapping:
-        :type mapping:
-        :return:
-        :rtype:
-        """
-        return mapping.get(self, self)
+        return _substitute_expression(self, mapping, dict())
 
     def contains_var(self, var: Var) -> bool:
         """
@@ -995,16 +993,6 @@ class BinOp(Expr):
 
         return BinOp(l, self.op, r)
 
-    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
-        """
-        Substitution
-        :param mapping: mapping of variables to expressions
-        :return:
-        """
-        if self in mapping:
-            return mapping[self]
-        return BinOp(self.left.subs(mapping), self.op, self.right.subs(mapping))
-
     def contains_var(self, var: Var) -> bool:
         return self.left.contains_var(var) or self.right.contains_var(var)
 
@@ -1114,16 +1102,6 @@ class UnOp(Expr):
         if isinstance(opr, Const):
             return Const(-opr.value)
         return UnOp(self.op, opr)
-
-    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
-        """
-
-        :param mapping:
-        :return:
-        """
-        if self in mapping:
-            return mapping[self]
-        return UnOp(self.op, self.operand.subs(mapping))
 
     def contains_var(self, var: Var) -> bool:
         return self.operand.contains_var(var)
@@ -1459,11 +1437,6 @@ class Func(Expr):
             return Const(0)
         else:
             return _differentiate_unary_function(self.op, u, du)
-
-    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
-        if self in mapping:
-            return mapping[self]
-        return Func(self.arg.subs(mapping), self.op)
 
     def contains_var(self, var: Var) -> bool:
         return self.arg.contains_var(var)
@@ -1927,24 +1900,6 @@ class Func2(Expr):
         # return simplified symbolic form
         return Func2(self.name, a_s, b_s)
 
-    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
-        """
-
-        substitude
-
-        :param mapping:
-        :type mapping:
-        :return:
-        :rtype:
-        """
-        if self in mapping:
-            return mapping[self]
-        return Func2(
-            self.name,
-            self.arg1.subs(mapping),
-            self.arg2.subs(mapping),
-        )
-
     def contains_var(self, var: Var) -> bool:
         return self.arg1.contains_var(var) or self.arg2.contains_var(var)
 
@@ -1958,6 +1913,49 @@ class Func2(Expr):
 # -----------------------------------------------------------------------------
 # Public constructor helpers
 # -----------------------------------------------------------------------------
+
+
+def _substitute_expression(expression: Expr, mapping: Dict[Expr | str, Expr],
+                           memo: Dict[int, Expr]) -> Expr:
+    """Copy a substitution graph without expanding shared nodes into trees.
+
+    :param expression: Source node in the expression graph.
+    :param mapping: Simultaneous replacements, including variable names.
+    :param memo: Replacements already built, indexed by source object identity.
+    :return: Replaced node, retaining the source graph's shared children.
+    """
+    # Native equipment formulas reuse intermediate expressions. Visiting each
+    # object once keeps connection substitution proportional to the graph size.
+    cached: Expr | None = memo.get(id(expression), None)
+    if cached is not None:
+        return cached
+    else:
+        pass
+
+    replacement: Expr | None = mapping.get(expression, None)
+    result: Expr
+    if replacement is not None:
+        # Replacements are simultaneous: do not substitute inside an incoming
+        # expression, which may itself contain a source variable.
+        result = replacement
+    elif isinstance(expression, BinOp):
+        result = BinOp(_substitute_expression(expression.left, mapping, memo), expression.op,
+                       _substitute_expression(expression.right, mapping, memo))
+    elif isinstance(expression, UnOp):
+        result = UnOp(expression.op, _substitute_expression(expression.operand, mapping, memo))
+    elif isinstance(expression, Func):
+        result = Func(_substitute_expression(expression.arg, mapping, memo), expression.op)
+    elif isinstance(expression, Func2):
+        result = Func2(expression.name,
+                       _substitute_expression(expression.arg1, mapping, memo),
+                       _substitute_expression(expression.arg2, mapping, memo))
+    elif isinstance(expression, (Var, Const)):
+        # Atomic nodes retain their existing name and unbound-constant rules.
+        result = expression.subs(mapping)
+    else:
+        result = expression
+    memo[id(expression)] = result
+    return result
 
 
 def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
@@ -2223,26 +2221,38 @@ def eval_uid(expr: Expr, uid_bindings: Dict[int, NUMBER]) -> NUMBER:  # noqa: D4
 
 
 def _collect_vars(expr: Expr, out: Set[Var]) -> None:
+    """Collect variables by visiting each expression object once.
+
+    :param expr: Root of the expression graph.
+    :param out: Set receiving the referenced variables.
+    :return: None.
     """
-    Collect variables in a deterministic order
-    Depth-first, left-to-right variable harvest.
-    :param expr: Some expression
-    :param out: List to fill
-    :return: None
-    """
-    if isinstance(expr, Var):
-        if expr not in out:
-            out.add(expr)
-    elif isinstance(expr, BinOp):
-        _collect_vars(expr.left, out)
-        _collect_vars(expr.right, out)
-    elif isinstance(expr, UnOp):
-        _collect_vars(expr.operand, out)
-    elif isinstance(expr, Func):
-        _collect_vars(expr.arg, out)
-    elif isinstance(expr, Func2):
-        _collect_vars(expr.arg1, out)
-        _collect_vars(expr.arg2, out)
+    # Model duplication repeatedly discovers a block's symbols. Shared native
+    # formulas must be scanned as graphs, otherwise even discovery revisits the
+    # same intermediate expression exponentially many times.
+    visited: Set[int] = set()
+    pending: List[Expr] = list((expr,))
+    current: Expr
+    while pending:
+        current = pending.pop()
+        if id(current) in visited:
+            pass
+        else:
+            visited.add(id(current))
+            if isinstance(current, Var):
+                out.add(current)
+            elif isinstance(current, BinOp):
+                pending.append(current.right)
+                pending.append(current.left)
+            elif isinstance(current, UnOp):
+                pending.append(current.operand)
+            elif isinstance(current, Func):
+                pending.append(current.arg)
+            elif isinstance(current, Func2):
+                pending.append(current.arg2)
+                pending.append(current.arg1)
+            else:
+                pass
 
 
 def _all_vars(expressions: Sequence[Expr]) -> List[Var]:

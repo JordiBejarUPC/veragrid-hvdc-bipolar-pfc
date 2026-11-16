@@ -42,6 +42,8 @@ from VeraGridEngine.Simulations.NodalCapacity.nodal_capacity_driver import Nodal
 from VeraGridEngine.Simulations.NodalCapacity.nodal_capacity_ts_driver import (NodalCapacityTimeSeriesDriver)
 from VeraGridEngine.Simulations.OPF.opf_driver import OptimalPowerFlowDriver
 from VeraGridEngine.Simulations.OPF.opf_ts_driver import (OptimalPowerFlowTimeSeriesDriver)
+from VeraGridEngine.Simulations.Sddp.sddp_driver import SddpDriver
+from VeraGridEngine.Simulations.Sddp.sddp_options import SddpOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -141,6 +143,12 @@ def create_driver(grid: MultiCircuit,
                                                time_indices=time_indices,
                                                clustering_results=None,
                                                scn_idx=scn_idx)
+
+    elif driver_tpe == SimulationTypes.SDDP_run:
+        drv = SddpDriver(grid=grid,
+                         options=SddpOptions(),
+                         time_indices=time_indices,
+                         clustering_results=None)
 
     elif driver_tpe == SimulationTypes.NodalCapacity_run:
         drv = NodalCapacityDriver(grid=grid,

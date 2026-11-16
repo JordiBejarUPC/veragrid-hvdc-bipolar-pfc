@@ -1281,6 +1281,7 @@ def get_simulation_tree_icons() -> Dict[SimulationTypes, str]:
         SimulationTypes.PowerFlowTimeSeries_run: ':/Icons/icons/pf_ts.png',
         SimulationTypes.OPF_run: ':/Icons/icons/dcopf.png',
         SimulationTypes.OPFTimeSeries_run: ':/Icons/icons/dcopf_ts.png',
+        SimulationTypes.SDDP_run: ':/Icons/icons/sddp.png',
         SimulationTypes.ShortCircuit_run: ':/Icons/icons/short_circuit.png',
         SimulationTypes.LinearAnalysis_run: ':/Icons/icons/ptdf.png',
         SimulationTypes.LinearAnalysis_TS_run: ':/Icons/icons/ptdf_ts.png',

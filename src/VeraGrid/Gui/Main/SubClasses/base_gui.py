@@ -194,6 +194,7 @@ class BaseMainGui(QMainWindow):
             parent=self,
             toolbar=self.ui.toolBar,
             actions=[self.ui.actionOPF,
+                     self.ui.actionSDDP,
                      self.ui.actionNodal_capacity,
                      self.ui.actionOptimal_Net_Transfer_Capacity,
                      self.ui.actionATC],
