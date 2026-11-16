@@ -1084,6 +1084,10 @@ def get_shunt_data(
             if elm.control_mode == ShuntControlMode.Locked:
                 data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
+            if elm.control_mode == ShuntControlMode.ReactivePower:
+                # Reactive-power controllers without a measured target retain their imported operating admittance.
+                data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
+
             if elm.control_mode == ShuntControlMode.Continuous:
                 data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
