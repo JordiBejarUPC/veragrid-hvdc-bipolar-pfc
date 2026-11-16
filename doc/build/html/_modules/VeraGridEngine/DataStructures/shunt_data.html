@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.DataStructures.shunt_data &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.DataStructures.shunt_data &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -142,6 +142,8 @@
         <span class="s2">"qmin"</span><span class="p">,</span>
         <span class="s2">"qmax"</span><span class="p">,</span>
         <span class="s2">"q_share"</span><span class="p">,</span>
+        <span class="s2">"q_droop"</span><span class="p">,</span>
+        <span class="s2">"q_droop_snom"</span><span class="p">,</span>
         <span class="s2">"cost"</span><span class="p">,</span>
         <span class="s2">"taps"</span><span class="p">,</span>
         <span class="s2">"mttf"</span><span class="p">,</span>
@@ -188,6 +190,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">qmin</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">qmax</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">q_share</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># MVAr/p.u. for Qdroop, or percent when a legacy rating is set.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">q_droop_snom</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">cost</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
@@ -255,6 +260,8 @@
         <span class="n">data</span><span class="o">.</span><span class="n">qmax</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">qmax</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">qmin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">qmin</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_share</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_share</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">q_droop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">q_droop_snom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop_snom</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">cost</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cost</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
@@ -332,6 +339,8 @@
         <span class="n">data</span><span class="o">.</span><span class="n">qmax</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">qmax</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">qmin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">qmin</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">q_share</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_share</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">q_droop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">q_droop_snom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_droop_snom</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">cost</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cost</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 

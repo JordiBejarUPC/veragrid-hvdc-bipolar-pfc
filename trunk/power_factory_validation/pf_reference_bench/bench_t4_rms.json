@@ -1,0 +1,123 @@
+{
+ "name": "T4_RMS",
+ "study_case": "Study Case",
+ "definition_vars": "export_definition_vars_parser.json",
+ "export_command": "DGS-Export foldid",
+ "load_flow": {
+  "ElmTerm": [
+   "m:u",
+   "m:phiu",
+   "m:Ul",
+   "outserv"
+  ],
+  "ElmSym": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmGenstat": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmPvsys": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmLod": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmSvs": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmVsc": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ],
+  "ElmXnet": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "outserv"
+  ]
+ },
+ "initial_state": {
+  "classes": {
+   "ElmSym": [
+    "s:pt",
+    "s:ve",
+    "s:xspeed",
+    "s:speed",
+    "s:phi",
+    "s:ut",
+    "s:te",
+    "s:xmdm",
+    "m:P:bus1",
+    "m:Q:bus1"
+   ],
+   "ElmGenstat": [
+    "m:P:bus1",
+    "m:Q:bus1",
+    "m:u1"
+   ],
+   "ElmTerm": [
+    "m:u",
+    "m:phiu"
+   ]
+  }
+ },
+ "signals": {
+  "ElmSym": [
+   "m:P:bus1",
+   "m:Q:bus1",
+   "s:xspeed"
+  ],
+  "ElmGenstat": [
+   "m:P:bus1",
+   "m:Q:bus1"
+  ],
+  "ElmTerm": [
+   "m:u"
+  ]
+ },
+ "rms": {
+  "dtgrd": null,
+  "note": "null keeps the study case ComInc step size"
+ },
+ "runs": {
+  "flat": {
+   "tstop": 2.0,
+   "event": null
+  },
+  "step": {
+   "tstop": 2.0,
+   "event": {
+    "class": "EvtParam",
+    "target_class": "ElmDsl",
+    "targets": [
+     "GSC_CSC_New.ElmComp\\Outer_control_loop.ElmDsl",
+     "GSC_CSC.ElmComp\\Id_pos_ref_new.ElmDsl"
+    ],
+    "variable": "Vdc_ref",
+    "delta": 0.01,
+    "time": 0.5,
+    "reason": "DC-link voltage controller reference Vdc_ref (1.0 pu) of the in-service grid-side converter control; +0.01 pu at 0.5 s."
+   }
+  },
+  "short_circuit": {
+   "tstop": 1.0,
+   "event": {
+    "class": "EvtShc",
+    "target": "Grid.ElmNet\\Fault.ElmTerm",
+    "time": 0.1,
+    "duration": 0.1,
+    "reason": "same bus as the case own Short-Circuit Event (not used by the bench)"
+   }
+  }
+ }
+}

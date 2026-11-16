@@ -1,0 +1,164 @@
+[
+  {
+    "case": "asm_generator",
+    "signal": "p_mw",
+    "step_s": 0.001,
+    "max_abs_error": 0.4674198954101172,
+    "rmse": 0.16779688860749223,
+    "initial_error": 2.449579374896871e-07,
+    "final_error": -0.04591037985776669
+  },
+  {
+    "case": "asm_generator",
+    "signal": "p_mw",
+    "step_s": 0.00025,
+    "max_abs_error": 0.16933011121277097,
+    "rmse": 0.06484036433939036,
+    "initial_error": 2.449579374896871e-07,
+    "final_error": -0.02595397202744909
+  },
+  {
+    "case": "asm_generator",
+    "signal": "p_mw",
+    "step_s": 0.000125,
+    "max_abs_error": 0.10036501026083577,
+    "rmse": 0.038899034320537006,
+    "initial_error": 2.449579374896871e-07,
+    "final_error": -0.014168135492970357
+  },
+  {
+    "case": "asm_generator",
+    "signal": "q_mvar",
+    "step_s": 0.001,
+    "max_abs_error": 0.10985085927697291,
+    "rmse": 0.04221661707337364,
+    "initial_error": -1.6635721600266606e-07,
+    "final_error": 0.0010080416172986162
+  },
+  {
+    "case": "asm_generator",
+    "signal": "q_mvar",
+    "step_s": 0.00025,
+    "max_abs_error": 0.03305510517206578,
+    "rmse": 0.011491349775388859,
+    "initial_error": -1.6635721600266606e-07,
+    "final_error": 0.0017416465307791285
+  },
+  {
+    "case": "asm_generator",
+    "signal": "q_mvar",
+    "step_s": 0.000125,
+    "max_abs_error": 0.018062324242539063,
+    "rmse": 0.005984110820544792,
+    "initial_error": -1.6635721600266606e-07,
+    "final_error": 0.0009835725366800219
+  },
+  {
+    "case": "asm_generator",
+    "signal": "voltage_pu",
+    "step_s": 0.001,
+    "max_abs_error": 6.352278234911246e-05,
+    "rmse": 3.2826912271836016e-05,
+    "initial_error": -2.449149683059204e-08,
+    "final_error": -2.9171601558797278e-06
+  },
+  {
+    "case": "asm_generator",
+    "signal": "voltage_pu",
+    "step_s": 0.00025,
+    "max_abs_error": 1.679239423191259e-05,
+    "rmse": 7.982668666649527e-06,
+    "initial_error": -2.449149683059204e-08,
+    "final_error": -6.502166450816915e-07
+  },
+  {
+    "case": "asm_generator",
+    "signal": "voltage_pu",
+    "step_s": 0.000125,
+    "max_abs_error": 8.603756385339167e-06,
+    "rmse": 3.828831548875924e-06,
+    "initial_error": -2.449149683059204e-08,
+    "final_error": -3.396400990451909e-07
+  },
+  {
+    "case": "asm_motor",
+    "signal": "p_mw",
+    "step_s": 0.001,
+    "max_abs_error": 0.058395056953457924,
+    "rmse": 0.020299053967723704,
+    "initial_error": -6.050712908489686e-07,
+    "final_error": 0.0038500233374554327
+  },
+  {
+    "case": "asm_motor",
+    "signal": "p_mw",
+    "step_s": 0.00025,
+    "max_abs_error": 0.0204550123720999,
+    "rmse": 0.007535061176556211,
+    "initial_error": -6.050712908489686e-07,
+    "final_error": 0.0023204932139400114
+  },
+  {
+    "case": "asm_motor",
+    "signal": "p_mw",
+    "step_s": 0.000125,
+    "max_abs_error": 0.012219902783943581,
+    "rmse": 0.004499159074199006,
+    "initial_error": -6.050712908489686e-07,
+    "final_error": 0.0013706377611821807
+  },
+  {
+    "case": "asm_motor",
+    "signal": "q_mvar",
+    "step_s": 0.001,
+    "max_abs_error": 0.071216990819376,
+    "rmse": 0.03798566218657064,
+    "initial_error": 2.2018442624727186e-07,
+    "final_error": -0.0037435765211943917
+  },
+  {
+    "case": "asm_motor",
+    "signal": "q_mvar",
+    "step_s": 0.00025,
+    "max_abs_error": 0.017332401820996574,
+    "rmse": 0.00921861692940553,
+    "initial_error": 2.2018442624727186e-07,
+    "final_error": -0.0009299407314680153
+  },
+  {
+    "case": "asm_motor",
+    "signal": "q_mvar",
+    "step_s": 0.000125,
+    "max_abs_error": 0.008322979736020863,
+    "rmse": 0.0044049692855063,
+    "initial_error": 2.2018442624727186e-07,
+    "final_error": -0.0004608550441602688
+  },
+  {
+    "case": "asm_motor",
+    "signal": "voltage_pu",
+    "step_s": 0.001,
+    "max_abs_error": 5.964263423707816e-05,
+    "rmse": 3.2844895902540494e-05,
+    "initial_error": -2.4029319534157878e-08,
+    "final_error": -2.916674735620184e-06
+  },
+  {
+    "case": "asm_motor",
+    "signal": "voltage_pu",
+    "step_s": 0.00025,
+    "max_abs_error": 1.53597668709482e-05,
+    "rmse": 7.979881549727469e-06,
+    "initial_error": -2.4029319534157878e-08,
+    "final_error": -6.238699761240696e-07
+  },
+  {
+    "case": "asm_motor",
+    "signal": "voltage_pu",
+    "step_s": 0.000125,
+    "max_abs_error": 7.731985657510876e-06,
+    "rmse": 3.814995377567102e-06,
+    "initial_error": -2.4029319534157878e-08,
+    "final_error": -3.0391839789256636e-07
+  }
+]

@@ -4708,7 +4708,17 @@ class DgsGraphicalInitialization:
                 if held_key is not None:
                     # A slot setpoint internalized before wiring keeps its held
                     # role; only its operands become the executable variables.
-                    owner.event_dict[held_key] = expression.subs(operands)
+                    # Use the same executable object for the held key and all
+                    # dependent expressions. Template duplication follows stable
+                    # identities, so retaining a provisional alias here would
+                    # split one held signal into a parameter and an unknown.
+                    owner.event_dict.pop(held_key, None)
+                    owner.event_dict[canonical] = expression.subs(operands)
+                    self.held_inputs[variable.non_mutable_uid] = canonical
+                    if self.bindings is not None:
+                        self.bindings.replace_variables(list(((held_key, canonical),)))
+                    else:
+                        pass
                 elif variable.non_mutable_uid in self.held_candidates and variable.uid not in canonical_variables:
                     # A truly private initialized helper has no executable
                     # producer. Wired internal signals remain initial conditions.
@@ -5109,6 +5119,7 @@ def _internalize_initialized_dgs_slot_inputs(
     :param parsed: Parsed block definition supplying declarations and ``inc()``.
     :param entry: Concrete DGS slot contract supplying the public inputs.
     :param initialization: Conditions still pending until inter-block wiring finishes.
+    :param instance_path: Exact native occurrence when a nested assembly supplies it.
     :return: None.
     """
     slot_input_names: Set[str] = set(
@@ -5145,6 +5156,15 @@ def _internalize_initialized_dgs_slot_inputs(
             slot_input_names.update(bindings.connection_map.unresolved_inputs.get(path, ()))
         else:
             pass
+    else:
+        pass
+        # Resolve ownership per live signal. A frame slot may expose extra
+        # ports absent from this concrete controller definition; diagnostics on
+        # those unused ports must not disable inc() defaults for every input.
+        # Explicit unresolved live inputs still remain public and cannot hide
+        # a broken reference behind a held startup value.
+        slot_input_names = bindings.connected_input_names(path)
+        slot_input_names.update(bindings.connection_map.unresolved_inputs.get(path, ()))
     else:
         pass
     definition_input_names: Set[str] = set(parsed.blkdef.inputs)

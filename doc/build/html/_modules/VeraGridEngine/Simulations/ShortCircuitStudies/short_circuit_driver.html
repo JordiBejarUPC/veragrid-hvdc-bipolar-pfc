@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -117,12 +117,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Vec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span><span class="p">,</span> <span class="n">PowerFlowOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults3Ph</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowDriver3Ph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.OPF.opf_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimalPowerFlowResults</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_worker</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">short_circuit_ph3</span><span class="p">,</span>
-                                                                                 <span class="n">short_circuit_unbalanced</span><span class="p">,</span>
-                                                                                 <span class="n">short_circuit_abc</span><span class="p">,</span>
-                                                                                 <span class="n">short_circuit_vsc</span><span class="p">,</span> <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.ShortCircuitStudies.NumericalMethods.short_circuit_sequences</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">short_circuit_ph3</span><span class="p">,</span>
+    <span class="n">short_circuit_unbalanced</span><span class="p">,</span>
+    <span class="n">calc_short_circuit_seq_with_vsc</span><span class="p">,</span> <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.ShortCircuitStudies.NumericalMethods.short_circuit_3p</span><span class="w"> </span><span class="kn">import</span> <span class="n">short_circuit_abc</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShortCircuitResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.numerical_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">NumericalCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Line</span><span class="p">,</span> <span class="n">Bus</span>
@@ -165,7 +165,7 @@
         <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">pf_results</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">pf_results3ph</span><span class="p">:</span> <span class="n">PowerFlowResults3Ph</span> <span class="o">=</span> <span class="n">pf_results3ph</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pf_results3ph</span><span class="p">:</span> <span class="n">PowerFlowResults3Ph</span> <span class="o">|</span> <span class="kc">None</span>  <span class="o">=</span> <span class="n">pf_results3ph</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">pf_options</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">opf_results</span><span class="p">:</span> <span class="n">OptimalPowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">opf_results</span>
 
@@ -185,7 +185,7 @@
             <span class="n">hvdc_names</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">get_hvdc_names</span><span class="p">(),</span>
             <span class="n">vsc_names</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">get_vsc_names</span><span class="p">(),</span>
             <span class="n">sc_names</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">get_short_circuit_event_names</span><span class="p">(),</span>
-            <span class="n">bus_types</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">),</span>
+            <span class="n">bus_types</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
             <span class="n">area_names</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">get_area_names</span><span class="p">()</span>
         <span class="p">)</span>
 
@@ -212,7 +212,7 @@
 <span class="sd">        :param fault_position: per unit distance measured from the "from" bus (0 ~ 1)</span>
 <span class="sd">        :param r_fault: Fault resistance in p.u.</span>
 <span class="sd">        :param x_fault: Fault reactance in p.u.</span>
-<span class="sd">        :return: the two new Branches and the mid short circuited bus</span>
+<span class="sd">        :return: the two new Branches and the mid short-circuited bus</span>
 <span class="sd">        """</span>
 
         <span class="k">assert</span> <span class="p">(</span><span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">fault_position</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">)</span>
@@ -313,11 +313,11 @@
             <span class="n">area_names</span><span class="o">=</span><span class="kc">None</span>
         <span class="p">)</span>
 
-        <span class="n">results</span><span class="o">.</span><span class="n">Sbus</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_power_injections_pu</span><span class="p">()</span>
-        <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
-        <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
-        <span class="n">results</span><span class="o">.</span><span class="n">If</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
-        <span class="n">results</span><span class="o">.</span><span class="n">losses</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">Sbus1</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_power_injections_pu</span><span class="p">()</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">voltage1</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">Sf1</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">If1</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">losses1</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="n">results</span><span class="o">.</span><span class="n">SCpower</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">results</span></div>
@@ -520,17 +520,17 @@
         <span class="c1"># compute Zbus</span>
         <span class="c1"># is dense, so no need to store it as sparse</span>
         <span class="k">if</span> <span class="n">adm</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">short_circuit_vsc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span>
-                                     <span class="n">V_pf</span><span class="o">=</span><span class="n">V_pf</span><span class="p">,</span>
-                                     <span class="n">S_pf</span><span class="o">=</span><span class="n">S_pf</span><span class="p">,</span>
-                                     <span class="n">St_vsc_pf</span><span class="o">=</span><span class="n">St_vsc_pf</span><span class="p">,</span>
-                                     <span class="n">Pfp_vsc_pf</span><span class="o">=</span><span class="n">Pfp_vsc_pf</span><span class="p">,</span>
-                                     <span class="n">Pfn_vsc_pf</span><span class="o">=</span><span class="n">Pfn_vsc_pf</span><span class="p">,</span>
-                                     <span class="n">Z_fault</span><span class="o">=</span><span class="n">Z_fault</span><span class="p">,</span>
-                                     <span class="n">fault_bus</span><span class="o">=</span><span class="n">fault_bus</span><span class="p">,</span>
-                                     <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">,</span>
-                                     <span class="n">constz</span><span class="o">=</span><span class="n">constz</span><span class="p">,</span>
-                                     <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">calc_short_circuit_seq_with_vsc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span>
+                                                   <span class="n">V_pf</span><span class="o">=</span><span class="n">V_pf</span><span class="p">,</span>
+                                                   <span class="n">S_pf</span><span class="o">=</span><span class="n">S_pf</span><span class="p">,</span>
+                                                   <span class="n">St_vsc_pf</span><span class="o">=</span><span class="n">St_vsc_pf</span><span class="p">,</span>
+                                                   <span class="n">Pfp_vsc_pf</span><span class="o">=</span><span class="n">Pfp_vsc_pf</span><span class="p">,</span>
+                                                   <span class="n">Pfn_vsc_pf</span><span class="o">=</span><span class="n">Pfn_vsc_pf</span><span class="p">,</span>
+                                                   <span class="n">Z_fault</span><span class="o">=</span><span class="n">Z_fault</span><span class="p">,</span>
+                                                   <span class="n">fault_bus</span><span class="o">=</span><span class="n">fault_bus</span><span class="p">,</span>
+                                                   <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">,</span>
+                                                   <span class="n">constz</span><span class="o">=</span><span class="n">constz</span><span class="p">,</span>
+                                                   <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="c1"># if we get here, no short circuit was done, so declare empty results and exit --------------------------------</span>
         <span class="n">nbus</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">nbus</span>
@@ -598,6 +598,7 @@
         <span class="c1"># Compile the grid</span>
         <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span>
             <span class="n">circuit</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+            <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
             <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">apply_temperature</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="o">.</span><span class="n">apply_temperature_correction</span><span class="p">,</span>
             <span class="n">branch_tolerance_mode</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_options</span><span class="o">.</span><span class="n">branch_impedance_tolerance_mode</span><span class="p">,</span>
@@ -646,12 +647,17 @@
 
                     <span class="n">fault_impedance</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">sc_definition</span><span class="o">.</span><span class="n">get_fault_impedance</span><span class="p">()</span>
 
-                    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fault_impedance</span><span class="p">)</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Short-circuit fault impedance is zero"</span><span class="p">,</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">fault_impedance</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Short-circuit fault impedance is not finite"</span><span class="p">,</span>
                                               <span class="n">device</span><span class="o">=</span><span class="n">sc_definition</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                                               <span class="n">value</span><span class="o">=</span><span class="n">fault_impedance</span><span class="p">,</span>
-                                              <span class="n">expected_value</span><span class="o">=</span><span class="s2">"Non-zero fault impedance"</span><span class="p">)</span>
+                                              <span class="n">expected_value</span><span class="o">=</span><span class="s2">"Finite fault impedance"</span><span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
+                        <span class="c1"># A zero-impedance event represents a bolted fault. Regularize</span>
+                        <span class="c1"># only the calculation input, leaving the event unchanged.</span>
+                        <span class="k">if</span> <span class="n">fault_impedance</span> <span class="o">==</span> <span class="mi">0</span><span class="n">j</span><span class="p">:</span>
+                            <span class="n">fault_impedance</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">1e-20</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
                         <span class="c1"># Compose the fault admittance</span>
                         <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">)</span>
                         <span class="n">Zf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>

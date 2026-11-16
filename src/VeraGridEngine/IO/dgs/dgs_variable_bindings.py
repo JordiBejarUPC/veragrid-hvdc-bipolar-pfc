@@ -347,6 +347,11 @@ class DgsVariableBindings:
                 self.connection_map.variables[member].category == DgsVariableCategory.INPUT
                 and self.connection_map.variables[member].instance_path == self.assembly_path
                 for member in self.connection_map.groups[group])
+            # Empty optional slots have no executable producer. A cable from
+            # such a placeholder must not prevent the receiving controller's
+            # exported inc() value from becoming a held startup default.
+            # Broken references are tracked separately as unresolved inputs.
+            if declaration.category == DgsVariableCategory.INPUT and supplied and any(
             # Empty optional slots declare graphical outputs without producing
             # runtime values. Let initialized receivers retain their inc() value
             # unless an executable producer or the assembly interface supplies it.
@@ -472,8 +477,9 @@ class DgsVariableBindings:
         """Keep frame declarations executable without inventing a producer or value.
 
         A real producer is authoritative when one exists. If no concrete
-        producer is available, an explicitly initialized frame signal retains
-        its algebraic identity and inc() instead of becoming a runtime constant.
+        producer is available, an explicitly initialized receiving input can
+        own its exported held default. A frame-local initial condition without
+        such an input retains its algebraic identity.
 
         :param path: Assembly whose frame aliases are being resolved.
         :return: None.
@@ -497,7 +503,21 @@ class DgsVariableBindings:
                     else:
                         pass
                 elif not producers and has_initial_condition:
-                    source = self.bindings.get(relation.left, None)
+                    # An empty optional slot cannot supply an equation. Prefer
+                    # the initialized receiving parameter over a free frame
+                    # unknown; its exported value remains authoritative.
+                    held_sources: dict[int, DgsVariableBinding] = dict()
+                    member_index: int
+                    for member_index in self.connection_map.groups[group_index]:
+                        held_binding: DgsVariableBinding | None = self.bindings.get(member_index, None)
+                        if held_binding is not None and held_binding.role == DgsVariableCategory.PARAMETER:
+                            held_sources[held_binding.variable.uid] = held_binding
+                        else:
+                            pass
+                    if len(held_sources) == 1:
+                        source = next(iter(held_sources.values()))
+                    else:
+                        source = self.bindings.get(relation.left, None)
                 else:
                     source = None
                 if source is not None and group_index not in processed:
@@ -515,7 +535,8 @@ class DgsVariableBindings:
                             self.factory.add_connection(var_to_subs=target.variable, incoming_var=source.variable)
                         else:
                             pass
-                    if len(producers) == 1 and self.bindings.get(producers[0], None) is source:
+                    if (source.role == DgsVariableCategory.PARAMETER or
+                            (len(producers) == 1 and self.bindings.get(producers[0], None) is source)):
                         frame_binding: DgsVariableBinding | None = self.bindings.get(relation.left, None)
                         if frame_binding is not None and frame_binding.owner is not source.owner:
                             # The frame is an alias, not a second equation owner

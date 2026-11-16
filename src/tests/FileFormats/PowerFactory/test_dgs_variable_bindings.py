@@ -290,8 +290,8 @@ def test_runtime_identity_shared_outside_source_groups_is_diagnosed() -> None:
     assert any(diagnostic.issue == DgsBindingIssue.GROUP_MISMATCH for diagnostic in context.validate(('root',)))
 
 
-def test_frame_signal_without_materialized_producer_keeps_algebraic_owner_and_init() -> None:
-    """An empty optional slot retains its declared frame signal, including nonzero inc().
+def test_empty_optional_slot_uses_exported_held_default_after_duplication() -> None:
+    """An absent producer must not let a free unknown absorb a controller input.
 
     :return: None.
     """
@@ -303,24 +303,25 @@ def test_frame_signal_without_materialized_producer_keeps_algebraic_owner_and_in
     source.blkslots[0].outputs = list(('out',))
     result: DgsDirectRootBuildResult = _build(source)
     target: Block = result.child_block_by_slot_id['target_slot']
-    frame_signal: Var = next(variable for variable in result.root_block.algebraic_vars
-                             if variable.name == 'different_public_alias')
-    assert target.in_vars[0].uid == frame_signal.uid
-    assert target.in_vars[0] is not frame_signal
-    assert target.init_eqs[frame_signal].eval_uid(dict()) == 6.0
-    assert frame_signal not in target.event_dict
-    assert frame_signal not in result.root_block.event_dict
+    # Both explicitly initialized inputs are held, including the nonzero
+    # signal default behind the cable from the absent optional slot.
+    assert not target.in_vars
+    assert not result.root_block.algebraic_vars
+    assert sorted(expression.eval_uid(dict()) for expression in target.event_dict.values()) == [5., 6.]
     assert result.variable_bindings is not None
     target_factory: VarFactory = VarFactory()
-    copy: Block = duplicate_block_across_factories(
+    copied: Block = duplicate_block_across_factories(
         result.root_block, result.variable_bindings.factory, target_factory)
-    copy_signal: Var = next(variable for variable in copy.algebraic_vars if variable.name == 'different_public_alias')
-    copy_target: Block = next(child for child in copy.children if child.name == target.name)
-    assert copy_target.in_vars[0].uid == copy_signal.uid
-    assert copy_target.in_vars[0] is not copy_signal
-    assert copy_target.init_eqs[copy_signal].eval_uid(dict()) == 6.0
-    assert frame_signal.non_mutable_uid not in target_factory.get_vars_dict()
-    assert target.in_vars[0].non_mutable_uid not in target_factory.get_vars_dict()
+    copied_target: Block = next(child for child in copied.children if child.name == target.name)
+    assert not copied.algebraic_vars
+    assert not copied_target.in_vars
+    assert sorted(expression.eval_uid(dict()) for expression in copied_target.event_dict.values()) == [5., 6.]
+    held_values: dict[int, float] = dict((variable.uid, expression.eval_uid(dict()))
+                                      for variable, expression in copied_target.event_dict.items())
+    output_variable: Var = copied_target.out_vars[0]
+    held_values[output_variable.uid] = 11.
+    assert copied_target.algebraic_eqs[0].eval_uid(held_values) == 0.
+
 
 
 def test_frame_signal_with_real_producer_uses_its_executable_variable() -> None:

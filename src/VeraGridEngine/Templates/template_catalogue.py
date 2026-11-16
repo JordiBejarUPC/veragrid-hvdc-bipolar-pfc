@@ -17,6 +17,7 @@ from VeraGridEngine.Templates.template_types import (TEMPLATEPROP_TYPES, Templat
                                                      TemplateProp)
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
+    DelayedStepControlLogic,
     DelayedSwitchEventLogic,
     DelayedThresholdLatchLogic,
     TimedPulseLogic,
@@ -1442,6 +1443,7 @@ def _build_procedural_logic_entry(
         input_variables: Sequence[Var],
         retained_modes: Sequence[Var],
         parameter_variables: Sequence[Var],
+        parameter_defaults: Sequence[float],
 ) -> ProceduralLogicBase:
     """Build the Engine entry represented by one catalogue descriptor.
 
@@ -1449,6 +1451,7 @@ def _build_procedural_logic_entry(
     :param input_variables: Ordered block input variables.
     :param retained_modes: Ordered internal mode variables.
     :param parameter_variables: Ordered numeric runtime parameters.
+    :param parameter_defaults: Ordered numeric values used by static logic declarations.
     :return: Concrete procedural logic entry.
     """
     logic_entry: ProceduralLogicBase
@@ -1556,6 +1559,15 @@ def _build_procedural_logic_entry(
             command_closed=True,
             name="delayed_switch_event",
         )
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        logic_entry = DelayedStepControlLogic(
+            output_var_name=retained_modes[0].name,
+            direction_expr=input_variables[0],
+            step_delay=parameter_defaults[0],
+            maximum_step=int(parameter_defaults[1]),
+            output_var_uid=retained_modes[0].uid,
+            name=retained_modes[0].name,
+        )
     elif logic_tpe == ProceduralLogicType.ValveState:
         logic_entry = ValveStateLogic(
             mode_var_name=retained_modes[0].name,
@@ -1661,6 +1673,8 @@ def build_procedural_block_catalog_template(
         input_variables=input_variables,
         retained_modes=retained_modes,
         parameter_variables=parameter_variables,
+        parameter_defaults=tuple(float(parameter_spec.default_value)
+                                 for parameter_spec in descriptor.parameter_specs),
     )
 
     # The same symbolic template container is already used by the Basic branch

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Reliability.reliability &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Reliability.reliability &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -462,14 +462,14 @@
                 <span class="k">if</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
 
                     <span class="n">opf_options</span> <span class="o">=</span> <span class="n">vge</span><span class="o">.</span><span class="n">OptimalPowerFlowOptions</span><span class="p">(</span><span class="n">ips_tolerance</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
-                    <span class="n">opf_driver</span> <span class="o">=</span> <span class="n">vge</span><span class="o">.</span><span class="n">OptimalPowerFlowTimeSeriesDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">opf_options</span><span class="p">,</span> <span class="n">time_indices</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+                    <span class="n">opf_driver</span> <span class="o">=</span> <span class="n">vge</span><span class="o">.</span><span class="n">OptimalPowerFlowTimeSeriesDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">opf_options</span><span class="p">,</span> <span class="n">time_indices</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                     <span class="n">opf_driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
                     <span class="n">branch_loading</span> <span class="o">=</span> <span class="n">opf_driver</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">loading</span>
 
                     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">branch_loading</span> <span class="o">&gt;</span> <span class="mf">1.1</span><span class="p">):</span>
                         <span class="n">n_hours_not_supplied</span> <span class="o">+=</span> <span class="mi">1</span>
-                        <span class="n">power_not_supplied</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">loads</span><span class="o">.</span><span class="n">P</span> <span class="k">for</span> <span class="n">load</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">loads</span> <span class="k">if</span> <span class="n">load</span><span class="o">.</span><span class="n">active</span><span class="p">)</span>
+                        <span class="n">power_not_supplied</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">load</span><span class="o">.</span><span class="n">P</span> <span class="k">for</span> <span class="n">load</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">loads</span> <span class="k">if</span> <span class="n">load</span><span class="o">.</span><span class="n">active</span><span class="p">)</span>
 
                     <span class="n">lole_arr</span><span class="p">[</span><span class="n">sim_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">power_not_supplied</span><span class="p">)</span>
 

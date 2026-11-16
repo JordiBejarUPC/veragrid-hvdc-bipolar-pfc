@@ -221,7 +221,10 @@ class RmsProblemPhasor(RmsProblemTemplate):
         :return: None; initialize the existing phasor problem instance.
         """
         super().__init__(progress_signal=progress_signal,
-                         sparse_solver=options.sparse_solver, logger=logger)
+                         sparse_solver=options.sparse_solver,
+                         logger=logger,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path)
 
         # Keep constructor diagnostics in the logger already owned by the driver.
         self.logger: Logger = logger if logger is not None else Logger()

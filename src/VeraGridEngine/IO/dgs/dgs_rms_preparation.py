@@ -32,6 +32,7 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (
     ConverterControlType,
+    GeneratorType,
     DeviceType,
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
@@ -1046,6 +1047,10 @@ def _build_dgs_default_rms_template(
                                         circuit=circuit,
                                         device_tpe=device.device_type,
                                     )
+                                elif isinstance(device, (Generator, Battery)) and device.tpe == GeneratorType.Asynchronous:
+                                    # Native induction equipment must retain its selected rotor
+                                    # circuit and source graph; a synchronous shell is not a fallback.
+                                    template = None
                                 elif isinstance(device, (Generator, Battery)):
                                     template = get_genrow_rms_template(
                                         vfactory=circuit.var_factory,

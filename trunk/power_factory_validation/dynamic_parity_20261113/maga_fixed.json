@@ -1,0 +1,397 @@
+{
+  "file": "syn_maga.dgs",
+  "sha256": "32559c2cb49d34d06542e727d8c7d0c200e1112816aa27773f564396f8b58dc9",
+  "mode": "excitation_step",
+  "step_s": 0.001,
+  "passed": true,
+  "machines": [
+    {
+      "name": "G1",
+      "states": 5,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q"
+      ],
+      "controller_blocks": [],
+      "ownership_conflicts": 0
+    },
+    {
+      "name": "G2",
+      "states": 10,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q",
+        "psi2q",
+        "1/(1+sT)__x",
+        "1/(K+sT)__x",
+        "K/(1+sT)__x",
+        "sK/(1+sT)__x"
+      ],
+      "controller_blocks": [
+        "avr_IEEET1S"
+      ],
+      "ownership_conflicts": 0
+    },
+    {
+      "name": "G3",
+      "states": 6,
+      "state_names": [
+        "phi",
+        "speed",
+        "psifd",
+        "psi1d",
+        "psi1q",
+        "psi2q"
+      ],
+      "controller_blocks": [],
+      "ownership_conflicts": 0
+    }
+  ],
+  "native_contracts": [
+    {
+      "id": "111",
+      "type_id": "233",
+      "name": "G1",
+      "speed_reference": 1
+    },
+    {
+      "id": "112",
+      "type_id": "234",
+      "name": "G2",
+      "speed_reference": 0
+    },
+    {
+      "id": "113",
+      "type_id": "235",
+      "name": "G3",
+      "speed_reference": 0
+    }
+  ],
+  "native_types": [
+    {
+      "name": "G1",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.0
+    },
+    {
+      "name": "G2",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.121852
+    },
+    {
+      "name": "G3",
+      "saturation_enabled": 0,
+      "curve_selector": 1,
+      "saturation_axis_selector": 0,
+      "speed_mode": 1,
+      "q_transient_time": 0.119255
+    }
+  ],
+  "event": {
+    "device": "G2",
+    "parameter": "usetp",
+    "time_s": 0.1,
+    "initial": 1.025,
+    "value": 1.035,
+    "increment_pu": 0.01,
+    "final_runtime_value": 1.035
+  },
+  "compiled_storage_conflicts": 0,
+  "initialized": true,
+  "converged": true,
+  "finite": true,
+  "samples": 501,
+  "final_time_s": 0.5,
+  "states": 21,
+  "trace": "syn_maga_excitation_step_0.001.csv.gz",
+  "maximum_departure": {
+    "G1__p_mw": 1.0570618015254922,
+    "G1__q_mvar": 1.620344769687847,
+    "G1__voltage_pu": 0.0008874903253328625,
+    "G1__speed": 1.2505511929106206e-05,
+    "G1__phi": 0.0,
+    "G2__p_mw": 1.2052679481536757,
+    "G2__q_mvar": 2.142433519511229,
+    "G2__voltage_pu": 0.006059713571624492,
+    "G2__speed": 0.00020954801769490494,
+    "G2__phi": 0.013519321200647028,
+    "G3__p_mw": 0.5113148391705238,
+    "G3__q_mvar": 0.846769683690189,
+    "G3__voltage_pu": 0.0023086895284891717,
+    "G3__speed": 5.9627239692994216e-05,
+    "G3__phi": 0.000661218434156563
+  },
+  "controller_departures": [
+    {
+      "block": "Plant_G2",
+      "variable": "Pg",
+      "initial": 1.63,
+      "final": 1.6325951843806514,
+      "maximum_departure": 0.012052679481536765
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "Qg",
+      "initial": 0.06653799382906456,
+      "final": 0.08796232902417686,
+      "maximum_departure": 0.021424335195112304
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "speed",
+      "initial": 1.0,
+      "final": 0.9997904519823051,
+      "maximum_departure": 0.00020954801769490494
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "IFDIEEE",
+      "initial": 1.791698322157389,
+      "final": 1.8083582597194203,
+      "maximum_departure": 0.021233467355738167
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "RPOWER",
+      "initial": 0.9987745098039217,
+      "final": 1.0003646963116737,
+      "maximum_departure": 0.007385220270549442
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "Vm",
+      "initial": 1.025,
+      "final": 1.0310597135716244,
+      "maximum_departure": 0.006059713571624492
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "VTD",
+      "initial": 0.8044899265969291,
+      "final": 0.8028885127902627,
+      "maximum_departure": 0.0016014138066663408
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "VTQ",
+      "initial": 0.6351542788992824,
+      "final": 0.6468803359048958,
+      "maximum_departure": 0.011726057005613355
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "ID",
+      "initial": 0.671019468491776,
+      "final": 0.6700693696538237,
+      "maximum_departure": 0.005045656653944519
+    },
+    {
+      "block": "Plant_G2",
+      "variable": "IQ",
+      "initial": 0.4867005397746604,
+      "final": 0.482807986056684,
+      "maximum_departure": 0.003892553717976366
+    },
+    {
+      "block": "avr_IEEET1S",
+      "variable": "uerrs",
+      "initial": 1.791698322157389,
+      "final": 1.9676810610251443,
+      "maximum_departure": 0.2685423573676151
+    },
+    {
+      "block": "avr_IEEET1S",
+      "variable": "vf",
+      "initial": 0.0,
+      "final": 0.004449717653601277,
+      "maximum_departure": 0.009687630820787432
+    },
+    {
+      "block": "1/(1+sT)",
+      "variable": "yo",
+      "initial": 1.025,
+      "final": 1.0310597135716244,
+      "maximum_departure": 0.006059713571624492
+    },
+    {
+      "block": "1/(K+sT)",
+      "variable": "uerrs",
+      "initial": 1.791698322157389,
+      "final": 1.9676810610251443,
+      "maximum_departure": 0.2685423573676151
+    },
+    {
+      "block": "K/(1+sT)",
+      "variable": "yo",
+      "initial": -0.19126693307922787,
+      "final": -0.485343212375096,
+      "maximum_departure": 2.2538293248374686
+    },
+    {
+      "block": "Limits",
+      "variable": "yo",
+      "initial": -0.19126693307922782,
+      "final": -0.485343212375096,
+      "maximum_departure": 2.2538293248374686
+    },
+    {
+      "block": "Se(Efd)_#2",
+      "variable": "yo",
+      "initial": 0.11332178168752825,
+      "final": 0.1636248530335584,
+      "maximum_departure": 0.08452118539657787
+    },
+    {
+      "block": "Summation Point",
+      "variable": "Verr",
+      "initial": -0.0004781673326981206,
+      "final": 0.0034621190956774096,
+      "maximum_departure": 0.009999995124600265
+    },
+    {
+      "block": "Summation Point(1)",
+      "variable": "yi",
+      "initial": -0.0004781673326981206,
+      "final": -0.000987598557923867,
+      "maximum_departure": 0.009996697380849554
+    },
+    {
+      "block": "Summation Point(2)",
+      "variable": "yi2",
+      "initial": -0.3045887147667561,
+      "final": -0.6489680654086544,
+      "maximum_departure": 2.225794131441652
+    },
+    {
+      "block": "Summation Point(3)",
+      "variable": "o12",
+      "initial": 0.0,
+      "final": 8.05279457996913e-33,
+      "maximum_departure": 8.05279457996913e-33
+    },
+    {
+      "block": "Summation Point(4)",
+      "variable": "avrref",
+      "initial": 1.0245218326673018,
+      "final": 1.0345218326673018,
+      "maximum_departure": 0.010000000000000009
+    },
+    {
+      "block": "bias",
+      "variable": "yo",
+      "initial": -0.00047816733269806966,
+      "final": -0.00047816733269806966,
+      "maximum_departure": 0.0
+    },
+    {
+      "block": "sK/(1+sT)",
+      "variable": "vf",
+      "initial": 0.0,
+      "final": 0.004449717653601277,
+      "maximum_departure": 0.009687630820787432
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "Vm",
+      "initial": 1.025,
+      "final": 1.0310597135716244,
+      "maximum_departure": 0.006059713571624492
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ur",
+      "initial": 1.0115848419575402,
+      "final": 1.0181621838404855,
+      "maximum_departure": 0.006577341882945342
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ui",
+      "initial": 0.16529097834346035,
+      "final": 0.16257275401295432,
+      "maximum_departure": 0.0027182243305060305
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ur_a",
+      "initial": 1.0115848419575402,
+      "final": 1.0181621838404855,
+      "maximum_departure": 0.006577341882945342
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ui_a",
+      "initial": 0.16529097834346035,
+      "final": 0.16257275401295432,
+      "maximum_departure": 0.0027182243305060305
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ur_b",
+      "initial": -0.3626462347169497,
+      "final": -0.3682889569818255,
+      "maximum_departure": 0.005642722264875832
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ui_b",
+      "initial": -0.9587036603902265,
+      "final": -0.9630406933849794,
+      "maximum_departure": 0.004351723914035932
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ur_c",
+      "initial": -0.64893860724059,
+      "final": -0.6498732268586594,
+      "maximum_departure": 0.002979434579308382
+    },
+    {
+      "block": "MEASUREMENTS_VOLTAGE_FROM_POLAR_BUS",
+      "variable": "ui_c",
+      "initial": 0.7934126820467663,
+      "final": 0.8004679393720252,
+      "maximum_departure": 0.007055257325258912
+    }
+  ],
+  "nonzero_response": true,
+  "diagnostics": [
+    {
+      "severity": "Warning",
+      "message": "YN grounding was not exported; retaining the legacy grounded connection",
+      "device": "G1",
+      "value": ""
+    },
+    {
+      "severity": "Warning",
+      "message": "YN grounding was not exported; retaining the legacy grounded connection",
+      "device": "G2",
+      "value": ""
+    },
+    {
+      "severity": "Warning",
+      "message": "YN grounding was not exported; retaining the legacy grounded connection",
+      "device": "G3",
+      "value": ""
+    },
+    {
+      "severity": "Warning",
+      "message": "DGS dynamic model interface inputs also driven inside the model",
+      "device": "G2",
+      "value": "Vm"
+    }
+  ],
+  "seconds": 3.440573202999076
+}

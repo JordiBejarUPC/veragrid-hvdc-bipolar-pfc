@@ -27,6 +27,8 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
     duplicate_block_vars_uid,
+    duplicate_expr,
+    duplicate_expr_with_memory,
     expr_to_dict,
     parse_expr,
     BlockSaver,
@@ -479,6 +481,131 @@ def test_substitution() -> None:
     expr = x ** 2 + y
     replaced = expr.subs({x: y + 1})
     assert replaced.eval(y=3) == (3 + 1) ** 2 + 3  # 16 + 3 = 19
+
+
+def test_substitution_preserves_shared_expression_graph() -> None:
+    """Substitute a shared native-style formula without duplicating its graph.
+
+    :return: None.
+    """
+    source: sym.Var = sym.Var("source")
+    incoming: sym.Var = sym.Var("incoming")
+    shared: sym.Expr = sym.Func2("max", sym.sin(-source), sym.Const(0.0))
+    expression: sym.Expr = shared
+    level: int
+    for level in range(12):
+        expression = sym.BinOp(expression, "+", expression)
+
+    replacements: Dict[sym.Expr | str, sym.Expr] = {source: incoming}
+    substituted: sym.Expr = expression.subs(replacements)
+    current: sym.Expr = substituted
+    for level in range(12):
+        assert isinstance(current, sym.BinOp)
+        assert current.left is current.right
+        current = current.left
+    assert isinstance(current, sym.Func2)
+    assert isinstance(current.arg1, sym.Func)
+    assert isinstance(current.arg1.arg, sym.UnOp)
+    assert current.arg1.arg.operand is incoming
+    assert current is not shared
+    assert len(replacements) == 1
+    assert substituted.eval_uid({incoming.uid: -0.25}) == pytest.approx(
+        expression.eval_uid({source.uid: -0.25}))
+
+
+def test_substitution_keeps_replacements_simultaneous() -> None:
+    """Keep incoming expressions intact when substituting by object and name.
+
+    :return: None.
+    """
+    source: sym.Var = sym.Var("source")
+    incoming: sym.Var = sym.Var("incoming")
+    expression: sym.Expr = source + incoming
+    replacement: sym.Expr = incoming + 1.0
+    substituted: sym.Expr = expression.subs({source: replacement, "incoming": sym.Const(3.0)})
+    assert isinstance(substituted, sym.BinOp)
+    assert substituted.left is replacement
+    assert substituted.eval_uid({incoming.uid: 2.0}) == pytest.approx(6.0)
+
+
+def test_expression_copying_selects_shared_graph_behavior_explicitly() -> None:
+    """Keep ordinary copying independent while permitting explicit graph reuse.
+
+    :return: None.
+    """
+    source: sym.Var = sym.Var("source")
+    shared: sym.Expr = sym.sin(source)
+    expression: sym.Expr = shared + shared
+    ordinary: sym.Expr = duplicate_expr(VarFactory(), dict(), dict(), expression)
+    with_memory: sym.Expr = duplicate_expr_with_memory(VarFactory(), dict(), dict(), expression)
+    assert isinstance(ordinary, sym.BinOp)
+    assert isinstance(with_memory, sym.BinOp)
+    assert ordinary.left is not ordinary.right
+    assert with_memory.left is with_memory.right
+    assert with_memory.left is not shared
+    assert isinstance(ordinary.left, sym.Func)
+    assert isinstance(with_memory.left, sym.Func)
+    assert isinstance(ordinary.left.arg, sym.Var)
+    assert isinstance(with_memory.left.arg, sym.Var)
+    assert ordinary.eval_uid({ordinary.left.arg.uid: 0.25}) == pytest.approx(2.0 * math.sin(0.25))
+    assert with_memory.eval_uid({with_memory.left.arg.uid: 0.25}) == pytest.approx(2.0 * math.sin(0.25))
+
+
+def test_template_assignment_preserves_shared_expression_graph() -> None:
+    """Clone a native-style formula into a separate factory without expanding it.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    target_factory: VarFactory = VarFactory()
+    source: sym.Var = source_factory.add_var("source")
+    output: sym.Var = source_factory.add_var("output")
+    shared: sym.Expr = sym.Func2("max", sym.sin(-source), sym.Const(0.0))
+    expression: sym.Expr = shared
+    level: int
+    for level in range(12):
+        expression = sym.BinOp(expression, "+", expression)
+    child: Block = Block(name="Native formula", in_vars=[source], out_vars=[output],
+                         algebraic_vars=[output], algebraic_eqs=[output - expression])
+    template: Block = Block(name="Equipment", in_vars=[source], out_vars=[output], children=[child],
+                            external_mapping={VarPowerFlowReferenceType.P: output})
+
+    assigned: Block = duplicate_block_across_factories(template, source_factory, target_factory)
+    assigned_source: sym.Var = assigned.in_vars[0]
+    assigned_output: sym.Var = assigned.out_vars[0]
+    assert assigned_source.uid != source.uid
+    assert assigned_output.uid != output.uid
+    assert assigned.external_mapping[VarPowerFlowReferenceType.P] is assigned_output
+    residual: sym.Expr = assigned.children[0].algebraic_eqs[0]
+    assert isinstance(residual, sym.BinOp)
+    current: sym.Expr = residual.right
+    for level in range(12):
+        assert isinstance(current, sym.BinOp)
+        assert current.left is current.right
+        current = current.left
+    assert isinstance(current, sym.Func2)
+    assert isinstance(current.arg1, sym.Func)
+    assert isinstance(current.arg1.arg, sym.UnOp)
+    assert current.arg1.arg.operand is assigned_source
+    assert current is not shared
+    assert residual.eval_uid({assigned_source.uid: -0.25,
+                              assigned_output.uid: 4096.0 * math.sin(0.25)}) == pytest.approx(0.0)
+    assert source.uid in {variable.uid for variable in expression.get_vars()}
+
+
+def test_variable_discovery_handles_deeply_shared_formulas() -> None:
+    """Discover every variable once in a deeply reused equipment formula.
+
+    :return: None.
+    """
+    first: sym.Var = sym.Var("first")
+    second: sym.Var = sym.Var("second")
+    expression: sym.Expr = sym.Func2("max", sym.sin(-first), second)
+    level: int
+    for level in range(48):
+        expression = sym.BinOp(expression, "+", expression)
+    assert set(expression.get_vars()) == {first, second}
+
 
 # -----------------------------------------------------------------------------
 # 8. JSON round‑trip with UID preservation
@@ -975,6 +1102,68 @@ def _parse_test_block(data: dict[str, Any], saver: BlockSaver,
     roots: list[Block] = parse_saved_blocks(parser=parser, saver=saver, data=records)
     assert len(roots) == 1
     return roots[0]
+
+
+def test_block_content_hash_roundtrip_restores_without_rehashing() -> None:
+    """Persist and restore the finalized block content hash through the parser.
+
+    :return: None.
+    """
+    source_var: sym.Var = sym.Var("source")
+    output_var: sym.Var = sym.Var("output")
+    block: Block = Block(
+        algebraic_vars=list((output_var,)),
+        algebraic_eqs=list((output_var - source_var,)),
+    )
+    original_hash: str = block.content_hash
+    persisted_data: dict[str, Any]
+    saver: BlockSaver
+    persisted_data, saver = _save_block_parser_fixture(block)
+
+    assert persisted_data["content_hash_version"] == 2
+    assert persisted_data["content_hash"] == original_hash
+
+    restored: Block = _parse_test_block(data=persisted_data, saver=saver)
+    assert restored._content_hash == original_hash
+    assert not restored._content_hash_dirty
+    assert restored.content_hash == original_hash
+
+    # Loaded blocks retain the hash only until their first structural edit.
+    restored.algebraic_eqs[0] = restored.algebraic_eqs[0] - sym.Const(1.0)
+    assert restored._content_hash is None
+    assert restored.content_hash != original_hash
+
+
+def test_nested_block_content_hash_roundtrip_tracks_loaded_child_edits() -> None:
+    """Restore a complete dynamic-model hash tree and invalidate it from a child edit.
+
+    :return: None.
+    """
+    input_var: sym.Var = sym.Var("input")
+    output_var: sym.Var = sym.Var("output")
+    child: Block = Block(
+        algebraic_eqs=list((output_var - input_var,)),
+    )
+    root: Block = Block(children=list((child,)))
+    original_root_hash: str = root.content_hash
+    original_child_hash: str = child.content_hash
+    persisted_data: dict[str, Any]
+    saver: BlockSaver
+    persisted_data, saver = _save_block_parser_fixture(root)
+
+    restored_root: Block = _parse_test_block(data=persisted_data, saver=saver)
+    restored_child: Block = restored_root.children[0]
+
+    # Both layers use their persisted clean hashes immediately after parsing.
+    assert restored_root._content_hash == original_root_hash
+    assert restored_child._content_hash == original_child_hash
+    assert not restored_root._content_hash_dirty
+    assert not restored_child._content_hash_dirty
+
+    # A child edit after load invalidates and recomputes the ancestor fingerprint.
+    restored_child.algebraic_eqs[0] = restored_child.algebraic_eqs[0] - sym.Const(1.0)
+    assert restored_root._content_hash is None
+    assert restored_root.content_hash != original_root_hash
 
 
 def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -> None:

@@ -129,6 +129,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             quadratic_costs=self.options.quadratic_costs,
             lodf_threshold=self.options.lodf_tolerance,
             inter_aggregation_info=self.options.inter_aggregation_info,
+            fcf_cuts=self.options.sddp_cuts,
+            discount_factor=self.options.sddp_discount_factor,
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
             logger=self.logger,
@@ -148,6 +150,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.battery_power = opf_vars.batt_vars.p
         self.results.battery_energy = opf_vars.batt_vars.e
+        self.results.battery_energy_value = opf_vars.batt_vars.energy_value
 
         self.results.generator_power = opf_vars.gen_vars.p
         self.results.generator_shedding = opf_vars.gen_vars.shedding
@@ -229,6 +232,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             inter_aggregation_info=self.options.inter_aggregation_info,
             energy_0=energy_0,
             fluid_level_0=fluid_level_0,
+            fcf_cuts=self.options.sddp_cuts,
+            discount_factor=self.options.sddp_discount_factor,
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
             logger=self.logger,
@@ -246,6 +251,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.battery_power[result_indices, :] = opf_vars.batt_vars.p
         self.results.battery_energy[result_indices, :] = opf_vars.batt_vars.e
+        self.results.battery_energy_value[result_indices, :] = opf_vars.batt_vars.energy_value
 
         self.results.generator_power[result_indices, :] = opf_vars.gen_vars.p
         self.results.generator_shedding[result_indices, :] = opf_vars.gen_vars.shedding

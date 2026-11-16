@@ -489,12 +489,13 @@ class RmsSingleEquationCompiler:
     Compile one self-implicit equation using the RMS JIT backend.
     """
 
-    __slots__ = ("_rms_compiler", "_func_name_prefix", "_counter")
+    __slots__ = ("_rms_compiler", "_func_name_prefix", "_counter", "_source_id")
 
     def __init__(
             self,
             rms_compiler: RMSCompiler,
             func_name_prefix: str = "equation",
+            source_id: str | None = None,
     ) -> None:
         """
         Build the RMS single-equation compiler wrapper.
@@ -503,12 +504,15 @@ class RmsSingleEquationCompiler:
         :type rms_compiler: RMSCompiler
         :param func_name_prefix: Prefix used for generated callable names.
         :type func_name_prefix: str
+        :param source_id: Content-derived identity of the owning block, if available.
+        :type source_id: str | None
         :return: None
         :rtype: None
         """
         self._rms_compiler: RMSCompiler = rms_compiler
         self._func_name_prefix: str = func_name_prefix
         self._counter: int = 0
+        self._source_id: str | None = source_id
 
     def compile_equation(
             self,
@@ -527,8 +531,14 @@ class RmsSingleEquationCompiler:
             raise TypeError("Self-implicit initialization requires a symbolic expression, not a constant")
         else:
             func_name: str = f"{self._func_name_prefix}_{self._counter}"
+            equation_source_id: str | None = None
+            if self._source_id is not None:
+                equation_source_id = self._source_id + ":initialization:" + str(self._counter)
+            else:
+                pass
             self._counter += 1
-            compiled_eq: Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], np.ndarray] = self._rms_compiler.compile_rhs([eq], func_name)
+            compiled_eq: Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], np.ndarray] = (
+                self._rms_compiler.compile_rhs([eq], func_name, [equation_source_id]))
             return compiled_eq
 
 
@@ -1281,6 +1291,7 @@ def build_symbolic_vector_single_equation_compiler(
 def build_rms_single_equation_compiler(
         rms_compiler: RMSCompiler,
         func_name_prefix: str = "equation",
+        source_id: str | None = None,
 ) -> RmsSingleEquationCompiler:
     """
     Build the RMS single-equation compiler wrapper.
@@ -1289,12 +1300,15 @@ def build_rms_single_equation_compiler(
     :type rms_compiler: RMSCompiler
     :param func_name_prefix: Prefix used to name generated callables.
     :type func_name_prefix: str
+    :param source_id: Content-derived identity of the owning block, if available.
+    :type source_id: str | None
     :return: Wrapper object compiling one equation to the common four-array signature.
     :rtype: RmsSingleEquationCompiler
     """
     compiler_wrapper: RmsSingleEquationCompiler = RmsSingleEquationCompiler(
         rms_compiler=rms_compiler,
         func_name_prefix=func_name_prefix,
+        source_id=source_id,
     )
     return compiler_wrapper
 

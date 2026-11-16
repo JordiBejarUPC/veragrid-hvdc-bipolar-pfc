@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -170,37 +170,53 @@
 
 <div class="viewcode-block" id="solve_slip">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.solve_slip">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">solve_slip</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">max_iter</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_slip</span><span class="p">(</span>
+    <span class="n">a</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">b</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">tol</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">u</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
+    <span class="n">Rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">Xs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">Xm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">Rr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">Xr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">P</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">Sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Solve for asynchronous generator slip in ``[a, b]`` via bisection.</span>
 
-<span class="sd">    :param f:</span>
-<span class="sd">    :param a:</span>
-<span class="sd">    :param b:</span>
-<span class="sd">    :param tol:</span>
-<span class="sd">    :param max_iter:</span>
-<span class="sd">    :param u:</span>
-<span class="sd">    :param Rs:</span>
-<span class="sd">    :param Xs:</span>
-<span class="sd">    :param Xm:</span>
-<span class="sd">    :param Rr:</span>
-<span class="sd">    :param Xr:</span>
-<span class="sd">    :param P:</span>
-<span class="sd">    :param Sr:</span>
-<span class="sd">    :return:</span>
+<span class="sd">    :param a: Lower slip bound.</span>
+<span class="sd">    :param b: Upper slip bound.</span>
+<span class="sd">    :param tol: Convergence tolerance on mismatch and bracket width.</span>
+<span class="sd">    :param max_iter: Maximum bisection iterations.</span>
+<span class="sd">    :param u: Positive-sequence terminal voltage (p.u.).</span>
+<span class="sd">    :param Rs: Stator resistance (p.u.).</span>
+<span class="sd">    :param Xs: Stator reactance (p.u.).</span>
+<span class="sd">    :param Xm: Magnetizing reactance (p.u.).</span>
+<span class="sd">    :param Rr: Rotor resistance (p.u.).</span>
+<span class="sd">    :param Xr: Rotor reactance (p.u.).</span>
+<span class="sd">    :param P: Specified active power (MW).</span>
+<span class="sd">    :param Sr: Machine rated power (MVA).</span>
+<span class="sd">    :return: Solved slip value.</span>
 <span class="sd">    """</span>
-    <span class="c1"># TODO: Poner typos a todo y no usar punteros a funciones que no pintan nada</span>
-    <span class="n">fa</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
-    <span class="n">fb</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
+    <span class="n">fa</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">active_power_mismatch</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
+    <span class="n">fb</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">active_power_mismatch</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">fa</span> <span class="o">*</span> <span class="n">fb</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No sign change in interval."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span><span class="p">):</span>
-        <span class="n">c</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
-        <span class="n">fc</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
+        <span class="n">c</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+        <span class="n">fc</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">active_power_mismatch</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fc</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tol</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">c</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="n">fa</span> <span class="o">*</span> <span class="n">fc</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">b</span> <span class="o">=</span> <span class="n">c</span>
@@ -235,9 +251,10 @@
 <span class="sd">    :param Sr:</span>
 <span class="sd">    :return:</span>
 <span class="sd">    """</span>
-    <span class="n">slip</span> <span class="o">=</span> <span class="n">solve_slip</span><span class="p">(</span><span class="n">f</span><span class="o">=</span><span class="n">active_power_mismatch</span><span class="p">,</span>
-                      <span class="n">a</span><span class="o">=-</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">b</span><span class="o">=-</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-                      <span class="n">u</span><span class="o">=</span><span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="o">=</span><span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="o">=</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="o">=</span><span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="o">=</span><span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="o">=</span><span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="o">=</span><span class="n">Sr</span><span class="p">)</span>
+    <span class="n">slip</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">solve_slip</span><span class="p">(</span>
+        <span class="n">a</span><span class="o">=-</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">b</span><span class="o">=-</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+        <span class="n">u</span><span class="o">=</span><span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="o">=</span><span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="o">=</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="o">=</span><span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="o">=</span><span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="o">=</span><span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="o">=</span><span class="n">Sr</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">z</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">asynchronous_impedance</span><span class="p">(</span><span class="n">slip</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">)</span>
     <span class="n">i</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="n">z</span>
     <span class="n">s</span> <span class="o">=</span> <span class="o">-</span><span class="n">u</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
@@ -271,8 +288,9 @@
     <span class="n">u1</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">voltage</span> <span class="o">@</span> <span class="n">rotation</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span> <span class="o">/</span> <span class="mf">3.0</span>
     <span class="c1"># Keep the established positive-sequence P/slip law. PF AS mode adds passive</span>
     <span class="c1"># negative/zero-sequence losses to the terminal power without redispatching P1.</span>
-    <span class="n">slip</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">solve_slip</span><span class="p">(</span><span class="n">f</span><span class="o">=</span><span class="n">active_power_mismatch</span><span class="p">,</span> <span class="n">a</span><span class="o">=-</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">b</span><span class="o">=-</span><span class="mf">1e-6</span><span class="p">,</span>
-                             <span class="n">tol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">u</span><span class="o">=</span><span class="n">u1</span><span class="p">,</span> <span class="n">Rs</span><span class="o">=</span><span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="o">=</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="o">=</span><span class="n">Xm</span><span class="p">,</span>
+    <span class="c1"># Resolve slip below the Jacobian comparison step so bisection noise does not dominate dI/dV.</span>
+    <span class="n">slip</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">solve_slip</span><span class="p">(</span><span class="n">a</span><span class="o">=-</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">b</span><span class="o">=-</span><span class="mf">1e-6</span><span class="p">,</span>
+                             <span class="n">tol</span><span class="o">=</span><span class="mf">1e-14</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">u</span><span class="o">=</span><span class="n">u1</span><span class="p">,</span> <span class="n">Rs</span><span class="o">=</span><span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="o">=</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="o">=</span><span class="n">Xm</span><span class="p">,</span>
                              <span class="n">Rr</span><span class="o">=</span><span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="o">=</span><span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="o">=</span><span class="n">Sr</span><span class="p">)</span>
     <span class="n">z1</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">asynchronous_impedance</span><span class="p">(</span><span class="n">slip</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">)</span>
     <span class="n">z2</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">asynchronous_impedance</span><span class="p">(</span><span class="mf">2.0</span><span class="o">-</span><span class="n">slip</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">)</span>
@@ -356,6 +374,29 @@
             <span class="n">q_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">q</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
 
     <span class="k">return</span> <span class="n">q_per_bus</span></div>
+
+
+
+<div class="viewcode-block" id="generator_qv_droop">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.generator_qv_droop">[docs]</a>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generator_qv_droop</span><span class="p">(</span><span class="n">vm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">vset</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">k_droop</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                       <span class="n">dead_band</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">qmin</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">qmax</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Evaluate the existing generator Q-V curve, with Q in the supplied limits' units.</span>
+
+<span class="sd">    :param vm: Voltage magnitude (positive-sequence magnitude in ABC), pu.</span>
+<span class="sd">    :param vset: Zero-Q voltage reference, pu.</span>
+<span class="sd">    :param k_droop: Gain multiplying qmax per pu voltage deviation.</span>
+<span class="sd">    :param dead_band: Half-width of the zero-Q voltage band, pu.</span>
+<span class="sd">    :param qmin: Lower reactive-power limit.</span>
+<span class="sd">    :param qmax: Upper reactive-power limit and gain base.</span>
+<span class="sd">    :return: Reactive-power injection, including the existing saturation.</span>
+<span class="sd">    """</span>
+    <span class="n">dv</span> <span class="o">=</span> <span class="n">vset</span> <span class="o">-</span> <span class="n">vm</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dv</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">dead_band</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+    <span class="n">deviation</span> <span class="o">=</span> <span class="n">dv</span> <span class="o">-</span> <span class="n">dead_band</span> <span class="k">if</span> <span class="n">dv</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="n">dv</span> <span class="o">+</span> <span class="n">dead_band</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">qmin</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">qmax</span><span class="p">,</span> <span class="n">deviation</span> <span class="o">*</span> <span class="n">k_droop</span> <span class="o">*</span> <span class="n">qmax</span><span class="p">))</span></div>
 
 
 
@@ -769,9 +810,25 @@
 
 
 
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_floating_star_phase_current</span><span class="p">(</span><span class="n">U</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span> <span class="n">Istar</span><span class="p">:</span> <span class="nb">complex</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Compute one phase current for a floating-star constant-current load.</span>
+
+<span class="sd">    :param U: Phase-to-neutral complex voltage.</span>
+<span class="sd">    :param Istar: Nominal phase current phasor.</span>
+<span class="sd">    :return: Phase current aligned with ``U``.</span>
+<span class="sd">    """</span>
+    <span class="n">Umag</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">Umag</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>  <span class="c1"># guard</span>
+        <span class="k">return</span> <span class="n">nb</span><span class="o">.</span><span class="n">complex128</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">Istar</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">U</span> <span class="o">/</span> <span class="n">Umag</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="floating_star_currents">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.floating_star_currents">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">floating_star_currents</span><span class="p">(</span><span class="n">Va</span><span class="p">,</span> <span class="n">Vb</span><span class="p">,</span> <span class="n">Vc</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">,</span> <span class="n">Vn0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Given the phase voltages and currents of a floating star connected current load,</span>
@@ -796,12 +853,28 @@
     <span class="n">iteration</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">max_iterations</span> <span class="o">=</span> <span class="mi">25</span>
 
-    <span class="c1"># Remove @nb.jit decorator - nested functions can't be decorated</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Iphase</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">Istar</span><span class="p">):</span>
-        <span class="n">Umag</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">Umag</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>  <span class="c1"># guard</span>
-            <span class="k">return</span> <span class="n">nb</span><span class="o">.</span><span class="n">complex128</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>  <span class="c1"># Changed from complex64 to complex128</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">Istar</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">U</span> <span class="o">/</span> <span class="n">Umag</span><span class="p">)</span>
+    <span class="c1"># Two active constant-magnitude phase currents must have equal magnitudes</span>
+    <span class="c1"># to satisfy the floating neutral's zero-current condition.</span>
+    <span class="n">active_a</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Va</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_a</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
+    <span class="n">active_b</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_b</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
+    <span class="n">active_c</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vc</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_c</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
+    <span class="n">active_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">active_a</span><span class="p">)</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">active_b</span><span class="p">)</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">active_c</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">active_count</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">active_a</span> <span class="ow">and</span> <span class="n">active_b</span><span class="p">:</span>
+            <span class="n">first_magnitude</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">second_magnitude</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_b</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">active_b</span> <span class="ow">and</span> <span class="n">active_c</span><span class="p">:</span>
+            <span class="n">first_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">second_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_c</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">first_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">second_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_c</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">first_magnitude</span> <span class="o">-</span> <span class="n">second_magnitude</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-10</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Two-phase floating-star current magnitudes must match'</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="k">while</span> <span class="n">error</span> <span class="o">&gt;</span> <span class="mf">1e-6</span> <span class="ow">and</span> <span class="n">iteration</span> <span class="o">&lt;=</span> <span class="n">max_iterations</span><span class="p">:</span>  <span class="c1"># few Newton steps are usually enough</span>
 
@@ -809,9 +882,9 @@
 
             <span class="n">Ua</span><span class="p">,</span> <span class="n">Ub</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
 
-            <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-            <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">F</span> <span class="o">=</span> <span class="n">Ia</span> <span class="o">+</span> <span class="n">Ib</span> <span class="o">+</span> <span class="n">Ic</span>  <span class="c1"># complex residual</span>
             <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">Ia</span><span class="p">,</span> <span class="n">Ib</span><span class="p">,</span> <span class="n">Ic</span><span class="p">,</span> <span class="n">Vn</span>
@@ -821,9 +894,9 @@
             <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
             <span class="n">dV</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">1.0</span><span class="n">j</span><span class="p">)</span>
             <span class="n">Uad</span><span class="p">,</span> <span class="n">Ubd</span><span class="p">,</span> <span class="n">Ucd</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">),</span> <span class="n">Vb</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">),</span> <span class="n">Vc</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">)</span>
-            <span class="n">Iad</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-            <span class="n">Icd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Iad</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Icd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">Fd</span> <span class="o">=</span> <span class="n">Iad</span> <span class="o">+</span> <span class="n">Ibd</span> <span class="o">+</span> <span class="n">Icd</span>
             <span class="n">Jsec</span> <span class="o">=</span> <span class="p">(</span><span class="n">Fd</span> <span class="o">-</span> <span class="n">F</span><span class="p">)</span> <span class="o">/</span> <span class="n">dV</span> <span class="k">if</span> <span class="n">dV</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
             <span class="k">if</span> <span class="n">Jsec</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -835,8 +908,8 @@
 
             <span class="n">Ua</span><span class="p">,</span> <span class="n">Ub</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span>
 
-            <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
             <span class="n">F</span> <span class="o">=</span> <span class="n">Ia</span> <span class="o">+</span> <span class="n">Ib</span>  <span class="c1"># complex residual</span>
             <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">Ia</span><span class="p">,</span> <span class="n">Ib</span><span class="p">,</span> <span class="n">zero_current</span><span class="p">,</span> <span class="n">Vn</span>
@@ -846,8 +919,8 @@
             <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
             <span class="n">dV</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">1.0</span><span class="n">j</span><span class="p">)</span>
             <span class="n">Uad</span><span class="p">,</span> <span class="n">Ubd</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">),</span> <span class="n">Vb</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">)</span>
-            <span class="n">Iad</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Iad</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
             <span class="n">Fd</span> <span class="o">=</span> <span class="n">Iad</span> <span class="o">+</span> <span class="n">Ibd</span>
             <span class="n">Jsec</span> <span class="o">=</span> <span class="p">(</span><span class="n">Fd</span> <span class="o">-</span> <span class="n">F</span><span class="p">)</span> <span class="o">/</span> <span class="n">dV</span> <span class="k">if</span> <span class="n">dV</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
             <span class="k">if</span> <span class="n">Jsec</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -859,8 +932,8 @@
 
             <span class="n">Ub</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
 
-            <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-            <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">F</span> <span class="o">=</span> <span class="n">Ib</span> <span class="o">+</span> <span class="n">Ic</span>  <span class="c1"># complex residual</span>
             <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">zero_current</span><span class="p">,</span> <span class="n">Ib</span><span class="p">,</span> <span class="n">Ic</span><span class="p">,</span> <span class="n">Vn</span>
@@ -870,8 +943,8 @@
             <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
             <span class="n">dV</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">1.0</span><span class="n">j</span><span class="p">)</span>
             <span class="n">Ubd</span><span class="p">,</span> <span class="n">Ucd</span> <span class="o">=</span> <span class="n">Vb</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">),</span> <span class="n">Vc</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">)</span>
-            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-            <span class="n">Icd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Ibd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ubd</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+            <span class="n">Icd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">Fd</span> <span class="o">=</span> <span class="n">Ibd</span> <span class="o">+</span> <span class="n">Icd</span>
             <span class="n">Jsec</span> <span class="o">=</span> <span class="p">(</span><span class="n">Fd</span> <span class="o">-</span> <span class="n">F</span><span class="p">)</span> <span class="o">/</span> <span class="n">dV</span> <span class="k">if</span> <span class="n">dV</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
             <span class="k">if</span> <span class="n">Jsec</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -883,8 +956,8 @@
 
             <span class="n">Ua</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
 
-            <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">F</span> <span class="o">=</span> <span class="n">Ia</span> <span class="o">+</span> <span class="n">Ic</span>  <span class="c1"># complex residual</span>
             <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">Ia</span><span class="p">,</span> <span class="n">zero_current</span><span class="p">,</span> <span class="n">Ic</span><span class="p">,</span> <span class="n">Vn</span>
@@ -894,8 +967,8 @@
             <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
             <span class="n">dV</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">1.0</span><span class="n">j</span><span class="p">)</span>
             <span class="n">Uad</span><span class="p">,</span> <span class="n">Ucd</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">),</span> <span class="n">Vc</span> <span class="o">-</span> <span class="p">(</span><span class="n">Vn</span> <span class="o">+</span> <span class="n">dV</span><span class="p">)</span>
-            <span class="n">Iad</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-            <span class="n">Icd</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+            <span class="n">Iad</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uad</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+            <span class="n">Icd</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ucd</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
             <span class="n">Fd</span> <span class="o">=</span> <span class="n">Iad</span> <span class="o">+</span> <span class="n">Icd</span>
             <span class="n">Jsec</span> <span class="o">=</span> <span class="p">(</span><span class="n">Fd</span> <span class="o">-</span> <span class="n">F</span><span class="p">)</span> <span class="o">/</span> <span class="n">dV</span> <span class="k">if</span> <span class="n">dV</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
             <span class="k">if</span> <span class="n">Jsec</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -912,24 +985,24 @@
     <span class="c1"># final phase currents to inject (load consumes → subtract at phases)</span>
     <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Va</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vc</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span><span class="p">:</span>
         <span class="n">Ua</span><span class="p">,</span> <span class="n">Ub</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
-        <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-        <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-        <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+        <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+        <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+        <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Va</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span><span class="p">:</span>
         <span class="n">Ua</span><span class="p">,</span> <span class="n">Ub</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span>
-        <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
-        <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+        <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+        <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
         <span class="n">Ic</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vc</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span><span class="p">:</span>
         <span class="n">Ub</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Vb</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
         <span class="n">Ia</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="n">Ib</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
-        <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+        <span class="n">Ib</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ub</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">)</span>
+        <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Va</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vc</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span><span class="p">:</span>
         <span class="n">Ua</span><span class="p">,</span> <span class="n">Uc</span> <span class="o">=</span> <span class="n">Va</span> <span class="o">-</span> <span class="n">Vn</span><span class="p">,</span> <span class="n">Vc</span> <span class="o">-</span> <span class="n">Vn</span>
-        <span class="n">Ia</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
+        <span class="n">Ia</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">)</span>
         <span class="n">Ib</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="n">Ic</span> <span class="o">=</span> <span class="n">Iphase</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
+        <span class="n">Ic</span> <span class="o">=</span> <span class="n">_floating_star_phase_current</span><span class="p">(</span><span class="n">Uc</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">Ia</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
         <span class="n">Ib</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
@@ -939,9 +1012,9 @@
 
 
 
-<span class="c1"># @nb.jit(cache=True)</span>
 <div class="viewcode-block" id="floating_star_powers">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.floating_star_powers">[docs]</a>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">floating_star_powers</span><span class="p">(</span><span class="n">Ua</span><span class="p">,</span>
                          <span class="n">Ub</span><span class="p">,</span>
                          <span class="n">Uc</span><span class="p">,</span>
@@ -999,7 +1072,6 @@
         <span class="n">Ic</span> <span class="o">=</span> <span class="n">zero_current</span>
 
     <span class="k">return</span> <span class="n">Ia</span><span class="p">,</span> <span class="n">Ib</span><span class="p">,</span> <span class="n">Ic</span><span class="p">,</span> <span class="n">Un</span></div>
-
 
 
 <div class="viewcode-block" id="power_flow_post_process_nonlinear_3ph">
@@ -1160,7 +1232,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">power_flow_post_process_linear</span><span class="p">(</span><span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span>
                                    <span class="n">active</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">tap_module</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">tap_angle</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                    <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-                                   <span class="n">branch_rates</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+                                   <span class="n">branch_rates</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 
 <span class="sd">    :param Sbus:</span>
@@ -1173,11 +1245,13 @@
 <span class="sd">    :param T:</span>
 <span class="sd">    :param branch_rates:</span>
 <span class="sd">    :param Sbase:</span>
+<span class="sd">    :param theta: Solved unwrapped bus angles, when available from the linear model.</span>
 <span class="sd">    :return:</span>
 <span class="sd">    """</span>
 
     <span class="c1"># DC power flow</span>
-    <span class="n">theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">deg</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">theta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">deg</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">theta_f</span> <span class="o">=</span> <span class="n">theta</span><span class="p">[</span><span class="n">F</span><span class="p">]</span>
     <span class="n">theta_t</span> <span class="o">=</span> <span class="n">theta</span><span class="p">[</span><span class="n">T</span><span class="p">]</span>
 
@@ -1430,37 +1504,9 @@
                 <span class="c1"># The droop-controlled generator reactive power is known once</span>
                 <span class="c1"># the final bus voltage is known, so it behaves as a fixed</span>
                 <span class="c1"># contribution in the post-processing split.</span>
-                <span class="n">delta_v</span> <span class="o">=</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span>
-                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">delta_v</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                    <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="p">(</span><span class="n">delta_v</span> <span class="o">-</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                            <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                        <span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                                <span class="p">(</span><span class="n">delta_v</span> <span class="o">+</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                                <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                                <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&gt;</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&lt;</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span>
+                    <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">],</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span>
+                    <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
 
                 <span class="n">qfixed_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">q_droop_value</span>
                 <span class="n">qmin_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">0.0</span>
@@ -1582,37 +1628,9 @@
             <span class="k">elif</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">qv_droop_val_gen</span><span class="p">:</span>
                 <span class="c1"># Recompute the same droop law so the reported per-generator Q</span>
                 <span class="c1"># matches the fixed contribution used in the bus decomposition.</span>
-                <span class="n">delta_v</span> <span class="o">=</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span>
-                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">delta_v</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                    <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="p">(</span><span class="n">delta_v</span> <span class="o">-</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                            <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                        <span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                                <span class="p">(</span><span class="n">delta_v</span> <span class="o">+</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                                <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                                <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&gt;</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&lt;</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span>
+                    <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">],</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span>
+                    <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
 
                 <span class="n">q_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">q_droop_value</span>
             <span class="k">else</span><span class="p">:</span>
@@ -1753,37 +1771,9 @@
                 <span class="n">qmax_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
                 <span class="n">control_count_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">elif</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">qv_droop_val_gen</span><span class="p">:</span>
-                <span class="n">delta_v</span> <span class="o">=</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span>
-                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">delta_v</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                    <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="p">(</span><span class="n">delta_v</span> <span class="o">-</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                            <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                        <span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                                <span class="p">(</span><span class="n">delta_v</span> <span class="o">+</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                                <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                                <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&gt;</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&lt;</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span>
+                    <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">],</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span>
+                    <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
 
                 <span class="n">qfixed_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">q_droop_value</span>
             <span class="k">else</span><span class="p">:</span>
@@ -1866,37 +1856,9 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">q_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
             <span class="k">elif</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">qv_droop_val_gen</span><span class="p">:</span>
-                <span class="n">delta_v</span> <span class="o">=</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span>
-                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">delta_v</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                    <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&gt;</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="p">(</span><span class="n">delta_v</span> <span class="o">-</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                            <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                        <span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">delta_v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="p">(</span>
-                                <span class="p">(</span><span class="n">delta_v</span> <span class="o">+</span> <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
-                                <span class="o">*</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                                <span class="o">*</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                            <span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&gt;</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-
-                    <span class="k">if</span> <span class="n">q_droop_value</span> <span class="o">&lt;</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
-                        <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">q_droop_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span>
+                    <span class="n">Vm</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">],</span> <span class="n">Vset_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">k_droop_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span>
+                    <span class="n">dead_band_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">],</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span>
 
                 <span class="n">q_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">q_droop_value</span>
             <span class="k">else</span><span class="p">:</span>

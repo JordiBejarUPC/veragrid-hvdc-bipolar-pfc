@@ -1,0 +1,382 @@
+[
+  {
+    "case": "voltage_discrete",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_discrete_baseline.csv"
+  },
+  {
+    "case": "voltage_discrete",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805249198221182,
+    "local_switch_times": [
+      0.152,
+      0.202,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_discrete_fault.csv"
+  },
+  {
+    "case": "voltage_continuous",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805249198221182,
+    "local_switch_times": [
+      0.152,
+      0.202,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_continuous_fault.csv"
+  },
+  {
+    "case": "voltage_reactor",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8585267042302576e-08,
+    "max_q_error_mvar": 5.5410066757133336e-08,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999999995304,
+    "local_trace": "veragrid/voltage_reactor_baseline.csv"
+  },
+  {
+    "case": "voltage_reactor",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.86131170978976e-08,
+    "max_q_error_mvar": 5.5410066757133336e-08,
+    "max_switch_time_error_s": 0.0014978415901195363,
+    "local_switch_times": [
+      0.152
+    ],
+    "native_switch_times": [
+      0.15050215840988046
+    ],
+    "final_step": 5.7736874837110325e-11,
+    "local_trace": "veragrid/voltage_reactor_fault.csv"
+  },
+  {
+    "case": "voltage_remote",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.87212668093062e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.999999917740723,
+    "local_trace": "veragrid/voltage_remote_baseline.csv"
+  },
+  {
+    "case": "voltage_remote",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8724576162098003e-08,
+    "max_q_error_mvar": 1.59901558438591e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177411957,
+    "local_trace": "veragrid/voltage_remote_fault.csv"
+  },
+  {
+    "case": "voltage_remote",
+    "disturbed": true,
+    "reopened": true,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8724576162098003e-08,
+    "max_q_error_mvar": 1.59901558438591e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177411957,
+    "local_trace": "veragrid/voltage_remote_fault_reopened.csv"
+  },
+  {
+    "case": "voltage_reset",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_reset_baseline.csv"
+  },
+  {
+    "case": "voltage_reset",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8949468489081198e-08,
+    "max_q_error_mvar": 4.823305732593042e-07,
+    "max_switch_time_error_s": 0.001480524919822146,
+    "local_switch_times": [
+      0.252,
+      0.302,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.25051947508017786,
+      0.3005194758252359,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_reset_fault.csv"
+  },
+  {
+    "case": "voltage_fast",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_fast_baseline.csv"
+  },
+  {
+    "case": "voltage_fast",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805265589498684,
+    "local_switch_times": [
+      0.122,
+      0.14200000000000002,
+      0.522,
+      0.542
+    ],
+    "native_switch_times": [
+      0.12051947388808497,
+      0.14051947344105015,
+      0.5209848036670331,
+      0.5409848032199983
+    ],
+    "final_step": 0.9999999177411926,
+    "local_trace": "veragrid/voltage_fast_fault.csv"
+  },
+  {
+    "case": "voltage_discrete",
+    "disturbed": true,
+    "reopened": true,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805249198221182,
+    "local_switch_times": [
+      0.152,
+      0.202,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_discrete_fault_reopened.csv"
+  },
+  {
+    "case": "voltage_sensitivity",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_sensitivity_baseline.csv"
+  },
+  {
+    "case": "voltage_sensitivity",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805249198221182,
+    "local_switch_times": [
+      0.152,
+      0.202,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_sensitivity_fault.csv"
+  },
+  {
+    "case": "voltage_discrete",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.0005,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0004805249198221173,
+    "local_switch_times": [
+      0.151,
+      0.201,
+      0.551,
+      0.601
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.9999999177411926,
+    "local_trace": "veragrid/voltage_discrete_fault_h0p0005.csv"
+  },
+  {
+    "case": "voltage_discrete",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.00025,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0004848056041840687,
+    "local_switch_times": [
+      0.1505,
+      0.2005,
+      0.5505,
+      0.6005
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.9999999177411925,
+    "local_trace": "veragrid/voltage_discrete_fault_h0p00025.csv"
+  },
+  {
+    "case": "voltage_disabled",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_disabled_baseline.csv"
+  },
+  {
+    "case": "voltage_disabled",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8724576162098003e-08,
+    "max_q_error_mvar": 1.59901558438591e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177411957,
+    "local_trace": "veragrid/voltage_disabled_fault.csv"
+  },
+  {
+    "case": "voltage_locked",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721728329017537e-08,
+    "max_q_error_mvar": 1.5989602886179455e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177411959,
+    "local_trace": "veragrid/voltage_locked_baseline.csv"
+  },
+  {
+    "case": "voltage_locked",
+    "disturbed": true,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.894946815601429e-08,
+    "max_q_error_mvar": 4.82330151818644e-07,
+    "max_switch_time_error_s": 0.0014805249198221182,
+    "local_switch_times": [
+      0.152,
+      0.202,
+      0.552,
+      0.602
+    ],
+    "native_switch_times": [
+      0.15051947508017788,
+      0.20051947582523594,
+      0.550984804859126,
+      0.6009848056041841
+    ],
+    "final_step": 0.999999917737309,
+    "local_trace": "veragrid/voltage_locked_fault.csv"
+  },
+  {
+    "case": "voltage_continuous",
+    "disturbed": false,
+    "reopened": false,
+    "step_s": 0.001,
+    "max_voltage_error_pu": 2.8721266698283898e-08,
+    "max_q_error_mvar": 1.5989557833329116e-07,
+    "max_switch_time_error_s": 0.0,
+    "local_switch_times": [],
+    "native_switch_times": [],
+    "final_step": 0.9999999177407229,
+    "local_trace": "veragrid/voltage_continuous_baseline.csv"
+  }
+]

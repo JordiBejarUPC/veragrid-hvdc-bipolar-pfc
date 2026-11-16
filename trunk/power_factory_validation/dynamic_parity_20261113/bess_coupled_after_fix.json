@@ -1,0 +1,125 @@
+{
+  "file": "bess_coupled_converter.dgs",
+  "corpus": "native_options_pf2024",
+  "sha256": "5c18b82da1cd459b70c1eb69be5898192e8bd693924e1bec4086085aa73f44b4",
+  "status": "failed",
+  "stages": {
+    "parse": {
+      "passed": true,
+      "seconds": 0.01798303800751455,
+      "counts": {
+        "elmterms": 5,
+        "elmsyms": 0,
+        "elmgenstats": 0,
+        "elmvscs": 0,
+        "elmdsls": 14,
+        "elmcomps": 2
+      }
+    },
+    "import": {
+      "passed": true,
+      "seconds": 1.1790089119895129,
+      "buses": 5,
+      "generators": 0,
+      "static_generators": 0,
+      "templates": 9,
+      "frequency_hz": 50.0
+    },
+    "load_flow": {
+      "passed": true,
+      "seconds": 85.14922212100646,
+      "converged": true
+    },
+    "initialization_build": {
+      "passed": false,
+      "seconds": 0.11392466400866397,
+      "error": "ValueError: Failed to evaluate explicit init equation 'sqrt(((vqneg) * (vqneg)) + ((vdneg) * (vdneg)))' with unresolved vars: vqneg (uid=14907978494589974049058385195472815248), vdneg (uid=89154199993704059105718897530874050566)"
+    }
+  },
+  "diagnostics": [
+    {
+      "severity": "Warning",
+      "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+      "device": "Onduleur NIDEC GF",
+      "value": "i_acdc=0"
+    },
+    {
+      "severity": "Information",
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmd"
+    },
+    {
+      "severity": "Information",
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmq"
+    },
+    {
+      "severity": "Information",
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Onduleur NIDEC GF",
+      "value": "1015"
+    },
+    {
+      "severity": "Information",
+      "message": "DGS dynamic template conversion completed",
+      "device": "",
+      "value": "templates=2, failed=0"
+    },
+    {
+      "severity": "Information",
+      "message": "DGS dynamic device assignment completed",
+      "device": "",
+      "value": "activated=1, failed=0"
+    },
+    {
+      "severity": "Warning",
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Voltage",
+      "value": "['uar_uai', 'ubr_ubi', 'ucr_uci']"
+    },
+    {
+      "severity": "Warning",
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Current",
+      "value": "['iar_iai', 'ibr_ibi', 'icr_ici']"
+    },
+    {
+      "severity": "Warning",
+      "message": "DGS dynamic model inputs without source",
+      "device": "Onduleur NIDEC GF",
+      "value": "FRT_neg_flag, Qlim_cap, Qlim_ind, vPCC_pos_mag, vdneg, vdpos, vqneg, vqpos"
+    },
+    {
+      "severity": "Information",
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "TR NIDEC",
+      "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+    }
+  ],
+  "native_reference": {
+    "native_load_flow_code": null,
+    "native_initialization_code": null,
+    "study_case": "Study Case"
+  },
+  "assignments": [
+    {
+      "name": "Onduleur NIDEC GF",
+      "id": "1015",
+      "type": "VSC",
+      "active": false,
+      "template": "Grid Forming Converter",
+      "states": 17
+    }
+  ],
+  "coverage": {
+    "complete": false,
+    "unresolved_shells": [],
+    "inactive_hosts": [
+      "Onduleur NIDEC GF"
+    ],
+    "gap_messages": []
+  },
+  "traceback": "Traceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 538, in eval_uid\n    return uid_bindings[self.uid]\n           ~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 14907978494589974049058385195472815248\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 326, in evaluate_explicit_init_equation\n    return eq.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 1432, in eval_uid\n    return _evaluate_unary_function(self.op, self.arg.eval_uid(uid_bindings))\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 868, in eval_uid\n    return self.left.eval_uid(uid_bindings) + self.right.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 872, in eval_uid\n    return self.left.eval_uid(uid_bindings) * self.right.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 540, in eval_uid\n    raise ValueError(f\"No value for uid '{self.uid}'.\") from exc\nValueError: No value for uid '14907978494589974049058385195472815248'.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"trunk/power_factory_validation/dgs_contract_variants/audit_dgs_runtime.py\", line 91, in audit_one\n    problem = RmsProblemDae(grid=grid, options=options, pf_results=pf, logger=logger)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae.py\", line 1101, in __init__\n    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(\n                                                                   ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 1696, in init_explicit_common\n    result = evaluate_explicit_init_equation(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 330, in evaluate_explicit_init_equation\n    raise ValueError(\nValueError: Failed to evaluate explicit init equation 'sqrt(((vqneg) * (vqneg)) + ((vdneg) * (vdneg)))' with unresolved vars: vqneg (uid=14907978494589974049058385195472815248), vdneg (uid=89154199993704059105718897530874050566)\n"
+}

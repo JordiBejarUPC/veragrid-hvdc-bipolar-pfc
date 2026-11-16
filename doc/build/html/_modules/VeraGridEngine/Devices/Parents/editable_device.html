@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Parents.editable_device &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Parents.editable_device &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -117,7 +117,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">AnyStr</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Type</span><span class="p">,</span> <span class="n">Tuple</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span><span class="p">,</span> <span class="n">IntVec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyProfile</span><span class="p">,</span> <span class="n">PROFILE_INSTANCE_TYPES</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">DeviceType</span><span class="p">,</span> <span class="n">PrpCat</span><span class="p">,</span> <span class="n">TimeFrame</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">WindingsConnection</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">DeviceType</span><span class="p">,</span> <span class="n">PrpCat</span><span class="p">,</span> <span class="n">TimeFrame</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span>
                                          <span class="n">TapModuleControl</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">,</span> <span class="n">SubObjectType</span><span class="p">,</span> <span class="n">ConverterControlType</span><span class="p">,</span>
                                          <span class="n">HvdcControlType</span><span class="p">,</span> <span class="n">ActionType</span><span class="p">,</span> <span class="n">AvailableTransferMode</span><span class="p">,</span> <span class="n">ContingencyMethod</span><span class="p">,</span>
                                          <span class="n">CpfParametrization</span><span class="p">,</span> <span class="n">CpfStopAt</span><span class="p">,</span> <span class="n">InvestmentEvaluationMethod</span><span class="p">,</span> <span class="n">SolverType</span><span class="p">,</span>
@@ -143,7 +143,6 @@
     <span class="n">SubObjectType</span><span class="p">,</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">HvdcControlType</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">BuildStatus</span><span class="p">],</span>
-    <span class="n">Type</span><span class="p">[</span><span class="n">WindingsConnection</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">TapModuleControl</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">TapPhaseControl</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">ActionType</span><span class="p">],</span>
@@ -519,12 +518,14 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.get_at">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_at</span><span class="p">(</span><span class="n">snapshot_val</span><span class="p">:</span> <span class="n">GCPROP_TYPES</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span><span class="p">,</span>
            <span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span><span class="p">,</span>
-           <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GCPROP_TYPES</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span><span class="p">:</span>
+           <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+           <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GCPROP_TYPES</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Get a GCPROP_TYPES value from a snapshot or a profile</span>
 <span class="sd">    :param snapshot_val: snapshot value</span>
 <span class="sd">    :param profile: Associated profile</span>
 <span class="sd">    :param t: time index (None for snapshot)</span>
+<span class="sd">    :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">    :return: Value</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">t</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -543,7 +544,7 @@
                 <span class="k">if</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">t</span> <span class="o">&gt;=</span> <span class="n">profile_size</span><span class="p">:</span>
                     <span class="k">return</span> <span class="n">snapshot_val</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">]</span></div>
+                    <span class="k">return</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span></div>
 
 
 
@@ -754,6 +755,22 @@
     <span class="n">CLASS_REGISTERED_PROPERTIES</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">GCProp</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">CLASS_NON_EDITABLE_PROPERTIES</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">()</span>
     <span class="n">CLASS_PROPERTIES_WITH_PROFILE</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Reject non-finite scalar values before they enter a device.</span>
+
+<span class="sd">        :param name: Device attribute being assigned.</span>
+<span class="sd">        :param value: Proposed attribute value.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        :raises ValueError: When a numeric attribute is NaN or infinite.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+                <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Non-finite value rejected for </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                  <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
@@ -1216,11 +1233,15 @@
 
 <div class="viewcode-block" id="EditableDevice.get_property_value">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.get_property_value">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_property_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_property_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                           <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span>
+                           <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+                           <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the stored object value from the property index</span>
 <span class="sd">        :param prop: GCProp</span>
 <span class="sd">        :param t_idx: Time index, None for Snapshot values</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        :return: Whatever value is there</span>
 <span class="sd">        """</span>
 
@@ -1233,10 +1254,27 @@
                 <span class="c1"># when the profile was never filled)</span>
                 <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_snapshot_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">),</span>
                               <span class="bp">self</span><span class="o">.</span><span class="n">get_profile_by_prop</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">),</span>
-                              <span class="n">t_idx</span><span class="p">)</span>
+                              <span class="n">t_idx</span><span class="p">,</span>
+                              <span class="n">scn_idx</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># the property has no profile, just return it</span>
                 <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_snapshot_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EditableDevice.get_value_by_name">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.get_value_by_name">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_value_by_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                          <span class="n">prop_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+                          <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+                          <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        GEt the value of a property by the name</span>
+<span class="sd">        :param prop_name:</span>
+<span class="sd">        :param t_idx:</span>
+<span class="sd">        :return:</span>
+<span class="sd">        """</span>
+        <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_by_name</span><span class="p">(</span><span class="n">prop_name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="EditableDevice.get_property_by_idx">
@@ -1263,7 +1301,8 @@
 
 <div class="viewcode-block" id="EditableDevice.get_property_value_by_idx">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.get_property_value_by_idx">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_property_value_by_idx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">property_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_property_value_by_idx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">property_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+                                  <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the stored object value from the property index</span>
 <span class="sd">        :param property_idx: Property index</span>
@@ -1271,14 +1310,14 @@
 <span class="sd">        :return: Whatever value is there</span>
 <span class="sd">        """</span>
         <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">property_list</span><span class="p">[</span><span class="n">property_idx</span><span class="p">]</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="EditableDevice.set_profile">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.set_profile">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_profile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">arr</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">AnyProfile</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Set the profile from eithr an array or an actual profile object</span>
+<span class="sd">        Set the profile from either an array or an actual profile object</span>
 <span class="sd">        :param prop: GCProp instance</span>
 <span class="sd">        :param arr: Profile object or numpy array object</span>
 <span class="sd">        """</span>
@@ -1309,12 +1348,17 @@
 
 <div class="viewcode-block" id="EditableDevice.set_property_value">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.set_property_value">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_property_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_property_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                           <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span>
+                           <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+                           <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+                           <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the stored object value from the property index</span>
 <span class="sd">        :param prop: GCProp</span>
 <span class="sd">        :param value: any value is there</span>
 <span class="sd">        :param t_idx: Time index, None for Snapshot values</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        :return: Whatever value is there</span>
 <span class="sd">        """</span>
 
@@ -1324,7 +1368,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">has_profile</span><span class="p">():</span>
                 <span class="c1"># the property has a profile, get it and set the t_idx value</span>
-                <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">profile_name</span><span class="p">)[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+                <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">profile_name</span><span class="p">)[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># the property has no profile, just return it</span>
                 <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span></div>
@@ -1332,11 +1376,15 @@
 
 <div class="viewcode-block" id="EditableDevice.get_value">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.get_value">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                  <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span>
+                  <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+                  <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return value regardless of the property index</span>
 <span class="sd">        :param prop: GCProp</span>
 <span class="sd">        :param t_idx: time index</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        :return: Some value</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1347,7 +1395,8 @@
                 <span class="c1"># get the profile value, falling back to the snapshot if the profile is empty</span>
                 <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
                               <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">profile_name</span><span class="p">),</span>
-                              <span class="n">t_idx</span><span class="p">)</span>
+                              <span class="n">t_idx</span><span class="p">,</span>
+                              <span class="n">scn_idx</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># return the normal property</span>
                 <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">)</span></div>
@@ -1362,7 +1411,7 @@
 
 <div class="viewcode-block" id="EditableDevice.set_value">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.set_value">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return value regardless of the property index</span>
 <span class="sd">        :param prop: GCProp</span>
@@ -1376,7 +1425,7 @@
             <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">has_profile</span><span class="p">():</span>
                 <span class="c1"># get the profile value</span>
                 <span class="n">prof</span><span class="p">:</span> <span class="n">AnyProfile</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">profile_name</span><span class="p">)</span>
-                <span class="n">prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>  <span class="c1"># assign the value</span>
+                <span class="n">prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>  <span class="c1"># assign the selected scenario value</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># return the normal property</span>
                 <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span></div>
@@ -1402,23 +1451,15 @@
 <span class="sd">        :param index: pandas time index</span>
 <span class="sd">        :param time_frame: Time frame to use (Short term, Long term)</span>
 <span class="sd">        """</span>
-        <span class="n">n1</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">magnitude</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">time_frame</span><span class="p">:</span>
-                <span class="c1"># get the current profile</span>
-                <span class="n">val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="p">[</span><span class="n">magnitude</span><span class="p">])</span><span class="o">.</span><span class="n">values</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
-                <span class="n">n2</span> <span class="o">=</span> <span class="n">val</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">n1</span> <span class="o">&gt;</span> <span class="n">n2</span><span class="p">:</span>
-                    <span class="c1"># extend the values</span>
-                    <span class="n">extension</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n1</span> <span class="o">-</span> <span class="n">n2</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">val</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="o">*</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">)</span>  <span class="c1"># copy the current value</span>
-                    <span class="n">val2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">val</span><span class="p">,</span> <span class="n">extension</span><span class="p">]</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># curtail the values</span>
-                    <span class="n">val2</span> <span class="o">=</span> <span class="n">val</span><span class="p">[:</span><span class="n">n1</span><span class="p">]</span>
-
-                <span class="c1"># set the profile variable associated with the magnitude</span>
-                <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="p">[</span><span class="n">magnitude</span><span class="p">],</span> <span class="n">val2</span><span class="p">)</span></div>
+        <span class="k">if</span> <span class="n">time_frame</span> <span class="o">==</span> <span class="n">TimeFrame</span><span class="o">.</span><span class="n">Continuous</span><span class="p">:</span>
+            <span class="n">n_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">profile_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="c1"># The typed profile owns its time and scenario axes, so resize</span>
+                <span class="c1"># retains every scenario column without a dense intermediate.</span>
+                <span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile_name</span><span class="p">)</span>
+                <span class="n">profile</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">n_rows</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="EditableDevice.create_profile">
@@ -1505,16 +1546,45 @@
             <span class="n">prof</span><span class="o">.</span><span class="n">resample</span><span class="p">(</span><span class="n">indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="EditableDevice.set_n_cols">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.set_n_cols">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_n_cols</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_cols</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Synchronize every owned profile with a circuit scenario count.</span>
+
+<span class="sd">        :param n_cols: Required positive scenario-column count.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="k">for</span> <span class="n">magnitude</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_profile</span><span class="p">(</span><span class="n">magnitude</span><span class="o">=</span><span class="n">magnitude</span><span class="p">)</span>
+            <span class="n">profile</span><span class="o">.</span><span class="n">set_n_cols</span><span class="p">(</span><span class="n">n_cols</span><span class="o">=</span><span class="n">n_cols</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EditableDevice.remove_profile_scenario">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.remove_profile_scenario">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_profile_scenario</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Remove one scenario column from every owned profile.</span>
+
+<span class="sd">        :param scn_idx: Existing scenario-column index.</span>
+<span class="sd">        :return: ``None``.</span>
+<span class="sd">        """</span>
+        <span class="k">for</span> <span class="n">magnitude</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_profile</span><span class="p">(</span><span class="n">magnitude</span><span class="o">=</span><span class="n">magnitude</span><span class="p">)</span>
+            <span class="n">profile</span><span class="o">.</span><span class="n">remove_scenario</span><span class="p">(</span><span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="EditableDevice.set_profile_values">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.set_profile_values">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_profile_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_profile_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Set the profile values at t</span>
 <span class="sd">        :param t: time index (integer)</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        """</span>
         <span class="k">for</span> <span class="n">property_name</span><span class="p">,</span> <span class="n">profile_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">properties_with_profile</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile_name</span><span class="p">)</span>
-            <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">property_name</span><span class="p">,</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">])</span></div>
+            <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">property_name</span><span class="p">,</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">])</span></div>
 
 
 <div class="viewcode-block" id="EditableDevice.get_profile">
@@ -1606,13 +1676,14 @@
 <div class="viewcode-block" id="EditableDevice.hex2rgb">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice.hex2rgb">[docs]</a>
     <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">hex2rgb</span><span class="p">(</span><span class="n">hexcode</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hex2rgb</span><span class="p">(</span><span class="n">hexcode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Convert hexadecimal string to rgb tuple</span>
-<span class="sd">        :param hexcode: hexadecimal string</span>
+<span class="sd">        :param hexcode: hexadecimal string (e.g. '#rrggbb' or 'rrggbb')</span>
 <span class="sd">        :return: (R, G, B)</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">ord</span><span class="p">,</span> <span class="n">hexcode</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'hex'</span><span class="p">)))</span></div>
+        <span class="n">stripped</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">hexcode</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">stripped</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">2</span><span class="p">],</span> <span class="mi">16</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">stripped</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="mi">16</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">stripped</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">6</span><span class="p">],</span> <span class="mi">16</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="EditableDevice.rnd_color">
@@ -1677,7 +1748,7 @@
 
         <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="n">selected_props</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="o">.</span><span class="n">tpe</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">):</span>
-                <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="s2">"idtag"</span><span class="p">):</span>
                         <span class="n">pointed</span> <span class="o">=</span> <span class="n">objects_by_idtag</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">val</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1687,9 +1758,9 @@
                         <span class="n">pointed</span> <span class="o">=</span> <span class="kc">None</span>
 
                     <span class="k">if</span> <span class="n">pointed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">set_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">pointed</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">set_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">pointed</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                 <span class="n">rebind</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="s2">"rebind_device_references"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">rebind</span><span class="p">):</span>
                     <span class="n">rebind</span><span class="p">(</span><span class="n">objects_by_idtag</span><span class="o">=</span><span class="n">objects_by_idtag</span><span class="p">)</span>
@@ -1722,8 +1793,8 @@
         <span class="k">for</span> <span class="n">prop_name</span><span class="p">,</span> <span class="n">prop</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">registered_properties</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
 
             <span class="c1"># compare the snapshot values</span>
-            <span class="n">v1</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-            <span class="n">v2</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+            <span class="n">v1</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">v2</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">):</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different snapshot values"</span><span class="p">,</span>
@@ -1738,7 +1809,25 @@
                 <span class="n">p1</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_profile_by_prop</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">)</span>
                 <span class="n">p2</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_profile_by_prop</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">p1</span> <span class="o">!=</span> <span class="n">p2</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">p1</span><span class="o">.</span><span class="n">n_cols</span> <span class="o">!=</span> <span class="n">p2</span><span class="o">.</span><span class="n">n_cols</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different number of profile scenarios"</span><span class="p">,</span>
+                                    <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                    <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">p2</span><span class="o">.</span><span class="n">n_cols</span><span class="p">,</span>
+                                    <span class="n">expected_value</span><span class="o">=</span><span class="n">p1</span><span class="o">.</span><span class="n">n_cols</span><span class="p">)</span>
+                    <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
+                    <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">properties_changed</span><span class="p">:</span>
+                        <span class="n">properties_changed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">p1</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">!=</span> <span class="n">p2</span><span class="o">.</span><span class="n">n_rows</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different number of profile time rows"</span><span class="p">,</span>
+                                    <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                    <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">p2</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span>
+                                    <span class="n">expected_value</span><span class="o">=</span><span class="n">p1</span><span class="o">.</span><span class="n">n_rows</span><span class="p">)</span>
+                    <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
+                    <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">properties_changed</span><span class="p">:</span>
+                        <span class="n">properties_changed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">p1</span> <span class="o">!=</span> <span class="n">p2</span><span class="p">:</span>
                     <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different profile values"</span><span class="p">,</span>
                                     <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
                                     <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
@@ -1748,45 +1837,48 @@
                     <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">properties_changed</span><span class="p">:</span>
                         <span class="n">properties_changed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">detailed_profile_comparison</span><span class="p">:</span>
-                    <span class="k">for</span> <span class="n">t_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nt</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">detailed_profile_comparison</span> <span class="ow">and</span> <span class="n">p1</span><span class="o">.</span><span class="n">n_cols</span> <span class="o">==</span> <span class="n">p2</span><span class="o">.</span><span class="n">n_cols</span> <span class="ow">and</span> <span class="n">p1</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">==</span> <span class="n">p2</span><span class="o">.</span><span class="n">n_rows</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">scn_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">p1</span><span class="o">.</span><span class="n">n_cols</span><span class="p">):</span>
+                        <span class="k">for</span> <span class="n">t_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nt</span><span class="p">):</span>
 
-                        <span class="n">v1</span> <span class="o">=</span> <span class="n">p1</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
-                        <span class="n">v2</span> <span class="o">=</span> <span class="n">p2</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
+                            <span class="n">v1</span> <span class="o">=</span> <span class="n">p1</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span>
+                            <span class="n">v2</span> <span class="o">=</span> <span class="n">p2</span><span class="p">[</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span>
 
-                        <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">):</span>
-                            <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different time series values"</span><span class="p">,</span>
-                                            <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                                            <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                                            <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
-                                            <span class="n">value</span><span class="o">=</span><span class="n">v2</span><span class="p">,</span>
-                                            <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
-                            <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
-                            <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">properties_changed</span><span class="p">:</span>
-                                <span class="n">properties_changed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">):</span>
+                                <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different time series values"</span><span class="p">,</span>
+                                                <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                                <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                                <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
+                                                <span class="n">value</span><span class="o">=</span><span class="n">v2</span><span class="p">,</span>
+                                                <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
+                                <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
+                                <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">properties_changed</span><span class="p">:</span>
+                                    <span class="n">properties_changed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
 
-                        <span class="n">v1b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">)</span>
-                        <span class="n">v2b</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">)</span>
+                            <span class="n">v1b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
+                                                           <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+                            <span class="n">v2b</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
+                                                            <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
 
-                        <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v1b</span><span class="p">):</span>
-                            <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
-                                <span class="n">msg</span><span class="o">=</span><span class="s2">"Profile values differ with different getter methods!"</span><span class="p">,</span>
-                                <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                                <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                                <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
-                                <span class="n">value</span><span class="o">=</span><span class="n">v1b</span><span class="p">,</span>
-                                <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
-                            <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
+                            <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v1b</span><span class="p">):</span>
+                                <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                                    <span class="n">msg</span><span class="o">=</span><span class="s2">"Profile values differ with different getter methods!"</span><span class="p">,</span>
+                                    <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                    <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                    <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">v1b</span><span class="p">,</span>
+                                    <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
+                                <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
 
-                        <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v2</span><span class="p">,</span> <span class="n">v2b</span><span class="p">):</span>
-                            <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
-                                <span class="n">msg</span><span class="o">=</span><span class="s2">"Profile getting values differ with different getter methods!"</span><span class="p">,</span>
-                                <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                                <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                                <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
-                                <span class="n">value</span><span class="o">=</span><span class="n">v1b</span><span class="p">,</span>
-                                <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
-                            <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
+                            <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v2</span><span class="p">,</span> <span class="n">v2b</span><span class="p">):</span>
+                                <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                                    <span class="n">msg</span><span class="o">=</span><span class="s2">"Profile getting values differ with different getter methods!"</span><span class="p">,</span>
+                                    <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                    <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                    <span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">v1b</span><span class="p">,</span>
+                                    <span class="n">expected_value</span><span class="o">=</span><span class="n">v1</span><span class="p">)</span>
+                                <span class="n">action</span> <span class="o">=</span> <span class="n">ActionType</span><span class="o">.</span><span class="n">Modify</span>
 
         <span class="k">return</span> <span class="n">action</span><span class="p">,</span> <span class="n">properties_changed</span></div>
 </div>

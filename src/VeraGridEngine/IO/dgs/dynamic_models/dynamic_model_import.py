@@ -82,7 +82,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSlot, ElmDsl
 from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
+from VeraGridEngine.IO.dgs.dgs_objects import ElmAsm, ElmSym, ElmGenstat, ElmVsc, ElmVscmono, ElmSvs
 from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
@@ -1277,7 +1277,7 @@ def get_dgs_dynamic_host_device_tpe(source_element_class: str | None) -> DeviceT
         if source_element_class == "ElmSvs":
             result = DeviceType.ControllableShuntDevice
         else:
-            if source_element_class == "ElmSym":
+            if source_element_class in {"ElmSym", "ElmAsm"}:
                 result = DeviceType.GeneratorDevice
             else:
                 if source_element_class == "ElmGenstat":
@@ -1454,7 +1454,7 @@ class DynamicModelImport:
     """
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
-                 "block_metadata", "_import_metadata", "_template_factories")
+                 "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1475,6 +1475,10 @@ class DynamicModelImport:
         self.block_metadata: Dict[int, Dict[str, bool | int | float | str | None]] = dict()
         self._import_metadata: DgsImportMetadata = DgsImportMetadata(self.block_metadata)
         self._template_factories: Dict[int, VarFactory] = dict()
+        # Root selection queries the same source graph for every composite.
+        # Index it once so a large DGS export does not rescan every element
+        # for each physical host and each candidate owner.
+        self._source_element_by_id: Dict[str, DGSElement] = _build_dgs_element_index(dgs_circuit)
 
     def get_import_metadata(self) -> DgsImportMetadata:
         """Share typed access to the importer's UID-keyed metadata dictionary.
@@ -2580,9 +2584,8 @@ class DynamicModelImport:
             return False
         else:
             pass
-        source_index: Dict[str, DGSElement] = _build_dgs_element_index(self._dgs_circuit)
-        source: DGSElement | None = source_index.get(host_identity[0], None)
-        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)):
+        source: DGSElement | None = self._source_element_by_id.get(host_identity[0], None)
+        if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmAsm, ElmGenstat, ElmSvs)):
             if source.outserv != 0:
                 return False
             else:
@@ -2591,16 +2594,15 @@ class DynamicModelImport:
             if selected_root != "":
                 return selected_root == str(root_element.ID).strip().lstrip("#")
             else:
-                # Older exports omit c_pmod. Retain compatibility only when one
-                # active direct relation establishes an unambiguous owner.
+                # Older exports omit c_pmod. A direct pElm reference to this
+                # already resolved physical source identifies each candidate.
+                # Count active owners without rebuilding the complete DGS
+                # element index for every candidate root.
                 candidates: List[str] = list()
                 candidate: ElmComp
                 for candidate in self._dgs_circuit.elmcomps:
                     if candidate.outserv == 0:
-                        candidate_entries: List[ElmCompInstanceEntry] = get_unique_elmcomp_slot_entries(
-                            extract_elmcomp_direct_instances(self._dgs_circuit, candidate))
-                        if any(entry.element_reference_is_resolved and entry.element_id == host_identity[0]
-                               and entry.element_kind == host_identity[2] for entry in candidate_entries):
+                        if host_identity[0] in candidate.pelm:
                             candidates.append(candidate.ID)
                         else:
                             pass
@@ -3010,8 +3012,8 @@ class DynamicModelImport:
                 )
             )
             if host_identity is not None:
-                source = _build_dgs_element_index(self._dgs_circuit).get(host_identity[0])
-                if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmGenstat, ElmSvs)) and source.outserv != 0:
+                source = self._source_element_by_id.get(host_identity[0], None)
+                if isinstance(source, (ElmVsc, ElmVscmono, ElmSym, ElmAsm, ElmGenstat, ElmSvs)) and source.outserv != 0:
                     self._logger.add_info(
                         msg="DGS dynamic root skipped for an out-of-service physical host",
                         device=root_element.loc_name, device_class="ElmComp", value=root_id)

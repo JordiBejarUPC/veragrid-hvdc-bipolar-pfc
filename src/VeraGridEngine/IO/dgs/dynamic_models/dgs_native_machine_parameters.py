@@ -11,7 +11,7 @@ from typing import Iterable, List, Tuple
 
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, TypSym
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import DgsElmSymMachineParameters
-from VeraGridEngine.enumerations import SynchronousMachineSpeedVariationMode
+from VeraGridEngine.enumerations import SynchronousMachineSpeedVariationMode, SynchronousMachineModelType, SynchronousMachineSaturationType
 
 
 def _open_circuit_time_constant(
@@ -104,7 +104,30 @@ def build_dgs_elmsym_machine_parameters(
         pass
     excitation_current_base: float = float(source_machine.excitation_current_base or 1.0)
     excitation_voltage_base_ratio: float = float(source_machine.excitation_voltage_base_ratio or 1.0)
+    # RMS main-flux saturation belongs to isat. The similarly named satur
+    # selects an IEC short-circuit machine category and cannot disable RMS
+    # saturation. Translate native codes to the equation builder's contract
+    # (-1 none, 0 quadratic, 1 exponential, 2 table) at this boundary.
+    saturation_curve_type: int = -1
+    saturation_type: SynchronousMachineSaturationType = SynchronousMachineSaturationType(source_type.isat or 0)
+    if saturation_type == SynchronousMachineSaturationType.Quadratic:
+        saturation_curve_type = 0
+    elif saturation_type == SynchronousMachineSaturationType.Exponential:
+        saturation_curve_type = 1
+    elif saturation_type == SynchronousMachineSaturationType.Tabular:
+        saturation_curve_type = 2
+    else:
+        pass
+    # Missing selectors retain compatibility with older exports; an explicit
+    # selector chooses the corresponding electrical state representation.
+    model_type: SynchronousMachineModelType = SynchronousMachineModelType.Detailed
+    if source_type.model_inp is not None:
+        model_type = SynchronousMachineModelType(source_type.model_inp)
+    else:
+        pass
     return DgsElmSymMachineParameters(
+        model_type=model_type,
+        classical_reactance=float(source_type.xstr or 0.0),
         Snom=float(source_type.sgn),
         rated_power_factor=rated_power_factor,
         Rs=float(source_type.rstr),
@@ -137,9 +160,7 @@ def build_dgs_elmsym_machine_parameters(
         rms_excitation_voltage_base_ratio=max(1.0e-12, excitation_voltage_base_ratio),
         rms_excitation_gain=0.0,
         rms_rated_field_voltage=float(source_machine.rated_field_voltage or 0.0),
-        rms_saturation_curve_type=(
-            -1 if int(source_type.satur) == 0 else int(source_type.isat or 0)
-        ),
+        rms_saturation_curve_type=saturation_curve_type,
         rms_saturation_axis_mode=int(source_type.isat_salient or 0),
         rms_saturation_smoothing_factor=float(source_type.saturation_smoothing_factor or 0.0),
         rms_speed_variation_mode=speed_mode,
@@ -152,5 +173,3 @@ def build_dgs_elmsym_machine_parameters(
         rms_saturation_q_voltage_points=q_voltage,
         rms_saturation_q_excitation_points=q_excitation,
     )
-
-

@@ -1,0 +1,164 @@
+[
+  {
+    "file": "/tmp/vm100-result-aea65acaf546420cab433ffd5ac863fe/asm_variable_m0_model1.dgs",
+    "sha256": "36ba556e23199e17580fab30c02ae79f1eb42eb9d87ead1c9cafc7042ecab4be",
+    "source_asm": 1,
+    "error": "ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options",
+    "traceback": "Traceback (most recent call last):\n  File \"/tmp/validate_asm_eighth.py\", line 41, in validate_export\n    grid: gce.MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py\", line 9026, in dgs_to_circuit\n    _add_elmasm_generators(\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py\", line 5881, in _add_elmasm_generators\n    template: RmsModelTemplate = build_dgs_asm_template(\n                                 ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_asm.py\", line 34, in build_dgs_asm_template\n    raise ValueError('ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options')\nValueError: ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options\n",
+    "diagnostics": [
+      {
+        "message": "The AG is not an Standard Asynchronous Machine.",
+        "device": "Native asynchronous machine",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/vm100-result-aea65acaf546420cab433ffd5ac863fe/asm_variable_m0_model2.dgs",
+    "sha256": "efa8a1dad27e4b534704e6af829f09f482ceca9eb7448e49da63fd7cd045811a",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9641232500829432,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 3201,
+    "final_time_s": 0.4,
+    "states": 3,
+    "trace": "/tmp/asm_variable_validation/asm_variable_m0_model2_efa8a1dad27e_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Comparison fault",
+        "value": "Comparison fault: b -> b; API=0.0; template=0.4"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.029555386005085893"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/vm100-result-aea65acaf546420cab433ffd5ac863fe/asm_variable_m1_model1.dgs",
+    "sha256": "5de1ad0f22a1226c0ee57ee2845e681ea26470e2fafb8263bed847a7624655c5",
+    "source_asm": 1,
+    "error": "ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options",
+    "traceback": "Traceback (most recent call last):\n  File \"/tmp/validate_asm_eighth.py\", line 41, in validate_export\n    grid: gce.MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py\", line 9026, in dgs_to_circuit\n    _add_elmasm_generators(\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py\", line 5881, in _add_elmasm_generators\n    template: RmsModelTemplate = build_dgs_asm_template(\n                                 ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/IO/dgs/dgs_asm.py\", line 34, in build_dgs_asm_template\n    raise ValueError('ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options')\nValueError: ElmAsm RMS currently requires standard, AS, electrical-power three-phase data without startup or converter-fed options\n",
+    "diagnostics": [
+      {
+        "message": "The AG is not an Standard Asynchronous Machine.",
+        "device": "Native asynchronous machine",
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "file": "/tmp/vm100-result-aea65acaf546420cab433ffd5ac863fe/asm_variable_m1_model2.dgs",
+    "sha256": "5629eb73aab8b840dbd2cec99e1e5e6a7795cd4714344e409e1315a20055ed6e",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9633350189938387,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 3201,
+    "final_time_s": 0.4,
+    "states": 3,
+    "trace": "/tmp/asm_variable_validation/asm_variable_m1_model2_5629eb73aab8_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Comparison fault",
+        "value": "Comparison fault: b -> b; API=0.0; template=0.4"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.002684901002794504"
+      }
+    ]
+  }
+]
