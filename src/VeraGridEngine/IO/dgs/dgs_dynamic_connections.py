@@ -332,7 +332,8 @@ class _ConnectionBuilder:
     """Reconstruct source relationships before any symbolic model exists."""
     __slots__ = ('circuit', 'elements', 'definitions', 'scopes', 'owners', 'variables',
                  'relations', 'diagnostics', 'native_bindings', 'visited_definitions', 'visited_references',
-                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases')
+                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases',
+                 '_cables_by_node', '_references_by_boundary')
 
     def __init__(self, circuit: DgsCircuit) -> None:
         """Index source evidence without mutating its records.
@@ -364,6 +365,24 @@ class _ConnectionBuilder:
             identifier for cable in circuit.blksigs
             for identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))
             if identifier in self.definitions)
+        # Repeated equipment instances share source cables. Index their exact
+        # endpoints once instead of scanning all cables for every expanded slot.
+        self._cables_by_node: dict[str, list[BlkSig]] = dict()
+        cable: BlkSig
+        endpoint: str
+        for cable in circuit.blksigs:
+            for endpoint in set((_normalize_dgs_pointer_id(cable.pnodfrom),
+                                 _normalize_dgs_pointer_id(cable.pnodto))):
+                self._cables_by_node.setdefault(endpoint, list()).append(cable)
+        self._references_by_boundary: dict[str, list[BlkRef]] = dict()
+        reference: BlkRef
+        for reference in circuit.blkrefs:
+            neighbors: set[str] = set()
+            for cable in self._cables_by_node.get(reference.ID, list()):
+                neighbors.update((_normalize_dgs_pointer_id(cable.pnodfrom),
+                                  _normalize_dgs_pointer_id(cable.pnodto)))
+            for endpoint in neighbors:
+                self._references_by_boundary.setdefault(endpoint, list()).append(reference)
 
     def declare(self, instance: _Instance, category: DgsVariableCategory,
                 declarations: list[str], producers: set[str]) -> None:
@@ -1052,10 +1071,8 @@ class _ConnectionBuilder:
         self.visited_definitions.add(definition_id)
         boundary: _Instance = self.definition_instance(definition, path)
         reference: BlkRef
-        for reference in self.circuit.blkrefs:
-            if _normalize_dgs_pointer_id(reference.typ_id) in stack + (definition_id,) and any(
-                    set((_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))) == set((definition_id, reference.ID))
-                    for cable in self.circuit.blksigs):
+        for reference in self._references_by_boundary.get(definition_id, list()):
+            if _normalize_dgs_pointer_id(reference.typ_id) in stack + (definition_id,):
                 chain: tuple[str, ...] = stack[1:] + (definition_id, _normalize_dgs_pointer_id(reference.typ_id))
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.RECURSIVE_INSTANCE,
                     path, (reference.ID,), f'Recursive graphical BlkRef containment: {" -> ".join(chain)}; references an enclosing macro definition'))
@@ -1110,7 +1127,7 @@ class _ConnectionBuilder:
                 for category in (DgsVariableCategory.INPUT, DgsVariableCategory.OUTPUT):
                     labels: list[str] = list()
                     cable: BlkSig
-                    for cable in self.circuit.blksigs:
+                    for cable in self._cables_by_node.get(slot_id, list()):
                         matches: bool = (category == DgsVariableCategory.INPUT and _normalize_dgs_pointer_id(cable.pnodto) == slot_id and cable.iconto == 1) or (category == DgsVariableCategory.OUTPUT and _normalize_dgs_pointer_id(cable.pnodfrom) == slot_id and cable.iconfrom == 2)
                         if matches:
                             label: str
