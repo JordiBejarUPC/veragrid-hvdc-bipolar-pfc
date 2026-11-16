@@ -401,3 +401,80 @@ def test_dgs_file_open_skips_unrepresentable_equipment_and_reports_warnings(
                               "missing_valve", "unsupported_capacitor"))
     assert all(entry.device and entry.device_class and len(entry.msg) > len("DGS equipment skipped:")
                for entry in reader.logger.entries if entry.value in omitted_ids)
+
+
+@pytest.mark.parametrize("dynamic", (False, True))
+@pytest.mark.parametrize("steps", (1, 3))
+def test_dgs_file_open_skips_shunts_without_electrical_data(
+        tmp_path: Path, dynamic: bool, steps: int) -> None:
+    """Keep a valid shunt after a connected RLC shunt with no electrical data.
+
+    :param tmp_path: Temporary export directory.
+    :param dynamic: Whether to import RMS information.
+    :param steps: Maximum number of bank steps, or one for a fixed shunt.
+    :return: None.
+    """
+    # The first row omits R/L/C data and legacy tuning/rating columns. The
+    # second row has a known capacitor admittance and must still be imported.
+    export: str = (
+        "$$ElmTerm;FID(a:40);loc_name(a:80);uknom(r);systype(i)\n"
+        "AC;AC terminal;100;0\n"
+        "$$ElmShnt;FID(a:40);loc_name(a:80);shtype(i);ncapx(i);ncapa(i);ushnm(r);ccap(r);ctech(i)\n"
+        f"missing_shunt;Missing RLC data;0;{steps};1;100;;1\n"
+        f"valid_shunt;Supported capacitor;2;{steps};1;100;10;1\n"
+        "$$StaCubic;FID(a:40);fold_id(p);obj_id(p);obj_bus(i)\n"
+        "S1;AC;missing_shunt;0\nS2;AC;valid_shunt;0\n"
+    )
+    path: Path = tmp_path / "incomplete_shunts.dgs"
+    path.write_text(export, encoding="utf-8")
+    reader: FileOpen = FileOpen(file_name=str(path), options=FileOpenOptions(
+        dgs_use_dynamic_information=dynamic,
+        dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+    ))
+    grid: MultiCircuit | None = reader.open()
+    assert grid is not None
+    assert set(device.idtag for device in grid.get_shunt_like_devices()) == set(("valid_shunt",))
+    assert all(device.B > 0.0 for device in grid.get_shunt_like_devices())
+    assert any(entry.severity == LogSeverity.Warning and entry.device_class == "ElmShnt"
+               and entry.value == "missing_shunt" and entry.msg.startswith("DGS equipment skipped:")
+               for entry in reader.logger.entries)
+
+
+@pytest.mark.parametrize("dynamic", (False, True))
+@pytest.mark.parametrize("as_vsc", (False, True))
+def test_dgs_file_open_skips_disconnected_svcs(
+        tmp_path: Path, dynamic: bool, as_vsc: bool) -> None:
+    """Import a later connected SVC after rejecting an unresolved terminal.
+
+    :param tmp_path: Temporary export directory.
+    :param dynamic: Whether to import RMS information.
+    :param as_vsc: Whether to use the optional VSC representation.
+    :return: None.
+    """
+    # Exercise both SVC representations through the GUI's file-open entry point.
+    export: str = (
+        "$$ElmTerm;FID(a:40);loc_name(a:80);uknom(r);systype(i)\n"
+        "AC;AC terminal;100;0\n"
+        "$$ElmSvs;FID(a:40);loc_name(a:80);i_ctrl(i);usetp(r);qmin(r);qmax(r);tcrmax(r)\n"
+        "missing_svc;Disconnected SVC;0;1;-10;10;10\n"
+        "valid_svc;Supported SVC;0;1;-10;10;10\n"
+        "$$StaCubic;FID(a:40);fold_id(p);obj_id(p);obj_bus(i)\n"
+        "S1;AC;valid_svc;0\n"
+    )
+    path: Path = tmp_path / "incomplete_svcs.dgs"
+    path.write_text(export, encoding="utf-8")
+    reader: FileOpen = FileOpen(file_name=str(path), options=FileOpenOptions(
+        dgs_use_vsc_for_injections=as_vsc,
+        dgs_use_dynamic_information=dynamic,
+        dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+    ))
+    grid: MultiCircuit | None = reader.open()
+    assert grid is not None
+    if as_vsc:
+        assert len(grid.vsc_devices) == 1
+        assert grid.vsc_devices[0].name == "Supported SVC"
+    else:
+        assert set(device.idtag for device in grid.controllable_shunts) == set(("valid_svc",))
+    assert any(entry.severity == LogSeverity.Warning and entry.device_class == "ElmSvs"
+               and entry.value == "missing_svc" and entry.msg.startswith("DGS equipment skipped:")
+               for entry in reader.logger.entries)

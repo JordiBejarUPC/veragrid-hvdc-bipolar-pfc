@@ -41,7 +41,7 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType,
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_shunt_admittance import get_elmshnt_step_admittance
+from VeraGridEngine.IO.dgs.dgs_shunt_admittance import DgsShuntTopology, get_elmshnt_step_admittance
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
@@ -4779,7 +4779,14 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     :param f: f parameter.
     :param logger: logger parameter.
     :return: Function result.
+    :raises ValueError: If neither explicit circuit data nor usable legacy ratings exist.
     """
+    # A missing base cannot define either an explicit admittance or legacy
+    # rating conversion. Reject it before evaluating electrical denominators.
+    if not math.isfinite(f) or f <= 0.0 or not math.isfinite(elmshnt.ushnm) or elmshnt.ushnm <= 0.0:
+        raise ValueError("ElmShnt requires positive finite frequency and nominal voltage ushnm")
+    else:
+        pass
     # Explicit native circuit data avoid reconstructing lossy filters from Q ratings.
     step_admittance: complex | None = get_elmshnt_step_admittance(element=elmshnt, frequency=f, logger=logger)
     if step_admittance is not None:
@@ -4793,12 +4800,29 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     name = elmshnt.loc_name or _ref_id(elmshnt.ID) or "Shunt"
 
     shtype: int = elmshnt.shtype
+    topology: DgsShuntTopology | None
+    if shtype in tuple(DgsShuntTopology):
+        topology = DgsShuntTopology(shtype)
+    else:
+        topology = None
     # Prefer individual C/L design ratings when legacy exports mix per-bank and per-step Q.
     rating_mvar: float = elmshnt.qtotn
     if shtype == 2 and elmshnt.qcapn != 0.0:
         rating_mvar = elmshnt.qcapn
     elif shtype == 1 and elmshnt.qrean != 0.0:
         rating_mvar = abs(elmshnt.qrean)
+    else:
+        pass
+    # Legacy RLC equations need ratings and tuning data that a partial export
+    # may omit. Let the per-device handler report the omitted shunt instead
+    # of allowing a division by zero to abort the whole file-open operation.
+    if topology is not None and (not math.isfinite(rating_mvar) or rating_mvar == 0.0):
+        raise ValueError("ElmShnt requires finite nonzero qtotn, qcapn or qrean when explicit circuit data are absent")
+    else:
+        pass
+    if (topology in (DgsShuntTopology.SeriesRlc, DgsShuntTopology.DampedRlc, DgsShuntTopology.CtypeFilter)
+            and (not math.isfinite(elmshnt.fres) or elmshnt.fres <= 0.0 or elmshnt.fres == f)):
+        raise ValueError("ElmShnt RLC conversion requires positive finite fres different from the network frequency")
     else:
         pass
     Q: float = rating_mvar * 1e6  # Rated per-step reactive power [MVAr] -> [var]
@@ -7289,105 +7313,113 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     """
     terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
-        shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
-        if use_vsc_for_injections:
-            dc_bus, vsc = convert_dgs_svs_to_vsc(
-                elmsvs=elmsvs,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
-            )
-            grid.add_bus(dc_bus)
-            _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_vsc(vsc)
-        elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
-            bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
-                                             buses=grid.buses, cubics_by_objid=cubics_by_objid,
-                                             bus_by_term_id=bus_by_term_id)
-            droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
-                elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
-            _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            shunt = droop_shunt
-            grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(droop_shunt)
-        else:
-            bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
-                elmsvs=elmsvs,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
-            )
-            _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            # Retain every native SVS as a controllable-shunt object so its
-            # limits, connection, and control route survive a DGS round trip.
-            grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
-            shunt = cshunt
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(shunt)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
+            if use_vsc_for_injections:
+                dc_bus, vsc = convert_dgs_svs_to_vsc(
+                    elmsvs=elmsvs,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                grid.add_bus(dc_bus)
+                _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                grid.add_vsc(vsc)
+            elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
+                bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
+                                                 buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                                                 bus_by_term_id=bus_by_term_id)
+                droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
+                    elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
+                _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                shunt = droop_shunt
+                grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
+                if use_complete_models_for_injections and complete_injection_hosts is not None:
+                    complete_injection_hosts.append(droop_shunt)
             else:
-                pass
-
-
-        if shunt is not None:
-            if isinstance(shunt, dev.ControllableShunt):
-                # Both droop and ordinary voltage control resolve the same native
-                # controlled node and optional bus-target voltage selection.
-                node_id: str = _ref_id(elmsvs.cpCtrlNode)
-                node: dev.Bus | None = bus_by_term_id.get(node_id, None)
-                if node is not None:
-                    shunt.control_bus = node
+                bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
+                    elmsvs=elmsvs,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                # Retain every native SVS as a controllable-shunt object so its
+                # limits, connection, and control route survive a DGS round trip.
+                grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+                shunt = cshunt
+                if use_complete_models_for_injections and complete_injection_hosts is not None:
+                    complete_injection_hosts.append(shunt)
                 else:
-                    # An empty reference is local control. A named node that
-                    # does not resolve must not become local control silently.
-                    if node_id:
-                        logger.add_warning(
-                            msg=f'Controlled node {node_id} is not an imported terminal; using the local bus',
-                            device=elmsvs.loc_name or elmsvs.ID,
-                            device_class='ElmSvs',
-                            device_property='cpCtrlNode',
-                            value=node_id,
-                        )
+                    pass
+
+
+            if shunt is not None:
+                if isinstance(shunt, dev.ControllableShunt):
+                    # Both droop and ordinary voltage control resolve the same native
+                    # controlled node and optional bus-target voltage selection.
+                    node_id: str = _ref_id(elmsvs.cpCtrlNode)
+                    node: dev.Bus | None = bus_by_term_id.get(node_id, None)
+                    if node is not None:
+                        shunt.control_bus = node
                     else:
-                        pass
-                    node = shunt.bus
-                if elmsvs.uset_mode == 1:
-                    source_node: ElmTerm | None = terms_by_id.get(node_id, None)
-                    if source_node is None:
-                        source_node = next((term for term in dgs_grid.elmterms
-                                            if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
-                    else:
-                        pass
-                    if source_node is not None:
-                        shunt.Vset = float(source_node.vtarget)
+                        # An empty reference is local control. A named node that
+                        # does not resolve must not become local control silently.
+                        if node_id:
+                            logger.add_warning(
+                                msg=f'Controlled node {node_id} is not an imported terminal; using the local bus',
+                                device=elmsvs.loc_name or elmsvs.ID,
+                                device_class='ElmSvs',
+                                device_property='cpCtrlNode',
+                                value=node_id,
+                            )
+                        else:
+                            pass
+                        node = shunt.bus
+                    if elmsvs.uset_mode == 1:
+                        source_node: ElmTerm | None = terms_by_id.get(node_id, None)
+                        if source_node is None:
+                            source_node = next((term for term in dgs_grid.elmterms
+                                                if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
+                        else:
+                            pass
+                        if source_node is not None:
+                            shunt.Vset = float(source_node.vtarget)
+                        else:
+                            pass
                     else:
                         pass
                 else:
                     pass
+                if use_dynamic_information:
+                    # Hold the solved P/Q and voltage as event parameters. This is
+                    # the existing constant-admittance law, without API B overriding
+                    # the controller's solved operating susceptance during RMS init.
+                    template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
+                        vfactory=grid.var_factory,
+                        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                        name="DGS native SVC held susceptance")
+                    template.tpe = shunt.device_type
+                    shunt.rms_template = template
+                    grid.add_rms_model(template)
+                else:
+                    pass
             else:
                 pass
-            if use_dynamic_information:
-                # Hold the solved P/Q and voltage as event parameters. This is
-                # the existing constant-admittance law, without API B overriding
-                # the controller's solved operating susceptance during RMS init.
-                template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
-                    vfactory=grid.var_factory,
-                    voltage_model=VoltageDependentPowerModel.ConstantImpedance,
-                    name="DGS native SVC held susceptance")
-                template.tpe = shunt.device_type
-                shunt.rms_template = template
-                grid.add_rms_model(template)
-            else:
-                pass
-        else:
-            pass
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmsvs.loc_name, device_class=elmsvs.element_type,
+                value=elmsvs.ID,
+            )
 
 
 def _add_elmcoup_switches(dgs_grid: DgsCircuit,

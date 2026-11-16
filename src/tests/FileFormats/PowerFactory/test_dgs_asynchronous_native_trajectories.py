@@ -20,7 +20,7 @@ from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImpl
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
-from VeraGridEngine.enumerations import DynamicSimulationMode, GeneratorType, RmsInitializationMethod
+from VeraGridEngine.enumerations import DynamicSimulationMode, GeneratorType, LogSeverity, RmsInitializationMethod
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 
 # One representative native case per test; the full set stays outside src/tests (see PROVENANCE.json).
@@ -146,14 +146,25 @@ def test_native_fixed_slip_variable_resistance(motor: int, slip: int) -> None:
 
 @pytest.mark.parametrize('label', ('unsupported/asm_double_rotor.dgs',))
 def test_unsupported_native_asm_contract_does_not_receive_a_synchronous_fallback(label: str) -> None:
-    """Reject unimplemented physics instead of manufacturing a runnable wrong model.
+    """Omit unsupported machines with a warning while importing the remaining network.
 
     :param label: Complete native fixture whose physics is not implemented yet.
     :return: None.
     """
     path: Path = DATA / label
-    with pytest.raises(ValueError, match='supports only an unsaturated single cage'):
-        dgs_to_circuit(str(path), use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    logger: Logger = Logger()
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    # This fixture contains one unsupported machine and an independent network.
+    # No generator may replace it, including one with synchronous fallback physics.
+    assert grid.buses
+    assert grid.lines
+    assert grid.external_grids
+    assert not grid.generators
+    assert any(entry.severity == LogSeverity.Warning and entry.device_class == 'ElmAsm'
+               and entry.device and entry.value
+               and 'supports only an unsaturated single cage' in entry.msg
+               for entry in logger.entries)
 
 
 def test_incomplete_asm_export_does_not_invent_inertia() -> None:
@@ -165,8 +176,22 @@ def test_incomplete_asm_export_does_not_invent_inertia() -> None:
     grid: MultiCircuit = dgs_to_circuit(str(path))
     pf: PowerFlowResults = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-10, max_iter=100))
     assert pf.converged
-    with pytest.raises(ValueError, match='ElmAsm RMS'):
-        dgs_to_circuit(str(path), use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    assert grid.generators
+    assert all(machine.tpe == GeneratorType.Asynchronous and machine.rms_template is None
+               for machine in grid.generators)
+
+    # RMS import must report the missing contract without inventing inertia or
+    # attaching a different machine model to make the incomplete export runnable.
+    logger: Logger = Logger()
+    rms_grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    assert set(bus.idtag for bus in rms_grid.buses) == set(bus.idtag for bus in grid.buses)
+    assert set(line.idtag for line in rms_grid.lines) == set(line.idtag for line in grid.lines)
+    assert rms_grid.external_grids
+    assert not rms_grid.generators
+    assert any(entry.severity == LogSeverity.Warning and entry.device_class == 'ElmAsm'
+               and entry.device and entry.value and 'ElmAsm RMS' in entry.msg
+               for entry in logger.entries)
 
 
 @pytest.mark.parametrize('motor', (False,))
