@@ -4102,10 +4102,14 @@ def test_rms_line_physical_shunt_power() -> None:
         expected: np.ndarray = status * np.array(
             (from_power.real, from_power.imag, to_power.real, to_power.imag), dtype=float,
         )
-        actual: np.ndarray = np.zeros(4, dtype=float)
-        equation_index: int
-        for equation_index in range(4):
-            actual[equation_index] = -float(physical_block.algebraic_eqs[equation_index].eval_uid(bindings))
+        # The solver retains its legacy Pf, Pt, Qf, Qt state-vector order.
+        # Compare it with the physical terminal convention Pf, Qf, Pt, Qt.
+        actual: np.ndarray = np.array((
+            -float(physical_block.algebraic_eqs[0].eval_uid(bindings)),
+            -float(physical_block.algebraic_eqs[2].eval_uid(bindings)),
+            -float(physical_block.algebraic_eqs[1].eval_uid(bindings)),
+            -float(physical_block.algebraic_eqs[3].eval_uid(bindings)),
+        ), dtype=float)
         np.testing.assert_allclose(actual, expected, rtol=1.0e-10, atol=1.0e-12)
 
 

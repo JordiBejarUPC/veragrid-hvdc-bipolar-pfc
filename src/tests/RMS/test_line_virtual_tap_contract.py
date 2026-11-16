@@ -78,7 +78,14 @@ def test_polar_line_virtual_tap_terminal_powers(from_ratio: float, to_ratio: flo
     bindings[model.E(VarPowerFlowReferenceType.Vaf).uid] = float(np.angle(voltage_f))
     bindings[model.E(VarPowerFlowReferenceType.Vmt).uid] = abs(voltage_t)
     bindings[model.E(VarPowerFlowReferenceType.Vat).uid] = float(np.angle(voltage_t))
-    observed: np.ndarray = np.array(tuple(-float(eq.eval_uid(bindings)) for eq in child.algebraic_eqs))
+    # The solver retains its legacy Pf, Pt, Qf, Qt state-vector order.
+    # Compare it with the physical terminal convention Pf, Qf, Pt, Qt.
+    observed: np.ndarray = np.array((
+        -float(child.algebraic_eqs[0].eval_uid(bindings)),
+        -float(child.algebraic_eqs[2].eval_uid(bindings)),
+        -float(child.algebraic_eqs[1].eval_uid(bindings)),
+        -float(child.algebraic_eqs[3].eval_uid(bindings)),
+    ), dtype=float)
     np.testing.assert_allclose(observed, status * np.array((sf.real, sf.imag, st.real, st.imag)), rtol=1e-10, atol=1e-12)
 
 
