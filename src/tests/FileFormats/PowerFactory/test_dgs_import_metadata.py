@@ -30,6 +30,7 @@ from VeraGridEngine.IO.dgs.dgs_import_metadata import (
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
+from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
@@ -39,6 +40,7 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     ParamPowerFlowReferenceType,
     DgsImportField,
+    LogSeverity,
 )
 
 
@@ -340,3 +342,62 @@ def test_complete_injection_normal_assignment_preserves_internal_connections() -
     assert dc_model.in_vars[1] is model.external_mapping[VarPowerFlowReferenceType.Q]
     assert dc_model.in_vars[2].uid == model.external_mapping[VarPowerFlowReferenceType.Vm].uid
     assert dc_model.in_vars[0].uid != previous_model.external_mapping[VarPowerFlowReferenceType.P].uid
+
+
+@pytest.mark.parametrize("dynamic", (False, True))
+def test_dgs_file_open_skips_unrepresentable_equipment_and_reports_warnings(
+        tmp_path: Path, dynamic: bool) -> None:
+    """Open a mixed export and retain valid devices after rejected native rows.
+
+    :param tmp_path: Temporary export directory.
+    :param dynamic: Whether to import RMS models with the static network.
+    :return: None.
+    """
+    # Missing DC parameters reproduce the T4 export; later complete equipment
+    # proves that omission is local to one row rather than its entire class.
+    export: str = (
+        "$$ElmTerm;FID(a:40);loc_name(a:80);uknom(r);systype(i)\n"
+        "DC1;Positive;100;1\n"
+        "DC2;Negative;100;1\n"
+        "$$ElmDcibi;FID(a:40);loc_name(a:80);Inom(r);isetp(r);Gi(r);Ci(r)\n"
+        "missing_source;Missing source parameters;58695.65;;;\n"
+        "unsupported_source;Nonideal source;1000;1;0.1;0\n"
+        "orphan_source;Disconnected source;1000;1;0;0\n"
+        "valid_source;Supported current source;1000;0.5;0;0\n"
+        "$$ElmValve;FID(a:40);loc_name(a:80);Ron(r);swtch(i);iblock(i);igate(i);"
+        "iopt_apdiode(i);iopt_snubber(i);Goff(r);Gp(r);inom(r)\n"
+        "missing_valve;Missing valve parameters;0;;;;;;;;\n"
+        "valid_valve;Supported blocked valve;0;2;1;0;0;0;0;0;1000\n"
+        "$$ElmScap;FID(a:40);loc_name(a:80);ccap(r);gcap(r);nphases(i);ucn(r);Curn(r)\n"
+        "unsupported_capacitor;Unsupported capacitor leakage;1;0.1;1;100;1\n"
+        "valid_capacitor;Supported capacitor;1;0;1;100;1\n"
+        "$$StaCubic;FID(a:40);fold_id(p);obj_id(p);obj_bus(i)\n"
+        "S1;DC1;valid_source;0\nS2;DC2;valid_source;1\n"
+        "V1;DC1;valid_valve;0\nV2;DC2;valid_valve;1\n"
+        "C1;DC1;unsupported_capacitor;0\nC2;DC2;unsupported_capacitor;1\n"
+        "C3;DC1;valid_capacitor;0\nC4;DC2;valid_capacitor;1\n"
+    )
+    path: Path = tmp_path / "mixed_equipment.dgs"
+    path.write_text(export, encoding="utf-8")
+    options: FileOpenOptions = FileOpenOptions(
+        dgs_use_dynamic_information=dynamic,
+        dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+    )
+    reader: FileOpen = FileOpen(file_name=str(path), options=options)
+    grid: MultiCircuit | None = reader.open()
+
+    # The same FileOpen logger displayed by the GUI identifies each omitted
+    # source and its reason, while supported devices keep their physical data.
+    assert grid is not None
+    assert set(bus.idtag for bus in grid.buses) == set(("DC1", "DC2"))
+    assert set(device.idtag for device in grid.current_injections) == set(("valid_source:1", "valid_source:2"))
+    assert sorted(device.Ir for device in grid.current_injections) == [-50.0, 50.0]
+    assert set(device.idtag for device in grid.get_switches()) == set(("valid_valve", "valid_capacitor"))
+    assert all(not device.active for device in grid.get_switches())
+    omitted_ids: set[str] = set(entry.value for entry in reader.logger.entries
+                              if entry.severity == LogSeverity.Warning
+                              and entry.msg.startswith("DGS equipment skipped:"))
+    assert omitted_ids == set(("missing_source", "unsupported_source", "orphan_source",
+                              "missing_valve", "unsupported_capacitor"))
+    assert all(entry.device and entry.device_class and len(entry.msg) > len("DGS equipment skipped:")
+               for entry in reader.logger.entries if entry.value in omitted_ids)
