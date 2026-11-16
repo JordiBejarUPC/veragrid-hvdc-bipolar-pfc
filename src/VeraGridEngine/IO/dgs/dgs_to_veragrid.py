@@ -5217,9 +5217,24 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
 
     # Native ratings use consumption convention. API B is positive capacitive.
     fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
-    bmin: float = -(float(elmsvs.tcrmax) + fixed)
-    bmax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
-    actual: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
+    has_bank_data: bool = any((
+        float(elmsvs.tcrmax) != 0.0,
+        int(elmsvs.nxcap) != 0,
+        int(elmsvs.nfixcap) != 0,
+        float(elmsvs.Qfixcap) != 0.0,
+        int(elmsvs.nncap) != 0,
+        float(elmsvs.tcrqact) != 0.0,
+    ))
+    if has_bank_data:
+        bmin: float = float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed
+        bmax: float = float(elmsvs.tcrmax) + fixed
+        actual: float = float(elmsvs.qmin) * float(elmsvs.nncap) - float(elmsvs.tcrqact) + fixed
+    else:
+        # Some DGS producers export only the direct SVC limits rather than
+        # the physical capacitor/reactor-bank decomposition.
+        bmin = float(elmsvs.qmin)
+        bmax = float(elmsvs.qmax)
+        actual = 0.0
     control_mode: ShuntControlMode
     if elmsvs.i_ctrl == 0:
         control_mode = ShuntControlMode.Locked
@@ -7178,27 +7193,6 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
             grid.add_vsc(vsc)
-        elif elmsvs.i_ctrl == 2:
-            # A PQ injection expresses the native load-flow Q objective without
-            # extending generic shunt data or introducing an artificial DC grid.
-            bus: dev.Bus = get_injection_bus(
-                elm_id=elmsvs.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
-                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-            # TODO: When connecting the DGS static grid, enforce the native SVC
-            # susceptance limits Bmin*|V|^2 <= Q <= Bmax*|V|^2 for this PQ host.
-            source: dev.StaticGenerator = dev.StaticGenerator(
-                name=elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}",
-                idtag=_ref_id(elmsvs.ID), P=0.0, Q=-float(elmsvs.qsetp),
-                active=(elmsvs.outserv == 0))
-            _apply_cubicle_switch_state(device=source, element_id=elmsvs.ID,
-                                        cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_static_generator(bus=bus, api_obj=source)
-            shunt = source
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(source)
-            else:
-                pass
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
                                              buses=grid.buses, cubics_by_objid=cubics_by_objid,
@@ -7222,16 +7216,10 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
             _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
-            if elmsvs.i_ctrl == 0:
-                fixed_shunt: dev.Shunt = dev.Shunt(
-                    name=cshunt.name, idtag=cshunt.idtag, G=0.0,
-                    B=cshunt.B, active=cshunt.active)
-                fixed_shunt.conn = ShuntConnectionType.Delta
-                grid.add_shunt(bus=bus, api_obj=fixed_shunt)
-                shunt = fixed_shunt
-            else:
-                grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
-                shunt = cshunt
+            # Retain every native SVS as a controllable-shunt object so its
+            # limits, connection, and control route survive a DGS round trip.
+            grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+            shunt = cshunt
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(shunt)
             else:
