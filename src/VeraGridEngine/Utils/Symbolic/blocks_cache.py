@@ -23,23 +23,24 @@ class BlockStringCache:
 
         :param db_path: Optional SQLite DB path, defaulting to VeraGrid user data.
         """
+        # Prepare cleanup before opening SQLite, since construction can fail.
+        self._closed: bool = True
+        self.cache: dict[str, str] = dict()
+        self._pending: dict[str, str] = dict()
+        self._missing: set[str] = set()
         # SQLite is only the persistent second level; normal reads hit ``cache`` first.
         if db_path is None:
             database_path: Path = get_veragrid_user_directory() / "block_cache.sqlite"
         else:
             database_path = Path(db_path)
         self.conn = sqlite3.connect(database_path)
+        self._closed = False
         self.conn.execute("PRAGMA journal_mode=WAL;")
         self.conn.execute("PRAGMA synchronous=NORMAL;")
         self.conn.execute("PRAGMA mmap_size=268435456;")
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, code TEXT)"
         )
-
-        self.cache: dict[str, str] = dict()
-        self._pending: dict[str, str] = dict()
-        self._missing: set[str] = set()
-        self._closed: bool = False
 
     def _fetch(self, block_id: str) -> str | None:
         """

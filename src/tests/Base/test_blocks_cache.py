@@ -6,12 +6,26 @@
 """Tests for the persistent two-level symbolic block cache."""
 
 from pathlib import Path
+import sqlite3
 
 import pytest
 
 from VeraGridEngine.Utils.Symbolic.blocks_cache import BlockStringCache
 from VeraGridEngine.Utils.Symbolic.block import Block
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnraisableExceptionWarning")
+def test_failed_database_open_preserves_original_error(tmp_path: Path) -> None:
+    """Keep a failed cache construction free of secondary cleanup errors.
+
+    :param tmp_path: Isolated directory containing no database parent folder.
+    :return: None.
+    """
+    # SQLite cannot create missing parent directories; cleanup must remain safe.
+    database_path: Path = tmp_path / "missing" / "blocks.sqlite"
+    with pytest.raises(sqlite3.OperationalError, match="unable to open database file"):
+        BlockStringCache(database_path)
 
 
 def test_memory_lookup_and_missing_key_behavior(tmp_path: Path) -> None:
