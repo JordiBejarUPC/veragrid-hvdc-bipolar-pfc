@@ -5217,18 +5217,8 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
 
     # Native ratings use consumption convention. API B is positive capacitive.
     fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
-    has_detailed_capability: bool = (
-        float(elmsvs.tcrmax) != 0.0 or int(elmsvs.nxcap) != 0
-        or int(elmsvs.nfixcap) != 0 or fixed != 0.0
-    )
-    if has_detailed_capability:
-        # Capacitor steps form the lower (negative) bound; the reactor forms the upper bound.
-        bmin: float = float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed
-        bmax: float = float(elmsvs.tcrmax) + fixed
-    else:
-        # Generic DGS records expose the final susceptance band directly.
-        bmin = float(elmsvs.qmin)
-        bmax = float(elmsvs.qmax)
+    bmin: float = -(float(elmsvs.tcrmax) + fixed)
+    bmax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
     actual: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
     control_mode: ShuntControlMode
     if elmsvs.i_ctrl == 0:
@@ -5810,7 +5800,9 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
             controlled: bool = any(composite.outserv == 0
                 and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
                 for composite in dgs_grid.elmcomps)
-            if use_native_rms and gen.active and not controlled:
+            # Only the standard and variable-resistance machine contracts have
+            # native RMS equations. DFIGs retain the unsupported-model diagnostic.
+            if use_native_rms and gen.active and not controlled and elmasm.idfig in (0, 2):
                 machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
                 if machine_type is not None:
                     template: RmsModelTemplate = build_dgs_asm_template(
@@ -7152,10 +7144,10 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
-                        use_dynamic_information: bool = False,
                         use_complete_models_for_injections: bool = False,
                         complete_injection_hosts: List[dev.DynamicDevice] | None = None,
-                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None,
+                        use_dynamic_information: bool = False) -> None:
     """
     Add elmsvs devices.
 
@@ -7163,6 +7155,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param grid: grid parameter.
     :param stacubic_dict: stacubic_dict parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
+    :param use_dynamic_information: Prepare dynamic SVC hosts when explicitly requested.
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
@@ -7185,6 +7178,27 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
             grid.add_vsc(vsc)
+        elif elmsvs.i_ctrl == 2:
+            # A PQ injection expresses the native load-flow Q objective without
+            # extending generic shunt data or introducing an artificial DC grid.
+            bus: dev.Bus = get_injection_bus(
+                elm_id=elmsvs.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            # TODO: When connecting the DGS static grid, enforce the native SVC
+            # susceptance limits Bmin*|V|^2 <= Q <= Bmax*|V|^2 for this PQ host.
+            source: dev.StaticGenerator = dev.StaticGenerator(
+                name=elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}",
+                idtag=_ref_id(elmsvs.ID), P=0.0, Q=-float(elmsvs.qsetp),
+                active=(elmsvs.outserv == 0))
+            _apply_cubicle_switch_state(device=source, element_id=elmsvs.ID,
+                                        cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
+            grid.add_static_generator(bus=bus, api_obj=source)
+            shunt = source
+            if use_complete_models_for_injections and complete_injection_hosts is not None:
+                complete_injection_hosts.append(source)
+            else:
+                pass
         elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
             bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
                                              buses=grid.buses, cubics_by_objid=cubics_by_objid,
@@ -7208,9 +7222,16 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
             _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
-            # Keep every non-converter SVS in its native controllable-shunt family.
-            grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
-            shunt = cshunt
+            if elmsvs.i_ctrl == 0:
+                fixed_shunt: dev.Shunt = dev.Shunt(
+                    name=cshunt.name, idtag=cshunt.idtag, G=0.0,
+                    B=cshunt.B, active=cshunt.active)
+                fixed_shunt.conn = ShuntConnectionType.Delta
+                grid.add_shunt(bus=bus, api_obj=fixed_shunt)
+                shunt = fixed_shunt
+            else:
+                grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+                shunt = cshunt
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(shunt)
             else:
@@ -9393,6 +9414,25 @@ def dgs_to_circuit(path: str,
             dgs_dyn_parser.dynamic_model_import.report_inputs_without_source()
 
 
+    else:
+        pass
+
+    if use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS:
+        for source_asm in dgs_grid.elmasms:
+            # Require binding for the implemented induction-machine contracts.
+            # Unsupported DFIGs are already reported by RMS preparation; they
+            # must not abort import of independent, supported converter models.
+            if source_asm.outserv == 0 and source_asm.idfig in (0, 2):
+                source_id: str | None = _ref_id(source_asm.ID)
+                count: int = _get_parallel_device_count(int(source_asm.ngnum))
+                expected_ids: set[str | None] = set(_get_parallel_device_idtag(source_id, index, count) for index in range(count))
+                imported_hosts: list[dev.Generator] = list(host for host in grid.generators if host.idtag in expected_ids)
+                if not imported_hosts or any(host.rms_template is None for host in imported_hosts):
+                    raise ValueError('Native ElmAsm model could not be constructed and bound: ' + source_asm.loc_name)
+                else:
+                    pass
+            else:
+                pass
     else:
         pass
 
