@@ -171,35 +171,6 @@ def _safe_name(name: str) -> str:
     return cleaned
 
 
-def _expression_safe_name(name: str) -> str:
-    """Return the spelling of one DSL symbol that ``ast.parse`` accepts.
-
-    PowerFactory DSL names may be Python keywords, such as the ``in`` input of
-    a low-pass filter or the ``lambda`` tip-speed ratio of a turbine. They take
-    the ``_symbol`` suffix of the basic block catalog. ``and``, ``or`` and
-    ``not`` keep their spelling: the preprocessor writes the DSL operators
-    ``.and.``, ``.or.`` and ``.not.`` as those Python words.
-
-    :param name: DSL symbol name.
-    :return: Parser-safe identifier.
-    """
-    safe: str = _safe_name(name)
-    if keyword.iskeyword(safe) and safe not in ("and", "or", "not"):
-        return f"{safe}_symbol"
-    else:
-        return safe
-
-
-def _var_name_sort_key(var: Var) -> str:
-    """
-    Return the deterministic sort key for one symbolic variable.
-
-    :param var: Symbolic variable.
-    :returns: Variable-name sort key.
-    """
-    return var.name
-
-
 def _strip_dgs_inline_comment(statement: str) -> str:
     """Remove a DGS ``!`` comment only when it is outside quoted data.
 
@@ -824,32 +795,6 @@ def build_blkdef_statement_support_report(blkdef: BlkDef) -> List[DgsStatementRe
         report.append(entry)
 
     return report
-
-
-def summarize_blkdef_support_report(entries: List[DgsStatementReportEntry]) -> Dict[str, int]:
-    """
-    Count statuses and statement kinds from a support report.
-
-    :param entries: Statement report entries.
-    :return: Summary counters.
-    """
-    summary: Dict[str, int] = dict()
-    summary['supported'] = 0
-    summary['unsupported'] = 0
-    summary['ignored'] = 0
-    summary['state'] = 0
-    summary['algebraic'] = 0
-    summary['inc'] = 0
-    summary['inc0'] = 0
-    summary['procedural'] = 0
-    summary['parameter_limit'] = 0
-
-    for entry in entries:
-        summary[entry.status] = summary.get(entry.status, 0) + 1
-        summary[entry.kind] = summary.get(entry.kind, 0) + 1
-
-    return summary
-
 
 def _comparison_to_expr(obj: Expr | Comparison) -> Expr:
     if isinstance(obj, Comparison):
@@ -3273,21 +3218,6 @@ def get_blkslot_signal_interface(
 
     return incoming_result, outgoing_result
 
-
-def _clone_const_or_expr_with_var_factory(value: Const | Expr, vf: VarFactory) -> Const | Expr:
-    """
-    Clone one expression-like value while recreating constants through the target factory.
-
-    :param value: Source expression-like value.
-    :param vf: Target variable factory.
-    :returns: Cloned constant or original expression.
-    """
-    if isinstance(value, Const):
-        return vf.add_const(value=value.value, name=value.name)
-    else:
-        return value
-
-
 def _collect_block_vars_recursive(block: Block, vars_out: Dict[int, Var], consts_out: Dict[int, Const]) -> None:
     var_lists = [block.state_vars, block.algebraic_vars, block.diff_vars, block.in_vars, block.out_vars]
     for var_list in var_lists:
@@ -3316,68 +3246,6 @@ def _collect_block_vars_recursive(block: Block, vars_out: Dict[int, Var], consts
 
     for child in block.children:
         _collect_block_vars_recursive(child, vars_out, consts_out)
-
-
-def _clone_block_with_var_factory_recursive(block: Block,
-                                            name: str,
-                                            created_vars: Dict[int, Var],
-                                            var_mapping: Dict[Var | Const | str, Expr | Const],
-                                            vf: VarFactory) -> Block:
-    """
-    Clone one block recursively using the target variable factory and remapping.
-
-    :param block: Source block.
-    :param name: Runtime suffix.
-    :param created_vars: Created variables by source uid.
-    :param var_mapping: Symbol remapping used for substitution.
-    :param vf: Target variable factory.
-    :returns: Cloned block.
-    """
-    cloned = Block(name=f"{block.name}_{name}")
-    cloned.state_vars = [created_vars[v.uid] for v in block.state_vars]
-    cloned.algebraic_vars = [created_vars[v.uid] for v in block.algebraic_vars]
-    cloned.diff_vars = [created_vars[v.uid] for v in block.diff_vars]
-    cloned.in_vars = [created_vars[v.uid] for v in block.in_vars]
-    cloned.out_vars = [created_vars[v.uid] for v in block.out_vars]
-
-    cloned.state_eqs = [expr.subs(var_mapping) for expr in block.state_eqs]
-    cloned.algebraic_eqs = [expr.subs(var_mapping) for expr in block.algebraic_eqs]
-    cloned.differential_eqs = [expr.subs(var_mapping) for expr in block.differential_eqs]
-
-    cloned.event_dict = dict()
-    key_var: Var
-    value_expr: Expr | Const
-    for key_var, value_expr in block.event_dict.items():
-        cloned.event_dict[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(
-            value_expr.subs(var_mapping) if isinstance(value_expr, Expr) else value_expr,
-            vf,
-        )
-
-    cloned.mode_dict = dict()
-    for key_var, value_expr in block.mode_dict.items():
-        cloned.mode_dict[created_vars[key_var.uid]] = value_expr.subs(var_mapping) if isinstance(value_expr, Expr) else value_expr
-
-    cloned.init_eqs = dict()
-    for key_var, value_expr in block.init_eqs.items():
-        cloned.init_eqs[created_vars[key_var.uid]] = value_expr.subs(var_mapping)
-
-    cloned.diff_init_eqs = dict()
-    for key_var, value_expr in block.diff_init_eqs.items():
-        cloned.diff_init_eqs[created_vars[key_var.uid]] = value_expr.subs(var_mapping)
-
-    cloned.parameters = dict()
-    for key_var, value_expr in block.parameters.items():
-        cloned.parameters[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(value_expr, vf)
-
-    cloned.init_values = dict()
-    for key_var, value_expr in block.init_values.items():
-        cloned.init_values[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(value_expr, vf)
-    cloned.procedural_logic = clone_procedural_logic_entries(block.procedural_logic, var_mapping)
-    cloned.children = [
-        _clone_block_with_var_factory_recursive(child, name, created_vars, var_mapping, vf)
-        for child in block.children
-    ]
-    return cloned
 
 def _build_symbol_table(
     blkdef: BlkDef,
@@ -7416,25 +7284,6 @@ def extract_named_block_subgraph(
         downstream=downstream,
     )
 
-def extract_named_block_internal_only(
-    result: DgsRootBlockResult,
-    block_name: str,
-    block_id: str | None = None,
-) -> DgsBlockSubgraphResult:
-    """
-    Extract only the selected block without any dependency closure.
-
-    :param result: Root block parsing result.
-    :param block_name: Target block name.
-    :param block_id: Optional exact block identifier.
-    :return: Minimal block subgraph result.
-    """
-    return extract_named_block_subgraph(
-        result=result,
-        block_name=block_name,
-        block_id=block_id,
-        mode=BlockScopeMode.InternalOnly,
-    )
 
 def _retain_referenced_structural_algebraic_vars(
         parent_block: Block,

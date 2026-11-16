@@ -60,8 +60,6 @@ def test_native_current_limit_symbols_keep_distinct_underscores():
     assert parser.parse('idpos_sat-Iq_max_+Iq_max_0').eval_uid(values) == 3.
 
 
-@pytest.mark.parametrize('field', ['i_ctrl', 'i_mod', 'iVIsource'])
-def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field):
 @pytest.mark.parametrize('field,selection', [('i_mod', 2), ('iVIsource', 1)])
 def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field, selection):
     """Exercise the importer gate using a known complete graph, changed in memory."""
