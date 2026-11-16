@@ -39,7 +39,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, aflipflop
+from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, SampledValueLogic, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from tests.symbolic_block_roundtrip import parse_saved_blocks
 
@@ -1757,6 +1757,65 @@ def test_block_update_model_replaces_complete_symbolic_interface() -> None:
     assert child_block.var_mapping["signal"] is replacement_var
     assert original_var not in child_block.algebraic_eqs[0].get_vars()
     assert replacement_var in child_block.algebraic_eqs[0].get_vars()
+
+
+def _selector_block() -> tuple[Block, sym.Var, sym.Var]:
+    """Build a selector whose condition is one block's output, beside an unrelated variable of the same name.
+
+    Graphical DSL macros give many outputs the same port name (``yo``), so two different variables
+    in one model can share a name.
+
+    :return: Block, the condition variable and the unrelated namesake.
+    """
+    condition: sym.Var = sym.Var(name="yo")
+    namesake: sym.Var = sym.Var(name="yo")
+    selector: sym.Var = sym.Var(name="selector")
+    block: Block = Block(
+        name="filter",
+        in_vars=list((condition,)),
+        algebraic_vars=list((namesake,)),
+        algebraic_eqs=list((namesake - sym.Const(1.0),)),
+        procedural_logic=list((SampledValueLogic(output_var_name=selector.name, output_var_uid=selector.uid,
+                                                 source_expr=condition - sym.Const(0.5), name=selector.name),)),
+    )
+    return block, condition, namesake
+
+
+def test_replacing_a_variable_keeps_procedural_logic_on_its_namesake() -> None:
+    """Replacing one variable must not rewire procedural logic that reads another variable of the same name.
+
+    :return: None.
+    """
+    block, condition, namesake = _selector_block()
+    replacement: sym.Var = sym.Var(name="iqref")
+    hash_before: str = block.content_hash
+
+    block.update_model(old=namesake, new=replacement)
+
+    source_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+    assert source_uids == {condition.uid}
+    assert block.content_hash != hash_before
+
+
+def test_bulk_replacement_keeps_procedural_logic_on_its_namesake() -> None:
+    """The bulk replacement must rewire procedural logic by identity only, like the single one.
+
+    :return: None.
+    """
+    block, condition, namesake = _selector_block()
+    replacement: sym.Var = sym.Var(name="iqref")
+    measured: sym.Var = sym.Var(name="measured")
+
+    hash_before: str = block.content_hash
+    block.update_model_bulk({namesake: replacement})
+    unchanged_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+    hash_after_namesake: str = block.content_hash
+    block.update_model_bulk({condition: measured})
+    rewired_uids: set[int] = set(v.uid for v in block.procedural_logic[0].source_expr.get_vars())
+
+    assert unchanged_uids == {condition.uid}
+    assert rewired_uids == {measured.uid}
+    assert len({hash_before, hash_after_namesake, block.content_hash}) == 3
 
 
 # -----------------------------------------------------------------------------
