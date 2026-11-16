@@ -3054,24 +3054,59 @@ class RMSCompiler(EquationCompiler):
         self.block_string_cache: BlockStringCache | None = block_string_cache
         self.compiler_names_dict[self.dt_var.uid] = 'h'
 
+    def get_expression_binding_fingerprint(self, node: Expr) -> str:
+        """
+        Return the exact bound tree of one symbolic expression.
+
+        :param node: Expression node whose variables are translated to array accesses.
+        :return: Fingerprint with every variable replaced by its compiler name.
+        :raises KeyError: If a variable has no compiler name.
+        :raises TypeError: If the node cannot be rendered to source.
+        """
+        # Operand order is kept: the cached source is reused verbatim, so a tree
+        # that only commutes to this one must not share its generated string.
+        if isinstance(node, Const):
+            return f"C[{repr(node.value)}]"
+        elif isinstance(node, Var):
+            compiler_name: str | None = self.compiler_names_dict.get(node.uid, None)
+            if compiler_name is None:
+                raise KeyError("Missing compiler name for symbolic variable " + str(node.uid))
+            else:
+                pass
+            # A derivative's partials follow its base chain, which the rendered
+            # name alone does not carry.
+            binding_tokens: List[str] = list((compiler_name,))
+            base_var: Var | None = node.base_var
+            while base_var is not None:
+                binding_tokens.append(self.compiler_names_dict.get(base_var.uid, f"N:{base_var.name}"))
+                base_var = base_var.base_var
+            return f"V[{'|'.join(binding_tokens)}]"
+        elif isinstance(node, BinOp):
+            left_fp: str = self.get_expression_binding_fingerprint(node.left)
+            right_fp: str = self.get_expression_binding_fingerprint(node.right)
+            return f"B[{node.op}|{left_fp}|{right_fp}]"
+        elif isinstance(node, UnOp):
+            return f"U[{node.op}|{self.get_expression_binding_fingerprint(node.operand)}]"
+        elif isinstance(node, Func):
+            return f"F[{node.op}|{self.get_expression_binding_fingerprint(node.arg)}]"
+        elif isinstance(node, Func2):
+            first_fp: str = self.get_expression_binding_fingerprint(node.arg1)
+            second_fp: str = self.get_expression_binding_fingerprint(node.arg2)
+            return f"F2[{node.name}|{first_fp}|{second_fp}]"
+        else:
+            raise TypeError(type(node))
+
     def get_expression_binding_digest(self, expr: Expr) -> str:
         """
         Return the concrete source-binding identity for one symbolic expression.
 
         :param expr: Expression whose variables are translated to array accesses.
-        :return: Stable digest of the accesses embedded in generated source.
+        :return: Stable digest of the bound tree embedded in generated source.
         """
         # A structural block hash alone cannot identify source generated for two
-        # instances of the same template: each instance can use different array rows.
-        binding_names: set[str] = set()
-        variable: Var
-        for variable in get_expression_vars(expr):
-            compiler_name: str | None = self.compiler_names_dict.get(variable.uid, None)
-            if compiler_name is None:
-                raise KeyError("Missing compiler name for symbolic variable " + str(variable.uid))
-            else:
-                binding_names.add(compiler_name)
-        return hashlib.sha256(repr(sorted(binding_names)).encode()).hexdigest()
+        # instances of the same template: each instance can use different array
+        # rows, and a permuted instance uses the same rows in different slots.
+        return _stable_digest(self.get_expression_binding_fingerprint(expr))
 
     def compile_rhs(self, equations: List[Expr], func_name: str,
                     source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
@@ -3093,7 +3128,9 @@ class RMSCompiler(EquationCompiler):
         lines.append(f"    out = np.zeros({len(equations)}, dtype=np.float64)")
 
         cache_keys: List[str | None] = list()
-        if source_ids is not None and len(source_ids) == len(equations):
+        # Keys are only built for a live cache: the bound-tree walk is not free.
+        if (source_ids is not None and len(source_ids) == len(equations)
+                and self.block_string_cache is not None):
             equation_index: int
             for equation_index in range(len(equations)):
                 source_id: str | None = source_ids[equation_index]
@@ -3103,7 +3140,9 @@ class RMSCompiler(EquationCompiler):
                     # concrete array bindings, so those bindings must distinguish
                     # cache entries while still permitting identical later runs.
                     binding_digest: str = self.get_expression_binding_digest(equations[equation_index])
-                    cache_keys.append(f"{source_id}:rhs:{binding_digest}")
+                    # v2: persisted v1 entries were keyed by the unordered binding
+                    # set and may hold another instance's source.
+                    cache_keys.append(f"{source_id}:rhs:v2:{binding_digest}")
                 else:
                     cache_keys.append(None)
             if self.block_string_cache is not None:
@@ -3154,7 +3193,8 @@ class RMSCompiler(EquationCompiler):
         """
         wrt_map = {v.uid: (i, v) for i, v in enumerate(wrt_vars)}
         candidate_records: List[Tuple[int, int, Expr, Var, str | None]] = list()
-        source_ids_are_aligned: bool = source_ids is not None and len(source_ids) == len(eqs)
+        source_ids_are_aligned: bool = (source_ids is not None and len(source_ids) == len(eqs)
+                                        and self.block_string_cache is not None)
 
         # Candidate dependencies establish sparse coordinates without performing
         # symbolic differentiation. That lets a warm cache bypass ``Expr.diff``.
@@ -3188,7 +3228,7 @@ class RMSCompiler(EquationCompiler):
                     else:
                         derivative_mode: str = "partial" if independent_partials else "discretized"
                         derivative_cache_key = (
-                            f"{equation_source_id}:derivative:v1:{derivative_mode}:"
+                            f"{equation_source_id}:derivative:v2:{derivative_mode}:"
                             f"{derivative_binding}:{equation_binding_digest}"
                         )
                 else:
