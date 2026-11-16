@@ -18,7 +18,7 @@ from typing import Any, Dict, Mapping, Union, List, Sequence, Tuple, Set, Option
 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-
+# Todo: this type has to be defined somewhere else
 NUMBER = Union[int, float, complex]
 
 
@@ -694,7 +694,6 @@ class Var(Expr):
                 return result
             else:
                 return Const(0)
-        return Const(0)
 
     def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Const) -> NUMBER:
         """
@@ -1016,25 +1015,6 @@ class BinOp(Expr):
 
     def __print__(self) -> str:
         return self.__str__()
-
-    @staticmethod
-    def parse(data: Dict[str, Any]) -> Expr:
-        obj = BinOp(_dict_to_expr(data["left"]), data["op"], _dict_to_expr(data["right"]))
-        obj.uid = data["uid"]
-        return obj
-
-    def to_dict(self) -> Dict[str, Any]:
-        """
-
-        :return:
-        """
-        d = super().to_dict()
-        d["type"] = "BinOp"
-        d["op"] = self.op
-        d["left"] = self.left.to_dict()
-        d["right"] = self.right.to_dict()
-        return d
-
 
 class UnOp(Expr):
     """
@@ -2509,19 +2489,31 @@ def find_vars_order(expressions: Union[Expr, Sequence[Expr]],
     return [v if isinstance(v, Var) else var_dict[v.uid] for v in ordering]
 
 
-def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> List[Var]:
+def get_expression_vars(expr: Expr | Comparison, vars_found: Optional[List[Var]] = None) -> List[Var]:
     """
     Get the list of variables from any expression
-    :param expr: Expression Expr
+    :param expr: Symbolic expression or comparison to inspect.
     :param vars_found: already existing list of vars
     :return: Final list of vars
     """
     if vars_found is None:
         vars_found = list()
+    else:
+        pass
 
     if isinstance(expr, Var):
         if expr not in vars_found:
             vars_found.append(expr)
+        else:
+            pass
+
+    elif isinstance(expr, Comparison):
+        # Discover dependencies on both sides; numeric bounds contain no variables.
+        get_expression_vars(expr.lhs, vars_found)
+        if isinstance(expr.rhs, Expr):
+            get_expression_vars(expr.rhs, vars_found)
+        else:
+            pass
 
     elif isinstance(expr, BinOp):
         get_expression_vars(expr.left, vars_found)
@@ -2536,7 +2528,9 @@ def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> L
         get_expression_vars(expr.arg1, vars_found)
         get_expression_vars(expr.arg2, vars_found)
 
-    # Todo: add comparisions
+    else:
+        # Constants and unsupported nodes contribute no symbolic variables.
+        pass
 
     return vars_found
 
@@ -2893,7 +2887,7 @@ def symbolic_to_string(expr: Expr | Comparison | NUMBER) -> str:
     elif isinstance(expr, Comparison):
         left = symbolic_to_string(expr.lhs)
         right = symbolic_to_string(expr.rhs)
-        return f"({left} {expr.op} {right})"
+        return f"({left} {expr.op.value} {right})"
     else:
         raise TypeError(f"Unsupported expression type: {type(expr)}")
 

@@ -325,7 +325,7 @@ def expr_list_to_list(lst: List[Expr],
                          diff_var_dict=diff_var_dict,
                          composite_expression_ids=active_composite_expression_ids)
         )
-    return
+    return lst2
 
 
 def expr_comp_list_to_list(lst: List[Expr | Comparison],
