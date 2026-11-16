@@ -3496,7 +3496,11 @@ def _build_var_mapping(
         source_non_mutable_uid_to_new_var: Dict[int, Var],
 ) -> Dict[Expr | str, Expr]:
     """
-    Build the object/name substitution map used by procedural logic cloning.
+    Build the identity substitution map used by procedural logic cloning.
+
+    Names are not keys: graphical macros repeat output names such as ``yo``,
+    so a name key would rebind an external homonym to a cloned variable.
+    Stored names are still remapped from the Var-to-Var pairs.
 
     :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.
     :param source_non_mutable_uid_to_new_var: Cloned variables keyed by source stable identity.
@@ -3509,7 +3513,6 @@ def _build_var_mapping(
         new_var: Var | None = source_non_mutable_uid_to_new_var.get(source_non_mutable_uid, None)
         if new_var is not None:
             mapping[source_var] = new_var
-            mapping[source_var.name] = new_var
         else:
             pass
     return mapping

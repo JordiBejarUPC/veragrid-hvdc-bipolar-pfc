@@ -1013,6 +1013,37 @@ def test_duplicate_block_preserves_expression_only_external_variables() -> None:
     assert copied_block.algebraic_eqs[0].right is external_bus_voltage
 
 
+def test_duplicate_block_keeps_procedural_external_homonym_by_identity() -> None:
+    """Keep a procedural reference to an external variable whose name repeats inside.
+
+    Graphical macros name many outputs ``yo``. The copied logic must still read
+    the upstream ``yo`` and not the copied block's own ``yo``.
+
+    :return: None.
+    """
+    upstream_yo: sym.Var = sym.Var("yo")
+    own_yo: sym.Var = sym.Var("yo")
+    out: sym.Var = sym.Var("out")
+    source_block: Block = Block(
+        algebraic_vars=[own_yo, out],
+        algebraic_eqs=[own_yo - sym.Const(1.0), out + sym.Const(0.0)],
+        procedural_logic=[aflipflop(x=upstream_yo,
+                                    boolset=upstream_yo > sym.Const(1.0),
+                                    boolreset=upstream_yo < sym.Const(-1.0),
+                                    output=out)],
+    )
+
+    copied_block: Block = duplicate_block(source_block, VarFactory())
+    copied_logic = copied_block.procedural_logic[0]
+
+    assert isinstance(copied_logic, AnalogFlipFlopLogic)
+    assert copied_logic.input_expr is upstream_yo
+    assert isinstance(copied_logic.set_expr, sym.Comparison)
+    assert copied_logic.set_expr.lhs is upstream_yo
+    assert isinstance(copied_logic.reset_expr, sym.Comparison)
+    assert copied_logic.reset_expr.lhs is upstream_yo
+
+
 def test_runtime_duplication_retains_only_explicit_external_network_edges() -> None:
     """Runtime copies may keep remote measurements while editor copies stay isolated.
 
