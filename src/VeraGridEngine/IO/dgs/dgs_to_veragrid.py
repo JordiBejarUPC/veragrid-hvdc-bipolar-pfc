@@ -7235,6 +7235,18 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 if node is not None:
                     shunt.control_bus = node
                 else:
+                    # An empty reference is local control. A named node that
+                    # does not resolve must not become local control silently.
+                    if node_id:
+                        logger.add_warning(
+                            msg=f'Controlled node {node_id} is not an imported terminal; using the local bus',
+                            device=elmsvs.loc_name or elmsvs.ID,
+                            device_class='ElmSvs',
+                            device_property='cpCtrlNode',
+                            value=node_id,
+                        )
+                    else:
+                        pass
                     node = shunt.bus
                 if elmsvs.uset_mode == 1:
                     source_node: ElmTerm | None = terms_by_id.get(node_id, None)
