@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsConnectionIssue, DgsDynamicConnectionMap
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSig, BlkSlot, ElmComp, ElmDsl
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult, DgsRootBlockResult, DgsSlotSignalDirection,
@@ -153,6 +154,40 @@ def test_invalid_fallback_ordinal_is_reported(direction: str, ordinal: int) -> N
         source.blksigs[0].inodfrom = ordinal
     with pytest.raises(ValueError, match=f'DGS {direction} ordinal {ordinal} is outside BlkDef'):
         materialize(source)
+
+
+def test_broken_cable_to_declared_input_is_diagnosed_and_not_held() -> None:
+    """A cable from a missing producer FID cannot turn a declared input into its silent inc() default.
+
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    source.blksigs[0].pnodfrom = 'ghost'
+    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    assert any(diagnostic.issue == DgsConnectionIssue.MISSING_REFERENCE and 'wire' in diagnostic.source_ids
+               for diagnostic in connection_map.diagnostics)
+    assert connection_map.unresolved_inputs[('root', 'target_instance')] == ('signal',)
+    consumer: Block = materialize(source).child_block_by_slot_id['target_slot']
+    assert list(variable.name for variable in consumer.in_vars) == list(('signal',))
+    assert list(variable.name for variable in consumer.event_dict) == list(('held',))
+
+
+@pytest.mark.parametrize('producer, ordinal', (('ghost', 5), ('', 1)))
+def test_broken_cable_scope_keeps_held_defaults(producer: str, ordinal: int) -> None:
+    """Ports outside the definition and empty-source (disconnected) cables keep inc() held defaults.
+
+    :param producer: Source FID of the only cable.
+    :param ordinal: Receiving input ordinal.
+    :return: None.
+    """
+    source: DgsCircuit = source_with_empty_slots()
+    source.blksigs[0].pnodfrom = producer
+    source.blksigs[0].inodto = ordinal
+    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    assert ('root', 'target_instance') not in connection_map.unresolved_inputs
+    consumer: Block = materialize(source).child_block_by_slot_id['target_slot']
+    assert not consumer.in_vars
+    assert sorted(variable.name for variable in consumer.event_dict) == list(('held', 'signal'))
 
 
 def test_incompatible_vector_width_is_reported_for_a_missing_interface() -> None:

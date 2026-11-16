@@ -27,13 +27,11 @@ def test_automatic_tape_matches_generated_ad_and_residual_differences(method):
             + Func(x, 'exp') + Func(2 + x, 'sqrt')
             + Func(3 + y, 'log') + Func(x, 'abs')))
 
-    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '0'}):
-        tape = SparseADJacobian(equations, variables, [gain], method)
+    tape = SparseADJacobian(equations, variables, [gain], method)
     assert tape._tape is not None
-    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '1'}), patch(
-            'VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver._safe_njit',
-            side_effect=lambda function, **kwargs: function):
-        generated = SparseADJacobian(equations, variables, [gain], method)
+    with patch('VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver._safe_njit',
+               side_effect=lambda function, **kwargs: function):
+        generated = SparseADJacobian(equations, variables, [gain], method, ad_chunk_rows=1)
 
     x0 = np.linspace(-0.4, 0.7, len(variables))
     history = x0 * 0.9
@@ -65,9 +63,8 @@ def test_automatic_tape_matches_generated_ad_and_residual_differences(method):
 def test_dynamic_power_retains_generated_backend():
     variables = [Var(f'x{i}') for i in range(20)]
     equations = [x ** variables[(i + 1) % len(variables)] for i, x in enumerate(variables)]
-    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '0'}), patch(
-            'VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver._safe_njit',
-            side_effect=lambda function, **kwargs: function):
+    with patch('VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver._safe_njit',
+               side_effect=lambda function, **kwargs: function):
         jacobian = SparseADJacobian(equations, variables, [],
                                     DynamicIntegrationMethod.DaeTrapezoidal)
     assert jacobian._tape is None
@@ -76,10 +73,27 @@ def test_dynamic_power_retains_generated_backend():
 def test_polynomial_at_zero_keeps_repeated_power_derivatives():
     variables = [Var(f'x{i}') for i in range(20)]
     equations = [x * x + x ** Const(3) for x in variables]
-    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '0'}):
-        jacobian = SparseADJacobian(equations, variables, [],
-                                    DynamicIntegrationMethod.DaeTrapezoidal)
+    jacobian = SparseADJacobian(equations, variables, [],
+                                DynamicIntegrationMethod.DaeTrapezoidal)
     assert jacobian._tape is not None
     x0 = np.zeros(len(variables))
     actual = jacobian(x0, np.empty(0), x0, x0, 0.01).toarray()
     np.testing.assert_array_equal(actual, np.zeros_like(actual))
+
+
+def test_backend_selection_ignores_the_environment():
+    """The AD backend is selected by explicit options only, not by process environment.
+
+    :return: None.
+    """
+    variables = [Var(f'x{i}') for i in range(20)]
+    equations = [x * x + variables[(i + 1) % len(variables)] for i, x in enumerate(variables)]
+    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '1'}):
+        automatic = SparseADJacobian(equations, variables, [], DynamicIntegrationMethod.DaeTrapezoidal)
+    assert automatic._tape is not None
+    with patch.dict('os.environ', {'VERAGRID_EMT_AD_CHUNK_ROWS': '0'}), patch(
+            'VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver._safe_njit',
+            side_effect=lambda function, **kwargs: function):
+        chunked = SparseADJacobian(equations, variables, [], DynamicIntegrationMethod.DaeTrapezoidal,
+                                   ad_chunk_rows=1)
+    assert chunked._tape is None

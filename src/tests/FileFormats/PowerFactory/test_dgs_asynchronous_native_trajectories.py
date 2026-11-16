@@ -23,6 +23,9 @@ from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
 from VeraGridEngine.enumerations import DynamicSimulationMode, GeneratorType, RmsInitializationMethod
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 
+# One representative native case per test; the full set stays outside src/tests (see PROVENANCE.json).
+DATA: Path = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_elmasm_pf2024_20261113/trajectories'
+
 
 def validate_native_fault_trajectory(native_directory: Path, label: str, motor: int, expected_slip: float | None = None) -> None:
     """Retain native operating-point and fault-response parity through production IO.
@@ -111,7 +114,7 @@ def validate_native_fault_trajectory(native_directory: Path, label: str, motor: 
         assert np.max(np.abs(actual[valid] - expected[valid])) < tolerance
 
 
-@pytest.mark.parametrize('motor', (0, 1))
+@pytest.mark.parametrize('motor', (0,))
 @pytest.mark.parametrize('cage', (0,))
 @pytest.mark.parametrize('displacement', (0,))
 @pytest.mark.parametrize('saturation', (0,))
@@ -122,14 +125,13 @@ def test_native_rotor_option_fault_trajectory(motor: int, cage: int, displacemen
     :param saturation: Unsaturated, quadratic or exponential main-flux law.
     :return: None.
     """
-    root: Path = Path(__file__).resolve().parents[4]
-    native_directory: Path = root / 'trunk/power_factory_validation/elmasm_physics_20261113/boolean_options/native'
+    native_directory: Path = DATA / 'boolean_options'
     label: str = 'asm_m' + str(motor) + '_c' + str(cage) + '_d' + str(displacement) + '_s' + str(saturation)
     validate_native_fault_trajectory(native_directory, label, motor)
 
 
-@pytest.mark.parametrize('motor', (0, 1))
-@pytest.mark.parametrize('slip', (1, 2, 4))
+@pytest.mark.parametrize('motor', (0,))
+@pytest.mark.parametrize('slip', (2,))
 def test_native_fixed_slip_variable_resistance(motor: int, slip: int) -> None:
     """Reproduce native fixed-slip initialization and the disturbed RMS response.
 
@@ -137,19 +139,19 @@ def test_native_fixed_slip_variable_resistance(motor: int, slip: int) -> None:
     :param slip: Prescribed slip magnitude in percent.
     :return: None.
     """
-    native: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/elmasm_physics_20261113/variable_resistance/native'
+    native: Path = DATA / 'variable_resistance'
     label: str = 'variable_m' + str(motor) + '_slip' + str(slip) + '_sat0'
     validate_native_fault_trajectory(native, label, motor, slip * (.01 if motor else -.01))
 
 
-@pytest.mark.parametrize('label', ('native/asm_double_rotor.dgs', 'native/asm_saturation.dgs', 'boolean_options/native/asm_m0_c1_d0_s0.dgs', 'boolean_options/native/asm_m0_c0_d1_s0.dgs'))
+@pytest.mark.parametrize('label', ('unsupported/asm_double_rotor.dgs',))
 def test_unsupported_native_asm_contract_does_not_receive_a_synchronous_fallback(label: str) -> None:
     """Reject unimplemented physics instead of manufacturing a runnable wrong model.
 
     :param label: Complete native fixture whose physics is not implemented yet.
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/elmasm_physics_20261113' / label
+    path: Path = DATA / label
     with pytest.raises(ValueError, match='supports only an unsaturated single cage'):
         dgs_to_circuit(str(path), use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
 
@@ -167,8 +169,8 @@ def test_incomplete_asm_export_does_not_invent_inertia() -> None:
         dgs_to_circuit(str(path), use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
 
 
-@pytest.mark.parametrize('motor', (False, True))
-@pytest.mark.parametrize('resistance,variable_resistance', ((False, False), (True, False), (True, True)))
+@pytest.mark.parametrize('motor', (False,))
+@pytest.mark.parametrize('resistance,variable_resistance', ((False, False),))
 def test_native_elmcomp_command_and_speed_feedback(motor: bool, resistance: bool, variable_resistance: bool) -> None:
     """Bind both native cables and reproduce a mechanical command step.
 
@@ -188,7 +190,7 @@ def test_native_elmcomp_command_and_speed_feedback(motor: bool, resistance: bool
         pass
     prefix: str = 'rradd_var_m' if variable_resistance else 'rradd_m'
     label: str = prefix + str(int(motor)) + '_c0_d0' if resistance else 'asm_controlled'
-    native: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/elmasm_physics_20261113' / family / 'native'
+    native: Path = DATA / family
     logger: Logger = Logger()
     grid: gce.MultiCircuit = dgs_to_circuit(str(native / (label + '.dgs')),
         use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
@@ -276,7 +278,7 @@ def test_native_variable_resistance_rms_persistence(tmp_path: Path) -> None:
     :param tmp_path: Isolated project output directory.
     :return: None.
     """
-    native: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/elmasm_physics_20261113/variable_resistance/native/variable_m0_slip2_sat0.dgs'
+    native: Path = DATA / 'variable_resistance/variable_m0_slip2_sat0.dgs'
     grid: gce.MultiCircuit = dgs_to_circuit(str(native),
         use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
     path: Path = tmp_path / 'variable_rms.veragrid'
