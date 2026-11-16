@@ -20,6 +20,8 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis_ts_driver import (
 from VeraGridEngine.Simulations.OPF.opf_driver import OptimalPowerFlowDriver, OptimalPowerFlowResults
 from VeraGridEngine.Simulations.OPF.opf_ts_driver import (OptimalPowerFlowTimeSeriesDriver,
                                                           OptimalPowerFlowTimeSeriesResults)
+from VeraGridEngine.Simulations.Sddp.sddp_driver import SddpDriver
+from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph, PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_driver_3ph import (
@@ -69,6 +71,7 @@ DRIVER_OBJECTS = Union[
     LinearAnalysisTimeSeriesDriver,
     OptimalPowerFlowDriver,
     OptimalPowerFlowTimeSeriesDriver,
+    SddpDriver,
     PowerFlowDriver,
     PowerFlowDriver3Ph,
     PowerFlowTimeSeriesDriver3Ph,
@@ -104,6 +107,7 @@ RESULTS_OBJECTS = Union[
     LinearAnalysisTimeSeriesResults,
     OptimalPowerFlowResults,
     OptimalPowerFlowTimeSeriesResults,
+    SddpResults,
     PowerFlowResults,
     PowerFlowResults3Ph,
     PowerFlowTimeSeriesResults3Ph,
