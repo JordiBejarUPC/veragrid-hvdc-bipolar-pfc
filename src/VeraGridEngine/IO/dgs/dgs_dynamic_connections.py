@@ -1343,6 +1343,19 @@ class _ConnectionBuilder:
             elif target in nodes:
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
                     path, (cable.ID, _normalize_dgs_pointer_id(cable.pnodfrom)), 'Cable producer is absent from the current instance'))
+                # A cable naming an absent producer FID is broken. When the
+                # concrete definition declares its receiving input, that input
+                # stays a live unresolved input instead of a silent inc() held
+                # default. Ports absent from the definition resolve to no
+                # declaration; an empty source is a disconnected input instead.
+                if target != definition_id and cable.iconto in (0, 1) and _normalize_dgs_pointer_id(cable.pnodfrom):
+                    member: int
+                    for member in nodes[target].ports.get((DgsVariableCategory.INPUT, cable.inodto), tuple()):
+                        receiver: DgsDynamicVariable = self.variables[member]
+                        pending: tuple[str, ...] = self.unresolved_inputs.get(receiver.instance_path, tuple())
+                        self.unresolved_inputs[receiver.instance_path] = tuple(sorted(set(pending + (receiver.name,))))
+                else:
+                    pass
             else:
                 pass
         if composite is not None:

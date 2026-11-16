@@ -93,10 +93,8 @@ class TestSVSJacobianBackends(unittest.TestCase):
         )
         kwargs = dict(problem=problem, t0=0.0, t_end=1e-3, h=1e-6,
                       method=DynamicIntegrationMethod.DaeTrapezoidal)
-        with patch.dict("os.environ", {"VERAGRID_EMT_AD_CHUNK_ROWS": "0"}):
-            full = StructuralVectorizedSolver(**kwargs)
-        with patch.dict("os.environ", {"VERAGRID_EMT_AD_CHUNK_ROWS": "1"}):
-            chunked = StructuralVectorizedSolver(**kwargs)
+        full = StructuralVectorizedSolver(**kwargs)
+        chunked = StructuralVectorizedSolver(**kwargs, ad_chunk_rows=1)
 
         x = np.array([0.25, 0.75], dtype=np.float64)
         dx = np.array([0.1, -0.2], dtype=np.float64)
