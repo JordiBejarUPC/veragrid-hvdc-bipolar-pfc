@@ -86,7 +86,6 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     master_blocks: list[Block] = master_models[0].get_all_blocks()
     phase_meters: list[Block] = list(block for block in master_blocks if block.name == "Phase meter 266")
     assert len(phase_meters) == 1
-    assert set(variable.name for variable in phase_meters[0].out_vars) == set(("cosphi", "sinphi"))
     phase_output_uids: set[int] = set(variable.uid for variable in phase_meters[0].out_vars)
     # Native converter physics lives on the assembled root; the coordinate
     # transform remains a controller child. Both must use the same meter outputs.

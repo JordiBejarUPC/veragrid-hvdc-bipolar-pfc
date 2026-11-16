@@ -21,7 +21,7 @@ from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import (
     _collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs,
 )
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
+    DgsConnectionIssue, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
 )
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
 from VeraGridEngine.IO.dgs.dgs_events import (
@@ -4821,6 +4821,12 @@ class DgsGraphicalInitialization:
             for collection in (owner.in_vars, owner.out_vars, list(owner.event_dict), list(owner.mode_dict)):
                 for variable in collection:
                     canonical_variables.setdefault(variable.uid, variable)
+        # Retained inputs own their runtime values. Structural frame aliases may
+        # share their effective UID while keeping a different stable identity;
+        # using those aliases in inc() expressions would split the signal when
+        # the structural declaration is removed and the template is duplicated.
+        for variable in self.held_inputs.values():
+            canonical_variables[variable.uid] = variable
         for owner, conditions in self.pending:
             # Materialize both sides using the final executable variables. The
             # pending lists never used mutable-UID variables as dictionary keys.
@@ -5258,12 +5264,21 @@ def _internalize_initialized_dgs_slot_inputs(
         path = instance_path or bindings.assembly_path + (str(entry.element_id),)
         # A declared port without a cable can hold its exported inc() value.
         # Broken cables remain public; they must not become silent defaults.
-        malformed = any(str(entry.slot_id) in diagnostic.source_ids
-                        or diagnostic.instance_path == path
-                        for diagnostic in bindings.connection_map.diagnostics)
+        # Generic slots may expose signals absent from the concrete controller.
+        # Those interface differences do not invalidate its other initialized
+        # inputs; diagnostics inside the concrete instance still block defaults.
+        malformed: bool = any(
+            diagnostic.instance_path == path
+            or (str(entry.slot_id) in diagnostic.source_ids
+                and diagnostic.issue != DgsConnectionIssue.INTERFACE_MISMATCH)
+            for diagnostic in bindings.connection_map.diagnostics)
         if not malformed:
             slot_input_names = bindings.connected_input_names(path)
             slot_input_names.update(bindings.connection_map.unresolved_inputs.get(path, ()))
+        else:
+            pass
+    else:
+        pass
     definition_input_names: Set[str] = set(parsed.blkdef.inputs)
     pending_conditions: Dict[int, Expr] = dict()
     if initialization is not None:

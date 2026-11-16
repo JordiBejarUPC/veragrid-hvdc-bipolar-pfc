@@ -13,7 +13,7 @@ from enum import Enum, auto
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsConnectionIssue, DgsDynamicDiagnostic, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory,
+    DgsConnectionIssue, DgsDynamicDiagnostic, DgsDynamicConnectionGroup, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -342,20 +342,15 @@ class DgsVariableBindings:
         for index in self._by_path.get(path, list()):
             declaration: DgsDynamicVariable = self.connection_map.variables[index]
             group: int = self.connection_map.group_by_variable[index]
-            detail = self.connection_map.group_details[group]
-            supplied = bool(detail.producer_variables) or any(
+            detail: DgsDynamicConnectionGroup = self.connection_map.group_details[group]
+            supplied: bool = bool(detail.producer_variables) or any(
                 self.connection_map.variables[member].category == DgsVariableCategory.INPUT
                 and self.connection_map.variables[member].instance_path == self.assembly_path
                 for member in self.connection_map.groups[group])
-            # An explicitly empty optional slot has only a virtual output
-            # declaration, with no instantiated definition whose startup role
-            # we can reinterpret. Preserve that public frame interface.
-            virtual_output_only = not any(
-                self.connection_map.variables[member].category == DgsVariableCategory.OUTPUT
-                and self.connection_map.variables[member].definition_id
-                != self.connection_map.variables[member].instance_path[-1]
-                for member in self.connection_map.groups[group])
-            if declaration.category == DgsVariableCategory.INPUT and (supplied or virtual_output_only) and any(
+            # Empty optional slots declare graphical outputs without producing
+            # runtime values. Let initialized receivers retain their inc() value
+            # unless an executable producer or the assembly interface supplies it.
+            if declaration.category == DgsVariableCategory.INPUT and supplied and any(
                     self.connection_map.relations[edge].kind in (DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS)
                     for edge in self.connection_map.group_details[group].connection_indices):
                 names.add(declaration.name)
