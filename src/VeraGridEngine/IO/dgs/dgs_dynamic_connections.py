@@ -615,6 +615,40 @@ class _ConnectionBuilder:
                     concrete: list[int] = actual.categories.get(category, list())
                     shared_names: set[str] = set(self.variables[index].name for index in declared) & set(
                         self.variables[index].name for index in concrete)
+                    # A generic slot may retain a vector declaration after a
+                    # scalar DSL model is attached. Native cable ordinals can
+                    # prove that the concrete DSL connector layout is used.
+                    # Require identical scalar order and a cable which cannot
+                    # address the declared grouping; never guess native pins.
+                    concrete_layout: bool = False
+                    if (isinstance(equipment, ElmDsl)
+                            and tuple(self.variables[index].name for index in declared)
+                            == tuple(self.variables[index].name for index in concrete)):
+                        declared_port_count: int = sum(1 for port in instance.ports if port[0] == category)
+                        cable: BlkSig
+                        for cable in self.circuit.blksigs:
+                            if category == DgsVariableCategory.INPUT:
+                                endpoint: str = _normalize_dgs_pointer_id(cable.pnodto)
+                                ordinal: int = cable.inodto
+                            else:
+                                endpoint = _normalize_dgs_pointer_id(cable.pnodfrom)
+                                ordinal = cable.inodfrom
+                            if (endpoint == slot.ID and ordinal >= declared_port_count
+                                    and (category, ordinal) in actual.ports):
+                                concrete_layout = True
+                            else:
+                                pass
+                    else:
+                        pass
+                    if concrete_layout:
+                        declared_by_concrete: dict[int, int] = dict(zip(concrete, declared))
+                        for port, variables in actual.ports.items():
+                            if port[0] == category:
+                                instance.ports[port] = tuple(declared_by_concrete[index] for index in variables)
+                            else:
+                                pass
+                    else:
+                        pass
                     if (category == DgsVariableCategory.OUTPUT
                             and len(declared) == len(concrete) and not shared_names):
                         if declared:

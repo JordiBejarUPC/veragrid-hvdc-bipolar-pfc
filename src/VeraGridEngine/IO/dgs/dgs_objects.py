@@ -2123,6 +2123,42 @@ class ElmVac(DGSElement):
         self.nphase: int | None = None
 
 
+class ElmBattery(DGSElement):
+    """Native DC battery voltage source with physical internal R/L."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'Unom', 'uset', 'Ri', 'Li')
+    element_type = 'ElmBattery'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('Unom', 'r', 'Nominal voltage in kV', py_name='Unom', optional=True),
+        DgsProperty('uset', 'r', 'Configured voltage setpoint in pu', py_name='uset', optional=True),
+        DgsProperty('Ri', 'r', 'Internal resistance in ohms', py_name='Ri', optional=True),
+        DgsProperty('Li', 'r', 'Internal inductance in mH', py_name='Li', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Preserve absent physical fields rather than inventing source data.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.Unom: float | None = None
+        self.uset: float | None = None
+        self.Ri: float | None = None
+        self.Li: float | None = None
+
+
 class ElmDcibi(DGSElement):
     """Retain a two-terminal native DC current source without solved targets."""
 
@@ -3025,9 +3061,31 @@ class ElmTr2(DGSElement):
         "i_eahv",
         "i_ealv",
         "c_nntap",
+        "iIntTapCtrl",
+        "Tctrl",
+        "Kqctrl",
+        "imldc",
+        "i_cont",
+        "i_rem",
+        "p_rem",
+        "p_cub",
+        "uset_mode",
+        "iMeasLoc",
+        "nntap2",
     )
     element_type = 'ElmTr2'
     properties_list = [
+        DgsProperty('iIntTapCtrl', 'i', 'Use integrated RMS tap controller', py_name='iIntTapCtrl', optional=True),
+        DgsProperty('Tctrl', 'r', 'Tap controller time constant in seconds', py_name='Tctrl', optional=True),
+        DgsProperty('Kqctrl', 'r', 'Tap sensitivity in tap per MVAr', py_name='Kqctrl', optional=True),
+        DgsProperty('imldc', 'a:8', 'Native tap control mode: V, P or Q', py_name='imldc', optional=True),
+        DgsProperty('i_cont', 'i', 'Continuous rather than discrete tap adjustment', py_name='i_cont', optional=True),
+        DgsProperty('i_rem', 'i', 'Use remote controlled node', py_name='i_rem', optional=True),
+        DgsProperty('p_rem', 'p', 'Remote controlled terminal', py_name='p_rem', optional=True),
+        DgsProperty('p_cub', 'p', 'Controlled branch cubicle', py_name='p_cub', optional=True),
+        DgsProperty('uset_mode', 'i', 'Voltage setpoint source: local or bus target', py_name='uset_mode', optional=True),
+        DgsProperty('iMeasLoc', 'i', 'Tap controller measurement location', py_name='iMeasLoc', optional=True),
+        DgsProperty('nntap2', 'i', 'Second tap changer position', py_name='nntap2', optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -3059,6 +3117,18 @@ class ElmTr2(DGSElement):
     ]
 
     def __init__(self) -> None:
+        # Retain optional native controller selectors even before dynamic binding.
+        self.iIntTapCtrl: int = 0
+        self.Tctrl: float = 0.5
+        self.Kqctrl: float = 0.1
+        self.imldc: str = "V"
+        self.i_cont: int = 0
+        self.i_rem: int = 0
+        self.p_rem: str = ""
+        self.p_cub: str = ""
+        self.uset_mode: int = 0
+        self.iMeasLoc: int = 0
+        self.nntap2: int = 0
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""

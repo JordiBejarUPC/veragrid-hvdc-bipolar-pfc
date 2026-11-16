@@ -1,0 +1,2 @@
+time_s,Dummy Load__P,Dummy Load__Q,Dummy Load_P,Dummy Load_Q,Dummy Load_Vm,Grid system__P,Grid system__Q,Grid system_P,Grid system_Q,Grid system_Vm,AC Shunt/Filter_P,AC Shunt/Filter_Q,AC Shunt/Filter_Vm,DC Shunt/Filter__P,DC Shunt/Filter_P
+0.0,0.0,0.0,0.0,0.0,1.0,1.0629802723661127e-09,0.6164113859976127,1.0629802723661126e-07,61.64113859976127,1.0,0.0,-0.6247391245227321,-0.4872147725656686,0.0,0.0

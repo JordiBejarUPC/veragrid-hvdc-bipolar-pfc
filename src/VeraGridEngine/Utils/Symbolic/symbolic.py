@@ -1867,7 +1867,16 @@ class Func2(Expr):
             return Const(0)
 
         if self.name == "atan2":
-            return (y * dx - x * dy) / (x ** Const(2) + y ** Const(2))
+            # The angle has no mathematical derivative at the origin. Match
+            # the runtime's deterministic zero-angle convention with a zero
+            # Newton slope there, as for sqrt at its singular boundary. Keep
+            # the exact analytical derivative at every nonzero magnitude;
+            # a balanced negative-sequence phasor must not create a NaN Jacobian.
+            return safe_divide(
+                numerator=y * dx - x * dy,
+                denominator=x ** Const(2) + y ** Const(2),
+                zero_denominator_value=Const(1.0),
+            )
         if self.name == "min":
             return heaviside(y - x) * dx + heaviside(x - y) * dy
         if self.name == "max":

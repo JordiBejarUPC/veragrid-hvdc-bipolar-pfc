@@ -1,0 +1,185 @@
+{
+  "step_s": 0.001,
+  "file": "trunk/power_factory_validation/bess_vsc_support_20261113/native/bess_coupled_hold.dgs",
+  "sha256": "c381e92f345e69f126ba2b1951400d3aa11503013e890fd6e81e86cb228db62c",
+  "source_synchronous_machines": 0,
+  "imported": true,
+  "devices": [
+    {
+      "name": "Dummy Load",
+      "active": false,
+      "rms_model": true
+    },
+    {
+      "name": "Grid system",
+      "active": true,
+      "rms_model": true
+    },
+    {
+      "name": "AC Shunt/Filter",
+      "active": true,
+      "rms_model": true
+    },
+    {
+      "name": "DC Shunt/Filter",
+      "active": true,
+      "rms_model": true
+    }
+  ],
+  "power_flow_converged": true,
+  "bus_voltage_pu": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "initialized": false,
+  "rms_converged": false,
+  "finite": true,
+  "samples": 1,
+  "final_time_s": 0.0,
+  "states": 17,
+  "largest_failed_residuals": [],
+  "newton_diagnosis": {
+    "shape": [
+      365,
+      365
+    ],
+    "rank": 1,
+    "max_correction": 3.4860040488280187e-17,
+    "linear_residual": 314.1209158392822,
+    "null_variables": [
+      {
+        "index": 53,
+        "name": "PCC Measurements__i1r",
+        "weight": 0.15225403054212183
+      },
+      {
+        "index": 47,
+        "name": "PCC Measurements__Ppcc_tot",
+        "weight": 0.22120327036611587
+      },
+      {
+        "index": 48,
+        "name": "Ppcc",
+        "weight": 0.22426937748357598
+      },
+      {
+        "index": 65,
+        "name": "PCC Measurements__P1pcc",
+        "weight": -0.35347497870589417
+      },
+      {
+        "index": 156,
+        "name": "yo",
+        "weight": -0.5151830624950505
+      },
+      {
+        "index": 165,
+        "name": "DP3",
+        "weight": 0.5968684486727573
+      }
+    ],
+    "dependent_equations": [
+      {
+        "index": 32,
+        "equation": "(Pac) + (((((((Vm) * (cos(Va))) * (cosdelta)) + (((Vm) * (sin(Va))) * (sindelta))) * (id)) + ((((-((Vm) * (cos(Va)))) * (sindelta)) + (((Vm) * (sin(Va))) * (cosdelta))) * (iq))) * (0.025287999999999998))",
+        "weight": 0.25787285882665073
+      },
+      {
+        "index": 341,
+        "equation": "(ucr) - ((((Vm) * (cos(Va))) * (-0.4999999999999998)) - (((Vm) * (sin(Va))) * (0.8660254037844387)))",
+        "weight": -0.27089539145259994
+      },
+      {
+        "index": 339,
+        "equation": "(ubr) - ((((Vm) * (cos(Va))) * (-0.4999999999999998)) - (((Vm) * (sin(Va))) * (-0.8660254037844387)))",
+        "weight": 0.2727770449890485
+      },
+      {
+        "index": 7,
+        "equation": "((1.0) / ((((heaviside((2.0) * (1/2Hs__H))) + (heaviside(-((2.0) * (1/2Hs__H))))) * ((2.0) * (1/2Hs__H))) + (((1.0) - ((heaviside((2.0) * (1/2Hs__H))) + (heaviside(-((2.0) * (1/2Hs__H)))))) * (1e-06)))) * (DP)",
+        "weight": -0.2753707628427107
+      },
+      {
+        "index": 146,
+        "equation": "(w2) - (1/2Hs__xw)",
+        "weight": -0.27615294786818023
+      },
+      {
+        "index": 338,
+        "equation": "(uai) - ((Vm) * (sin(Va)))",
+        "weight": 0.3139051292448184
+      }
+    ]
+  },
+  "trace": "trunk/power_factory_validation/bess_vsc_support_20261113/coupled_finite_jacobian/bess_coupled_hold_c381e92f345e_veragrid.csv",
+  "diagnostics": [
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmd"
+    },
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmq"
+    },
+    {
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Onduleur NIDEC GF",
+      "value": "1015"
+    },
+    {
+      "message": "DGS dynamic template conversion completed",
+      "device": "",
+      "value": "templates=2, failed=0"
+    },
+    {
+      "message": "DGS dynamic device assignment completed",
+      "device": "",
+      "value": "activated=1, failed=0"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Voltage",
+      "value": "['uar_uai', 'ubr_ubi', 'ucr_uci']"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Current",
+      "value": "['iar_iai', 'ibr_ibi', 'icr_ici']"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "TR NIDEC",
+      "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Pl0 -> P0; API=0.0; template=P"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Ql0 -> Q0; API=0.0; template=Q"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "AC Shunt/Filter",
+      "value": "DGS shunt RMS shell: b -> b; API=0.0031641500000000006; template=0.4"
+    },
+    {
+      "message": "Total time explicit initialization",
+      "device": "",
+      "value": "0.1686048809933709"
+    },
+    {
+      "message": "RMS algebraic initial projection did not converge",
+      "device": "BackEulerImplicitIntegration",
+      "value": "314.1209158392822"
+    }
+  ]
+}

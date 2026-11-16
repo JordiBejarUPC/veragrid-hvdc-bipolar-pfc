@@ -1,0 +1,15 @@
+{
+  "job": "1d61dba3c62841d5af85b69db5b38a46",
+  "base_commit": "65923ff1c3",
+  "native_fault_x_ohm": 1.0,
+  "network_mode": "rst",
+  "note": "The native integrated-PI case fails time integration; it is not a passing waveform oracle.",
+  "complete_export_job": "783592b18cea47ccbaa2a7d3b7eb42f1",
+  "battery_inventory_job": "c6de48d496d6485a95dbab8a017de36d",
+  "inventory_job": "94a96846f9dc429e9c66e92403f8ac03",
+  "complete_native_dgs_sha256": {
+    "bess_coupled_complete.dgs": "1f44fbe6e848bfa76145c5512fc37dab648efecbed5aaf600072bf993646504e",
+    "bess_independent_complete.dgs": "87b8d9c47002de8a2af29cec85857b0fa084521c1d83ba233304c9110348be84"
+  },
+  "native_initialization_probe_job": "e939b2b3643e4452bcf1c87b4870833f"
+}

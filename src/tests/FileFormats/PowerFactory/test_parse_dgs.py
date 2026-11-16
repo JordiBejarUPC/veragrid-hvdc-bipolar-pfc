@@ -325,7 +325,7 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
     elif element_class is ElmShnt:
         _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
     else:
-        _add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
+        _add_elmsvs_devices(use_vsc_for_injections=False, use_dynamic_information=False, **arguments)
 
     devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
                      + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))

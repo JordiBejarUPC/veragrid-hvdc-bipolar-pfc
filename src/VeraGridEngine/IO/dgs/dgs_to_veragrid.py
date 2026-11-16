@@ -11,6 +11,7 @@ from scipy.interpolate import CubicSpline
 from typing import Set, Tuple, TypeVar
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.IO.dgs.dgs_battery_import import add_native_battery
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
     DeviceType,
@@ -9046,6 +9047,17 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
+    # Native battery energy sources were absent from older export profiles.
+    # Resolve their actual cubicles and service state before RMS preparation.
+    battery: ElmBattery
+    for battery in dgs_grid.elmbatteries:
+        battery_terminal: dev.Bus = get_injection_bus(elm_id=battery.ID,
+            stacubic_dict=sta_cubic_dict, buses=grid.buses,
+            cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+        battery_active: bool = (battery.outserv == 0 and _is_element_closed_by_cubicle_switches(
+            element_id=battery.ID, cubics_by_objid=cubics_by_objid,
+            switch_by_cubic_id=switch_by_cubic_id))
+        add_native_battery(battery, grid, battery_terminal, battery_active, use_dynamic_information, logger)
     _add_elmlod_loads(
         dgs_grid=dgs_grid,
         grid=grid,
