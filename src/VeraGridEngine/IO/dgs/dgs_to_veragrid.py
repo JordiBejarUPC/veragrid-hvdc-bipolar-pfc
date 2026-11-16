@@ -5800,7 +5800,9 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
             controlled: bool = any(composite.outserv == 0
                 and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
                 for composite in dgs_grid.elmcomps)
-            if use_native_rms and gen.active and not controlled:
+            # Only the standard and variable-resistance machine contracts have
+            # native RMS equations. DFIGs retain the unsupported-model diagnostic.
+            if use_native_rms and gen.active and not controlled and elmasm.idfig in (0, 2):
                 machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
                 if machine_type is not None:
                     template: RmsModelTemplate = build_dgs_asm_template(
@@ -7139,13 +7141,13 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         grid: dev.MultiCircuit,
                         stacubic_dict: Dict[str, List[int]],
                         use_vsc_for_injections: bool,
-                        use_dynamic_information: bool,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
                         use_complete_models_for_injections: bool = False,
                         complete_injection_hosts: List[dev.DynamicDevice] | None = None,
-                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None,
+                        use_dynamic_information: bool = False) -> None:
     """
     Add elmsvs devices.
 
@@ -7153,6 +7155,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param grid: grid parameter.
     :param stacubic_dict: stacubic_dict parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
+    :param use_dynamic_information: Prepare dynamic SVC hosts when explicitly requested.
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
@@ -9416,7 +9419,10 @@ def dgs_to_circuit(path: str,
 
     if use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS:
         for source_asm in dgs_grid.elmasms:
-            if source_asm.outserv == 0:
+            # Require binding for the implemented induction-machine contracts.
+            # Unsupported DFIGs are already reported by RMS preparation; they
+            # must not abort import of independent, supported converter models.
+            if source_asm.outserv == 0 and source_asm.idfig in (0, 2):
                 source_id: str | None = _ref_id(source_asm.ID)
                 count: int = _get_parallel_device_count(int(source_asm.ngnum))
                 expected_ids: set[str | None] = set(_get_parallel_device_idtag(source_id, index, count) for index in range(count))
