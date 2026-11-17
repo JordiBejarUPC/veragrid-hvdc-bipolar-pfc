@@ -11,10 +11,11 @@ import zipfile
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Devices.Dynamic.template_classification import classify_dynamic_template_block
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.types import VERAGRID_FILE_TYPE
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, DynamicTemplateCategory
 from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
 from VeraGridEngine.IO.veragrid.zip_interface import get_frames_from_zip
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -25,6 +26,90 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     PersistedValue,
     duplicate_block_across_factories,
 )
+
+
+def import_symbolic_templates_from_circuit(
+        source_circuit: MultiCircuit,
+        target_circuit: MultiCircuit,
+        target_mode: DynamicSimulationMode | None = None,
+) -> list[RmsModelTemplate | EmtModelTemplate]:
+    """Copy portable symbolic templates between independent circuits.
+
+    Every block graph is rebuilt in the target circuit factory. Template and
+    symbolic identities are therefore independent from the source project,
+    while names, compatible device types, comments, codes and editor diagrams
+    are preserved.
+
+    :param source_circuit: Loaded circuit providing RMS and EMT templates.
+    :param target_circuit: Open circuit receiving independent template copies.
+    :param target_mode: Optional domain applied to every source template. ``None``
+        preserves the RMS and EMT collections of a loaded VeraGrid project.
+    :return: Symbolic templates registered in the target circuit.
+    """
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
+
+    if target_mode in (None, DynamicSimulationMode.RMS, DynamicSimulationMode.EMT):
+        pass
+    else:
+        raise ValueError("Symbolic templates require RMS or EMT target mode")
+
+    # RMS and EMT collections are traversed independently so their domain is
+    # preserved without storing or inferring a mode in the symbolic archive.
+    source_rms_template: RmsModelTemplate
+    for source_rms_template in source_circuit.rms_models:
+        target_rms_block: Block = duplicate_block_across_factories(
+            block=source_rms_template.block,
+            source_var_factory=source_circuit.var_factory,
+            target_var_factory=target_circuit.var_factory,
+            copy_diagram=True,
+        )
+        if target_mode is DynamicSimulationMode.EMT:
+            target_emt_template: EmtModelTemplate = EmtModelTemplate(name=source_rms_template.name)
+            target_emt_template.code = source_rms_template.code
+            target_emt_template.comment = source_rms_template.comment
+            target_emt_template.tpe = source_rms_template.tpe
+            target_emt_template.block = target_rms_block
+            target_emt_template.is_user_defined = True
+            target_circuit.add_emt_model(obj=target_emt_template)
+            imported_templates.append(target_emt_template)
+        else:
+            target_rms_template: RmsModelTemplate = RmsModelTemplate(name=source_rms_template.name)
+            target_rms_template.code = source_rms_template.code
+            target_rms_template.comment = source_rms_template.comment
+            target_rms_template.tpe = source_rms_template.tpe
+            target_rms_template.block = target_rms_block
+            target_rms_template.is_user_defined = True
+            target_circuit.add_rms_model(obj=target_rms_template)
+            imported_templates.append(target_rms_template)
+
+    source_emt_template: EmtModelTemplate
+    for source_emt_template in source_circuit.emt_models:
+        target_emt_block: Block = duplicate_block_across_factories(
+            block=source_emt_template.block,
+            source_var_factory=source_circuit.var_factory,
+            target_var_factory=target_circuit.var_factory,
+            copy_diagram=True,
+        )
+        if target_mode is DynamicSimulationMode.RMS:
+            converted_rms_template: RmsModelTemplate = RmsModelTemplate(name=source_emt_template.name)
+            converted_rms_template.code = source_emt_template.code
+            converted_rms_template.comment = source_emt_template.comment
+            converted_rms_template.tpe = source_emt_template.tpe
+            converted_rms_template.block = target_emt_block
+            converted_rms_template.is_user_defined = True
+            target_circuit.add_rms_model(obj=converted_rms_template)
+            imported_templates.append(converted_rms_template)
+        else:
+            preserved_emt_template: EmtModelTemplate = EmtModelTemplate(name=source_emt_template.name)
+            preserved_emt_template.code = source_emt_template.code
+            preserved_emt_template.comment = source_emt_template.comment
+            preserved_emt_template.tpe = source_emt_template.tpe
+            preserved_emt_template.block = target_emt_block
+            preserved_emt_template.is_user_defined = True
+            target_circuit.add_emt_model(obj=preserved_emt_template)
+            imported_templates.append(preserved_emt_template)
+
+    return imported_templates
 
 
 def export_user_defined_blocks(
@@ -104,6 +189,8 @@ def import_user_defined_blocks(
         circuit: MultiCircuit,
         mode: DynamicSimulationMode,
         logger: Logger,
+        device_type: DeviceType = DeviceType.NoDevice,
+        template_name: str | None = None,
 ) -> list[RmsModelTemplate | EmtModelTemplate]:
     """Import reusable blocks into one circuit template collection.
 
@@ -115,6 +202,9 @@ def import_user_defined_blocks(
     :param circuit: Circuit receiving the materialized templates.
     :param mode: Dynamic domain assigned by the API caller or active editor.
     :param logger: Caller-owned logger receiving rejected-archive diagnostics.
+    :param device_type: Compatible physical device type, or ``NoDevice`` for a
+        reusable component that must not appear in static device selectors.
+    :param template_name: Optional replacement name for a single-root archive.
     :return: User-defined templates added to the circuit.
     """
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
@@ -124,6 +214,18 @@ def import_user_defined_blocks(
         pass
     else:
         logger.add_error(msg="User-defined blocks require RMS or EMT mode")
+        return imported_templates
+
+    if isinstance(device_type, DeviceType):
+        pass
+    else:
+        logger.add_error(msg="User-defined blocks require a valid device type")
+        return imported_templates
+
+    if template_name is None or len(template_name.strip()) > 0:
+        pass
+    else:
+        logger.add_error(msg="User-defined block template name cannot be empty")
         return imported_templates
 
     archive_data: VERAGRID_FILE_TYPE
@@ -208,34 +310,61 @@ def import_user_defined_blocks(
         logger.add_error(msg="The user-defined block archive contains no root blocks")
         return imported_templates
 
+    if template_name is None or len(parsed_root_blocks) == 1:
+        pass
+    else:
+        logger.add_error(
+            msg="A replacement template name requires a single-root user-defined block archive",
+        )
+        return imported_templates
+
     # Materialize each archive root as one generic reusable circuit template.
     parsed_root_block: Block
     circuit_block: Block
     template: RmsModelTemplate | EmtModelTemplate
     for parsed_root_block in parsed_root_blocks:
-        circuit_block = duplicate_block_across_factories(
+        template_category: DynamicTemplateCategory = classify_dynamic_template_block(
             block=parsed_root_block,
-            source_var_factory=temporary_var_factory,
-            target_var_factory=circuit.var_factory,
-            copy_diagram=True,
         )
-
-        if mode == DynamicSimulationMode.RMS:
-            rms_template: RmsModelTemplate = RmsModelTemplate(name=parsed_root_block.name)
-            rms_template.block = circuit_block
-            rms_template.is_user_defined = True
-            circuit.add_rms_model(obj=rms_template)
-            template = rms_template
-        elif mode == DynamicSimulationMode.EMT:
-            emt_template: EmtModelTemplate = EmtModelTemplate(name=parsed_root_block.name)
-            emt_template.block = circuit_block
-            emt_template.is_user_defined = True
-            circuit.add_emt_model(obj=emt_template)
-            template = emt_template
+        invalid_device_contract: bool = (
+            device_type is not DeviceType.NoDevice
+            and template_category is not DynamicTemplateCategory.DEVICE
+        )
+        if invalid_device_contract:
+            logger.add_error(
+                msg="A reusable component cannot be imported as a complete device model",
+                device=parsed_root_block.name,
+                device_class="Symbolic block archive",
+            )
         else:
-            logger.add_error(msg="User-defined blocks require RMS or EMT mode")
-            return imported_templates
+            circuit_block = duplicate_block_across_factories(
+                block=parsed_root_block,
+                source_var_factory=temporary_var_factory,
+                target_var_factory=circuit.var_factory,
+                copy_diagram=True,
+            )
+            imported_template_name: str = (
+                parsed_root_block.name if template_name is None else template_name.strip()
+            )
 
-        imported_templates.append(template)
+            if mode == DynamicSimulationMode.RMS:
+                rms_template: RmsModelTemplate = RmsModelTemplate(name=imported_template_name)
+                rms_template.tpe = device_type
+                rms_template.block = circuit_block
+                rms_template.is_user_defined = True
+                circuit.add_rms_model(obj=rms_template)
+                template = rms_template
+            elif mode == DynamicSimulationMode.EMT:
+                emt_template: EmtModelTemplate = EmtModelTemplate(name=imported_template_name)
+                emt_template.tpe = device_type
+                emt_template.block = circuit_block
+                emt_template.is_user_defined = True
+                circuit.add_emt_model(obj=emt_template)
+                template = emt_template
+            else:
+                logger.add_error(msg="User-defined blocks require RMS or EMT mode")
+                return imported_templates
+
+            imported_templates.append(template)
 
     return imported_templates

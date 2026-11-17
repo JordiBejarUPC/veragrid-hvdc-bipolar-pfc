@@ -8,5 +8,6 @@ from VeraGridEngine.IO.veragrid.excel_interface import interpret_excel_v3, inter
 from VeraGridEngine.IO.veragrid.results_export import export_drivers, export_results
 from VeraGridEngine.IO.veragrid.user_defined_block_io import (
     export_user_defined_blocks,
+    import_symbolic_templates_from_circuit,
     import_user_defined_blocks,
 )
