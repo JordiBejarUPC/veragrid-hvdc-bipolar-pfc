@@ -14,7 +14,12 @@ if TYPE_CHECKING:
     from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 else:
     pass
-from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, BlkGoto, BlkSig, IntGrf, IntGrfgroup, IntGrfnet
+from VeraGridEngine.IO.dgs.dgs_objects import (
+    BlkDef, BlkDiv, BlkMul, BlkRef, BlkSum, BlkFrom, BlkGoto, BlkSig,
+    DGSElement, IntGrf, IntGrfgroup, IntGrfnet,
+)
+
+from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import _blk_sum_slot_mode
 
 
 def _routed_signal_name(label: str) -> str:
@@ -51,14 +56,18 @@ def build_graphical_node_scopes(circuit: DgsCircuit) -> dict[str, set[str]]:
             pass
     result: dict[str, set[str]] = dict()
     # Native exports provide lexical ownership even when diagrams are absent.
-    definitions = {definition.ID for definition in circuit.blkdefs}
+    definitions: set[str] = set(definition.ID for definition in circuit.blkdefs)
+    element: DGSElement
     for element in circuit.get_all_elements_iter():
-        if element.element_type.startswith('Blk'):
-            owner = str(element.fold_id or '').lstrip('#')
+        # A definition's folder locates its declaration, not its internal graph.
+        if element.element_type.startswith('Blk') and not isinstance(element, BlkDef):
+            owner: str = str(element.fold_id or '').lstrip('#')
+            if owner in definitions:
+                result.setdefault(element.ID, set()).add(owner)
+            else:
+                pass
         else:
-            continue
-        if owner in definitions:
-            result.setdefault(element.ID, set()).add(owner)
+            pass
     for graphic in circuit.intgrfs:
         container: str = str(graphic.fold_id or '').lstrip('#')
         visited: set[str] = set()
@@ -192,11 +201,138 @@ def build_graphical_reference_owners(circuit: DgsCircuit) -> dict[str, str]:
     return result
 
 
+class _DgsStatelessProducerProof:
+    """Build structural proofs only for stateless explicitly wired operators."""
+    __slots__ = ('resolver', 'nodes', 'definitions', 'incoming', 'memo', 'active')
+
+    def __init__(self, source: DgsCircuit, resolver: DgsGraphicalRoutingResolver) -> None:
+        """Index the unmodified export in the exact reader's macro context.
+
+        :param source: Parsed export.
+        :param resolver: Context used to resolve every routed input.
+        :return: None.
+        """
+        self.resolver: DgsGraphicalRoutingResolver = resolver
+        self.nodes: dict[str, DGSElement] = dict((node.ID, node) for node in source.get_all_elements_iter())
+        self.definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+        # Reuse the resolver's linear-time wire index for every proof.
+        self.incoming: dict[str, list[BlkSig]] = resolver.incoming
+        self.memo: dict[tuple[str, int, int], tuple[object, ...]] = dict()
+        self.active: set[tuple[str, int, int]] = set()
+
+    def fingerprint(self, identifier: str, port: int, connector: int) -> tuple[object, ...]:
+        """Compare function, parameters and resolved source identity, never display names.
+
+        :param identifier: Exact producer FID.
+        :param port: Output port ordinal.
+        :param connector: Native connector category.
+        :return: Exact structural signature in one macro namespace.
+        """
+        key: tuple[str, int, int] = (identifier, port, connector)
+        cached: tuple[object, ...] | None = self.memo.get(key, None)
+        if cached is not None:
+            return cached
+        elif key in self.active:
+            raise ValueError('Cyclic producer cannot be equated')
+        else:
+            self.active.add(key)
+        node: DGSElement | None = self.nodes.get(identifier, None)
+        result: tuple[object, ...]
+        if isinstance(node, BlkDef):
+            if (identifier != self.resolver.root_id or connector not in (0, 1)
+                    or not 0 <= port < len(self.resolver.root_inputs)):
+                raise ValueError('Foreign or non-input definition endpoint')
+            else:
+                result = ('input', identifier, port, connector)
+        else:
+            function: tuple[object, ...]
+            if isinstance(node, BlkMul):
+                function = ('multiply',)
+            elif isinstance(node, BlkDiv):
+                function = ('divide',)
+            elif isinstance(node, BlkSum):
+                function = ('sum', tuple(_blk_sum_slot_mode(node, index) for index in range(4)))
+            elif isinstance(node, BlkRef):
+                definition: BlkDef | None = self.definitions.get(node.typ_id, None)
+                if (definition is None or definition.states or node.states or node.internals or node.params
+                        or node.upper_limit_params or node.lower_limit_params
+                        or definition.upper_limit_params or definition.lower_limit_params
+                        or self.incoming.get(definition.ID, None)
+                        or self.resolver.outgoing.get(definition.ID, None)):
+                    raise ValueError('Stateful, parameterized or unavailable reference excluded from this proof')
+                elif any(not line.strip().startswith('!') and ('inc(' in line or 'flipflop' in line or '. =' in line)
+                         for line in definition.equations_raw):
+                    raise ValueError('Dynamic or initialized formula excluded')
+                else:
+                    # Compare executable arithmetic, excluding IDs and comments.
+                    program: ast.Module = ast.parse('\n'.join(line for line in definition.equations_raw
+                                                             if line.strip() and not line.strip().startswith('!')))
+                    targets: set[str] = set()
+                    statement: ast.stmt
+                    expression_node: ast.AST
+                    for statement in program.body:
+                        if (not isinstance(statement, ast.Assign) or len(statement.targets) != 1
+                                or not isinstance(statement.targets[0], ast.Name)
+                                or statement.targets[0].id not in definition.outputs
+                                or statement.targets[0].id in targets):
+                            raise ValueError('Only explicit output assignments can be proved')
+                        else:
+                            targets.add(statement.targets[0].id)
+                        for expression_node in ast.walk(statement.value):
+                            if not isinstance(expression_node, (ast.BinOp, ast.UnaryOp, ast.Name, ast.Load,
+                                    ast.Constant, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.UAdd, ast.USub)):
+                                raise ValueError('Non-arithmetic formula cannot be proved')
+                            elif isinstance(expression_node, ast.Name) and expression_node.id not in definition.inputs:
+                                raise ValueError('Formula reads an undeclared input')
+                            else:
+                                pass
+                    if targets != set(definition.outputs) or definition.params or definition.internals:
+                        raise ValueError('Incomplete or parameterized formula cannot be proved')
+                    else:
+                        function = ('formula', tuple(definition.inputs), tuple(definition.outputs), ast.dump(program))
+            else:
+                raise ValueError('Unknown executable source')
+            inputs: list[tuple[object, ...]] = list()
+            wire: BlkSig
+            for wire in self.incoming.get(identifier, list()):
+                if isinstance(node, BlkSum) and _blk_sum_slot_mode(node, wire.inodto) == 2:
+                    pass
+                else:
+                    resolved: BlkSig = self.resolver.resolve(wire)
+                    inputs.append((wire.inodto, wire.iconto,
+                                   self.fingerprint(str(resolved.pnodfrom), resolved.inodfrom, resolved.iconfrom)))
+            ports: tuple[int, ...] = tuple(int(item[0]) for item in inputs)
+            if len(set(ports)) != len(ports):
+                raise ValueError('Multiple input drivers cannot be equated')
+            elif isinstance(node, BlkRef):
+                definition = self.definitions[node.typ_id]
+                if set(ports) != set(range(len(definition.inputs))):
+                    raise ValueError('Formula input is not explicitly driven')
+                else:
+                    pass
+            # Native operator input ordinals may be sparse (for example 0 and 3).
+            elif isinstance(node, (BlkMul, BlkDiv)) and len(ports) != 2:
+                raise ValueError('Only complete binary operators are proved')
+            elif isinstance(node, BlkSum):
+                expected_ports: set[int] = set(index for index in range(4) if _blk_sum_slot_mode(node, index) != 2)
+                if set(ports) != expected_ports:
+                    raise ValueError('An active sum input is not explicitly driven')
+                else:
+                    pass
+            else:
+                pass
+            inputs.sort()
+            result = (function, port, connector, tuple(inputs))
+        self.active.remove(key)
+        self.memo[key] = result
+        return result
+
+
 class DgsGraphicalRoutingResolver:
     """Follow routing wires without treating their labels as global aliases."""
 
-    __slots__ = ('root_id', 'root_inputs', 'nodes', 'selected', 'cables', 'incoming', 'gotos',
-                 'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owner_candidates')
+    __slots__ = ('root_id', 'root_inputs', 'root_outputs', 'nodes', 'selected', 'cables', 'incoming', 'gotos',
+                 'scopes', 'adjacency', 'definitions', 'component_owners', 'outgoing', 'reference_owner_candidates', 'circuit', 'equivalence_guard', 'equivalence_proofs')
 
     def __init__(self, circuit: DgsCircuit, root_id: str,
                  root_inputs: list[str], selected: set[str]) -> None:
@@ -208,8 +344,14 @@ class DgsGraphicalRoutingResolver:
         :param selected: Nodes reached by the macro graph materializer.
         :return: None.
         """
+        self.circuit: DgsCircuit = circuit
+        self.equivalence_guard: set[tuple[tuple[str, int, int], ...]] = set()
+        self.equivalence_proofs: list[tuple[tuple[str, ...], str]] = list()
         self.root_id: str = root_id
         self.root_inputs: list[str] = root_inputs
+        # A definition's containing folder is not the namespace of its own diagram.
+        self.root_outputs: list[str] = list(next((definition.outputs for definition in circuit.blkdefs
+                                                  if definition.ID == root_id), list()))
         self.selected: set[str] = selected
         self.nodes: dict[str, BlkFrom | BlkGoto] = dict()
         reader: BlkFrom
@@ -351,6 +493,39 @@ class DgsGraphicalRoutingResolver:
             self.selected.update(added)
         return self.selected
 
+    def equivalent_stateless_candidate(self, candidates: list[BlkSig]) -> BlkSig | None:
+        """Return a canonical source only after exact stateless equivalence in this macro.
+
+        :param candidates: Local or unowned producers of the same routed signal.
+        :return: Equivalent representative, or None when equality is not proved.
+        """
+        key: tuple[tuple[str, int, int], ...] = tuple(sorted(
+            (str(candidate.pnodfrom), candidate.inodfrom, candidate.iconfrom) for candidate in candidates))
+        if key in self.equivalence_guard:
+            return None
+        else:
+            self.equivalence_guard.add(key)
+        representative: BlkSig | None = None
+        try:
+            proof: _DgsStatelessProducerProof = _DgsStatelessProducerProof(self.circuit, self)
+            signatures: list[tuple[object, ...]] = list(proof.fingerprint(
+                str(candidate.pnodfrom), candidate.inodfrom, candidate.iconfrom) for candidate in candidates)
+            if all(signature == signatures[0] for signature in signatures):
+                # Ordering only names a representative after equality is proved;
+                # it supplies no ownership or physics evidence.
+                ordered: list[tuple[str, int, int, str]] = sorted(
+                    (str(candidate.pnodfrom), candidate.inodfrom, candidate.iconfrom, candidate.ID)
+                    for candidate in candidates)
+                representative = next(candidate for candidate in candidates if candidate.ID == ordered[0][3])
+                self.equivalence_proofs.append((tuple(candidate.ID for candidate in candidates), representative.ID))
+            else:
+                pass
+        except (ValueError, KeyError, SyntaxError):
+            pass
+        finally:
+            self.equivalence_guard.remove(key)
+        return representative
+
     def resolve(self, cable: BlkSig, provenance: list[str] | None = None) -> BlkSig:
         """Replace a routed source with its actual producer and original port.
 
@@ -400,6 +575,14 @@ class DgsGraphicalRoutingResolver:
                             candidates.append(incoming)
                         else:
                             pass
+                if len(candidates) == 0 and tag in self.root_outputs:
+                    # The declared output ordinal identifies its driver cable,
+                    # even when that driver is another local From/Goto route.
+                    output_port: int = self.root_outputs.index(tag)
+                    candidates = list(signal for signal in self.incoming.get(self.root_id, list())
+                                      if signal.inodto == output_port and signal.iconto in (0, 2))
+                else:
+                    pass
                 if len(candidates) == 0 and tag not in self.root_inputs:
                     # Without a Goto, a From reads the named signal line of its own macro
                     # instance (GB REEC_D: From "Ip_unlim" reads the cable "Ip_unlim" of its limiter)
@@ -428,6 +611,14 @@ class DgsGraphicalRoutingResolver:
                     pass
             else:
                 candidates = self.incoming.get(identifier, list())
+            if len(candidates) > 1:
+                equivalent: BlkSig | None = self.equivalent_stateless_candidate(candidates)
+                if equivalent is not None:
+                    candidates = list((equivalent,))
+                else:
+                    pass
+            else:
+                pass
             if len(candidates) != 1:
                 raise ValueError(f'Graphical DGS From/Goto route in macro {self.root_id} at {identifier} '
                                  f'has {len(candidates)} producers: {[item.ID for item in candidates]}')

@@ -521,3 +521,149 @@ def test_missing_binding_evidence_differs_from_no_compatible_owner() -> None:
     with pytest.raises(ValueError, match='has 0 producers'):
         resolver.resolve(output)
     assert resolver.component_owners[writer.ID] == set()
+
+
+def test_definition_folder_does_not_override_its_own_diagram() -> None:
+    """Retain the inner definition namespace despite its containing definition folder.
+
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    outer: BlkDef = BlkDef()
+    outer.ID = 'outer'
+    inner: BlkDef = BlkDef()
+    inner.ID = 'inner'
+    inner.fold_id = outer.ID
+    source.blkdefs.extend((outer, inner))
+    writer: BlkGoto = BlkGoto()
+    writer.ID = 'writer'
+    source.blkgotos.append(writer)
+    cable: BlkSig = BlkSig()
+    cable.ID = 'from_inner'
+    cable.pnodfrom = inner.ID
+    cable.pnodto = writer.ID
+    source.blksigs.append(cable)
+    resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(source, inner.ID, list(), set((inner.ID, writer.ID)))
+    assert resolver.get_compatible_scopes(writer.ID) == set((inner.ID,))
+
+
+def test_macro_output_reader_follows_its_exact_driver() -> None:
+    """Resolve a declared output through its cable without inventing an input default.
+
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    definition: BlkDef = BlkDef()
+    definition.ID = 'macro'
+    definition.outputs = list(('result',))
+    source.blkdefs.append(definition)
+    reader: BlkFrom = BlkFrom()
+    reader.ID = 'reader'
+    reader.signals = list(('result',))
+    source.blkfroms.append(reader)
+    driver: BlkSig = BlkSig()
+    driver.ID = 'driver'
+    driver.pnodfrom = 'producer'
+    driver.inodfrom = 2
+    driver.iconfrom = 2
+    driver.pnodto = definition.ID
+    driver.inodto = 0
+    driver.iconto = 2
+    consumer: BlkSig = BlkSig()
+    consumer.ID = 'consumer'
+    consumer.pnodfrom = reader.ID
+    consumer.pnodto = 'target'
+    source.blksigs.extend((driver, consumer))
+    resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(source, definition.ID, list(), set(('producer', 'target', 'reader', 'macro')))
+    resolved: BlkSig = resolver.resolve(consumer)
+    assert resolved.pnodfrom == 'producer'
+    assert resolved.inodfrom == 2
+    assert resolved.pnodto == 'target'
+    assert consumer.pnodfrom == 'reader'
+    # The same declaration must diagnose a real recursive output alias.
+    driver.pnodfrom = reader.ID
+    driver.inodfrom = 0
+    resolver = DgsGraphicalRoutingResolver(source, definition.ID, list(), set(('producer', 'target', 'reader', 'macro')))
+    with pytest.raises(ValueError, match='routing cycle'):
+        resolver.resolve(consumer)
+
+
+@pytest.mark.parametrize('same_input,same_formula,stateful,missing_input,expected', (
+    (True, True, False, False, True),
+    (False, True, False, False, False),
+    (True, False, False, False, False),
+    (True, True, True, False, False),
+    (True, True, False, True, False),
+))
+def test_stateless_equivalence_requires_exact_complete_input_identity(
+        same_input: bool, same_formula: bool, stateful: bool, missing_input: bool, expected: bool) -> None:
+    """Only collapse duplicate functions of the same exact macro inputs.
+
+    :param same_input: Both branches read the same exact input port.
+    :param same_formula: Both definitions implement the same arithmetic.
+    :param stateful: Branches own independent differential states.
+    :param missing_input: Omit both source wires to reject incomplete functions.
+    :param expected: Whether producer equivalence is provable.
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    root: BlkDef = BlkDef()
+    root.ID = 'macro'
+    root.inputs = list(('u', 'v'))
+    source.blkdefs.append(root)
+    reader: BlkFrom = BlkFrom()
+    reader.ID = 'reader'
+    reader.signals = list(('signal',))
+    source.blkfroms.append(reader)
+    index: int
+    for index in range(2):
+        definition: BlkDef = BlkDef()
+        definition.ID = f'definition_{index}'
+        definition.inputs = list(('yi',))
+        definition.outputs = list(('yo',))
+        definition.equations_raw = list(('yo = 2 * yi' if same_formula or index == 0 else 'yo = 3 * yi',))
+        if stateful:
+            definition.states = list(('x',))
+            definition.equations_raw = list(('x. = yi - x', 'yo = x'))
+        else:
+            pass
+        source.blkdefs.append(definition)
+        reference: BlkRef = BlkRef()
+        reference.ID = f'producer_{index}'
+        reference.typ_id = definition.ID
+        source.blkrefs.append(reference)
+        writer: BlkGoto = BlkGoto()
+        writer.ID = f'writer_{index}'
+        writer.signals = list(('signal',))
+        source.blkgotos.append(writer)
+        outgoing: BlkSig = BlkSig()
+        outgoing.ID = f'out_{index}'
+        outgoing.pnodfrom = reference.ID
+        outgoing.pnodto = writer.ID
+        outgoing.iconfrom = 2
+        source.blksigs.append(outgoing)
+        if not missing_input:
+            incoming: BlkSig = BlkSig()
+            incoming.ID = f'in_{index}'
+            incoming.pnodfrom = root.ID
+            incoming.pnodto = reference.ID
+            incoming.inodfrom = 0 if same_input else index
+            incoming.iconfrom = 1
+            incoming.iconto = 1
+            source.blksigs.append(incoming)
+        else:
+            pass
+    consumer: BlkSig = BlkSig()
+    consumer.ID = 'consumer'
+    consumer.pnodfrom = reader.ID
+    consumer.pnodto = 'target'
+    source.blksigs.append(consumer)
+    resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(source, root.ID, root.inputs,
+        set((root.ID, reader.ID, 'target', 'producer_0', 'producer_1')))
+    if expected:
+        resolved: BlkSig = resolver.resolve(consumer)
+        assert resolved.pnodfrom == 'producer_0'
+        assert resolver.equivalence_proofs
+    else:
+        with pytest.raises(ValueError, match='has 2 producers'):
+            resolver.resolve(consumer)

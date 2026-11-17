@@ -6977,7 +6977,8 @@ def test_dgs_reference_state_with_a_circular_inc_through_another_feedback_keeps_
 
 
 def _build_nested_macro_tree(leaf_type_id: str | None,
-                             middle_draws_inner: bool = False) -> DgsGraphicTreeResult | None:
+                             middle_draws_inner: bool = False,
+                             initialize_child_state: bool = False) -> DgsGraphicTreeResult | None:
     """Build the graphical parent with a nested macro child drawn from its own cables.
 
     GB REGC_C references ``PLL`` and ``vol_stator_voltage_REGC_C``: macro
@@ -6989,6 +6990,8 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
         nested macro, or ``None`` for a nested macro without a drawing.
     :param middle_draws_inner: Add a ``MIDDLE_DEFINITION`` macro whose drawing
         references the nested macro again.
+    :param initialize_child_state: Reproduce an initialization-only wrapper with
+        isMacro=0 and a single graphical lag child, as in T4 Vdc_Filter.
     :return: Graphical tree of the root slot.
     """
     circuit: DgsCircuit = DgsCircuit()
@@ -7007,12 +7010,31 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
     leaf_definition.inputs = ["yi"]
     leaf_definition.outputs = ["yo"]
     leaf_definition.equations_raw = ["yo = 2 * yi"]
+    if initialize_child_state:
+        # The outer frame aliases a state implemented two levels below it.
+        # Neither the wrapper's macro flag nor its initialization defines the ODE.
+        parent_definition: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+        parent_definition.states = list(("xp",))
+        parent_definition.internals = list()
+        parent_definition.equations_raw = list()
+        circuit.blksigs.clear()
+        inner_definition.isMacro = 0
+        inner_definition.states = list(("x",))
+        inner_definition.equations_raw = list(("inc(x) = external_x",))
+        leaf_definition.states = list(("x",))
+        leaf_definition.equations_raw = list(("x. = (yi - x) / 0.1", "yo = x"))
+    else:
+        pass
     circuit.blkdefs.extend([inner_definition, leaf_definition])
 
     inner_reference: BlkRef = BlkRef()
     inner_reference.ID = "INNER_REFERENCE"
     inner_reference.typ_id = inner_definition.ID
     inner_reference.cdisName = "Inner instance"
+    if initialize_child_state:
+        inner_reference.states = list(("xp",))
+    else:
+        pass
     circuit.blkrefs.append(inner_reference)
     cables: list[tuple[str, str, str]] = [("ROOT_TO_INNER", "MACRO", inner_reference.ID)]
     if leaf_type_id is not None:
@@ -7020,6 +7042,12 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
         leaf_reference.ID = "LEAF_REFERENCE"
         leaf_reference.typ_id = leaf_type_id
         leaf_reference.cdisName = "Leaf instance"
+        if initialize_child_state:
+            leaf_reference.states = list(("x",))
+            cables.append(("LEAF_TO_INNER", leaf_reference.ID, inner_definition.ID))
+            cables.append(("INNER_TO_ROOT", inner_reference.ID, "MACRO"))
+        else:
+            pass
         circuit.blkrefs.append(leaf_reference)
         cables.append(("INNER_TO_LEAF", inner_definition.ID, leaf_reference.ID))
     else:
@@ -7046,9 +7074,11 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
         signal.ID = signal_id
         signal.loc_name = "external_x"
         signal.inodfrom = 0
-        signal.iconfrom = 1
+        # References expose output connectors; definition boundaries expose
+        # their inputs as producers and their outputs as destinations.
+        signal.iconfrom = 2 if source in ("LEAF_REFERENCE", "INNER_REFERENCE") else 1
         signal.inodto = 0
-        signal.iconto = 1
+        signal.iconto = 2 if target in ("INNER_DEFINITION", "MACRO") else 1
         signal.pnodfrom = source
         signal.pnodto = target
         circuit.blksigs.append(signal)
@@ -7079,6 +7109,38 @@ def test_graphical_nested_macro_is_built_from_its_own_drawing() -> None:
     inner: Block = next(child for child in graphical_tree.view_block.children if child.name == "Inner instance")
     leaf: Block = next(child for child in inner.children if child.name == "Leaf instance")
     assert len(leaf.algebraic_eqs) == 1
+
+
+def test_graphical_initialization_only_wrapper_keeps_its_nested_lag_state() -> None:
+    """Materialize the lag equation and one initialization through two state aliases.
+
+    :return: None.
+    """
+    tree: DgsGraphicTreeResult | None = _build_nested_macro_tree(
+        leaf_type_id="LEAF_DEFINITION", initialize_child_state=True)
+    assert tree is not None
+    model: Block = tree.view_block
+    states: list[Var] = list(variable for owner in model.get_all_blocks() for variable in owner.state_vars)
+    assert len(states) == 1
+    state: Var = states[0]
+    input_var: Var = model.in_vars[0]
+    # Check physical lag behavior rather than merely accepting a graphical tree.
+    values: dict[int, float] = dict(((state.uid, 0.6), (input_var.uid, 1.6)))
+    derivatives: list[Expr] = list(equation for owner in model.get_all_blocks() for equation in owner.state_eqs)
+    assert len(derivatives) == 1
+    assert derivatives[0].eval_uid(values) == pytest.approx(10.0)
+    initializations: list[Expr] = list(expression for owner in model.get_all_blocks()
+                                     for variable, expression in owner.init_eqs.items() if variable.uid == state.uid)
+    assert len(initializations) == 1
+    assert initializations[0].eval_uid(values) == pytest.approx(1.6)
+    output_var: Var = model.out_vars[0]
+    output_equations: list[Expr] = list(equation for owner in model.get_all_blocks()
+                                       for equation in owner.algebraic_eqs if output_var in equation.get_vars())
+    assert len(output_equations) == 1
+    values[output_var.uid] = 0.6
+    assert output_equations[0].eval_uid(values) == pytest.approx(0.0)
+    values[output_var.uid] = 0.7
+    assert output_equations[0].eval_uid(values) == pytest.approx(0.1)
 
 
 def test_graphical_nested_macro_keeps_only_its_own_drawing() -> None:
