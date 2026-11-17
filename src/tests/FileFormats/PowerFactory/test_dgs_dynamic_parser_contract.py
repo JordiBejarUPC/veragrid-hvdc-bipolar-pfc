@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -6315,10 +6316,10 @@ def test_dgs_reference_internal_naming_an_enclosing_port_fails_closed() -> None:
                                             parent_block=parent_block)
 
 
-def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -> None:
-    """Bind ``sIntern`` while building a complete graphical macro.
+def _build_sintern_selector_tree() -> tuple[DgsGraphicTreeResult | None, str]:
+    """Build the graphical parent with a child reading the enclosing ``inc()`` internal through ``sIntern``.
 
-    :return: None.
+    :return: Graphical tree and the child instance name.
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
@@ -6365,11 +6366,38 @@ def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -
         slot_name="Graphical parent",
         graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
     )
+    return graphical_tree, child_reference.cdisName
+
+
+def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -> None:
+    """Bind ``sIntern`` while building a complete graphical macro.
+
+    :return: None.
+    """
+    graphical_tree, selector_name = _build_sintern_selector_tree()
 
     assert graphical_tree is not None
     held: Var = next(var for var in graphical_tree.view_block.event_dict if var.name.endswith("__held"))
-    selector: Block = next(child for child in graphical_tree.view_block.children
-                           if child.name == child_reference.cdisName)
+    selector: Block = next(child for child in graphical_tree.view_block.children if child.name == selector_name)
+    assert held.uid in _uids_read_by(selector)
+
+
+def test_duplicated_graphical_macro_child_still_reads_the_enclosing_held_internal() -> None:
+    """Keep the ``sIntern`` reader on the held variable when the device model is duplicated.
+
+    GB REEC_C holds ``inc(Vref) = Vt`` and its ``Vref0_select`` child reads ``Vref`` only inside its equation.
+    Duplication follows stable identities, so a reader left on its own provisional variable is cloned apart
+    from the held key and the explicit initialization finds it unresolved.
+
+    :return: None.
+    """
+    graphical_tree, selector_name = _build_sintern_selector_tree()
+    assert graphical_tree is not None
+
+    clone: Block = duplicate_block(graphical_tree.view_block, VarFactory())
+
+    held: Var = next(var for var in clone.event_dict if var.name.endswith("__held"))
+    selector: Block = next(child for child in clone.children if child.name == selector_name)
     assert held.uid in _uids_read_by(selector)
 
 
