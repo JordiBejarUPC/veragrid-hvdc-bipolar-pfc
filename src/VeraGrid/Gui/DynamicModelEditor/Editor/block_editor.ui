@@ -221,7 +221,6 @@
    </attribute>
    <addaction name="action_delete_all"/>
    <addaction name="actionSave"/>
-   <addaction name="actionImport_user_symbolic_models"/>
    <addaction name="actionExport_selected_user_symbolic_models"/>
    <addaction name="separator"/>
    <addaction name="actionCenter"/>
@@ -321,21 +320,6 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionImport_user_symbolic_models">
-   <property name="icon">
-    <iconset resource="../../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
-   </property>
-   <property name="text">
-    <string>Import user symbolic models</string>
-   </property>
-   <property name="toolTip">
-    <string>Import user symbolic block models into the active RMS or EMT library.</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

@@ -103,7 +103,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_proper
     resolve_block_documentation_url,
 )
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
-from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel, LogsDialogue
+from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
     DynamicPlotCandidate,
     DynamicsResultsHandler,
@@ -130,9 +130,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
-)
-from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
-    UserSymbolicBlockImportDriver,
 )
 from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
 from VeraGridEngine.Utils.procedural_logic import (
@@ -1994,9 +1991,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Button do it to save built scene
         self.ui.actionSave.triggered.connect(self.apply_changes)
-        self.ui.actionImport_user_symbolic_models.triggered.connect(
-            self.import_user_symbolic_models
-        )
         self.ui.actionExport_selected_user_symbolic_models.triggered.connect(
             self.export_selected_user_symbolic_models
         )
@@ -6097,66 +6091,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     count=len(selected_blocks),
                 ),
             )
-
-    @QtCore.Slot()
-    def import_user_symbolic_models(self) -> None:
-        """Import reusable blocks into the active editor mode and circuit.
-
-        :return: None.
-        """
-        file_name: str
-        _selected_filter: str
-        file_name, _selected_filter = QtWidgets.QFileDialog.getOpenFileName(
-            self,
-            self.tr("Import user symbolic block models"),
-            "",
-            self.tr("VeraGrid user block archives (*.vgblock)"),
-        )
-        if len(file_name) == 0:
-            return
-        else:
-            pass
-
-        # The active editor determines RMS or EMT. The archive deliberately
-        # remains domain-neutral so the same file can be imported in both modes.
-        driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
-            file_name=file_name,
-            circuit=self.circuit,
-            mode=self.mode,
-        )
-        imported_templates: List[RmsModelTemplate | EmtModelTemplate] = driver.run()
-
-        if driver.logger.error_count() > 0 or driver.logger.warning_count() > 0:
-            logs_dialogue: LogsDialogue = LogsDialogue(
-                name=self.tr("User symbolic model import"),
-                logger=driver.logger,
-                parent=self,
-            )
-            exec_dialog_safely(dialog=logs_dialogue)
-        else:
-            pass
-
-        if len(imported_templates) > 0:
-            if self.workspace_embedded:
-                # The shared workspace session refreshes every editor belonging
-                # to this circuit, including detached workspace windows.
-                self.dynamicTemplateCatalogueChanged.emit(self.circuit)
-            else:
-                # Legacy standalone editors have no workspace session. Their
-                # local catalogue list is still shared with rebuilt editors.
-                self.templates_list.extend(imported_templates)
-                self.refresh_dynamic_library_templates(
-                    templates_list=self.templates_list,
-                )
-
-            self.toast_manager.show_info_toast(
-                self.tr("Imported {count} {mode} user symbolic model(s).").format(
-                    count=len(imported_templates),
-                    mode=self.mode.name,
-                ),
-            )
-        else:
-            pass
 
     @QtCore.Slot()
     def copy_selected_blocks(self) -> None:
@@ -11726,12 +11660,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         self._prepared_to_delete = True
-        try:
-            self.ui.actionImport_user_symbolic_models.triggered.disconnect(
-                self.import_user_symbolic_models
-            )
-        except (RuntimeError, TypeError):
-            pass
         try:
             self.ui.actionExport_selected_user_symbolic_models.triggered.disconnect(
                 self.export_selected_user_symbolic_models
