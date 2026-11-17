@@ -112,7 +112,7 @@ def import_symbolic_templates_from_circuit(
     return imported_templates
 
 
-def export_user_defined_blocks(
+def export_user_symbolic_blocks(
         file_name: str,
         blocks: list[Block],
         source_var_factory: VarFactory,
@@ -184,7 +184,7 @@ def export_user_defined_blocks(
     return None
 
 
-def import_user_defined_blocks(
+def import_user_symbolic_blocks(
         file_name: str,
         circuit: MultiCircuit,
         mode: DynamicSimulationMode,
@@ -205,7 +205,7 @@ def import_user_defined_blocks(
     :param device_type: Compatible physical device type, or ``NoDevice`` for a
         reusable component that must not appear in static device selectors.
     :param template_name: Optional replacement name for a single-root archive.
-    :return: User-defined templates added to the circuit.
+    :return: User symbolic templates added to the circuit.
     """
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
 
@@ -213,19 +213,19 @@ def import_user_defined_blocks(
     if mode in (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT):
         pass
     else:
-        logger.add_error(msg="User-defined blocks require RMS or EMT mode")
+        logger.add_error(msg="User symbolic blocks require RMS or EMT mode")
         return imported_templates
 
     if isinstance(device_type, DeviceType):
         pass
     else:
-        logger.add_error(msg="User-defined blocks require a valid device type")
+        logger.add_error(msg="User symbolic blocks require a valid device type")
         return imported_templates
 
     if template_name is None or len(template_name.strip()) > 0:
         pass
     else:
-        logger.add_error(msg="User-defined block template name cannot be empty")
+        logger.add_error(msg="User symbolic block template name cannot be empty")
         return imported_templates
 
     archive_data: VERAGRID_FILE_TYPE
@@ -238,13 +238,13 @@ def import_user_defined_blocks(
 
     # A user-block archive must not contain project, GUI, or multiverse data.
     if has_multiverse_data:
-        logger.add_error(msg="A user-defined block archive cannot contain multiverse data")
+        logger.add_error(msg="A user symbolic block archive cannot contain multiverse data")
         return imported_templates
     else:
         pass
 
     if len(archive_json_files) > 0:
-        logger.add_error(msg="A user-defined block archive cannot contain project JSON files")
+        logger.add_error(msg="A user symbolic block archive cannot contain project JSON files")
         return imported_templates
     else:
         pass
@@ -254,7 +254,7 @@ def import_user_defined_blocks(
             or not isinstance(archive_data["model_data"], dict)
             or len(archive_data["model_data"]) > 0
     ):
-        logger.add_error(msg="A user-defined block archive cannot contain model data")
+        logger.add_error(msg="A user symbolic block archive cannot contain model data")
         return imported_templates
     else:
         pass
@@ -264,7 +264,7 @@ def import_user_defined_blocks(
             or not isinstance(archive_data["diagrams"], list)
             or len(archive_data["diagrams"]) > 0
     ):
-        logger.add_error(msg="A user-defined block archive cannot contain project diagrams")
+        logger.add_error(msg="A user symbolic block archive cannot contain project diagrams")
         return imported_templates
     else:
         pass
@@ -291,7 +291,7 @@ def import_user_defined_blocks(
     if symbolic_data_is_complete:
         pass
     else:
-        logger.add_error(msg="The user-defined block archive has incomplete symbolic data")
+        logger.add_error(msg="The user symbolic block archive has incomplete symbolic data")
         return imported_templates
 
     # Parse persisted identities away from the circuit before allocating fresh ones.
@@ -307,14 +307,14 @@ def import_user_defined_blocks(
     if len(parsed_root_blocks) > 0:
         pass
     else:
-        logger.add_error(msg="The user-defined block archive contains no root blocks")
+        logger.add_error(msg="The user symbolic block archive contains no root blocks")
         return imported_templates
 
     if template_name is None or len(parsed_root_blocks) == 1:
         pass
     else:
         logger.add_error(
-            msg="A replacement template name requires a single-root user-defined block archive",
+            msg="A replacement template name requires a single-root user symbolic block archive",
         )
         return imported_templates
 
@@ -362,7 +362,7 @@ def import_user_defined_blocks(
                 circuit.add_emt_model(obj=emt_template)
                 template = emt_template
             else:
-                logger.add_error(msg="User-defined blocks require RMS or EMT mode")
+                logger.add_error(msg="User symbolic blocks require RMS or EMT mode")
                 return imported_templates
 
             imported_templates.append(template)

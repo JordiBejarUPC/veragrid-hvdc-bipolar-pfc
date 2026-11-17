@@ -131,10 +131,10 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
 )
-from VeraGridEngine.IO.veragrid.user_defined_block_import_driver import (
-    UserDefinedBlockImportDriver,
+from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
+    UserSymbolicBlockImportDriver,
 )
-from VeraGridEngine.IO.veragrid.user_defined_block_io import export_user_defined_blocks
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,
@@ -1994,11 +1994,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Button do it to save built scene
         self.ui.actionSave.triggered.connect(self.apply_changes)
-        self.ui.actionImport_user_defined_models.triggered.connect(
-            self.import_user_defined_models
+        self.ui.actionImport_user_symbolic_models.triggered.connect(
+            self.import_user_symbolic_models
         )
-        self.ui.actionExport_selected_user_defined_models.triggered.connect(
-            self.export_selected_user_defined_models
+        self.ui.actionExport_selected_user_symbolic_models.triggered.connect(
+            self.export_selected_user_symbolic_models
         )
 
         # make sure that all blocks have a name and create automatic one if missing
@@ -5755,7 +5755,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return selected_blocks
 
-    def build_user_defined_export_block(
+    def build_user_symbolic_export_block(
             self,
             selected_blocks: List[Block],
             name: str,
@@ -6028,7 +6028,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         return exported_block
 
     @QtCore.Slot()
-    def export_selected_user_defined_models(self) -> None:
+    def export_selected_user_symbolic_models(self) -> None:
         """Export the selected canvas as one generic VeraGrid block model.
 
         :return: None.
@@ -6046,7 +6046,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         _selected_filter: str
         file_name, _selected_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
-            self.tr("Export user-defined block models"),
+            self.tr("Export user symbolic block models"),
             "",
             self.tr("VeraGrid user block archives (*.vgblock)"),
         )
@@ -6065,7 +6065,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        exported_block: Block | None = self.build_user_defined_export_block(
+        exported_block: Block | None = self.build_user_symbolic_export_block(
             selected_blocks=selected_blocks,
             name=model_name,
         )
@@ -6080,7 +6080,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # The canvas blocks belong to the editor's isolated working factory,
         # not to the persistent circuit factory used by imported templates.
         try:
-            export_user_defined_blocks(
+            export_user_symbolic_blocks(
                 file_name=file_name,
                 blocks=list((exported_block,)),
                 source_var_factory=self.var_factory,
@@ -6093,13 +6093,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             )
         else:
             self.toast_manager.show_info_toast(
-                self.tr("Exported one user-defined model containing {count} block(s).").format(
+                self.tr("Exported one user symbolic model containing {count} block(s).").format(
                     count=len(selected_blocks),
                 ),
             )
 
     @QtCore.Slot()
-    def import_user_defined_models(self) -> None:
+    def import_user_symbolic_models(self) -> None:
         """Import reusable blocks into the active editor mode and circuit.
 
         :return: None.
@@ -6108,7 +6108,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         _selected_filter: str
         file_name, _selected_filter = QtWidgets.QFileDialog.getOpenFileName(
             self,
-            self.tr("Import user-defined block models"),
+            self.tr("Import user symbolic block models"),
             "",
             self.tr("VeraGrid user block archives (*.vgblock)"),
         )
@@ -6119,7 +6119,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # The active editor determines RMS or EMT. The archive deliberately
         # remains domain-neutral so the same file can be imported in both modes.
-        driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+        driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
             file_name=file_name,
             circuit=self.circuit,
             mode=self.mode,
@@ -6128,7 +6128,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         if driver.logger.error_count() > 0 or driver.logger.warning_count() > 0:
             logs_dialogue: LogsDialogue = LogsDialogue(
-                name=self.tr("User-defined model import"),
+                name=self.tr("User symbolic model import"),
                 logger=driver.logger,
                 parent=self,
             )
@@ -6150,7 +6150,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 )
 
             self.toast_manager.show_info_toast(
-                self.tr("Imported {count} {mode} user-defined model(s).").format(
+                self.tr("Imported {count} {mode} user symbolic model(s).").format(
                     count=len(imported_templates),
                     mode=self.mode.name,
                 ),
@@ -11727,14 +11727,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._prepared_to_delete = True
         try:
-            self.ui.actionImport_user_defined_models.triggered.disconnect(
-                self.import_user_defined_models
+            self.ui.actionImport_user_symbolic_models.triggered.disconnect(
+                self.import_user_symbolic_models
             )
         except (RuntimeError, TypeError):
             pass
         try:
-            self.ui.actionExport_selected_user_defined_models.triggered.disconnect(
-                self.export_selected_user_defined_models
+            self.ui.actionExport_selected_user_symbolic_models.triggered.disconnect(
+                self.export_selected_user_symbolic_models
             )
         except (RuntimeError, TypeError):
             pass

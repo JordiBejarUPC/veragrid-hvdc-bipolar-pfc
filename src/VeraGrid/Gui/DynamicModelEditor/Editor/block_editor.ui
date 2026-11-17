@@ -221,8 +221,8 @@
    </attribute>
    <addaction name="action_delete_all"/>
    <addaction name="actionSave"/>
-   <addaction name="actionImport_user_defined_models"/>
-   <addaction name="actionExport_selected_user_defined_models"/>
+   <addaction name="actionImport_user_symbolic_models"/>
+   <addaction name="actionExport_selected_user_symbolic_models"/>
    <addaction name="separator"/>
    <addaction name="actionCenter"/>
    <addaction name="actionZoom_out"/>
@@ -326,22 +326,22 @@
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionImport_user_defined_models">
+  <action name="actionImport_user_symbolic_models">
    <property name="icon">
     <iconset resource="../../Icons/icons.qrc">
      <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
    </property>
    <property name="text">
-    <string>Import user models</string>
+    <string>Import user symbolic models</string>
    </property>
    <property name="toolTip">
-    <string>Import user-defined block models into the active RMS or EMT library.</string>
+    <string>Import user symbolic block models into the active RMS or EMT library.</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionExport_selected_user_defined_models">
+  <action name="actionExport_selected_user_symbolic_models">
    <property name="icon">
     <iconset resource="../../Icons/icons.qrc">
      <normaloff>:/Icons/icons/export_pickle.png</normaloff>:/Icons/icons/export_pickle.png</iconset>
@@ -350,7 +350,7 @@
     <string>Export selected models</string>
    </property>
    <property name="toolTip">
-    <string>Export the selected block models as a user-defined VeraGrid archive.</string>
+    <string>Export the selected block models as a user symbolic VeraGrid archive.</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

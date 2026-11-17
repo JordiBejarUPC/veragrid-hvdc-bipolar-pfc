@@ -14,12 +14,12 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.veragrid import export_user_defined_blocks, import_user_defined_blocks
+from VeraGridEngine.IO.veragrid import export_user_symbolic_blocks, import_user_symbolic_blocks
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 
 
 def main() -> None:
-    """Create, export and import one RMS user-defined model.
+    """Create, export and import one RMS user symbolic model.
 
     The archive is domain-neutral. ``DynamicSimulationMode.RMS`` is supplied
     only during import, exactly as an API caller would select its destination
@@ -36,7 +36,7 @@ def main() -> None:
 
     # Export only the symbolic block graph to the portable VeraGrid archive.
     archive_path: Path = Path.cwd() / "reusable_load_model.vgblock"
-    export_user_defined_blocks(
+    export_user_symbolic_blocks(
         file_name=str(archive_path),
         blocks=list((source_template.block,)),
         source_var_factory=source_var_factory,
@@ -46,7 +46,7 @@ def main() -> None:
     # into the destination circuit factory and registers one user template.
     destination_circuit: MultiCircuit = MultiCircuit()
     logger: Logger = Logger()
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_user_defined_blocks(
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_user_symbolic_blocks(
         file_name=str(archive_path),
         circuit=destination_circuit,
         mode=DynamicSimulationMode.RMS,

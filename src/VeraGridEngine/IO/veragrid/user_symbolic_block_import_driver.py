@@ -11,15 +11,15 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
-from VeraGridEngine.IO.veragrid.user_defined_block_io import (
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
     import_symbolic_templates_from_circuit,
-    import_user_defined_blocks,
+    import_user_symbolic_blocks,
 )
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 
 
-class UserDefinedBlockImportDriver(DriverTemplate):
-    """Run one user-defined block import while owning its diagnostic logger."""
+class UserSymbolicBlockImportDriver(DriverTemplate):
+    """Run one user symbolic block import while owning its diagnostic logger."""
 
     __slots__ = (
         "file_name",
@@ -58,11 +58,11 @@ class UserDefinedBlockImportDriver(DriverTemplate):
         Expected file and persistence failures are recorded in :attr:`logger`
         so callers can report them without terminating the current operation.
 
-        :return: User-defined templates added to the target circuit.
+        :return: User symbolic templates added to the target circuit.
         """
         imported_templates: list[RmsModelTemplate | EmtModelTemplate]
         try:
-            imported_templates = import_user_defined_blocks(
+            imported_templates = import_user_symbolic_blocks(
                 file_name=self.file_name,
                 circuit=self.grid,
                 mode=self.mode,
@@ -72,7 +72,7 @@ class UserDefinedBlockImportDriver(DriverTemplate):
             )
         except (KeyError, OSError, RuntimeError, TypeError, ValueError, zipfile.BadZipFile) as error:
             self.logger.add_error(
-                msg="The user-defined block archive could not be imported",
+                msg="The user symbolic block archive could not be imported",
                 value=str(error),
             )
             imported_templates = list()

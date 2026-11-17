@@ -15,8 +15,8 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-from VeraGridEngine.IO.veragrid.user_defined_block_import_driver import (
-    UserDefinedBlockImportDriver,
+from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
+    UserSymbolicBlockImportDriver,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
@@ -51,7 +51,7 @@ from VeraGridEngine.enumerations import DynEditorGraphicsModes
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
-from VeraGridEngine.IO.veragrid.user_defined_block_io import export_user_defined_blocks
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 
 pytestmark = pytest.mark.filterwarnings("error")
@@ -897,7 +897,7 @@ def test_library_separates_catalogue_and_user_templates() -> None:
     ) is emt_user_template
 
 
-def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> None:
+def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) -> None:
     """Preserve a From/To pair through export, import, and editor rebuild.
 
     :param tmp_path: Pytest-owned destination for the temporary block archive.
@@ -933,7 +933,7 @@ def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> 
     )
 
     archive_path: Path = tmp_path / "signal_pair.vgblock"
-    export_user_defined_blocks(
+    export_user_symbolic_blocks(
         file_name=str(archive_path),
         blocks=list((source_block,)),
         source_var_factory=vf1,
@@ -942,7 +942,7 @@ def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> 
     # Import into a different circuit so persisted identities must be remapped
     # while the pair still resolves to one destination-factory variable.
     circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=circuit,
         mode=DynamicSimulationMode.RMS,
@@ -1023,8 +1023,8 @@ def test_user_defined_archive_preserves_internal_signal_pair(tmp_path: Path) -> 
     signal_input_item.setSelected(True)
     signal_output_item.setSelected(True)
     assert editor.get_selected_blocks_for_export() == list()
-    assert not editor.ui.actionImport_user_defined_models.icon().isNull()
-    assert not editor.ui.actionExport_selected_user_defined_models.icon().isNull()
+    assert not editor.ui.actionImport_user_symbolic_models.icon().isNull()
+    assert not editor.ui.actionExport_selected_user_symbolic_models.icon().isNull()
 
     editor.has_unapplied_changes = False
     editor.prepare_to_delete()
@@ -1062,7 +1062,7 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     source_item.setSelected(True)
     target_item.setSelected(True)
     selected_blocks: list[Block] = editor.get_selected_blocks_for_export()
-    exported_root: Block | None = editor.build_user_defined_export_block(
+    exported_root: Block | None = editor.build_user_symbolic_export_block(
         selected_blocks=selected_blocks,
         name="Connected user model",
     )
@@ -1088,13 +1088,13 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     # Exercise the production BlockSaver and BlockParser archive path. One
     # wrapper root must import as one template with the internal edge intact.
     archive_path: Path = tmp_path / "connected_user_model.vgblock"
-    export_user_defined_blocks(
+    export_user_symbolic_blocks(
         file_name=str(archive_path),
         blocks=list((exported_root,)),
         source_var_factory=editor.var_factory,
     )
     destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
         mode=DynamicSimulationMode.RMS,
@@ -1162,7 +1162,7 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
     # Export the materialized catalogue graph through the same symbolic-only
     # archive used by the GUI and API, without retaining its Python builder.
     archive_path: Path = tmp_path / "catalogue_contract.vgblock"
-    export_user_defined_blocks(
+    export_user_symbolic_blocks(
         file_name=str(archive_path),
         blocks=list((catalogue_template.block,)),
         source_var_factory=source_circuit.var_factory,
@@ -1171,7 +1171,7 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
     # Importing in RMS mode turns the graph into a user template while keeping
     # the structural choices required by the General Structure editor.
     destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserDefinedBlockImportDriver = UserDefinedBlockImportDriver(
+    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
         mode=DynamicSimulationMode.RMS,
@@ -1223,7 +1223,7 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
     target_item.setSelected(True)
     selected_blocks: List[Block] = editor.get_selected_blocks_for_export()
     assert len(selected_blocks) == 2
-    exported_root: Block | None = editor.build_user_defined_export_block(
+    exported_root: Block | None = editor.build_user_symbolic_export_block(
         selected_blocks=selected_blocks,
         name="Signal pair selection",
     )
