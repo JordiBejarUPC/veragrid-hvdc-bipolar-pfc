@@ -7475,20 +7475,17 @@ def _extract_graphical_instance_tree(
         pass
     occurrence_path: Tuple[str, ...] = active_definition_ids + (root_node_id,)
 
-    if (
-            selection.parsed_block.blkdef.isMacro == 0
-            and len(selection.parsed_block.blkdef.equations_raw) > 0
-            and len(explicit_component) <= 2
-    ):
-        # A formula definition can share one graphical reference with its
-        # enclosing frame without owning an internal graph. Hybrid
-        # PowerFactory controllers such as Mosaic's AVR also carry local
-        # equations, but have several explicitly connected internal nodes.
-        return None
-
     node_by_id: dict[str, object] = resolved_graphical_indexes.node_by_id
     connection_map: DgsDynamicConnectionMap = _get_dgs_connection_map(circuit, resolved_graphical_indexes)
     node_ids: Set[str] = set(connection_map.get_graphical_nodes(instance_path))
+    # A formula can touch its caller's drawing without owning any children.
+    # Conversely, an initialization-only wrapper can own a single dynamic
+    # child even when PowerFactory exports isMacro=0. Source-scoped ownership,
+    # rather than graph size or the macro flag, selects graphical assembly.
+    if not any(node_id != root_node_id for node_id in node_ids):
+        return None
+    else:
+        pass
     node_labels: dict[str, str] = dict()
     node_kinds: dict[str, str] = dict()
     child_blocks: list[Block] = list()

@@ -243,10 +243,14 @@ class DgsDynamicConnectionMap:
 
         :param path: Exact macro occurrence.
         :return: Source FIDs belonging to that occurrence.
+        :raises ValueError: If the occurrence has invalid endpoints or recursive containment.
         """
         diagnostic: DgsDynamicDiagnostic
         for diagnostic in self.diagnostics:
-            if diagnostic.instance_path == path and diagnostic.issue == DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE:
+            # A recursive occurrence can have no materializable children. It
+            # must remain an error rather than looking like a formula-only leaf.
+            if diagnostic.instance_path == path and diagnostic.issue in (
+                    DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE, DgsConnectionIssue.RECURSIVE_INSTANCE):
                 raise ValueError(diagnostic.message)
             else:
                 pass
