@@ -235,6 +235,7 @@ class RmsProblemTemplate(ABC):
         "_back_euler_gather_x",
         "_back_euler_gather_dx",
         "_block_string_cache",
+        "_aligned_event_times",
     )
 
     def __init__(self,
@@ -264,6 +265,7 @@ class RmsProblemTemplate(ABC):
         self._jacobian_assembler = None
         self._back_euler_gather_x = None
         self._back_euler_gather_dx = None
+        self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -292,8 +294,53 @@ class RmsProblemTemplate(ABC):
         """Scheduled hard boundaries exposed to adaptive integration."""
         return []
 
+    def _refresh_aligned_event_times(self) -> None:
+        """Cache the forced event times of the active event group once per group.
+
+        The cache is a snapshot taken when the group is set; editing an event of
+        the same group afterwards needs ``set_events_group`` again, like the
+        compiled event parameters.
+
+        :return: None.
+        """
+        self._aligned_event_times = np.asarray(sorted(set(self.get_forced_event_times())), dtype=np.float64)
+
+    def _get_next_aligned_event_time(self, t_prev: float, t_target: float) -> float | None:
+        """Return the earliest cached forced event time in ``(t_prev, t_target]``.
+
+        Every integrator lands its local steps on ``get_next_forced_event_time``,
+        so the aligned events of the group must be answered there, not only by
+        the adaptive integrator that reads ``get_forced_event_times``. A time
+        aligned with ``t_prev`` was already reached, and a time aligned with
+        ``t_target`` is answered as ``t_target`` itself: an event on the step grid
+        must not leave a residual local step of a few ulps.
+
+        :param t_prev: Previous local solver time.
+        :param t_target: Nominal target time.
+        :return: Earliest aligned event time or ``None``.
+        """
+        position: int = int(np.searchsorted(self._aligned_event_times, t_prev, side="right"))
+        n_times: int = len(self._aligned_event_times)
+        while position < n_times and _is_time_aligned(t_curr=t_prev, event_time=float(self._aligned_event_times[position])):
+            position += 1
+        if position < n_times:
+            event_time: float = float(self._aligned_event_times[position])
+            if _is_time_aligned(t_curr=t_target, event_time=event_time):
+                return float(t_target)
+            elif event_time <= t_target:
+                return event_time
+            else:
+                return None
+        else:
+            return None
+
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
+        t_aligned: Optional[float] = self._get_next_aligned_event_time(t_prev, t_target)
+        if t_aligned is not None and (t_mode is None or t_aligned < t_mode):
+            t_mode = t_aligned
+        else:
+            pass
 
         t_proc: Optional[float] = None
         if self._procedural_logic_updater is not None:

@@ -2007,6 +2007,7 @@ class RmsProblemDae(RmsProblemTemplate):
             pass
         # A failed new group must remain retryable instead of looking accepted.
         self._active_events_group = rms_events_group
+        self._refresh_aligned_event_times()
         self.set_initialize_flag()
 
     def _set_manufacturer_native_runtime_session(

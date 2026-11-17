@@ -2011,6 +2011,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             pass
         # A failed new group must remain retryable instead of looking accepted.
         self._active_events_group = rms_events_group
+        self._refresh_aligned_event_times()
         # Keep the initialized FullVec residual and route its derivatives through native category kernels.
         self._prepare_category_ad_jacobian()
         self.set_initialize_flag()

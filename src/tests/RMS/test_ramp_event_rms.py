@@ -19,6 +19,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized imp
 from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
+from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
@@ -68,7 +70,9 @@ def _build_real_load_ramp_problem(
         transition_type: DynamicEventTransitionType = DynamicEventTransitionType.Ramp,
         model_logic: bool = False,
         problem_cls: type = RmsProblemDae,
-        logger: Logger | None = None) -> tuple[RmsProblemDae, Var, Var]:
+        logger: Logger | None = None,
+        event_time: float = 0.1,
+        force_step_alignment: bool = False) -> tuple[RmsProblemDae, Var, Var]:
     """
     Build the real RMS load-model scenario used by the debugging script.
 
@@ -83,6 +87,8 @@ def _build_real_load_ramp_problem(
     :param model_logic: Let model procedural logic also write ``Pl0``.
     :param problem_cls: RMS DAE problem implementation under test.
     :param logger: Logger receiving configuration warnings.
+    :param event_time: Start time of the user event.
+    :param force_step_alignment: Ask the solvers to land a step on the event time.
     :return: Prepared problem, runtime event parameter and algebraic load output.
     """
     grid: MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
@@ -135,10 +141,11 @@ def _build_real_load_ramp_problem(
 
     event: RmsEvent = RmsEvent(device=load,
                                parameter=parameter_pl0,
-                               time=0.1,
+                               time=event_time,
                                end_time=0.2,
                                value=-0.06,
                                group=event_group,
+                               force_step_alignment=force_step_alignment,
                                transition_type=transition_type)
     grid.add_rms_event(event)
 
@@ -393,3 +400,91 @@ def test_rms_event_on_model_written_parameter_is_reported(problem_cls: type, mod
     assert len(reports) == (1 if model_logic else 0)
     assert _runtime_value(problem, runtime_parameter, 0.25) == pytest.approx(-0.06, abs=1e-9)
 
+
+@pytest.mark.parametrize("problem_cls", RMS_DAE_PROBLEMS, ids=("dae", "full_vectorized", "dae_numba"))
+@pytest.mark.parametrize("transition_type", (DynamicEventTransitionType.Step, DynamicEventTransitionType.Ramp))
+def test_rms_aligned_event_on_continuous_parameter_is_a_forced_time(
+        problem_cls: type, transition_type: DynamicEventTransitionType) -> None:
+    """
+    An aligned user event on a continuous parameter is a forced time for every integrator.
+
+    All fixed-step integrators land their local steps on get_next_forced_event_time;
+    an aligned event off the step grid must be returned there, not only to BDF1/5.
+
+    :param problem_cls: RMS DAE problem implementation under test.
+    :param transition_type: Transition profile of the user event.
+    :return: None.
+    """
+    problem, runtime_parameter, _ = _build_real_load_ramp_problem(
+        transition_type=transition_type, problem_cls=problem_cls, event_time=0.1005, force_step_alignment=True)
+
+    assert runtime_parameter.uid in problem._continuous_event_parameter_uids
+    assert problem.get_next_forced_event_time(0.1, 0.101) == pytest.approx(0.1005, abs=1e-15)
+    assert problem.get_next_forced_event_time(0.1005, 0.101) is None
+    assert problem.get_next_forced_event_time(0.0, 0.1) is None
+
+
+@pytest.mark.parametrize("problem_cls", RMS_DAE_PROBLEMS, ids=("dae", "full_vectorized", "dae_numba"))
+def test_rms_aligned_event_on_the_grid_leaves_no_residual_step(problem_cls: type) -> None:
+    """
+    An aligned event on the step grid is answered as the step target itself.
+
+    Late in a run the grid time t0 + (k + 1) * h and the event time differ by
+    a few ulps; answering the event time would add a local step of that size.
+
+    :param problem_cls: RMS DAE problem implementation under test.
+    :return: None.
+    """
+    problem, _, _ = _build_real_load_ramp_problem(
+        transition_type=DynamicEventTransitionType.Step, problem_cls=problem_cls, event_time=16.016,
+        force_step_alignment=True)
+    grid_target: float = 0.0 + float(16015 + 1) * 1.0e-3
+    assert grid_target != 16.016
+
+    assert problem.get_next_forced_event_time(16.015, grid_target) == grid_target
+    assert problem.get_next_forced_event_time(grid_target, 16.017) is None
+    assert problem.get_next_forced_event_time(16.016 - 4.0e-15, 16.017) is None
+
+
+def test_rms_backward_euler_lands_on_aligned_event_off_the_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Backward Euler splits the macro step at an aligned event that is off its grid.
+
+    Uses the established generator, line and load case so that the simulation
+    really initializes and converges.
+
+    :param monkeypatch: Records the times at which the runtime parameters are evaluated.
+    :return: None.
+    """
+    grid, pf_results = build_supported_vectorized_ac_load_case()
+    load: Load = grid.loads[0]
+    parameter_pl0: Var | None = _find_name_in_block(name="Pl0", block=load.rms_model)
+    assert parameter_pl0 is not None
+    event_group: RmsEventsGroup = RmsEventsGroup(name="aligned")
+    grid.add_rms_events_group(event_group)
+    grid.add_rms_event(RmsEvent(device=load, parameter=parameter_pl0, time=0.1005, value=-0.12, group=event_group,
+                                force_step_alignment=True, transition_type=DynamicEventTransitionType.Step))
+    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=RmsOptions(), pf_results=pf_results)
+    problem.set_events_group(event_group)
+    parameter_index: int = problem.uid2idx_event_params[parameter_pl0.uid]
+    evaluated: list[tuple[float, float]] = list()
+    update = RmsProblemDae.update_variable_params
+
+    def record(self: RmsProblemDae, t: float, x_snapshot: np.ndarray | None = None,
+               scheduled_t: float | None = None) -> None:
+        update(self, t, x_snapshot=x_snapshot, scheduled_t=scheduled_t)
+        evaluated.append((float(t), float(self._variable_parameters_values[parameter_index])))
+
+    monkeypatch.setattr(RmsProblemDae, "update_variable_params", record)
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.102, h=0.001, max_iter=25)
+    _, values, initialized, converged = solver.simulate()
+
+    assert initialized and converged and np.all(np.isfinite(values))
+    assert any(abs(t - 0.1005) <= 1e-12 for t, _ in evaluated)
+    # The RMS convention keeps the initialized pre-event value up to and at the event time.
+    baseline: float = evaluated[0][1]
+    assert baseline != pytest.approx(-0.12, abs=1e-3)
+    assert all(value == pytest.approx(baseline, abs=1e-12) for t, value in evaluated if t <= 0.1005 + 1e-12)
+    assert all(value == pytest.approx(-0.12, abs=1e-9) for t, value in evaluated if t > 0.1005 + 1e-12)
+    assert any(t > 0.1005 + 1e-12 for t, _ in evaluated)
