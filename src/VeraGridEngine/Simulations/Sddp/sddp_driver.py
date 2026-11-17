@@ -325,7 +325,7 @@ class CachedHighsStage:
 class SddpDriver(SddpDriverBase):
     """SDDP driver that reuses native HiGHS stage LPs across solves."""
 
-    __slots__ = ("_cached_stages", "_fluid_volume_scale_m3", "_use_cached_highs")
+    __slots__ = ("_cached_stages", "_fluid_volume_scale_m3")
 
     def __init__(
         self,
@@ -337,18 +337,23 @@ class SddpDriver(SddpDriverBase):
         """Initialize the cached-HiGHS SDDP driver.
 
         :param grid: Study circuit.
-        :param options: SDDP options; non-PuLP/HiGHS selections use the base solver path.
+        :param options: SDDP options using the required PuLP/HiGHS solver configuration.
         :param time_indices: Optional modeled time-index subset.
         :param fluid_volume_scale_m3: Physical m3 represented by one formulation state unit.
         :return: None.
         """
+        if options.mip_framework == MIPFramework.PuLP and options.mip_solver == MIPSolvers.HIGHS:
+            pass
+        else:
+            raise ValueError("SDDP requires the PuLP/HiGHS solver configuration.")
         SddpDriverBase.__init__(self, grid=grid, options=options, time_indices=time_indices)
+        self.logger.add_info(
+            msg="SDDP solver",
+            value="PuLP/HiGHS",
+            comment="Persistent native HiGHS stage models are required.",
+        )
         self._cached_stages: Dict[Tuple[Tuple[int, ...], int], CachedHighsStage] = dict()
         self._fluid_volume_scale_m3: float = fluid_volume_scale_m3
-        # Native model mutation is available only for the continuous PuLP/HiGHS path.
-        self._use_cached_highs: bool = (
-            options.mip_framework == MIPFramework.PuLP and options.mip_solver == MIPSolvers.HIGHS
-        )
 
     def _build_stage(
         self,
@@ -427,46 +432,35 @@ class SddpDriver(SddpDriverBase):
         :param fcf_cuts: Active Benders-cut family for this stage and scenario.
         :return: Solved OPF variables compatible with the production SDDP loop.
         """
-        values: OpfVars
-        if self._use_cached_highs:
-            key: Tuple[Tuple[int, ...], int] = (tuple(int(index) for index in stage_time_indices), scn_idx)
-            session: Union[CachedHighsStage, None] = self._cached_stages.get(key, None)
-            needs_rebuild: bool = session is None
-            if session is not None:
-                if session.has_same_cut_prefix(fcf_cuts):
-                    if len(fcf_cuts) == 0 or session.has_theta_variable():
-                        pass
-                    else:
-                        needs_rebuild = True
+        key: Tuple[Tuple[int, ...], int] = (tuple(int(index) for index in stage_time_indices), scn_idx)
+        session: Union[CachedHighsStage, None] = self._cached_stages.get(key, None)
+        needs_rebuild: bool = session is None
+        if session is not None:
+            if session.has_same_cut_prefix(fcf_cuts):
+                if len(fcf_cuts) == 0 or session.has_theta_variable():
+                    pass
                 else:
                     needs_rebuild = True
             else:
-                pass
-
-            if needs_rebuild:
-                rebuilt_session: CachedHighsStage
-                values, rebuilt_session = self._build_stage(
-                    stage_time_indices=stage_time_indices,
-                    scn_idx=scn_idx,
-                    energy_0=energy_0,
-                    fluid_level_0=fluid_level_0,
-                    fcf_cuts=fcf_cuts,
-                )
-                self._cached_stages[key] = rebuilt_session
-            else:
-                session.update_state(energy_0=energy_0, fluid_level_0=fluid_level_0)
-                session.append_cuts(cuts=fcf_cuts)
-                values = session.solve()
+                needs_rebuild = True
         else:
-            # Preserve all solver configurations exposed by the GUI and public API.
-            values = SddpDriverBase._solve_stage_subproblem(
-                self,
+            pass
+
+        if needs_rebuild:
+            values: OpfVars
+            rebuilt_session: CachedHighsStage
+            values, rebuilt_session = self._build_stage(
                 stage_time_indices=stage_time_indices,
                 scn_idx=scn_idx,
                 energy_0=energy_0,
                 fluid_level_0=fluid_level_0,
                 fcf_cuts=fcf_cuts,
             )
+            self._cached_stages[key] = rebuilt_session
+        else:
+            session.update_state(energy_0=energy_0, fluid_level_0=fluid_level_0)
+            session.append_cuts(cuts=fcf_cuts)
+            values = session.solve()
         return values
 
 

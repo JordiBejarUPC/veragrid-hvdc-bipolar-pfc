@@ -6,6 +6,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.enumerations import MIPFramework
@@ -49,15 +50,15 @@ def test_sddp_demo_uses_cached_default_driver() -> None:
     assert sum(len(stage_cuts) for stage_cuts in driver.results.stage_cuts) > 0
 
 
-def test_sddp_driver_accepts_non_cached_solver_configuration() -> None:
-    """Keep non-PuLP/HiGHS GUI selections on the original solver path.
+def test_sddp_driver_rejects_non_highs_solver_configuration() -> None:
+    """Reject SDDP solver configurations without persistent native HiGHS support.
 
     :return: None.
     """
-    # The GUI may select a supported framework without a mutable native HiGHS model.
+    # SDDP cannot maintain persistent native models through another framework.
     grid: gce.MultiCircuit = gce.open_file(str(get_sddp_demo_path()))
     options: gce.SddpOptions = gce.SddpOptions(mip_framework=MIPFramework.OrTools)
 
-    # Construction must retain the original SDDP execution path instead of rejecting the study.
-    driver: SddpDriver = SddpDriver(grid=grid, options=options)
-    assert not driver._use_cached_highs
+    # Unsupported solver configurations must be rejected before any stage is compiled.
+    with pytest.raises(ValueError, match="PuLP/HiGHS"):
+        SddpDriver(grid=grid, options=options)
