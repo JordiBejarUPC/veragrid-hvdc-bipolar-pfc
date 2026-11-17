@@ -32,6 +32,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    schedule_ramp_on_retained_mode_as_step,
+    report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
 )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
@@ -1339,6 +1341,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                                     "transition_type": transition_tpe,
                                 })
                             )
+                        elif parameter_uid in self._discrete_event_parameter_uids:
+                            schedule_ramp_on_retained_mode_as_step(
+                                rms_evt, scheduled_mode_events.setdefault(parameter_uid, list()), self.logger)
                         else:
                             pass
 
@@ -1418,6 +1423,11 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._initialize_mode_event_state()
         self._initialize_procedural_logic_updater()
         self._validate_deferred_mode_parameter_sources()
+        report_events_overridden_by_procedural_logic(
+            selected_events, self._uid2idx_event_params,
+            tuple() if self._procedural_logic_updater is None
+            else self._procedural_logic_updater.get_output_parameter_indices(),
+            self.logger)
 
         if self.get_variable_parameter_number() > 0:
             self._variable_parameters_values = np.ones(self.get_variable_parameter_number(), dtype=np.float64)

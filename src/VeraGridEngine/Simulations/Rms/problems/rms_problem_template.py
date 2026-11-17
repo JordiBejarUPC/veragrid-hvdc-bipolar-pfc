@@ -21,6 +21,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
@@ -80,6 +81,67 @@ def static_generator_droop_power(reference: complex, voltage: complex,
         ut=voltage, u_setpoint_min=vmin, u_setpoint_max=vmax,
         u_setpoint=vset, Q_setpoint=-reference.imag,
         S_r=snom, droop=droop, Q_min=-np.inf, Q_max=np.inf, S_base=sbase))
+
+
+def schedule_ramp_on_retained_mode_as_step(rms_evt: RmsEvent,
+                                           event_list: List[Tuple[float, float, bool]],
+                                           logger: Logger | None) -> None:
+    """Keep a Ramp on a retained mode parameter as a scheduled Step.
+
+    A mode parameter only changes at solver boundaries, so it cannot follow a
+    ramp profile. Like a Ramp on a nonconstant baseline, it keeps the Step
+    behavior at the event start, and the user is told instead of losing the event.
+
+    :param rms_evt: Ramp event whose target is a retained mode parameter.
+    :param event_list: Scheduled ``(time, value, force_step_alignment)`` updates of that parameter.
+    :param logger: Owner of configuration warnings, if any.
+    :return: None.
+    """
+    event_list.append((float(rms_evt.time), float(rms_evt.value), bool(rms_evt.force_step_alignment)))
+    if logger is not None:
+        logger.add_warning("RMS Ramp on a retained mode parameter keeps Step behavior.",
+                           device=rms_evt.parameter.name,
+                           expected_value="Continuous runtime parameter for Ramp interpolation")
+    else:
+        pass
+
+
+def report_events_overridden_by_procedural_logic(events: List[RmsEvent],
+                                                 uid2idx_event_params: Dict[int, int],
+                                                 procedural_output_indices: Tuple[int, ...],
+                                                 logger: Logger | None) -> None:
+    """Report user events whose parameter is also written by model procedural logic.
+
+    Procedural logic runs after the scheduled events at each solver boundary, so
+    it overrides the user value whenever both write in the same update.
+
+    :param events: Selected user events.
+    :param uid2idx_event_params: Runtime parameter index of each parameter uid.
+    :param procedural_output_indices: Runtime parameter indices written by procedural logic.
+    :param logger: Owner of configuration warnings, if any.
+    :return: None.
+    """
+    if logger is None or len(procedural_output_indices) == 0:
+        return None
+    else:
+        pass
+    written: set[int] = set(procedural_output_indices)
+    reported: set[int] = set()
+    rms_evt: RmsEvent
+    for rms_evt in events:
+        if isinstance(rms_evt.parameter, Var):
+            parameter_index: int | None = uid2idx_event_params.get(rms_evt.parameter.uid, None)
+            if parameter_index is not None and parameter_index in written and parameter_index not in reported:
+                reported.add(parameter_index)
+                logger.add_warning("RMS event parameter is also written by model procedural logic, "
+                                   "which is applied after the event and overrides it.",
+                                   device=rms_evt.parameter.name,
+                                   expected_value="One writer per runtime parameter")
+            else:
+                pass
+        else:
+            pass
+    return None
 
 
 class CompiledScalarRmsProblem:

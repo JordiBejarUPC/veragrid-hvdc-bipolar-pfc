@@ -5,13 +5,19 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp import RmsProblemDae as RmsProblemDaeNumba
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
+from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
+from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -57,7 +63,12 @@ def _find_name_in_block(name: str, block: Block) -> Var | None:
     return None
 
 
-def _build_real_load_ramp_problem() -> tuple[RmsProblemDae, Var, Var]:
+def _build_real_load_ramp_problem(
+        mode_owned: bool = False,
+        transition_type: DynamicEventTransitionType = DynamicEventTransitionType.Ramp,
+        model_logic: bool = False,
+        problem_cls: type = RmsProblemDae,
+        logger: Logger | None = None) -> tuple[RmsProblemDae, Var, Var]:
     """
     Build the real RMS load-model scenario used by the debugging script.
 
@@ -67,6 +78,11 @@ def _build_real_load_ramp_problem() -> tuple[RmsProblemDae, Var, Var]:
     the actual device-model chain so the classification, compilation and runtime
     evaluation stages are all exercised together.
 
+    :param mode_owned: Declare ``Pl0`` as a retained mode, as importers do for model-written parameters.
+    :param transition_type: Transition profile of the user event.
+    :param model_logic: Let model procedural logic also write ``Pl0``.
+    :param problem_cls: RMS DAE problem implementation under test.
+    :param logger: Logger receiving configuration warnings.
     :return: Prepared problem, runtime event parameter and algebraic load output.
     """
     grid: MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
@@ -101,13 +117,29 @@ def _build_real_load_ramp_problem() -> tuple[RmsProblemDae, Var, Var]:
     else:
         pass
 
+    owner: Block = next(block for block in load_model.get_all_blocks() if parameter_pl0 in block.event_dict)
+    if mode_owned:
+        # A parameter written at solver boundaries is declared as a retained mode.
+        owner.mode_dict[parameter_pl0] = owner.event_dict.pop(parameter_pl0)
+    else:
+        pass
+    if model_logic:
+        # The rising edge never happens: only the declared write ownership matters. Committing on
+        # accepted boundaries makes the reset own its target, as importer-built model events do.
+        owner.procedural_logic.append(ResetOnRisingEdgeLogic(
+            target_var_name=parameter_pl0.name, target_var_uid=parameter_pl0.uid,
+            reset_expr=Const(0.0) > Const(1.0), value_expr=Const(-0.2), name="model reset",
+            accepted_boundary_only=True))
+    else:
+        pass
+
     event: RmsEvent = RmsEvent(device=load,
                                parameter=parameter_pl0,
                                time=0.1,
                                end_time=0.2,
                                value=-0.06,
                                group=event_group,
-                               transition_type=DynamicEventTransitionType.Ramp)
+                               transition_type=transition_type)
     grid.add_rms_event(event)
 
     options_pf = gce.PowerFlowOptions(solver_type=gce.SolverType.NR,
@@ -141,9 +173,10 @@ def _build_real_load_ramp_problem() -> tuple[RmsProblemDae, Var, Var]:
                                          max_iter=1000,
                                          verbose=0)
 
-    problem: RmsProblemDae = RmsProblemDae(grid=grid,
-                                           options=options_rms,
-                                           pf_results=pf_results)
+    problem: RmsProblemDae = problem_cls(grid=grid,
+                                         options=options_rms,
+                                         pf_results=pf_results,
+                                         logger=logger)
     problem.set_events_group(event_group)
     problem.reset_boundary_update_state(0.0)
 
@@ -295,3 +328,68 @@ def test_rms_load_ramp_algebraic_output_matches_runtime_parameter() -> None:
                                                     time_values=time_values)
 
     assert np.allclose(output_trace, runtime_trace, atol=1.0e-12, rtol=0.0)
+
+
+# Left out on this two-bus case: RmsProblemDaeVec's Jacobian templates reject a mode parameter on
+# the load model, and the native full-vectorized problem rejects the bus without a branch.
+RMS_DAE_PROBLEMS: tuple[type, ...] = (RmsProblemDae, RmsProblemDaeFullVec, RmsProblemDaeNumba)
+
+
+def _runtime_value(problem: RmsProblemDae, runtime_parameter: Var, t: float) -> float:
+    """
+    Advance the runtime parameters to one time and read one of them.
+
+    :param problem: Prepared RMS problem.
+    :param runtime_parameter: Runtime parameter to read.
+    :param t: Simulation time.
+    :return: Runtime parameter value.
+    """
+    problem.update_variable_params(t, x_snapshot=problem.get_x0().copy())
+    return float(problem._variable_parameters_values[problem.uid2idx_event_params[runtime_parameter.uid]])
+
+
+@pytest.mark.parametrize("problem_cls", RMS_DAE_PROBLEMS, ids=("dae", "full_vectorized", "dae_numba"))
+def test_rms_ramp_event_on_retained_mode_is_applied(problem_cls: type) -> None:
+    """
+    A user ramp on a retained mode parameter reaches its final value and is reported.
+
+    Mode parameters only change at solver boundaries, so the ramp cannot be
+    interpolated; it keeps the established Step fallback with an explicit warning
+    instead of being dropped.
+
+    :param problem_cls: RMS DAE problem implementation under test.
+    :return: None.
+    """
+    logger: Logger = Logger()
+    problem, runtime_parameter, _ = _build_real_load_ramp_problem(
+        mode_owned=True, problem_cls=problem_cls, logger=logger)
+
+    assert runtime_parameter.uid in problem._discrete_event_parameter_uids
+    assert _runtime_value(problem, runtime_parameter, 0.0) == pytest.approx(-0.09999999, abs=1e-9)
+    assert _runtime_value(problem, runtime_parameter, 0.25) == pytest.approx(-0.06, abs=1e-9)
+    assert any("Ramp" in entry.msg and entry.device == runtime_parameter.name for entry in logger.entries)
+
+
+@pytest.mark.parametrize("problem_cls", RMS_DAE_PROBLEMS, ids=("dae", "full_vectorized", "dae_numba"))
+@pytest.mark.parametrize("model_logic", (False, True))
+def test_rms_event_on_model_written_parameter_is_reported(problem_cls: type, model_logic: bool) -> None:
+    """
+    A user event on a parameter that model logic also writes is reported once.
+
+    The model logic is applied after the scheduled events at each boundary, so it
+    overrides the user value whenever both act; the user must be told.
+
+    :param problem_cls: RMS DAE problem implementation under test.
+    :param model_logic: Whether model procedural logic writes the event parameter.
+    :return: None.
+    """
+    logger: Logger = Logger()
+    problem, runtime_parameter, _ = _build_real_load_ramp_problem(
+        mode_owned=True, transition_type=DynamicEventTransitionType.Step, model_logic=model_logic,
+        problem_cls=problem_cls, logger=logger)
+
+    reports: list[str] = [entry.msg for entry in logger.entries
+                          if "procedural logic" in entry.msg and entry.device == runtime_parameter.name]
+    assert len(reports) == (1 if model_logic else 0)
+    assert _runtime_value(problem, runtime_parameter, 0.25) == pytest.approx(-0.06, abs=1e-9)
+
