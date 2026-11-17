@@ -1193,15 +1193,7 @@ class DynDgsParser:
 
         :return: None.
         """
-        from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
-        bind_dgs_rms_measurements(
-            circuit=self.grid,
-            dgs_circuit=self.dgs_grid,
-            templates_by_root_dgs_id=self.conversion_result.templates_by_root_dgs_id,
-            child_blocks_by_root_and_slot_id=self.conversion_result.child_blocks_by_root_and_slot_id,
-            logger=self.logger,
-            import_metadata=self.dynamic_model_import.get_import_metadata(),
-        )
+        self.dynamic_model_import.connect_measurement_sources()
         from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import bind_dgs_shared_instances
         bind_dgs_shared_instances(
             circuit=self.grid,
