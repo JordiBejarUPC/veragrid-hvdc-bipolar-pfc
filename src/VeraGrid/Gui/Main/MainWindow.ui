@@ -10320,6 +10320,7 @@ QProgressBar::chunk{
      <addaction name="actionImport_bus_coordinates"/>
      <addaction name="actionImport_contingencies"/>
      <addaction name="actionAdd_custom_catalogue"/>
+     <addaction name="actionImport_symbolic_blocks"/>
      <addaction name="actionImport_FMU"/>
      <addaction name="actionImport_IEEE_CIGRE_DLL"/>
     </widget>
@@ -10923,6 +10924,18 @@ QProgressBar::chunk{
    </property>
    <property name="toolTip">
     <string>Import a manufacturer FMU as a reusable dynamic model</string>
+   </property>
+  </action>
+  <action name="actionImport_symbolic_blocks">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
+   </property>
+   <property name="text">
+    <string>Symbolic blocks...</string>
+   </property>
+   <property name="toolTip">
+    <string>Import symbolic block templates from a .vgblock or .veragrid file</string>
    </property>
   </action>
   <action name="actionImport_IEEE_CIGRE_DLL">

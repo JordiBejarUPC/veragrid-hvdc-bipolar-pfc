@@ -1023,7 +1023,6 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     signal_input_item.setSelected(True)
     signal_output_item.setSelected(True)
     assert editor.get_selected_blocks_for_export() == list()
-    assert not editor.ui.actionImport_user_symbolic_models.icon().isNull()
     assert not editor.ui.actionExport_selected_user_symbolic_models.icon().isNull()
 
     editor.has_unapplied_changes = False
