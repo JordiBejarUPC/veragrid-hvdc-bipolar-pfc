@@ -454,6 +454,14 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.results.hvdc_loading[it, :] = res.hvdc_loading
             self.results.converged[it] = res.converged
 
+            if not res.converged:
+                self.logger.add_error('Nonlinear OPF did not converge',
+                                      device=str(self.grid.time_profile[t]),
+                                      value=f'Iterations: {res.iterations}; residual: {res.error}',
+                                      expected_value=f'Residual < {self.options.ips_tolerance}')
+            else:
+                pass
+
             if self.is_cancel():
                 return None
 
@@ -516,6 +524,14 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.results.hvdc_Pf[result_idx, :] = res.hvdc_Pf
             self.results.hvdc_loading[result_idx, :] = res.hvdc_loading
             self.results.converged[result_idx] = res.converged
+
+            if not res.converged:
+                self.logger.add_error('Nonlinear OPF did not converge',
+                                      device=str(self.grid.time_profile[t]),
+                                      value=f'Iterations: {res.iterations}; residual: {res.error}',
+                                      expected_value=f'Residual < {self.options.ips_tolerance}')
+            else:
+                pass
 
             if self.is_cancel():
                 return None

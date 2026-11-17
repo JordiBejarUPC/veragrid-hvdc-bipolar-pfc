@@ -190,23 +190,81 @@ class IpsFunctionReturn:
         return errors
 
 
-@dataclass(slots=True)
 class IpsSolution:
     """
-    Represents the returning value of the interior point solution
+    Fixed-size numerical result of one interior-point solve.
     """
-    x: Vec
-    error: float
-    gamma: float
-    lam: Vec
-    dlam: Vec
-    mu: Vec
-    z: Vec
-    residuals: Vec
-    structs: IpsFunctionReturn
-    converged: bool
-    iterations: int
-    error_evolution: Vec
+
+    __slots__ = (
+        "x", "error", "gamma", "lam", "dlam", "mu", "z", "residuals",
+        "structs", "converged", "iterations", "error_evolution",
+    )
+
+    def __init__(self, n_x: int, n_eq: int, n_ineq: int, max_iter: int) -> None:
+        """
+        Allocate the complete numerical result storage before solving.
+
+        :param n_x: Number of primal variables.
+        :param n_eq: Number of equality constraints.
+        :param n_ineq: Number of inequality constraints.
+        :param max_iter: Maximum solver iterations.
+        :return: None.
+        """
+        self.x: Vec = np.zeros(n_x)
+        self.error: float = np.inf
+        self.gamma: float = 0.0
+        self.lam: Vec = np.zeros(n_eq)
+        self.dlam: Vec = np.zeros(n_eq)
+        self.mu: Vec = np.zeros(n_ineq)
+        self.z: Vec = np.zeros(n_ineq)
+        self.residuals: Vec = np.zeros(n_x + n_eq)
+        self.structs: IpsFunctionReturn | None = None
+        self.converged: bool = False
+        self.iterations: int = 0
+        self.error_evolution: Vec = np.zeros(max_iter + 1)
+
+    def set_solution(self,
+                     x: Vec,
+                     error: float,
+                     gamma: float,
+                     lam: Vec,
+                     dlam: Vec,
+                     mu: Vec,
+                     z: Vec,
+                     residuals: Vec,
+                     structs: IpsFunctionReturn,
+                     converged: bool,
+                     iterations: int,
+                     error_evolution: Vec) -> None:
+        """
+        Copy one solve state into the storage allocated by the constructor.
+
+        :param x: Primal variables.
+        :param error: Final solver error.
+        :param gamma: Final barrier parameter.
+        :param lam: Equality multipliers.
+        :param dlam: Equality-multiplier increment.
+        :param mu: Inequality multipliers.
+        :param z: Inequality slack variables.
+        :param residuals: KKT residual vector.
+        :param structs: Final function evaluation.
+        :param converged: Convergence flag.
+        :param iterations: Performed iterations.
+        :param error_evolution: Error history.
+        :return: None.
+        """
+        self.x[:] = x
+        self.error = error
+        self.gamma = gamma
+        self.lam[:] = lam
+        self.dlam[:] = dlam
+        self.mu[:] = mu
+        self.z[:] = z
+        self.residuals[:] = residuals
+        self.structs = structs
+        self.converged = converged
+        self.iterations = iterations
+        self.error_evolution[:] = error_evolution
 
 
 
@@ -321,7 +379,7 @@ def interior_point_solver(x0: Vec,
     feascond_evolution[iter_counter] = feascond
     error_evolution[0] = error
     n = np.zeros(n_x + n_eq)
-    dlam = None
+    dlam: Vec = np.zeros(n_eq)
     while not converged and iter_counter < max_iter:
         ts_iter = timeit.default_timer()
         # Evaluate the functions, gradients and hessians at the current iteration.
@@ -449,5 +507,17 @@ def interior_point_solver(x0: Vec,
         print(f'\tTime elapsed (s): {t_end - t_start}')
         print(f'\tFeas cond: ', feascond)
 
-    return IpsSolution(x=x, error=error, gamma=gamma, lam=lam, dlam=dlam, mu=mu, z=z, residuals=n, structs=ret,
-                       converged=converged, iterations=iter_counter, error_evolution=error_evolution), times
+    solution: IpsSolution = IpsSolution(n_x=n_x, n_eq=n_eq, n_ineq=n_ineq, max_iter=max_iter)
+    solution.set_solution(x=x,
+                          error=error,
+                          gamma=gamma,
+                          lam=lam,
+                          dlam=dlam,
+                          mu=mu,
+                          z=z,
+                          residuals=n,
+                          structs=ret,
+                          converged=converged,
+                          iterations=iter_counter,
+                          error_evolution=error_evolution)
+    return solution, times
