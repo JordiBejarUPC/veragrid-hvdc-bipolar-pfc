@@ -930,16 +930,30 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self.add_variables_to_compilation_dicts(elm, elm.rms_model)
 
             # add init values from powerflow to initial guess
+            power_flow_voltage: complex = complex(self.power_flow_results.voltage[bus_num])
+            if (
+                    not np.isfinite(power_flow_voltage.real)
+                    or not np.isfinite(power_flow_voltage.imag)
+                    or abs(power_flow_voltage) <= 1.0e-12
+            ):
+                # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
+                # power flow) is not an operating point, so seed from the bus's stored voltage guess.
+                operating_voltage: complex = complex(
+                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                )
+            else:
+                operating_voltage = power_flow_voltage
+
             if elm.is_dc:
                 # DC bus: use Vdc (magnitude) - angle is not applicable for DC
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Va,
-                                    float(np.angle(self.power_flow_results.voltage[bus_num])))
+                                    float(np.angle(operating_voltage)))
 
             # add model to system block
             self.sys_block.add(elm.rms_model)
@@ -1498,13 +1512,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # add the nodal balance equations
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
-                if elm.active:
-                    raise ValueError(
-                        f"Isolated RMS bus has no nodal balance equation: "
-                        f"{elm.name} (active=True, index={i}, idtag={elm.idtag})"
-                    )
-                else:
-                    pass
+                # An isolated bus, active (de-energized by topology) or not, keeps its voltage
+                # variables square with the same fixed-voltage boundary as the scalar problem.
                 if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
                     # Retain the capacitive state and close its power bridge at zero.
                     P[i] = Const(0.0)
@@ -1514,7 +1523,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         bus=elm, init_guess=self.init_guess,
                     )
                     if len(boundaries) == 0:
-                        raise ValueError(f"Invalid RMS voltage model for inactive isolated bus: {elm.name}")
+                        raise ValueError(f"Invalid RMS voltage model for isolated bus: {elm.name}")
                     else:
                         pass
                     boundary: RmsBusVoltageBoundary
@@ -1528,8 +1537,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             fixed_voltage_initial_value=boundary.initial_value,
                         )
                 if self.logger is not None:
-                    self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
-                                         device=elm.name, value=i)
+                    if elm.active:
+                        self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                    else:
+                        self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
+                                             device=elm.name, value=i)
                 else:
                     pass
             else:
