@@ -18,7 +18,7 @@ from typing import Any, Dict, Mapping, Union, List, Sequence, Tuple, Set, Option
 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-
+# Todo: this type has to be defined somewhere else
 NUMBER = Union[int, float, complex]
 
 
@@ -248,11 +248,11 @@ class Expr:
         return json.dumps(self.to_dict(), **json_kwargs)
 
     @staticmethod
-    def from_dict(data: Dict[str, Any]) -> "Expr":
+    def from_dict(data: Dict[str, Any]) -> "Expr | Comparison":
         return _dict_to_expr(data)
 
     @staticmethod
-    def from_json(blob: str) -> "Expr":
+    def from_json(blob: str) -> "Expr | Comparison":
         return _dict_to_expr(json.loads(blob))
 
     # ------------------------------------------------------------------
@@ -537,7 +537,7 @@ class Var(Expr):
         except KeyError as exc:
             raise ValueError(f"No value for uid '{self.uid}'.") from exc
 
-    def subs(self, mapping: Dict[Var | str, Expr]) -> Expr:
+    def subs(self, mapping: Dict[Expr | str, Expr]) -> Expr:
         """
         Substitute this variable
         :param mapping:
@@ -692,9 +692,8 @@ class Var(Expr):
                 return result
             else:
                 return Const(0)
-        return Const(0)
 
-    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Optional[Const]) -> float:
+    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Const) -> NUMBER:
         """
 
         Populate the numeric lag state for the current derivative order.
@@ -711,7 +710,7 @@ class Var(Expr):
         if dt is None or dt.value is None:
             dt_value: float = 1.0
         else:
-            dt_value = float(dt.value)
+            dt_value = dt.value
 
         index: int
         for index in range(diff_order):
@@ -1005,25 +1004,6 @@ class BinOp(Expr):
     def __print__(self) -> str:
         return self.__str__()
 
-    @staticmethod
-    def parse(data: Dict[str, Any]) -> Expr:
-        obj = BinOp(_dict_to_expr(data["left"]), data["op"], _dict_to_expr(data["right"]))
-        obj.uid = data["uid"]
-        return obj
-
-    def to_dict(self) -> Dict[str, Any]:
-        """
-
-        :return:
-        """
-        d = super().to_dict()
-        d["type"] = "BinOp"
-        d["op"] = self.op
-        d["left"] = self.left.to_dict()
-        d["right"] = self.right.to_dict()
-        return d
-
-
 class UnOp(Expr):
     """
     Unary operation expression
@@ -1271,7 +1251,7 @@ def _differentiate_unary_function(op: str, u: Expr, du: Expr) -> Expr:
         raise ValueError(f"No derivative defined for {op}")
 
 
-def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
+def _evaluate_binary_function(name: str, arg1: NUMBER | None, arg2: NUMBER | None) -> NUMBER:
     """
     Evaluate a binary symbolic function explicitly by function name.
 
@@ -1280,6 +1260,10 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
     :param arg2: Second numeric argument.
     :return: Numeric function result.
     """
+    if arg1 is None:
+        raise ValueError(f"Argument '{arg1}' cannot be None")
+    if arg2 is None:
+        raise ValueError(f"Argument '{arg2}' cannot be None")
     if name == "atan2":
         return np.arctan2(arg1, arg2)
     elif name == "min":
@@ -1487,14 +1471,14 @@ def sin_diff(u: Expr, du: Expr) -> Expr:
 
 
 def cos(x: Expr) -> Expr:
-    return Func(_to_expr(x), "cos")
+    return Func(x, "cos")
 
 
 def cos_diff(u: Expr, du: Expr) -> Expr:
     return -sin(u) * du
 
 
-def sec(x: Expr | NUMBER) -> Expr:
+def sec(x: Expr) -> Expr:
     return Const(1) / cos(x)
 
 
@@ -2515,19 +2499,31 @@ def find_vars_order(expressions: Union[Expr, Sequence[Expr]],
     return [v if isinstance(v, Var) else var_dict[v.uid] for v in ordering]
 
 
-def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> List[Var]:
+def get_expression_vars(expr: Expr | Comparison, vars_found: Optional[List[Var]] = None) -> List[Var]:
     """
     Get the list of variables from any expression
-    :param expr: Expression Expr
+    :param expr: Symbolic expression or comparison to inspect.
     :param vars_found: already existing list of vars
     :return: Final list of vars
     """
     if vars_found is None:
         vars_found = list()
+    else:
+        pass
 
     if isinstance(expr, Var):
         if expr not in vars_found:
             vars_found.append(expr)
+        else:
+            pass
+
+    elif isinstance(expr, Comparison):
+        # Discover dependencies on both sides; numeric bounds contain no variables.
+        get_expression_vars(expr.lhs, vars_found)
+        if isinstance(expr.rhs, Expr):
+            get_expression_vars(expr.rhs, vars_found)
+        else:
+            pass
 
     elif isinstance(expr, BinOp):
         get_expression_vars(expr.left, vars_found)
@@ -2542,7 +2538,9 @@ def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> L
         get_expression_vars(expr.arg1, vars_found)
         get_expression_vars(expr.arg2, vars_found)
 
-    # Todo: add comparisions
+    else:
+        # Constants and unsupported nodes contribute no symbolic variables.
+        pass
 
     return vars_found
 
@@ -2873,10 +2871,13 @@ def get_symbolic_parser_function_arity(function_name: str) -> int | None:
     return result
 
 
-def symbolic_to_string(expr: Expr) -> str:
+def symbolic_to_string(expr: Expr | Comparison | NUMBER) -> str:
     """
     Convert a symbolic expression into a string (parsable by parse_expr).
     """
+
+    if isinstance(expr, NUMBER):
+        return str(expr)
     if isinstance(expr, Const):
         return str(expr.value)
     elif isinstance(expr, Var):
@@ -2896,7 +2897,7 @@ def symbolic_to_string(expr: Expr) -> str:
     elif isinstance(expr, Comparison):
         left = symbolic_to_string(expr.lhs)
         right = symbolic_to_string(expr.rhs)
-        return f"({left} {expr.op} {right})"
+        return f"({left} {expr.op.value} {right})"
     else:
         raise TypeError(f"Unsupported expression type: {type(expr)}")
 
