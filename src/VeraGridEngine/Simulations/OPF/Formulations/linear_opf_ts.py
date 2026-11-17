@@ -36,6 +36,7 @@ from VeraGridEngine.DataStructures.fluid_pump_data import FluidPumpData
 from VeraGridEngine.DataStructures.fluid_p2x_data import FluidP2XData
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, DateVec, Mat
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, LpVar, LpModel, lpDot, join, get_model_instance
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel
 from VeraGridEngine.enumerations import (HvdcControlType, ZonalGrouping, MIPSolvers, TapPhaseControl,
                                          ConverterControlType, MIPFramework, OpfDispatchMode, BatteryDispatchMode)
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingency,
@@ -859,7 +860,8 @@ class OpfVars:
                    gen_emissions_rates_matrix: csc_matrix,
                    gen_fuel_rates_matrix: csc_matrix,
                    gen_tech_shares_matrix: csc_matrix,
-                   batt_tech_shares_matrix: csc_matrix) -> "OpfVars":
+                   batt_tech_shares_matrix: csc_matrix,
+                   fluid_volume_scale_m3: float = 1.0) -> "OpfVars":
         """
         Return an instance of this class where the arrays content are not LP vars but their value
         :return: OpfVars instance
@@ -889,6 +891,10 @@ class OpfVars:
         data.hvdc_vars = self.hvdc_vars.get_values(Sbase, model)
         data.vsc_vars = self.vsc_vars.get_values(Sbase, model)
         data.fluid_node_vars = self.fluid_node_vars.get_values(model)
+        # The formulation may keep reservoir state in hm3 for numerical conditioning.
+        # Public OPF/SDDP results remain physical m3 and currency/m3 at this boundary.
+        data.fluid_node_vars.current_level *= fluid_volume_scale_m3
+        data.fluid_node_vars.fluid_value /= fluid_volume_scale_m3
         data.fluid_path_vars = self.fluid_path_vars.get_values(model)
         data.fluid_inject_vars = self.fluid_inject_vars.get_values(model)
         data.sys_vars = self.sys_vars.compute(gen_emissions_rates_matrix=gen_emissions_rates_matrix,
@@ -2947,7 +2953,8 @@ def add_hydro_formulation(t: Union[int, None],
                           prob: LpModel,
                           logger: Logger,
                           path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
-                          delayed_path_flows_0: Union[Mat, None] = None):
+                          delayed_path_flows_0: Union[Mat, None] = None,
+                          fluid_volume_scale_m3: float = 1.0):
     """
     Formulate the branches
     :param t: local time index
@@ -2969,9 +2976,12 @@ def add_hydro_formulation(t: Union[int, None],
     :param logger: log of the LP
     :param path_delay_steps: Optional per-FluidPath integer transport delay in time steps.
     :param delayed_path_flows_0: Optional matrix of shape ``(max_delay, n_fluid_path)`` with in-transit flows from prior stage.
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation storage unit.
     :return objective function
     """
 
+    # All device data remains physical m3 or m3/s. Only the compiled state variable
+    # is scaled, so every reservoir uses the same well-conditioned formulation unit.
     f_obj = 0.0
 
     for m in range(node_data.nelm):
@@ -2984,8 +2994,8 @@ def add_hydro_formulation(t: Union[int, None],
 
         min_abs_level = node_data.max_level[m] * node_data.min_soc[m]
 
-        node_vars.current_level[t, m] = prob.add_var(lb=min_abs_level,
-                                                     ub=node_data.max_level[m] * node_data.max_soc[m],
+        node_vars.current_level[t, m] = prob.add_var(lb=min_abs_level / fluid_volume_scale_m3,
+                                                     ub=node_data.max_level[m] * node_data.max_soc[m] / fluid_volume_scale_m3,
                                                      name=join("level_", [t, m], "_"))
 
         if min_abs_level < node_data.min_level[m]:
@@ -3121,12 +3131,12 @@ def add_hydro_formulation(t: Union[int, None],
 
                 # Initialize level at fluid_level_0
                 node_vars.water_balance[t, m] = prob.add_cst(cst=(node_vars.current_level[t, m] ==
-                                                                   remaining_factor * fluid_level_0[m]
-                                                                   + dt * node_data.inflow[m]
-                                                                   + dt * node_vars.flow_in[t, m]
-                                                                   + dt * node_vars.p2x_flow[t, m]
-                                                                   - dt * node_vars.spillage[t, m]
-                                                                   - dt * node_vars.flow_out[t, m]),
+                                                                   remaining_factor * fluid_level_0[m] / fluid_volume_scale_m3
+                                                                   + dt * node_data.inflow[m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.flow_in[t, m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.p2x_flow[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.spillage[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.flow_out[t, m] / fluid_volume_scale_m3),
                                                               name=join("nodal_balance_", [t, m], "_"))
             else:
                 # Update the level according to the in and out flows as time passes
@@ -3135,11 +3145,11 @@ def add_hydro_formulation(t: Union[int, None],
 
                 node_vars.water_balance[t, m] = prob.add_cst(cst=(node_vars.current_level[t, m] ==
                                                                    remaining_factor * node_vars.current_level[t - 1, m]
-                                                                   + dt * node_data.inflow[m]
-                                                                   + dt * node_vars.flow_in[t, m]
-                                                                   + dt * node_vars.p2x_flow[t, m]
-                                                                   - dt * node_vars.spillage[t, m]
-                                                                   - dt * node_vars.flow_out[t, m]),
+                                                                   + dt * node_data.inflow[m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.flow_in[t, m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.p2x_flow[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.spillage[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.flow_out[t, m] / fluid_volume_scale_m3),
                                                               name=join("nodal_balance_", [t, m], "_"))
     return f_obj
 
@@ -3152,6 +3162,7 @@ def add_sddp_fcf_cuts_formulation(
     prob: LpModel,
     fcf_cuts: List[SddpCut],
     discount_factor: float,
+    fluid_volume_scale_m3: float = 1.0,
 ) -> LpExp | float:
     """
     Add the SDDP Future Cost Function (FCF) variable ``theta`` and supporting Benders cut
@@ -3164,6 +3175,7 @@ def add_sddp_fcf_cuts_formulation(
     :param prob: LP/MIP optimization model.
     :param fcf_cuts: List of Benders cuts constraining the terminal state of this stage.
     :param discount_factor: Per-stage discount factor applied to the future cost variable.
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation fluid-state unit.
     :return: Discounted future cost expression added to the stage LP objective.
     """
     if len(fcf_cuts) == 0 or nt <= 0:
@@ -3179,7 +3191,7 @@ def add_sddp_fcf_cuts_formulation(
         for cut_idx, cut in enumerate(fcf_cuts):
             cut_rhs: LpExp | float = cut.lp_intercept
 
-            if nb > 0 and cut.lp_pi_battery_pu.size == nb:
+            if 0 < nb == cut.lp_pi_battery_pu.size:
                 k: int
                 for k in range(nb):
                     slope_batt: float = float(cut.lp_pi_battery_pu[k])
@@ -3190,10 +3202,12 @@ def add_sddp_fcf_cuts_formulation(
             else:
                 pass
 
-            if n_fluid_node > 0 and cut.lp_pi_fluid.size == n_fluid_node:
+            if 0 < n_fluid_node == cut.lp_pi_fluid.size:
                 m: int
                 for m in range(n_fluid_node):
-                    slope_fluid: float = float(cut.lp_pi_fluid[m])
+                    # Cuts remain stored in physical currency/m3 while the LP state
+                    # may be hm3; the coefficient change preserves the same plane.
+                    slope_fluid: float = float(cut.lp_pi_fluid[m]) * fluid_volume_scale_m3
                     if slope_fluid != 0.0 and not isinstance(mip_vars.fluid_node_vars.current_level[t_last, m], (int, float)):
                         cut_rhs += slope_fluid * mip_vars.fluid_node_vars.current_level[t_last, m]
                     else:
@@ -3227,6 +3241,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       fluid_level_0: Union[Vec, None] = None,
                       fcf_cuts: Union[List[SddpCut], None] = None,
                       discount_factor: float = 1.0,
+                      fluid_volume_scale_m3: float = 1.0,
                       path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
                       delayed_path_flows_0: Union[Mat, None] = None,
                       nodal_capacity_sign: float = 1.0,
@@ -3260,6 +3275,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     :param inter_aggregation_info: Inter rea (or country, etc) information
     :param energy_0: Vector of initial energy for batteries (size: Number of batteries)
     :param fluid_level_0: initial fluid level of the nodes
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation fluid-state unit.
     :param nodal_capacity_sign: if > 0 the generation is maximized, if < 0 the load is maximized
     :param capacity_nodes_idx: Array of bus indices to optimize their nodal capacity for
     :param use_glsk_as_cost: If true the generators use the GLSK as dispatch values
@@ -3783,7 +3799,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                prob=lp_model,
                                                logger=logger,
                                                path_delay_steps=path_delay_steps,
-                                               delayed_path_flows_0=delayed_path_flows_0)
+                                               delayed_path_flows_0=delayed_path_flows_0,
+                                               fluid_volume_scale_m3=fluid_volume_scale_m3)
 
         elif zonal_grouping == ZonalGrouping.All:
             # this is the copper plate approach
@@ -3818,12 +3835,13 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                prob=lp_model,
                                                logger=logger,
                                                path_delay_steps=path_delay_steps,
-                                               delayed_path_flows_0=delayed_path_flows_0)
+                                               delayed_path_flows_0=delayed_path_flows_0,
+                                               fluid_volume_scale_m3=fluid_volume_scale_m3)
             else:
                 pass
 
         # production equals demand -------------------------------------------------------------------------------------
-        # NOTE: The production == demand, happens with the kirchoff equation for the grid and with the
+        # NOTE: The production == demand, happens with the Kirchhoff equation for the grid and with the
         # copper plate balance for the copper plate scenario
 
         if progress_func is not None:
@@ -3839,6 +3857,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
             prob=lp_model,
             fcf_cuts=fcf_cuts,
             discount_factor=discount_factor,
+            fluid_volume_scale_m3=fluid_volume_scale_m3,
         )
     else:
         pass
@@ -3882,7 +3901,14 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                  gen_emissions_rates_matrix=gen_emissions_rates_matrix,
                                  gen_fuel_rates_matrix=gen_fuel_rates_matrix,
                                  gen_tech_shares_matrix=gen_tech_shares_matrix,
-                                 batt_tech_shares_matrix=batt_tech_shares_matrix)
+                                 batt_tech_shares_matrix=batt_tech_shares_matrix,
+                                 fluid_volume_scale_m3=fluid_volume_scale_m3)
+
+    # Keep symbolic handles with the PuLP wrapper for persistent native solver sessions.
+    if isinstance(lp_model, PulpLpModel):
+        lp_model.symbolic_vars = mip_vars
+    else:
+        pass
 
     # lp_model.save_model('nodal_opf.lp')
     return vars_v, lp_model

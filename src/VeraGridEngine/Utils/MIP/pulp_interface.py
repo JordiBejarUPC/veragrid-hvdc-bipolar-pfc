@@ -205,7 +205,7 @@ class PulpLpModel(AbstractLpModel):
     """
     LPModel implementation for PuLP
     """
-    __slots__ = ("model",)
+    __slots__ = ("model", "symbolic_vars")
 
     OPTIMAL = get_optimal_status()
     INFEASIBLE = get_infeasible_status()
@@ -222,6 +222,9 @@ class PulpLpModel(AbstractLpModel):
         self.solver_type: MIPSolvers = solver_type
 
         self.model = pulp.LpProblem("myProblem", pulp.LpMinimize)
+
+        # Keep symbolic handles available to a persistent native solver session.
+        self.symbolic_vars: Any = None
 
         self.relaxed_slacks = list()
 
