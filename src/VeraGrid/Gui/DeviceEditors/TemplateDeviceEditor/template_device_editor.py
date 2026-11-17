@@ -18,7 +18,6 @@ from VeraGrid.Gui.DeviceEditors.LineLocationsEditor.line_locations_editor import
 from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor_gui import Ui_TemplateDeviceEditorDialog
 from VeraGrid.Gui.gui_functions import ComboDelegate, FloatDelegate, IntDelegate, TextDelegate, ComplexDelegate
 from VeraGrid.Gui.dialog_lifecycle import delete_dialogs_safely, exec_dialog_safely
-from VeraGrid.Gui.messages import warning_msg
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.spread_sheet_table import SpreadsheetTableView
