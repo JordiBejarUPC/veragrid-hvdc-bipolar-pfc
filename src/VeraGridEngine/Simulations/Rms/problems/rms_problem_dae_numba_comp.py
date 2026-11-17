@@ -32,6 +32,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    _is_rms_time_strictly_after_event,
     schedule_ramp_on_retained_mode_as_step,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
@@ -72,7 +73,6 @@ from VeraGridEngine.IO.fmu.co_simulation import (
 from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
-    get_next_rms_fmu_me_event_time,
     initialize_rms_fmu_me_devices,
     _prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
@@ -99,70 +99,6 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-
-
-def _is_time_aligned(t_curr: float, event_time: float) -> bool:
-    """
-    Return whether ``t_curr`` is aligned with ``event_time`` within numeric tolerance.
-    """
-    machine_eps: float = float(np.finfo(np.float64).eps)
-    time_tol: float = 10.0 * machine_eps * max(1.0, abs(event_time))
-    return bool(abs(t_curr - event_time) <= time_tol)
-
-
-def _get_mode_event_sort_key(event: Tuple[float, float, bool]) -> float:
-    """
-    Return the sorting key of one mode event.
-
-    :param event: Mode event tuple ``(time, value, force_step_alignment)``.
-    :return: Event time.
-    """
-    return event[0]
-
-
-def _get_next_forced_mode_event_time(
-        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]],
-        t_prev: float,
-        t_target: float,
-) -> Optional[float]:
-    """
-    Return the earliest forced-alignment mode event time in ``(t_prev, t_target]``.
-
-    :param scheduled_mode_events: Mapping uid -> sorted list of (time, value, force_step_alignment).
-    :param t_prev: Previous local solver time.
-    :param t_target: Nominal macro target time.
-    :return: Earliest forced event time or ``None``.
-    """
-    next_time: Optional[float] = None
-
-    for _, event_list in scheduled_mode_events.items():
-        for event_time, _, force_step_alignment in event_list:
-            if force_step_alignment and (t_prev < event_time <= t_target):
-                if next_time is None or event_time < next_time:
-                    next_time = event_time
-
-    return next_time
-
-
-def _is_rms_time_strictly_after_event(t_curr: float, event_time: float) -> bool:
-    """
-    Return whether the current RMS time is strictly after one event time.
-
-    The RMS reference trajectories treat the event sample itself as still
-    belonging to the pre-event branch. Floating-point time accumulation can make
-    a nominal sample such as ``0.1`` appear as ``0.10000000000000007``. Using
-    the same alignment tolerance already employed elsewhere in the solver keeps
-    boundary decisions stable and prevents one-sample-early event activation.
-
-    :param t_curr: Current solver time.
-    :param event_time: Event activation time.
-    :return: ``True`` only when the current time is beyond the aligned boundary.
-    """
-
-    if _is_time_aligned(t_curr=t_curr, event_time=event_time):
-        return False
-    else:
-        return t_curr > event_time
 
 
 def _build_ramp_runtime_expr(time_var: Var,
@@ -1884,34 +1820,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                        self._get_rms_events_for_group(self._active_events_group)
                        if event.force_step_alignment})
 
-    def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
-        t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
-
-        t_proc: Optional[float] = None
-        if self._procedural_logic_updater is not None:
-            t_proc = self._procedural_logic_updater.get_next_forced_event_time(t_prev, t_target)
-
-        t_fmu: Optional[float] = get_next_rms_fmu_me_event_time(
-            problem=self,
-            t_prev=t_prev,
-            t_target=t_target,
-        )
-        native_event_time: Optional[float]
-        if t_mode is None:
-            native_event_time = t_proc
-        else:
-            if t_proc is None:
-                native_event_time = t_mode
-            else:
-                native_event_time = min(t_mode, t_proc)
-        if native_event_time is None:
-            return t_fmu
-        else:
-            if t_fmu is None:
-                return native_event_time
-            else:
-                return min(native_event_time, t_fmu)
-
     def _rebuild_procedural_expression_compiler(self) -> None:
         """Snapshot finalized RMS indexes and constants before procedural binding.
 
@@ -2170,65 +2078,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             self._uid2idx_event_params[parameter.uid] = k
             self._compiler_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}[{k}]"
             self._alias_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}_{k}"
-
-    def _initialize_mode_event_state(self) -> None:
-        self._mode_event_cursor = dict()
-
-        for uid, event_list in self._scheduled_mode_events.items():
-            event_list.sort(key=_get_mode_event_sort_key)
-            self._mode_event_cursor[uid] = 0
-
-    def _apply_scheduled_mode_events(self, t_curr: float, full_params: Vec) -> None:
-        for uid, event_list in self._scheduled_mode_events.items():
-            if uid in self._mode_event_cursor:
-                event_idx: int = self._mode_event_cursor[uid]
-            else:
-                event_idx = 0
-            n_events: int = len(event_list)
-
-            while event_idx < n_events:
-                event_time: float
-                event_value: float
-                force_step_alignment: bool
-                event_time, event_value, force_step_alignment = event_list[event_idx]
-
-                # Scheduled RMS step events must follow the same strict-after
-                # activation boundary as the symbolic ``piecewise`` helper used
-                # by the legacy RMS reference path. The symbolic backend applies
-                # a new value only once ``t`` is strictly greater than the event
-                # time because ``heaviside(0)`` evaluates to zero. Reusing that
-                # convention here keeps scheduled mode updates aligned with the
-                # historical sampled trajectories.
-                if _is_rms_time_strictly_after_event(t_curr=t_curr, event_time=event_time):
-                    pass
-                else:
-                    break
-
-                if uid in self._uid2idx_event_params:
-                    runtime_idx: Optional[int] = self._uid2idx_event_params[uid]
-                else:
-                    runtime_idx = None
-
-                if force_step_alignment:
-                    if _is_rms_time_strictly_after_event(t_curr=t_curr, event_time=event_time):
-                        if runtime_idx is not None:
-                            full_params[runtime_idx] = event_value
-                        else:
-                            pass
-                    else:
-                        raise RuntimeError(
-                            f"Scheduled RMS mode event at t={event_time} requires exact step alignment, "
-                            f"but current solver time is t={t_curr}."
-                        )
-                else:
-                    if runtime_idx is not None:
-                        full_params[runtime_idx] = event_value
-                    else:
-                        pass
-
-                event_idx += 1
-
-            self._mode_event_cursor[uid] = event_idx
 
     def _evaluate_runtime_expression_with_state(self, expression: Expr | Const, params: Vec, x: Vec, t: float) -> float:
         if isinstance(expression, Const):
