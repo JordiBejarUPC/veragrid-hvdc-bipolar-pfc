@@ -767,26 +767,57 @@ class SchematicWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
+        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png",
+                          function_ptr=self.show_settings)
+        menu.addSeparator()
+
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png", function_ptr=self.expand_and_center_nodes)
-        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png", function_ptr=self.shrink_and_center_nodes)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
+                          function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
+                          function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
+                          function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png",
+                          function_ptr=self.expand_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png",
+                          function_ptr=self.shrink_and_center_nodes)
+
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
+                          icon_path=":/Icons/icons/assign_to_profile.png",
+                          function_ptr=self.gui.consolidate_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"),
+                          icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
         gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"), icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
         gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"), icon_path=":/Icons/icons/move_bus.png", function_ptr=self.correct_selected_buses_location)
         gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"), icon_path=":/Icons/icons/fix.png", function_ptr=self.repair_diagram)
         gf.add_menu_entry(menu=menu, text=self.tr("Rotate"), icon_path=":/Icons/icons/undo.png", function_ptr=self.rotate_diagram)
+
         branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"), function_ptr=self.set_reticular_branch_style)
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"), function_ptr=self.set_straight_branch_style)
+
         gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"), icon_path=":/Icons/icons/uncheck_all.png", function_ptr=self.disable_all_results_tags)
         gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"), icon_path=":/Icons/icons/check_all.png", function_ptr=self.enable_all_results_tags)
-        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"), icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
+
+        menu.addSeparator()
         gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_buses_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_lines_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.select_buses_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"), icon_path=":/Icons/icons/highlight2.png", function_ptr=self.clear_big_bus_markers)
         menu.addSeparator()
-        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        # The canvas owns these commands, so they remain available without MainWindow actions.
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
+
 
     def show_settings(self) -> None:
         """Open the settings window owned by this schematic editor.
