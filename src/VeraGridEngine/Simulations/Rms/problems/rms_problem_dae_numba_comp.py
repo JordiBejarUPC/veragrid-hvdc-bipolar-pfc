@@ -12,7 +12,7 @@ from VeraGridEngine.enumerations import DynamicEventTransitionType
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, eval_uid as eval_expr_uid, piecewise,
-                                                    get_expression_vars, hard_sat)
+                                                    get_expression_vars)
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVector, SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
@@ -32,6 +32,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    _build_ramp_runtime_expr,
+    _is_rms_event_routed_to_scheduled_mode,
     _is_rms_time_strictly_after_event,
     schedule_ramp_on_retained_mode_as_step,
     report_events_overridden_by_procedural_logic,
@@ -99,43 +101,6 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-
-
-def _build_ramp_runtime_expr(time_var: Var,
-                             start_time: float,
-                             end_time: float,
-                             before_expr: Expr | Const,
-                             final_value: float) -> Expr:
-    """
-    Build one linear ramp transition on top of an existing runtime expression.
-
-    The expression keeps the previous runtime behavior before ``start_time``,
-    evolves linearly toward ``final_value`` until ``end_time``, and finally holds
-    the final value after the ramp completes.
-
-    :param time_var: Global simulation time variable.
-    :param start_time: Ramp start time.
-    :param end_time: Ramp end time.
-    :param before_expr: Expression active before the ramp starts.
-    :param final_value: Final runtime value after the ramp ends.
-    :return: Runtime expression including the ramp segment.
-    """
-    start_expr: Expr | Const = _freeze_runtime_expr_at_time(expr=before_expr,
-                                                            time_var=time_var,
-                                                            sample_time=start_time)
-    duration_expr: Const = Const(float(end_time - start_time))
-    time_offset_expr: Expr = time_var - Const(float(start_time))
-    progress_expr: Expr = hard_sat(time_offset_expr / duration_expr, Const(0.0), Const(1.0))
-
-    # The RMS symbolic backend defines ``heaviside(0)`` as zero. A gate that is
-    # multiplied directly by ``heaviside(t - start_time)`` therefore keeps the
-    # pre-event branch active exactly at the ramp start and can make the first
-    # post-event samples look like an immediate step after implicit integration.
-    # Clamping the normalized progress and blending between the frozen pre-event
-    # value and the final target removes that boundary ambiguity while preserving
-    # the intended linear ramp on the open interval and the final hold after the
-    # ramp end.
-    return start_expr + progress_expr * (Const(float(final_value)) - start_expr)
 
 
 def _get_rms_event_time_sort_key(evt: RmsEvent) -> tuple[float, float]:
@@ -271,68 +236,6 @@ def _build_runtime_expression_from_single_rms_event(time_var: Var,
                          t_events=np.asarray([float(event_item.time)], dtype=np.float64),
                          new_values=np.asarray([float(event_item.value)], dtype=np.float64),
                          default_value=base_expression)
-
-
-def _is_rms_event_routed_to_scheduled_mode(
-        transition_tpe: DynamicEventTransitionType,
-        parameter_uid: int,
-        discrete_parameter_uids: Set[int],
-        continuous_parameter_uids: Set[int],
-) -> bool:
-    """
-    Decide whether one RMS event must use the scheduled step path.
-
-    The RMS runtime parameter layer must support two behaviors for the same
-    symbolic parameter. Step events must keep the historical scheduled update
-    path used by existing reference trajectories, while ramp events must stay on
-    the continuous symbolic path so the runtime parameter evolves smoothly over
-    time. This helper therefore routes each event from its transition profile
-    first, and only falls back to the registered parameter class when the event
-    profile does not force a unique path.
-
-    :param transition_tpe: Normalized event transition type.
-    :param parameter_uid: Runtime parameter unique identifier.
-    :param discrete_parameter_uids: Registered discrete/mode parameter UIDs.
-    :param continuous_parameter_uids: Registered continuous parameter UIDs.
-    :return: ``True`` when the event must use scheduled step handling.
-    """
-
-    if transition_tpe == DynamicEventTransitionType.Step:
-        return True
-    else:
-        if transition_tpe == DynamicEventTransitionType.Ramp:
-            return False
-        else:
-            if parameter_uid in discrete_parameter_uids:
-                return True
-            else:
-                if parameter_uid in continuous_parameter_uids:
-                    return False
-                else:
-                    return True
-
-
-def _freeze_runtime_expr_at_time(expr: Expr | Const,
-                                 time_var: Var,
-                                 sample_time: float) -> Expr | Const:
-    """
-    Freeze one runtime expression at a specific time sample.
-
-    The ramp interpolation must start from the pre-event runtime value evaluated
-    exactly at the ramp start. Replacing the symbolic time variable by the start
-    time preserves that baseline even when the pre-event expression also depends
-    on time.
-
-    :param expr: Runtime expression to freeze.
-    :param time_var: Global simulation time variable.
-    :param sample_time: Time sample used to freeze the expression.
-    :return: Expression evaluated at the supplied time sample.
-    """
-    if isinstance(expr, Const):
-        return expr
-    else:
-        time_binding: Dict[Var, Expr] = dict({time_var: Const(float(sample_time))})
-        return expr.subs(time_binding)
 
 
 def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
@@ -1894,40 +1797,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             else:
                 pass
 
-    def _register_runtime_event_parameters(self, dev: ALL_DEV_TYPES, mdl: Block) -> None:
-        """
-        Register runtime-updatable parameters declared by the device block.
-        """
-        if not mdl.event_dict and not mdl.mode_dict:
-            return
-
-        mode_parameter_uids: set[int] = set()
-        mode_parameter: Var
-        for mode_parameter in mdl.mode_dict:
-            mode_parameter_uids.add(mode_parameter.uid)
-
-        for parameter in mdl.event_dict.keys():
-            self._event_parameter_device_idtags[parameter.uid] = dev.idtag
-
-            # ``Block.event_dict`` declares parameters that the user expects to be
-            # externally drivable during the simulation. Some models, such as the
-            # RMS load template, initialize those parameters with expressions that
-            # reference algebraic outputs only to copy the steady-state operating
-            # point at ``t = 0``. Classifying them as discrete just because the
-            # initialization expression references system variables prevents ramp
-            # events from ever using the continuous runtime path and collapses the
-            # transition into a latched step. The runtime partition therefore uses
-            # the initialization expression only as the starting value, while the
-            # event_dict parameter itself remains a continuous event target.
-            if parameter.uid in mode_parameter_uids:
-                self._discrete_event_parameter_uids.add(parameter.uid)
-            else:
-                self._continuous_event_parameter_uids.add(parameter.uid)
-
-        for parameter in mdl.mode_dict.keys():
-            self._event_parameter_device_idtags[parameter.uid] = dev.idtag
-            self._discrete_event_parameter_uids.add(parameter.uid)
-
     def _expression_references_system_vars(self, expression: Expr | Const) -> bool:
         if isinstance(expression, Const):
             return False
@@ -1943,48 +1812,9 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
 
         return False
 
-    def _event_targets_registered_parameter(self, evt: object, parameter_uid: int) -> bool:
-        """
-        Return whether the event targets a runtime parameter registered for this device.
-        """
-        if parameter_uid in self._event_parameter_device_idtags:
-            registered_device_idtag: str | None = self._event_parameter_device_idtags[parameter_uid]
-        else:
-            registered_device_idtag = None
-
-        try:
-            event_device_idtag: str = str(evt.device_idtag)
-        except Exception:
-            event_device_idtag = ""
-
-        if registered_device_idtag is None:
-            return False
-
-        if event_device_idtag == "":
-            return True
-
-        return registered_device_idtag == event_device_idtag
-
     @property
     def boundary_update(self):
         return self
-
-    def _get_rms_events_for_group(self, rms_events_group: RmsEventsGroup | None) -> List[RmsEvent]:
-        if rms_events_group is None:
-            return list(self.grid.rms_events)
-
-        selected_events = list()
-
-        for evt in self.grid.rms_events:
-            try:
-                if evt.group.idtag == rms_events_group.idtag:
-                    selected_events.append(evt)
-                else:
-                    pass
-            except Exception:
-                pass
-
-        return selected_events
 
     def _freeze_runtime_state_references(self, runtime_eqs: List[Expr | Const]) -> List[Expr | Const]:
         uid_bindings: Dict[int, float] = dict()
@@ -2029,56 +1859,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 frozen_eqs[i] = Const(value)
 
         return frozen_eqs
-
-    def _rebuild_runtime_parameter_partition(self) -> None:
-        self._runtime_continuous_parameters = list()
-        self._runtime_mode_parameters = list()
-        self._runtime_continuous_eqs = list()
-        self._runtime_mode_eqs = list()
-
-        self._uid2idx_event_params = dict()
-        n_source: int = len(self._runtime_all_parameters_source)
-        i: int = 0
-
-        while i < n_source:
-            parameter: Var = self._runtime_all_parameters_source[i]
-            equation: Expr | Const = self._runtime_all_eqs_source[i]
-
-            if parameter.uid in self._discrete_event_parameter_uids:
-                self._runtime_mode_parameters.append(parameter)
-                self._runtime_mode_eqs.append(equation)
-            else:
-                self._runtime_continuous_parameters.append(parameter)
-                self._runtime_continuous_eqs.append(equation)
-            i += 1
-
-        self._runtime_continuous_slice = slice(0, len(self._runtime_continuous_parameters))
-        self._runtime_mode_slice = slice(
-            len(self._runtime_continuous_parameters),
-            len(self._runtime_continuous_parameters) + len(self._runtime_mode_parameters)
-        )
-
-        self._variable_parameters = list()
-        self._event_parameters_eqs = list()
-
-        for parameter in self._runtime_continuous_parameters:
-            self._variable_parameters.append(parameter)
-
-        for parameter in self._runtime_mode_parameters:
-            self._variable_parameters.append(parameter)
-
-        for equation in self._runtime_continuous_eqs:
-            self._event_parameters_eqs.append(equation)
-
-        for equation in self._runtime_mode_eqs:
-            self._event_parameters_eqs.append(equation)
-
-        self._n_event_params = len(self._variable_parameters)
-
-        for k, parameter in enumerate(self._variable_parameters):
-            self._uid2idx_event_params[parameter.uid] = k
-            self._compiler_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}[{k}]"
-            self._alias_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}_{k}"
 
     def _evaluate_runtime_expression_with_state(self, expression: Expr | Const, params: Vec, x: Vec, t: float) -> float:
         if isinstance(expression, Const):
