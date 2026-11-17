@@ -464,3 +464,28 @@ def test_host_rejection_warns_and_retires_the_template() -> None:
     assert host.rms_template is None
     assert template.tpe == DeviceType.DynamicModelHostDevice
     assert any("rejected its template" in entry.msg for entry in logger.entries)
+
+
+def test_gb_out_of_service_branches_do_not_conduct_in_rms() -> None:
+    """An outserv branch keeps its RMS shell with conduction status u = 0, so it carries no power at t = 0.
+
+    :return: None.
+    """
+    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(
+            file_type=FileType.DGS,
+            dgs_use_dynamic_information=True,
+            dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+        ),
+    ).open()
+    status: Dict[bool, List[float]] = dict(((True, list()), (False, list())))
+    for branch in grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
+        for block in branch.rms_model.get_all_blocks():
+            for parameter, value in block.event_dict.items():
+                if parameter.name == "u":
+                    status[bool(branch.active)].append(float(value.value))
+    assert len(status[False]) > 0  # the export has out-of-service transformers
+    assert set(status[False]) == {0.0}
+    assert set(status[True]) == {1.0}
