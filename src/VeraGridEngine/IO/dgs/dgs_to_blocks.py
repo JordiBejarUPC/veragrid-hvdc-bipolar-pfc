@@ -4687,6 +4687,7 @@ class DgsGraphicalInitialization:
         expression: Expr
         canonical_variables: Dict[int, Var] = dict()
         collection: List[Var]
+        held_helpers: List[Var] = list()
         # Reuse executable objects, not only their effective UIDs: later template
         # duplication allocates variables by their stable identities.
         owners: List[Block] = root.get_all_blocks()
@@ -4732,8 +4733,20 @@ class DgsGraphicalInitialization:
                     # A truly private initialized helper has no executable
                     # producer. Wired internal signals remain initial conditions.
                     owner.event_dict[canonical] = expression.subs(operands)
+                    held_helpers.append(canonical)
                 else:
                     owner.init_eqs[canonical] = expression.subs(operands)
+
+        if held_helpers:
+            # A child may read a held helper only inside its equations, through
+            # an alias connected by sIntern (REEC_C Vref read by Vref0_select).
+            # Nothing owns that alias, so duplication by stable identity would
+            # clone it apart from the held key: read the key object itself.
+            helper_mapping: Dict[Var, Var] = dict((helper, helper) for helper in held_helpers)
+            for owner in owners:
+                owner.update_equations_bulk(helper_mapping)
+        else:
+            pass
 
         # Keep the declared inc() expressions. Physical equipment assembly can
         # supply an output's startup value later; replacing a state initializer
