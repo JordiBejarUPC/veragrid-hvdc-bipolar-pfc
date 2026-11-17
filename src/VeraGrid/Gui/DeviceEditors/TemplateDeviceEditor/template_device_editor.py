@@ -607,6 +607,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         if scn_idx > -1:
             self.refresh_model()
             self.refresh_profile_table()
+            self.refresh_associations_table()
         else:
             pass
 
@@ -938,6 +939,8 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
                     associated_objects=associated_objects,
                     gc_prop=selected_prop,
                     table_view=self.associations_table_view,
+                    t_idx=self._get_current_time_index(),
+                    scn_idx=self.get_time_series_scn_idx(),
                 )
                 self.associations_table_view.setModel(self.associations_model)
                 self.associations_model.set_delegates()
@@ -1252,6 +1255,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         slider_index: int = int(self.time_step_slider.value())
         time_index: int | None = self._get_current_time_index()
         self.properties_model.set_time_index(time_index=time_index)
+        self.refresh_associations_table()
         self._update_time_label(slider_index=slider_index)
 
     def refresh_profile_table(self) -> None:

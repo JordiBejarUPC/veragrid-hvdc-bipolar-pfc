@@ -37,6 +37,8 @@ class AssociationsModel(WrappableTableModel):
                  associated_objects: List[ASSOCIATION_TYPES],
                  gc_prop: GCProp,
                  table_view: QtWidgets.QTableView,
+                 t_idx: Union[None, int] = None,
+                 scn_idx: int = 0,
                  decimals: int = 2):
         """
 
@@ -44,6 +46,8 @@ class AssociationsModel(WrappableTableModel):
         :param associated_objects:
         :param gc_prop:
         :param table_view:
+        :param t_idx: Time-step index, or ``None`` for snapshot data.
+        :param scn_idx: Stochastic scenario-column index.
         """
         WrappableTableModel.__init__(self)
 
@@ -59,13 +63,19 @@ class AssociationsModel(WrappableTableModel):
             self._associated_obj_2_idx[obj] = i
 
         self._gc_prop = gc_prop
+        self._t_idx: Union[None, int] = t_idx
+        self._scn_idx: int = scn_idx
 
         # relate the objects to the associations
         # [object index][associated object index] -> association
         self._sp_data: List[Dict[int, Association]] = list()
 
         for i, obj in enumerate(self._objects):
-            associations_list: Associations = obj.get_property_value(prop=self._gc_prop)
+            associations_list: Associations = obj.get_property_value(
+                prop=self._gc_prop,
+                t_idx=self._t_idx,
+                scn_idx=self._scn_idx,
+            )
             entries_dict = {self._associated_obj_2_idx[asoc.api_object]: asoc for asoc in associations_list}
             self._sp_data.append(entries_dict)
 
@@ -81,7 +91,11 @@ class AssociationsModel(WrappableTableModel):
         :return: Association or None
         """
         # return self._sp_data[i].get(j, None)
-        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
+        associations: Associations = self._objects[i].get_property_value(
+            prop=self._gc_prop,
+            t_idx=self._t_idx,
+            scn_idx=self._scn_idx,
+        )
         associated_obj = self._associated_objects[j]
         return associations.at_key(associated_obj.idtag)
 
@@ -93,7 +107,11 @@ class AssociationsModel(WrappableTableModel):
         :param value: value to associate
         :return: Association
         """
-        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
+        associations: Associations = self._objects[i].get_property_value(
+            prop=self._gc_prop,
+            t_idx=self._t_idx,
+            scn_idx=self._scn_idx,
+        )
         assoc = associations.add_object(api_object=self._associated_objects[j], val=value)
         return assoc
 
@@ -104,7 +122,11 @@ class AssociationsModel(WrappableTableModel):
         :param j: column index
         :return: Association or None
         """
-        associations: Associations = self._objects[i].get_property_value(prop=self._gc_prop)
+        associations: Associations = self._objects[i].get_property_value(
+            prop=self._gc_prop,
+            t_idx=self._t_idx,
+            scn_idx=self._scn_idx,
+        )
         associated_obj = self._associated_objects[j]
         associations.remove_by_key(associated_obj.idtag)
 
@@ -189,8 +211,6 @@ class AssociationsModel(WrappableTableModel):
             if association is None:
                 # create an association
                 self.create_association(i=index.row(), j=index.column(), value=float(value2))
-                print(f"Created association {self._objects[index.row()]} "
-                      f"with {self._associated_objects[index.column()]}")
             else:
                 # there was a previous association, change the value
                 association.value = value2
@@ -198,15 +218,13 @@ class AssociationsModel(WrappableTableModel):
         elif isinstance(value2, str):
             if str(value2).strip() == "-":
                 self.remove_association(i=index.row(), j=index.column())
-                print(f"Removed association {self._objects[index.row()]} "
-                      f"with {self._associated_objects[index.column()]}")
 
         return True
 
     def headerData(self,
                    section: int,
                    orientation: QtCore.Qt.Orientation,
-                   role=QtCore.Qt.ItemDataRole.DisplayRole):
+                   role: QtCore.Qt.ItemDataRole = QtCore.Qt.ItemDataRole.DisplayRole) -> str | None:
         """
         Get the headers to display
         :param section:
@@ -214,28 +232,20 @@ class AssociationsModel(WrappableTableModel):
         :param role:
         :return:
         """
-        if self._hide_headers_mode is True:
+        if self._hide_headers_mode:
             return None
-
-        if role == QtCore.Qt.ItemDataRole.DisplayRole:
-
-            # Normal
+        elif role == QtCore.Qt.ItemDataRole.DisplayRole:
             if orientation == QtCore.Qt.Orientation.Horizontal:
-                # return f"H{section}"  #
-                # if 0 <= section < len(self._associated_objects):
-                return self._associated_objects[section].name
-
+                if 0 <= section < len(self._associated_objects):
+                    return self._associated_objects[section].name
+                else:
+                    return None
             elif orientation == QtCore.Qt.Orientation.Vertical:
-                # return f"V{section}"  #
-                # if 0 <= section < len(self._objects):
-                return self._objects[section].name
-
-        # add a tooltip
-        # elif role == QtCore.Qt.ItemDataRole.ToolTipRole:
-        #     if orientation == QtCore.Qt.Orientation.Horizontal:
-        #         return f"{section}:{self.associated_objects[section].name}"
-        #
-        #     elif orientation == QtCore.Qt.Orientation.Vertical:
-        #         return f"{section}:{self.objects[section].name}"
-
-        return None
+                if 0 <= section < len(self._objects):
+                    return self._objects[section].name
+                else:
+                    return None
+            else:
+                return None
+        else:
+            return None

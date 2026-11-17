@@ -266,24 +266,32 @@ class HeaderViewWithWordWrap(QtWidgets.QHeaderView):
         :param logicalIndex:
         :return:
         """
-        mdl: WrappableTableModel = self._realModel()
-        if mdl:
+        mdl: WrappableTableModel | None = self._realModel()
+        if mdl is not None:
+            is_valid_section: bool = 0 <= logicalIndex < mdl.columnCount()
+        else:
+            is_valid_section: bool = False
+
+        if mdl is not None and is_valid_section:
             headerText = mdl.headerData(section=logicalIndex,
                                         orientation=self.orientation(),
                                         role=QtCore.Qt.ItemDataRole.DisplayRole)
-            option = QtWidgets.QStyleOptionHeader()
-            self.initStyleOption(option)
-            option.section = logicalIndex
-            metrics = QtGui.QFontMetrics(self.font())
+            if headerText is not None:
+                option = QtWidgets.QStyleOptionHeader()
+                self.initStyleOption(option)
+                option.section = logicalIndex
+                metrics = QtGui.QFontMetrics(self.font())
 
-            maxWidth = self.sectionSize(logicalIndex)
+                maxWidth = self.sectionSize(logicalIndex)
 
-            rect = metrics.boundingRect(QtCore.QRect(0, 0, maxWidth, 5000),
-                                        QtCore.Qt.AlignmentFlag.AlignLeft |
-                                        QtCore.Qt.TextFlag.TextWordWrap |
-                                        QtCore.Qt.TextFlag.TextExpandTabs,
-                                        headerText, 4)
-            return rect.size()
+                rect = metrics.boundingRect(QtCore.QRect(0, 0, maxWidth, 5000),
+                                            QtCore.Qt.AlignmentFlag.AlignLeft |
+                                            QtCore.Qt.TextFlag.TextWordWrap |
+                                            QtCore.Qt.TextFlag.TextExpandTabs,
+                                            headerText, 4)
+                return rect.size()
+            else:
+                return QtWidgets.QHeaderView.sectionSizeFromContents(self, logicalIndex)
         else:
             return QtWidgets.QHeaderView.sectionSizeFromContents(self, logicalIndex)
 
