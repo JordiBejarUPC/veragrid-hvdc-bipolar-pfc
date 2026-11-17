@@ -7,6 +7,9 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
+import VeraGridEngine.Devices as dev
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
 from VeraGridEngine.Utils.Symbolic.block import Block, compare_n_blocks_structurally
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
@@ -67,3 +70,15 @@ def test_reference_machine_forms_its_own_class() -> None:
     assert groups == {machine_a.uid: [machine_b.uid], reference_machine.uid: []}
     assert alignments == {machine_a.uid: {reference.uid: [reference.uid], vars_a["speed"].uid: [vars_b["speed"].uid],
                                           vars_a["phi"].uid: [vars_b["phi"].uid]}}
+
+
+def test_switch_models_have_an_equivalence_class() -> None:
+    """The RMS problems register switches as branches, so the classification must own their models."""
+    grid: MultiCircuit = MultiCircuit()
+    bus_1: dev.Bus = grid.add_bus(dev.Bus(name="1"))
+    bus_2: dev.Bus = grid.add_bus(dev.Bus(name="2"))
+    switch: dev.Switch = grid.add_switch(dev.Switch(bus_from=bus_1, bus_to=bus_2))
+
+    classes, _, _, _ = build_equivalence_classes_dict(grid)
+
+    assert switch.rms_model.uid in classes

@@ -46,7 +46,8 @@ def build_equivalence_classes_dict(grid:MultiCircuit)-> Tuple[Dict[int, List[int
     # for elm in grid.buses:
     #     all_model_lists[BUS].append(elm.rms_model)
 
-    for elm in grid.get_branches_iter():
+    # The RMS problems register switches as branches, so they need a class too.
+    for elm in grid.get_branches_iter(add_switch=True):
         if elm.device_type == DeviceType.LoadDevice:
             all_model_lists[LOAD].append(elm.rms_model)
         elif elm.device_type == DeviceType.StaticGeneratorDevice:
