@@ -2,47 +2,68 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""Regression coverage for shared variable UIDs in distinct vectorized groups."""
+"""Regression coverage for the structural classes used by vectorized RMS problems."""
+from __future__ import annotations
 
-from VeraGridEngine.Utils.Symbolic import block as block_module
+from typing import Dict, List, Tuple
 
-
-class _StructuralBlock:
-    def __init__(self, uid: int, kind: str) -> None:
-        self.uid = uid
-        self.kind = kind
-
-    def copy(self):
-        return self
-
-    def unify_blocks(self) -> None:
-        pass
-
-    def get_all_equations_list(self):
-        return self.kind, self.uid
+from VeraGridEngine.Utils.Symbolic.block import Block, compare_n_blocks_structurally
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 
-def _same_kind(first, second) -> bool:
-    return first[0] == second[0]
+def _machine(name: str, reference: Var | None) -> Tuple[Block, Dict[str, Var]]:
+    """Angle driven by the speed difference to a reference frame, as DGS synchronous machines are.
+
+    :param name: Model name.
+    :param reference: External reference speed, or None for the reference machine, whose frame is its own speed.
+    :return: The model and its variables by role.
+    """
+    speed: Var = Var("speed")
+    phi: Var = Var("phi")
+    frame: Var = speed if reference is None else reference
+    model: Block = Block(name=name, state_vars=[phi], state_eqs=[speed - frame],
+                         algebraic_vars=[speed], algebraic_eqs=[speed - phi * 2.0])
+    return model, dict(speed=speed, phi=phi)
 
 
-def _align_shared_input(first, second):
-    return {10: second[1] + 100}
+def _governor(name: str, reference: Var) -> Tuple[Block, Dict[str, Var]]:
+    """A second structure reading the same external reference speed.
+
+    :param name: Model name.
+    :param reference: External reference speed.
+    :return: The model and its variables by role.
+    """
+    power: Var = Var("power")
+    model: Block = Block(name=name, algebraic_vars=[power], algebraic_eqs=[power - reference * 3.0])
+    return model, dict(power=power)
 
 
-def _matching_attributes(blocks, alignments) -> bool:
-    return True
+def test_variable_alignments_remain_in_their_model_group() -> None:
+    reference: Var = Var("speed")  # DGS binds the reference machine speed itself
+    machine_a, vars_a = _machine("A", reference)
+    machine_b, vars_b = _machine("B", reference)
+    governor_c, vars_c = _governor("C", reference)
+    governor_d, vars_d = _governor("D", reference)
+
+    groups, alignments = compare_n_blocks_structurally([machine_a, machine_b, governor_c, governor_d], by_class=True)
+
+    assert groups == {machine_a.uid: [machine_b.uid], governor_c.uid: [governor_d.uid]}
+    assert alignments == {
+        machine_a.uid: {reference.uid: [reference.uid], vars_a["speed"].uid: [vars_b["speed"].uid],
+                        vars_a["phi"].uid: [vars_b["phi"].uid]},
+        governor_c.uid: {reference.uid: [reference.uid], vars_c["power"].uid: [vars_d["power"].uid]},
+    }
 
 
-def test_variable_alignments_remain_in_their_model_group(monkeypatch) -> None:
-    monkeypatch.setattr(block_module, "equivalent_systems", _same_kind)
-    monkeypatch.setattr(block_module, "align_variables", _align_shared_input)
-    monkeypatch.setattr(block_module, "variables_in_corresponding_attributes", _matching_attributes)
+def test_reference_machine_forms_its_own_class() -> None:
+    reference: Var = Var("speed")  # DGS binds the reference machine speed itself
+    machine_a, vars_a = _machine("A", reference)
+    machine_b, vars_b = _machine("B", reference)
+    reference_machine, _ = _machine("reference", None)
+    blocks: List[Block] = [machine_a, machine_b, reference_machine]
 
-    blocks = [_StructuralBlock(1, "A"), _StructuralBlock(2, "A"),
-              _StructuralBlock(3, "B"), _StructuralBlock(4, "B"),
-              _StructuralBlock(5, "B")]
-    groups, alignments = block_module.compare_n_blocks_structurally(blocks, by_class=True)
+    groups, alignments = compare_n_blocks_structurally(blocks, by_class=True)
 
-    assert groups == {1: [2], 3: [4, 5]}
-    assert alignments == {1: {10: [102]}, 3: {10: [104, 105]}}
+    assert groups == {machine_a.uid: [machine_b.uid], reference_machine.uid: []}
+    assert alignments == {machine_a.uid: {reference.uid: [reference.uid], vars_a["speed"].uid: [vars_b["speed"].uid],
+                                          vars_a["phi"].uid: [vars_b["phi"].uid]}}
