@@ -19,7 +19,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowRes
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions, RmsProblemTypes
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
-from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import build_isolated_bus_voltage_boundaries, initialize_bus_rms
 from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case
 
 PROBLEM_TYPES: Tuple[RmsProblemTypes, ...] = (RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceFullVectorized)
@@ -73,3 +73,14 @@ def test_active_isolated_bus_is_square_and_matches_between_problems() -> None:
     assert fixed_voltage[RmsProblemTypes.PowerBalance][0] > 0.5
     for problem_type in PROBLEM_TYPES:
         assert residual_inf[problem_type] == pytest.approx(0.0, abs=1.0e-6)
+
+
+def test_isolated_bus_without_voltage_variables_gets_no_boundary() -> None:
+    """A bus whose RMS model has no voltage variables yet gets no boundary instead of an exception.
+
+    Grids without dynamic models (lynn5node in the small-signal driver) reach the isolated-bus
+    branch with an empty bus model; the problem then logs the invalid model as before.
+    """
+    bus: Bus = Bus(name="no voltage variables", Vnom=10.0)
+    assert len(bus.rms_model.external_mapping) == 0
+    assert build_isolated_bus_voltage_boundaries(bus, dict()) == list()
