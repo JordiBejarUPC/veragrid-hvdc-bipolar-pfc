@@ -45,27 +45,34 @@ def numerical_circuit_to_graphkit_tables(
     generator_data = nc.generator_data
     load_data = nc.load_data
     branch_data = nc.passive_branch_data
+    admittance = nc.get_admittance_matrices()
 
     bus_p = np.zeros(nc.nbus)
     bus_q = np.zeros(nc.nbus)
-    np.add.at(bus_p, load_data.bus_idx[load_data.active],
-              load_data.S[load_data.active].real)
-    np.add.at(bus_q, load_data.bus_idx[load_data.active],
-              load_data.S[load_data.active].imag)
+    np.add.at(bus_p, load_data.bus_idx[load_data.active], load_data.S[load_data.active].real)
+    np.add.at(bus_q, load_data.bus_idx[load_data.active], load_data.S[load_data.active].imag)
 
     bus_types = bus_data.bus_types
     is_ref = bus_types == 3
     is_pv = bus_types == 2
+    is_pq = bus_types == 1
     bus_df = pd.DataFrame({
         "bus": np.arange(nc.nbus, dtype=np.int64),
-        "Pd": bus_p, "Qd": bus_q,
-        "Qg": np.zeros(nc.nbus), "Vm": np.abs(bus_data.Vbus),
-        "Va": np.angle(bus_data.Vbus),
-        "PQ": (~is_ref & ~is_pv).astype(np.int64),
-        "PV": is_pv.astype(np.int64), "REF": is_ref.astype(np.int64),
-        "min_vm_pu": bus_data.Vmin, "max_vm_pu": bus_data.Vmax,
-        "min_q_mvar": np.zeros(nc.nbus), "max_q_mvar": np.zeros(nc.nbus),
-        "GS": np.zeros(nc.nbus), "BS": np.zeros(nc.nbus), "vn_kv": bus_data.Vnom,
+        "Pd": bus_p,
+        "Qd": bus_q,
+        "Qg": np.zeros(nc.nbus),
+        "Vm": np.abs(bus_data.Vbus),
+        "Va": np.angle(bus_data.Vbus, deg=True),
+        "PQ": is_pq.astype(np.int64),
+        "PV": is_pv.astype(np.int64),
+        "REF": is_ref.astype(np.int64),
+        "min_vm_pu": bus_data.Vmin,
+        "max_vm_pu": bus_data.Vmax,
+        "min_q_mvar": generator_data.get_qmin_per_bus(),
+        "max_q_mvar": generator_data.get_qmax_per_bus(),
+        "GS": admittance.Yshunt_bus.real,
+        "BS": admittance.Yshunt_bus.imag,
+        "vn_kv": bus_data.Vnom,
     })
 
     active_generators = np.flatnonzero(generator_data.active)
@@ -85,15 +92,21 @@ def numerical_circuit_to_graphkit_tables(
     branch_df = pd.DataFrame({
         "from_bus": branch_data.F[active_branches],
         "to_bus": branch_data.T[active_branches],
-        "pf": np.zeros(active_branches.size), "qf": np.zeros(active_branches.size),
-        "pt": np.zeros(active_branches.size), "qt": np.zeros(active_branches.size),
-        "Yff_r": np.zeros(active_branches.size), "Yff_i": np.zeros(active_branches.size),
-        "Yft_r": np.zeros(active_branches.size), "Yft_i": np.zeros(active_branches.size),
-        "Ytt_r": np.zeros(active_branches.size), "Ytt_i": np.zeros(active_branches.size),
-        "Ytf_r": np.zeros(active_branches.size), "Ytf_i": np.zeros(active_branches.size),
-        "tap": np.asarray(branch_data.m_taps)[active_branches],
-        "ang_min": np.full(active_branches.size, -np.pi),
-        "ang_max": np.full(active_branches.size, np.pi),
+        "pf": np.zeros(active_branches.size),
+        "qf": np.zeros(active_branches.size),
+        "pt": np.zeros(active_branches.size),
+        "qt": np.zeros(active_branches.size),
+        "Yff_r": admittance.yff[active_branches].real,
+        "Yff_i": admittance.yff[active_branches].imag,
+        "Yft_r": admittance.yft[active_branches].real,
+        "Yft_i": admittance.yft[active_branches].imag,
+        "Ytt_r": admittance.ytt[active_branches].real,
+        "Ytt_i": admittance.ytt[active_branches].imag,
+        "Ytf_r": admittance.ytf[active_branches].real,
+        "Ytf_i": admittance.ytf[active_branches].imag,
+        "tap": nc.active_branch_data.tap_module[active_branches],
+        "ang_min": np.full(active_branches.size, -180.0),
+        "ang_max": np.full(active_branches.size, 180.0),
         "rate_a": branch_data.rates[active_branches],
         "br_status": np.ones(active_branches.size, dtype=np.int64),
     })
@@ -107,13 +120,18 @@ def build_graphkit_graph(nc: NumericalCircuit) -> Any:
     :return: PyTorch Geometric ``HeteroData`` graph in GraphKit layout.
     """
     bus_df, gen_df, branch_df = numerical_circuit_to_graphkit_tables(nc)
+
+    # To run TS, all we do is to build batches
+    # let AI figure it out
     return build_hetero_data(bus_df, gen_df, branch_df)
 
 
 def main() -> None:
     """Compile a VeraGrid file and demonstrate the GraphKit graph handoff."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("grid", type=Path, help="VeraGrid grid file")
+    parser.add_argument("grid", nargs="?", type=Path,
+                        default=Path(__file__).resolve().parents[2] / "src/tests/data/grids/case14.matpower",
+                        help="VeraGrid grid file (default: bundled IEEE 14-bus case)")
     parser.add_argument("--task", choices=("PowerFlow", "OptimalPowerFlow"),
                         default="PowerFlow")
     parser.add_argument("--config", type=Path, help="Matching GraphKit YAML config")
@@ -126,21 +144,21 @@ def main() -> None:
     nc = gce.compile_numerical_circuit_at(circuit)
     graph = build_graphkit_graph(nc)
     print(graph)
-    print("GraphKit graph built from NumericalCircuit; node/edge ordering is ready for inference.")
+    print("GraphKit graph built from NumericalCircuit. Model inference is not implemented.")
 
-    if args.config is None or args.checkpoint is None or args.normalizer_stats is None:
+    if args.config is None and args.checkpoint is None and args.normalizer_stats is None:
+        return
+    elif args.config is None or args.checkpoint is None or args.normalizer_stats is None:
         parser.error("Provide --config, --checkpoint, and --normalizer-stats to run a trained model. "
                      "GraphKit's supported CLI currently predicts from its scenario dataset format; "
                      "an in-memory VeraGrid inference runner requires the matching task pipeline.")
-    if not args.config.is_file() or not args.checkpoint.is_file() or not args.normalizer_stats.is_file():
+    elif not args.config.is_file() or not args.checkpoint.is_file() or not args.normalizer_stats.is_file():
         parser.error("The selected GraphKit config, checkpoint, and normalizer statistics must exist.")
-
-    # GraphKit's public CLI currently has no solver-free single-NumericalCircuit
-    # prediction API. Failing explicitly is safer than silently feeding zeros
-    # as solved labels or skipping the checkpoint's normalization/masking.
-    parser.error("GraphKit checkpoint inference is not yet wired here: the installed public "
-                 "predict path expects a GraphKit scenario dataset. The graph conversion above "
-                 "is the reviewed VeraGrid-to-GraphKit boundary.")
+    else:
+        # Normalization and task masking are required before checkpoint inference.
+        parser.error("GraphKit checkpoint inference is not yet wired here: the installed public "
+                     "predict path expects a GraphKit scenario dataset. The graph conversion above "
+                     "is the reviewed VeraGrid-to-GraphKit boundary.")
 
 
 if __name__ == "__main__":

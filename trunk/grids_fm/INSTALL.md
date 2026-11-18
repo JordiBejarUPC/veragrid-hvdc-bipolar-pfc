@@ -2,8 +2,19 @@
 
 This directory contains two separate model bridges:
 
-- `microsoft_gridsfm.py` and `benchmark_gridsfm_veragrid.py` use Microsoft's GridSFM-Open model for AC optimal power flow (AC-OPF).
+- `benchmark_gridsfm_veragrid.py` compares VeraGrid power flow, Microsoft's GridSFM-Open AC-OPF model, and LF Energy's GridFM power-flow model.
 - `lfenergy_gridfm.py` builds an LF Energy GridFM GraphKit graph from a VeraGrid `NumericalCircuit`. GraphKit inference still requires a task-matched checkpoint, YAML config, and normalizer; installing GraphKit alone does not provide a ready-to-run pretrained model for this bridge.
+
+Install each model into an existing VeraGrid virtual environment:
+
+```bash
+bash trunk/grids_fm/install_gridfm.sh
+bash trunk/grids_fm/install_gridsfm.sh
+```
+
+The scripts default to the repository's `.venv`; pass another virtual environment's Python executable as the first argument to select it. Both require VeraGridEngine and PyTorch to be installed; GridFM additionally requires PyTorch 2.1 or later, torchvision, and torchaudio. To install both, `bash trunk/grids_fm/install_grid_models.sh` runs the two installers in sequence.
+
+The GridFM installer uses a matching `torch-scatter` wheel when available and otherwise builds it locally. Building the CUDA extension requires a CUDA toolkit matching `torch.version.cuda`; point `CUDA_HOME` to that toolkit if necessary. Both packages declare PyTorch version limits, and GraphKit excludes Python 3.14, so the existing Python 3.14 / PyTorch 2.15 setup is experimental and `pip check` will report version conflicts. The first benchmark run downloads both model checkpoints.
 
 The GridSFM setup below is the tested path on macOS. Use Python 3.12: the system Python in the tested environment was 3.15, which did not have a compatible PyTorch wheel. Keep these dependencies in a separate virtual environment.
 
@@ -27,7 +38,7 @@ Install this VeraGrid checkout in editable mode, then Microsoft's model package:
 
 ```bash
 python -m pip install -e /Users/santi/Git/eRoots/VeraGrid/src
-python -m pip install "gridsfm==1.1.0"
+python -m pip install 'gridsfm @ git+https://github.com/microsoft/GridSFM.git@1ca775fd436d7ce013a1c0ab946e61ac7ef59ad6#subdirectory=model'
 ```
 
 The model checkpoint is fetched from Hugging Face on the first run and cached locally. Ensure the machine can access Hugging Face, or configure a local checkpoint path in the script.
@@ -48,15 +59,17 @@ The benchmark has no command-line arguments. Edit the explicit case paths, check
 python benchmark_gridsfm_veragrid.py
 ```
 
-The script loads ten AC Matpower grids from this VeraGrid checkout, compiles each to a `NumericalCircuit`, runs VeraGrid base-case power flow, runs GridSFM inference, then applies the predicted generator active-power dispatch and runs VeraGrid power flow again. The second power flow reports whether the predicted dispatch produces a solvable AC operating point. It does not prove that the model's voltage/flow prediction is feasible or that it is an optimal dispatch.
+At the end, it prints a pandas table and saves all result columns to a timestamped CSV in this directory.
+
+The script loads ten AC Matpower grids, times VeraGrid's nonlinear AC and linear DC power flows, and times both AI models. It downloads the `case500_goc/tiny/seed0` GridFM checkpoint and its normalizer from `gridfm/genco-pf-datakit` on first use. The other benchmark grids are outside that checkpoint's training distribution. GridFM predicts power flow while GridSFM predicts OPF, so the model timings describe different tasks. AI timings include input conversion; the VeraGrid power-flow timings exclude file loading and include compilation inside the driver.
 
 GridSFM-Open is intended for grids with at least 500 buses. The bridge rejects unsupported DC/HVDC/VSC configurations and some bus control modes. If a case is incompatible, the benchmark prints an error for that case and continues to the next one.
 
-The reported voltage and branch-flow errors are comparisons against the original VeraGrid base-case PF. Those results use a different dispatch from GridSFM's predicted OPF point, so these errors are descriptive only and should not be read as GridSFM OPF accuracy metrics. `SFM feasibility` is the model's own feasibility probability; `Dispatch PF` is VeraGrid's separate convergence result.
+The table also reports power mismatch in p.u. VeraGrid's nonlinear solver reports its final solver norm; the linear solution and AI predictions are evaluated against the nonlinear AC equations using the largest active mismatch at non-slack buses or reactive mismatch at PQ buses. The linear DC solve itself does not solve the nonlinear reactive equations. GridSFM uses its predicted generator dispatch, whereas GridFM uses the original power-flow setpoints. A low mismatch alone does not establish OPF feasibility.
 
-## 3. LF Energy GridFM GraphKit (optional)
+## 3. LF Energy GridFM GraphKit
 
-GraphKit is separate from GridSFM and is not needed to run the benchmark above. The example currently builds GraphKit's graph representation from VeraGrid data; it does not perform trained-model inference on an in-memory circuit.
+GraphKit is separate from GridSFM and is required by the combined benchmark above. The standalone example builds GraphKit's graph representation; the benchmark also runs the trained power-flow model.
 
 Create a separate Python 3.12 environment, then install VeraGrid and the published GraphKit package:
 
@@ -73,7 +86,6 @@ Install the PyTorch/PyTorch Geometric versions required by the particular GraphK
 ## Troubleshooting
 
 - **PyTorch install fails on macOS:** check `python --version`; use Python 3.12 and a fresh virtual environment.
-- **`No module named gridsfm`:** activate `.venv-gridsfm` and install `gridsfm==1.1.0` there.
+- **`No module named gridsfm`:** run the combined installer with the Python executable you use for the benchmark.
 - **Checkpoint download fails:** verify Hugging Face network access, or set `gridsfm_checkpoint` to an existing local checkpoint in `benchmark_gridsfm_veragrid.py`.
 - **A case reports unsupported HVDC/VSC or control modes:** that grid is outside the current bridge's supported input schema; use an AC-only supported Matpower case.
-- **`SFM feasibility` is `0.000`:** this is GridSFM's predicted feasibility probability, not VeraGrid PF convergence. Check the separate `Base PF` and `Dispatch PF` columns for solver convergence.
