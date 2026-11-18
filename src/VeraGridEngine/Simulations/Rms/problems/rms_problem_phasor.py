@@ -33,7 +33,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     init_explicit_common,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     _build_runtime_expression_from_single_rms_event,
     _evaluate_rms_runtime_parameter_value_from_events,
 )
@@ -228,6 +228,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
         # Keep constructor diagnostics in the logger already owned by the driver.
         self.logger: Logger = logger if logger is not None else Logger()
+        self._circular_init_report.rebind_logger(self.logger)
         self.progress_signal = progress_signal
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
@@ -466,7 +467,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         configured_method=self.options.initialization_method, mdl=elm.rms_model,
                         init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                     if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
-                        diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess)
+                        diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess,
+                                                                     device_name=elm.name)
 
                     elif initialization_method == RmsInitializationMethod.PseudoTransient:
                         self.init_guess = init_pseudo_transient(
@@ -618,7 +620,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
-                    diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess)
+                    diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess,
+                                                                     device_name=elm.name)
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
                         mdl=elm.rms_model,
@@ -834,7 +837,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
-                    diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess)
+                    diff_init_guess = self._run_explicit_initialization(mdl=elm.rms_model, derivative_guess=diff_init_guess,
+                                                                     device_name=elm.name)
 
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
@@ -1515,12 +1519,13 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 return min(fmu_time, procedural_time)
 
     def _run_explicit_initialization(
-            self, mdl: Block, derivative_guess: Dict[int, float | int | complex | None],
+            self, mdl: Block, derivative_guess: Dict[int, float | int | complex | None], device_name: str,
     ) -> Dict[int, float | int | complex | None]:
         """Seed one phasor model through the shared symbolic initializer.
 
         :param mdl: Model whose explicit initialization equations are evaluated.
         :param derivative_guess: Derivative values accumulated from earlier models.
+        :param device_name: Device owning ``mdl``, named in circular-initialization warnings.
         :return: Updated derivative values in their existing UID ordering.
         """
         sys_diff_vars: Dict[int, Var] = {
@@ -1552,6 +1557,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 rms_compiler=rms_compiler_init,
             ),
             verbose=bool(self.options.verbose > 0),
+            circular_init_report=self._circular_init_report,
+            device_name=device_name,
         )
 
         return derivative_guess

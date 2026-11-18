@@ -799,6 +799,8 @@ class AdaptiveBdf15Integration:
             at_event = forced is not None and trial_time == forced
             evaluation_time = np.nextafter(trial_time, now) if at_event else trial_time
             parameters = problem._variable_parameters_values.copy()
+            # A rejected or shortened trial must not consume a latched mode event either.
+            mode_cursor = dict(getattr(problem, "_mode_event_cursor", dict()))
             self._begin_fmu_step(now, current)
             problem.update_variable_params(evaluation_time, x_snapshot=current[:self.network_count], scheduled_t=now)
             problem.update(evaluation_time, current[:self.network_count], problem._variable_parameters_values)
@@ -816,6 +818,11 @@ class AdaptiveBdf15Integration:
             if kind != "accepted":
                 self._resolve_fmu_step(False, current)
                 problem._variable_parameters_values[:] = parameters
+                if hasattr(problem, "_mode_event_cursor"):
+                    problem._mode_event_cursor.clear()
+                    problem._mode_event_cursor.update(mode_cursor)
+                else:
+                    pass
                 if not self._reject_step(kind, attempted_order, error, lower_error, proposed, failures):
                     return self._failure_result(output_index, f"Too many BDF {kind} failures at t={now:g}")
                 continue
@@ -830,6 +837,11 @@ class AdaptiveBdf15Integration:
             if shorten_fmu or shorten_terminal:
                 self._resolve_fmu_step(False, current)
                 problem._variable_parameters_values[:] = parameters
+                if hasattr(problem, "_mode_event_cursor"):
+                    problem._mode_event_cursor.clear()
+                    problem._mode_event_cursor.update(mode_cursor)
+                else:
+                    pass
                 self._restore()
                 root_iterations += 1
                 limit = (problem.options.fmi_state_event_max_iterations if shorten_fmu
@@ -846,7 +858,19 @@ class AdaptiveBdf15Integration:
                 continue
             pre_event = candidate.copy()
             runtime_changed = self._resolve_fmu_step(True, candidate, crossings)
-            at_event = at_event or any(crossings) or runtime_changed
+            # Retained assignments commit at the accepted point, as in Backward
+            # Euler; a write is a discontinuity that restarts the history. A
+            # problem without the hook has nothing to commit.
+            boundary_changed: bool = False
+            if hasattr(problem, "resolve_manufacturer_native_boundary"):
+                committed_params = problem._variable_parameters_values.copy()
+                committed_state = candidate[:self.network_count].copy()
+                problem.resolve_manufacturer_native_boundary(t=float(trial_time), x=candidate[:self.network_count])
+                boundary_changed = (not np.array_equal(committed_params, problem._variable_parameters_values)
+                                    or not np.array_equal(committed_state, candidate[:self.network_count]))
+            else:
+                pass
+            at_event = at_event or any(crossings) or runtime_changed or boundary_changed
             self._time = trial_time
             self.last_error = tested
             self._complete(correction, error, lower_error, proposed)

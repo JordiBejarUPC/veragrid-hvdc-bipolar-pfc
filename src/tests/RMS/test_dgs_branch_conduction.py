@@ -13,7 +13,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
     _prepare_dgs_rms_device,
 )
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     _build_runtime_expression_from_single_rms_event,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Var

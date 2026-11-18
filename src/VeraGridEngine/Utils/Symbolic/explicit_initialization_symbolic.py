@@ -18,6 +18,7 @@ import scipy.sparse.linalg as spla
 
 from collections import defaultdict, deque
 
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     EmtInitializationMethod,
     EmtInitializationStatus,
@@ -31,6 +32,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     Comparison,
     Var,
+    VarType,
     Const,
     Expr,
     find_vars_order,
@@ -141,6 +143,116 @@ class ExplicitInitializationResult:
             yield self.diff_init_guess
         else:
             raise RuntimeError(self.message)
+
+
+class CircularInitializationReport:
+    """Problem-wide record of explicit initial values derived from a cycle-rejected default.
+
+    The explicit initializer rejects a direct algebraic assignment that would close a cycle and keeps the
+    work-vector default for that variable, so every value evaluated from it starts off the operating point
+    without notice. One report per RMS problem collects those values across the models initialized one after
+    another, warns at each successful commit (a later construction failure does not hide the warning) and
+    hands later models the values they must treat as roots.
+    """
+
+    __slots__ = ("_logger", "_held_values")
+
+    def __init__(self, logger: Logger | None) -> None:
+        """Bind the report to the problem's diagnostics.
+
+        :param logger: Problem logger; without one the report owns a logger and raises no Python warning.
+        :return: None.
+        """
+        self._logger: Logger = Logger() if logger is None else logger
+        # uid -> (committed, value). A cycle-rejected root was never written to any store: (False, None).
+        self._held_values: Dict[int, Tuple[bool, float | int | complex | None]] = dict()
+
+    def rebind_logger(self, logger: Logger) -> None:
+        """Send later warnings to the logger the problem resolved after construction started.
+
+        :param logger: Effective problem logger.
+        :return: None.
+        """
+        self._logger = logger
+
+    def held_values(self) -> Dict[int, Tuple[bool, float | int | complex | None]]:
+        """Values later explicit initializations must treat as derived from a default.
+
+        :return: uid -> (committed, committed value); (False, None) for a rejected root.
+        """
+        return self._held_values
+
+    def commit(self,
+               device_name: str,
+               marks: Dict[Var, Tuple[VarType | None, Tuple[Var, ...]]],
+               roots: set[int],
+               committed_values: Dict[int, float | int | complex | None]) -> None:
+        """Record one successful explicit initialization and warn about its marked values.
+
+        :param device_name: Device owning the initialized model.
+        :param marks: Marked entries with their kind (None for an init-only helper) and the variables reached.
+        :param roots: Rejected variables this initialization left in no store.
+        :param committed_values: Value committed for every entry this initialization evaluated.
+        :return: None.
+        """
+        uid: int
+        # A value evaluated again is decided by this initialization alone.
+        for uid in committed_values:
+            self._held_values.pop(uid, None)
+        for uid in roots:
+            self._held_values[uid] = (False, None)
+        others: List[str] = list()
+        var: Var
+        kind: VarType | None
+        reached: Tuple[Var, ...]
+        for var, (kind, reached) in marks.items():
+            self._held_values[var.uid] = (True, committed_values.get(var.uid, None))
+            if kind is VarType.State:
+                self._logger.add_warning(msg="Explicit initial value reads a cycle-rejected default",
+                                         device=device_name,
+                                         value=f"{var.name} <- {', '.join(item.name for item in reached)}")
+            else:
+                others.append(f"{'helper' if kind is None else kind.value} {var.name}")
+        if len(others) > 0:
+            self._logger.add_warning(msg="Explicit initial values derived from a cycle-rejected default",
+                                     device=device_name, value=", ".join(others))
+        else:
+            pass
+
+
+def _mark_circular_explicit_initialization(
+        dic_total: Dict[Var, Union[Expr, Const]],
+        topo_order: List[Var],
+        init_event: Dict[Var, Union[Expr, Const]],
+        evaluated_event_uids: set[int],
+        roots: set[int],
+        kind_of: Callable[[Var], VarType | None],
+) -> Dict[Var, Tuple[VarType | None, Tuple[Var, ...]]]:
+    """Mark the evaluated entries that reach a root, in one pass over the topological order.
+
+    :param dic_total: Explicit initialization equations.
+    :param topo_order: Evaluation order of those equations.
+    :param init_event: Runtime-parameter entries of the graph.
+    :param evaluated_event_uids: Runtime parameters this initialization evaluates (not pre-resolved).
+    :param roots: Uids read at a default: rejected now or held from earlier initializations.
+    :param kind_of: Role of an entry (None for an init-only helper).
+    :return: Marked entry -> (kind, immediate root or marked variables it reads).
+    """
+    marks: Dict[Var, Tuple[VarType | None, Tuple[Var, ...]]] = dict()
+    tainted: set[int] = set(roots)
+    var: Var
+    for var in topo_order:
+        if var in init_event and var.uid not in evaluated_event_uids:
+            pass
+        else:
+            reached: Tuple[Var, ...] = tuple(dependency for dependency in find_vars_order(dic_total[var])
+                                             if dependency.uid in tainted and dependency.uid != var.uid)
+            if len(reached) > 0:
+                marks[var] = (kind_of(var), reached)
+                tainted.add(var.uid)
+            else:
+                pass
+    return marks
 
 
 def build_uid_bindings(
@@ -928,12 +1040,14 @@ def add_direct_algebraic_init_dependencies(
         init_vars: Dict[Var, Union[Expr, Const]],
         direct_initializers: Dict[Var, Expr],
         preserved_var_uids: set[int],
+        cycle_rejected_uids: Optional[set[int]] = None,
 ) -> None:
     """Add direct algebraic assignments required by initialization equations.
 
     :param init_vars: Unified explicit initialization equations, updated in place.
     :param direct_initializers: Available direct algebraic assignments.
     :param preserved_var_uids: Variables already seeded by an external operating point.
+    :param cycle_rejected_uids: Optional set receiving every assignment rejected because it closes a cycle.
     :return: None.
     """
     dependency_added: bool = True
@@ -981,7 +1095,10 @@ def add_direct_algebraic_init_dependencies(
                                 # Keep the existing work-vector/PF seed as the
                                 # boundary value. Explicit declarations remain
                                 # authoritative over inferred DAE assignments.
-                                pass
+                                if cycle_rejected_uids is not None:
+                                    cycle_rejected_uids.add(dependency_var.uid)
+                                else:
+                                    pass
                             else:
                                 init_vars[dependency_var] = direct_eq
                                 dependency_added = True
@@ -992,6 +1109,7 @@ def add_resolvable_direct_algebraic_initializers(
         init_vars: Dict[Var, Union[Expr, Const]],
         direct_initializers: Dict[Var, Expr],
         preserved_var_uids: set[int],
+        cycle_rejected_uids: Optional[set[int]] = None,
 ) -> None:
     """Seed acyclic direct assignments downstream of known initial values.
 
@@ -1011,6 +1129,7 @@ def add_resolvable_direct_algebraic_initializers(
     :param init_vars: Unified explicit initialization equations, updated in place.
     :param direct_initializers: Available direct algebraic assignments.
     :param preserved_var_uids: Variables seeded by an external operating point.
+    :param cycle_rejected_uids: Optional set receiving every assignment rejected because it closes a cycle.
     :return: None.
     """
     runtime_var_uids: set[int] = set()
@@ -1067,7 +1186,10 @@ def add_resolvable_direct_algebraic_initializers(
                             pass
 
                     if creates_cycle:
-                        pass
+                        if cycle_rejected_uids is not None:
+                            cycle_rejected_uids.add(target_var.uid)
+                        else:
+                            pass
                     else:
                         init_vars[target_var] = target_expression
                         resolved_uids.add(target_var.uid)
@@ -1118,6 +1240,7 @@ def restore_seeded_equipment_boundaries(
 def build_explicit_init_graph(
         mdl: Block,
         preserved_var_uids: Optional[set[int]] = None,
+        cycle_rejected_uids: Optional[set[int]] = None,
 ) -> Tuple[Dict[Var, Union[Expr, Const]], Dict[Var, List[Var]], List[Var], Dict[Var, Union[Expr, Const]]]:
     """
     Build the unified dependency graph used by the explicit initializer.
@@ -1126,6 +1249,8 @@ def build_explicit_init_graph(
     :type mdl: Block
     :param preserved_var_uids: Optional externally seeded variables that direct
         algebraic assignments must consume without replacing.
+    :param cycle_rejected_uids: Optional set receiving every direct assignment
+        either cycle guard rejects.
     :return: Unified equation dictionary, dependency map, and topological order.
     :rtype: Tuple[Dict[Var, Union[Expr, Const]], Dict[Var, List[Var]], List[Var]]
     :raises RuntimeError: If a cross-variable cycle is detected.
@@ -1163,12 +1288,14 @@ def build_explicit_init_graph(
         init_vars=init_vars,
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
+        cycle_rejected_uids=cycle_rejected_uids,
     )
     add_resolvable_direct_algebraic_initializers(
         mdl=mdl,
         init_vars=init_vars,
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
+        cycle_rejected_uids=cycle_rejected_uids,
     )
     restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
 
@@ -1548,6 +1675,8 @@ def init_explicit_common(
         external_uid_values: Optional[Dict[int, float]] = None,
         event_params_array_seed: np.ndarray | None = None,
         verbose: bool = False,
+        circular_init_report: CircularInitializationReport | None = None,
+        device_name: str = "",
 ) -> ExplicitInitializationResult:
     """
     Run the universal explicit initialization core shared by RMS and EMT flows.
@@ -1586,6 +1715,9 @@ def init_explicit_common(
     :type external_uid_values: Optional[Dict[int, float]]
     :param event_params_array_seed: Optional complete runtime-parameter seed vector.
     :type event_params_array_seed: np.ndarray | None
+    :param circular_init_report: Problem-wide report of values derived from a cycle-rejected default;
+        None (EMT, PseudoTransient branches) tracks nothing.
+    :param device_name: Device owning ``mdl``, named in the report's warnings.
     :param verbose: Print initialization progress.
     :type verbose: bool
     :return: Transactional explicit-initialization result. The caller-owned
@@ -1663,10 +1795,68 @@ def init_explicit_common(
     dependencies: Dict[Var, List[Var]]
     topo_order: List[Var]
     init_event: Dict[Var, Union[Expr, Const]]
+    cycle_rejected_uids: set[int] | None = None if circular_init_report is None else set()
     dic_total, dependencies, topo_order, init_event = build_explicit_init_graph(
         mdl=mdl,
         preserved_var_uids=set(working_init_guess.keys()),
+        cycle_rejected_uids=cycle_rejected_uids,
     )
+
+    # A runtime parameter with a resolved value is taken as is (see the loop below), not evaluated.
+    evaluated_event_uids: set[int] = set(
+        variable.uid for variable in init_event
+        if not (variable.uid in working_event_param_init_dict and working_event_param_init_dict[variable.uid] is not None))
+    circular_marks: Dict[Var, Tuple[VarType | None, Tuple[Var, ...]]] = dict()
+    new_root_uids: set[int] = set()
+    if circular_init_report is None:
+        pass
+    else:
+        graph_uids: set[int] = set(variable.uid for variable in dic_total)
+        event_uids: set[int] = set(variable.uid for variable in init_event)
+        evaluated_uids: set[int] = set(uid for uid in graph_uids
+                                       if uid in evaluated_event_uids or uid not in event_uids)
+        stores: Tuple[Dict[int, float | int | complex | None], ...] = (
+            working_init_guess, working_diff_init_guess, working_event_param_init_dict)
+        new_root_uids = set(uid for uid in cycle_rejected_uids
+                            if uid not in graph_uids and uid not in working_init_guess)
+        root_uids: set[int] = set(new_root_uids)
+        held_uid: int
+        committed: bool
+        held_value: float | int | complex | None
+        for held_uid, (committed, held_value) in circular_init_report.held_values().items():
+            stored: List[float | int | complex | None] = list(
+                store[held_uid] for store in stores if held_uid in store and store[held_uid] is not None)
+            if held_uid in evaluated_uids:
+                pass
+            elif not committed:
+                # A rejected root stops being one as soon as any store holds a value for it.
+                if len(stored) == 0:
+                    root_uids.add(held_uid)
+                else:
+                    pass
+            elif len(stored) == 0 or stored[0] == held_value:
+                # A different stored value is a legitimate later re-seed.
+                root_uids.add(held_uid)
+            else:
+                pass
+        state_uids: set[int] = set(variable.uid for owner in mdl.get_all_blocks() for variable in owner.state_vars)
+
+        def kind_of(variable: Var) -> VarType | None:
+            """Role of one initialization entry for the report."""
+            if variable.uid in state_uids:
+                return VarType.State
+            elif variable in init_event:
+                return VarType.Parameter
+            elif variable.uid in uid2idx_diff:
+                return VarType.Differential
+            elif variable.uid in uid2idx_vars:
+                return VarType.Algebraic
+            else:
+                return None
+
+        circular_marks = _mark_circular_explicit_initialization(
+            dic_total=dic_total, topo_order=topo_order, init_event=init_event,
+            evaluated_event_uids=evaluated_event_uids, roots=root_uids, kind_of=kind_of)
 
     result: float | int | complex | None
     var: Var
@@ -1820,6 +2010,23 @@ def init_explicit_common(
     event_equation_index: int
     for event_equation_index in range(len(event_parameters_eqs)):
         event_parameters_eqs[event_equation_index] = working_event_parameters_eqs[event_equation_index]
+
+    if circular_init_report is None:
+        pass
+    else:
+        committed_values: Dict[int, float | int | complex | None] = dict()
+        evaluated_var: Var
+        for evaluated_var in topo_order:
+            if evaluated_var in init_event and evaluated_var.uid not in evaluated_event_uids:
+                pass
+            elif evaluated_var in init_event:
+                committed_values[evaluated_var.uid] = working_event_param_init_dict.get(evaluated_var.uid, None)
+            elif evaluated_var.uid in uid2idx_diff:
+                committed_values[evaluated_var.uid] = working_diff_init_guess.get(evaluated_var.uid, None)
+            else:
+                committed_values[evaluated_var.uid] = working_init_guess.get(evaluated_var.uid, None)
+        circular_init_report.commit(device_name=device_name, marks=circular_marks, roots=new_root_uids,
+                                    committed_values=committed_values)
 
     return ExplicitInitializationResult(
         init_guess=init_guess,
