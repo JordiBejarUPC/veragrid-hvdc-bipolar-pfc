@@ -1,0 +1,48 @@
+{
+  "purpose": "Native ElmLod exports and fault traces so src/tests never reads trunk/.",
+  "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native",
+  "source_commit": "65923ff1c3 (PabloDJ, 2026-11-13, Correct native DGS machine contracts and validate dynamic trajectories)",
+  "read_by": [
+    "FileFormats/PowerFactory/test_dgs_load_native_trajectories.py"
+  ],
+  "native_bytes_unmodified": true,
+  "excluded": "Files not read by these tests stay in trunk/; no IP-restricted data.",
+  "files": [
+    {
+      "file": "load_constant_power.dgs",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_constant_power.dgs",
+      "bytes": 2715,
+      "sha256": "fd7a133129570e6d85fe587d01601072715ad0751899689136ec5477e18ebe61"
+    },
+    {
+      "file": "load_constant_power.csv",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_constant_power.csv",
+      "bytes": 20798,
+      "sha256": "f576eb17ff8f02a1b7532b5c9588d6a3f381ab777a98e420aa9b837b72016880"
+    },
+    {
+      "file": "load_nonlinear_delay.dgs",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_nonlinear_delay.dgs",
+      "bytes": 2722,
+      "sha256": "34e527a47f8fc4de0b7d16dd99feac23ffee92f6bd8b992c8116cfd1e47152d9"
+    },
+    {
+      "file": "load_nonlinear_delay.csv",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_nonlinear_delay.csv",
+      "bytes": 30418,
+      "sha256": "f4f37a954f52341c63a713de19cc92c77f185136e37d078923edcfe0ab7d2869"
+    },
+    {
+      "file": "load_regulated.dgs",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_regulated.dgs",
+      "bytes": 2717,
+      "sha256": "7dffdc7e8082d2cb9e425754c7ff8218dce9bce478933e06798445f03424be75"
+    },
+    {
+      "file": "load_regulated.csv",
+      "source": "trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native/load_regulated.csv",
+      "bytes": 30632,
+      "sha256": "b3e29406556f7c46a509d297babd4d2cd1c4c8e0992babeabb350e56a3c72f83"
+    }
+  ]
+}

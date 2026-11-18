@@ -83,7 +83,7 @@ def test_invalid_native_parameters_are_rejected(options):
 
 
 
-NATIVE = Path(__file__).resolve().parents[4]/'trunk/power_factory_validation/dgs_contract_variants/data/native_elmlod_pf2024'
+NATIVE = Path(__file__).resolve().parents[4]/'src/tests/data/grids/DGS/native_elmlod_pf2024'
 RECORDS = [r for r in json.loads((NATIVE/'manifest.json').read_text())['files'] if r.get('code')==0]
 
 
