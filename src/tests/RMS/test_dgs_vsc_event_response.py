@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from trunk.power_factory_validation.dgs_contract_variants.audit_vsc_event_response import run_case
+from tests.RMS.dgs_vsc_event_response import run_case
 
 DATA = Path(__file__).resolve().parents[1]/'data/grids/DGS/hvdc_vsc_v1_complete_static_dynamic.dgs'
 

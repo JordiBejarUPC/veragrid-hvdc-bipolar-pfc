@@ -1,7 +1,6 @@
 """Native study-case fixtures and source-law startup coverage in the validation worktree."""
 import csv
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import pytest
@@ -13,15 +12,12 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_to_blocks import parse_dgs_block_definitions_from_circuit
+from tests.FileFormats.PowerFactory import dgs_runtime_audit as auditor
 
 ROOT = Path(__file__).resolve().parents[4]
 DATA = ROOT / 'src/tests/data/grids/DGS'
 SOURCE_LAWS = DATA / 'native_source_laws_pf2024'
 ADDITIONAL = DATA / 'native_additional_pf2024'
-_spec = importlib.util.spec_from_file_location(
-    'dgs_runtime_auditor', ROOT / 'trunk/power_factory_validation/dgs_contract_variants/audit_dgs_runtime.py')
-auditor = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(auditor)
 RECORDS = [(directory, record) for directory in [SOURCE_LAWS, ADDITIONAL, DATA/'native_genstat_complete_pf2024', DATA/'native_genstat_graph_pf2024']
            for record in json.loads((directory / 'manifest.json').read_text())['files']]
 
