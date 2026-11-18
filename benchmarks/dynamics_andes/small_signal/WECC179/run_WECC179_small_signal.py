@@ -23,6 +23,7 @@ import VeraGridEngine.api as gce
 from benchmarks.dynamics_andes.small_signal.small_signal_result_files import save_small_signal_result_files
 from benchmarks.dynamics_andes.small_signal.small_signal_results_comparison import compare_result_folders
 from benchmarks.dynamics_andes.small_signal.small_signal_timing import save_benchmark_timings
+from benchmarks.dynamics_andes.small_signal.small_signal_timing import veragrid_small_signal_timing_phase_names
 from benchmarks.dynamics_andes.fixtures import load_benchmark_grid
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import get_wecc179_andes_style_state_labels
 from benchmarks.dynamics_andes.small_signal.WECC179.wecc179_dynamic_model import load_wecc179_dynamic_tables
@@ -174,7 +175,7 @@ def run_wecc179_small_signal_repetition() -> tuple[np.ndarray, int, int]:
 
 
 def run_wecc179_small_signal(show_figures: bool = False) -> None:
-    """Run ten WECC179 repetitions, save their means and compare the result.
+    """Warm the complete workflow, then measure ten WECC179 repetitions.
 
     :param show_figures: Display figures after the PNG files have been saved.
     :return: None.
@@ -185,6 +186,12 @@ def run_wecc179_small_signal(show_figures: bool = False) -> None:
         (repetitions, len(phase_names)),
         dtype=float,
     )
+
+    # Warm the complete process once so no cold process or persistent-cache
+    # initialization enters the ten samples used by the benchmark statistics.
+    print("\nWECC179 small signal: full-workflow warm-up (excluded)")
+    run_wecc179_small_signal_repetition()
+
     state_count: int = 0
     mode_count: int = 0
     repetition_index: int

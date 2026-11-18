@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""Timing utilities for reproducible ANDES--VeraGrid RMS benchmarks."""
+"""Timing utilities for reproducible ANDES--VeraGrid small-signal benchmarks."""
 
 from __future__ import annotations
 
@@ -125,9 +125,9 @@ def benchmark_timing_metadata(
         "functions before its timed preparation, so this is not an internally equivalent phase.",
     )
     metadata["andes_system_setup"] = (
-        "engine_specific_workflow_component",
-        "ANDES system setup: arrays, per-unit data, DAE addresses, sparse patterns, references, and "
-        "connectivity; generated numerical calls are normally loaded during case_and_model_build.",
+        "excluded_prerequisite",
+        "ANDES system setup before power flow: arrays, per-unit data, DAE addresses, sparse "
+        "patterns, references, and connectivity. It is outside Full workflow.",
     )
     metadata["dynamic_initialization"] = (
         "engine_specific_workflow_component",
@@ -146,20 +146,23 @@ def benchmark_timing_metadata(
     )
     metadata["dynamic_problem_preparation"] = (
         "engine_specific_workflow_component",
-        "Complete engine-specific post-power-flow preparation. ANDES reuses pregenerated numerical "
-        "functions; VeraGrid constructs and compiles its RMS problem at this point.",
+        "Complete engine-specific preparation after power flow. ANDES performs TDS initialization "
+        "and benchmark state folding; VeraGrid constructs and compiles its RMS problem.",
     )
     metadata["dynamic_simulation_total"] = (
-        "post_power_flow_workflow_total",
-        "Engine-specific post-power-flow preparation plus the measured warm small-signal calculation.",
+        "full_workflow",
+        "Engine-specific dynamic-problem preparation plus the measured warm small-signal driver "
+        "call. CSV construction and result export are excluded.",
     )
     metadata["dynamic_results_total"] = (
-        "post_power_flow_results_total",
-        "Post-power-flow workflow total plus result-file export.",
+        "excluded_diagnostic",
+        "Full workflow plus result-file export; retained only as a diagnostic and never used for "
+        "an engine timing comparison.",
     )
     metadata["result_export"] = (
-        "result_export",
-        "Write the engine numerical result artifacts used by the comparator.",
+        "excluded_diagnostic",
+        "Write the engine numerical result artifacts used by the comparator; excluded from every "
+        "engine timing comparison.",
     )
     metadata["normal_workflow_unattributed_overhead"] = (
         "excluded_diagnostic",

@@ -23,7 +23,10 @@ The comparison scripts do **not** need to be run separately.
 Every generator and case runner performs **10 complete repetitions
 automatically**. Run each listed file once; do not launch it manually ten
 times. The repetition count is the visible `repetitions: int = 10` line near
-the start of its execution function.
+the start of its execution function. Before those ten measured repetitions,
+every small-signal generator and runner executes one complete excluded
+full-workflow warm-up. The warm-up is not written to `timing_samples.csv` and
+does not contribute to any reported statistic.
 
 ## Files to run, in order
 
@@ -126,14 +129,15 @@ A benchmark run writes numerical CSV/JSON results into these folders. Every
 system also gets a `results/timing_summary.txt`: small signal contains its
 complete phase breakdown, while RMS consolidates both the base and event
 breakdowns in one file. Each timing summary distinguishes the directly
-comparable calculation from the architecture-dependent post-power-flow
-workflow total and states exactly which operations belong to every phase.
+comparable calculation from the architecture-dependent Full workflow and
+states exactly which operations belong to every phase.
 Subcomponent rows are
 diagnostic detail already included in a parent phase, not extra time to add.
 The output artifacts include
 representative PNG figures and the summary tables presented in the two
-Markdown reports. The benchmark does not create or require `.veragrid`
-snapshots.
+Markdown reports. The runners load the shared `.veragrid` fixtures from
+`src/tests/data/dynamics_andes/`; they do not create duplicate case files
+inside the benchmark folders.
 
 Each engine result directory contains three timing levels:
 
@@ -150,24 +154,28 @@ small-signal timing table shows the same pair numerically. Median, minimum and
 maximum remain available in `timing_statistics.csv` for diagnosing noisy or
 atypical runs.
 
-Each repetition starts from a newly built or newly loaded case and a new
-dynamic problem. Small signal also executes one excluded warm-up calculation
-inside every repetition and measures the second calculation for both engines.
-The last repetition supplies the numerical trajectories, matrices and
-eigenvalues used for the agreement comparison; these deterministic numerical
-results are not averaged.
+Each measured repetition starts from a newly built or newly loaded case and a
+new dynamic problem. Before the ten small-signal repetitions, both engines run
+one complete excluded workflow to warm process, library and persistent caches.
+Inside every measured repetition, small signal also executes one excluded
+calculation warm-up and measures the second calculation for both engines. The
+last repetition supplies the numerical trajectories, matrices and eigenvalues
+used for the agreement comparison; these deterministic numerical results are
+not averaged.
 
 The directly comparable calculation stage is **RMS integration** for the
 time-domain benchmark and **small-signal calculation** for the modal benchmark.
-The separate **post-power-flow workflow total** adds each engine's own
-preparation stage. That total measures practical elapsed workflow time, but its
+The separate **Full workflow** adds each engine's own problem-preparation
+stage. It starts from an already solved power flow and ends when the dynamic
+driver returns. That total measures practical elapsed workflow time, but its
 preparation components are not internally equivalent: ANDES reuses
-pregenerated numerical functions, whereas VeraGrid constructs and compiles the
-RMS problem at this point. Case/model construction and power flow remain
-excluded. Result-file export is retained only as a diagnostic phase and is not
-added to a benchmark total. Script overhead, warm-ups, comparison and figure
-generation also remain outside. All reported durations are wall-clock times,
-not CPU times.
+pregenerated numerical functions and performs TDS initialization after power
+flow, whereas VeraGrid constructs and compiles the RMS problem at this point.
+ANDES system setup, case/model construction and power flow remain excluded.
+CSV construction and result-file export are retained only as
+diagnostic phases and are not added to a benchmark total. Script overhead,
+warm-ups, comparison and figure generation also remain outside. All reported
+durations are wall-clock times, not CPU times.
 
 For methodology and benchmark results, see [small_signal.md](small_signal.md)
 and [rms.md](rms.md).

@@ -32,16 +32,9 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory
+from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
-)
-from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
-    DgsRmsMeasurementBindingReport,
-    _connect_meter_aliases,
-    _get_physical_meter_terminal_side,
-    _get_veragrid_meter_name,
-    bind_dgs_rms_measurements,
 )
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
     _build_dgs_elmsym_fixed_injection_rms_template,
@@ -104,6 +97,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     IntMat,
     PowerFactoryVscType,
     StaCubic,
+    StaImea,
     TypLne,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
@@ -137,12 +131,7 @@ from VeraGridEngine.IO.dynamic_model_import_types import (
     DynamicModelImportSelectionRequest,
     DynamicModelImportSource,
 )
-from VeraGridEngine.Utils.Symbolic.block import (
-    Block,
-    DynamicModelContract,
-    RmsPhysicalMeterKind,
-    RmsTerminalSide,
-)
+from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
@@ -174,9 +163,6 @@ from VeraGridEngine.Templates.basic_block_runtime import (
 )
 from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
-)
-from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
-    build_rms_phase_locked_loop_block,
 )
 from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import (
     get_transformer2w_rms,
@@ -383,133 +369,88 @@ def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
     )
 
 
-@pytest.mark.parametrize("conflicting_alias", (False, True))
-def test_early_pll_meter_binding_preserves_canonical_output_ownership(
-        conflicting_alias: bool,
-) -> None:
-    """Finalize a stateful PLL without losing early consumer identity.
+def _import_test_dynamic_models(source: DgsCircuit, grid: MultiCircuit, logger: Logger) -> DynDgsParser:
+    """Run production dynamic-import phases with an explicitly varied source.
 
-    :param conflicting_alias: Whether two distinct early outputs claim the
-        same prepared PLL output, which must be rejected before mutation.
-    :return: None; verify ownership, startup, copy and declarative persistence.
+    :param source: Native graph with the condition exercised by the test.
+    :param grid: Physical circuit imported before applying the source variation.
+    :param logger: Import diagnostics.
+    :return: Parser retaining the conversion result for assertions.
     """
-    var_factory: VarFactory = VarFactory()
-    angle: Var = var_factory.add_var("measured_angle")
-    meter_name: str = _get_veragrid_meter_name(
-        meter_kind=RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
-        source_fid="42",
-    )
-    prepared: Block
-    native_outputs: dict[str, Var]
-    prepared, native_outputs = build_rms_phase_locked_loop_block(
-        vf=var_factory,
-        va=angle,
-        proportional_gain=200.0,
-        integral_gain=10000.0,
-        nominal_frequency_hz=50.0,
-        name=meter_name,
-    )
-    retained_output: Var = var_factory.add_var("controller_cosine")
-    early: Block = Block(
-        name=meter_name,
-        algebraic_vars=list([retained_output]),
-        algebraic_eqs=list([retained_output - Const(1.0)]),
-        out_vars=list([retained_output]),
-    )
-    controller: Block = Block(in_vars=list([retained_output]))
-    aliases: dict[str, Expr] = dict()
-    aliases["cosphi"] = native_outputs["cosphi"]
-    targets: dict[str, list[Var]] = dict()
-    targets["cosphi"] = list([retained_output])
-    if conflicting_alias:
-        # Both spellings are supported aliases for one native cosine. Their
-        # distinct early owners cannot both become that single solved output.
-        conflicting_output: Var = var_factory.add_var("other_controller_cosine")
-        early.algebraic_vars.append(conflicting_output)
-        early.algebraic_eqs.append(conflicting_output - Const(1.0))
-        early.out_vars.append(conflicting_output)
-        controller.in_vars.append(conflicting_output)
-        aliases["cosphi1"] = native_outputs["cosphi"]
-        targets["cosphi1"] = list([conflicting_output])
+    parser: DynDgsParser = DynDgsParser(source, grid, DynamicSimulationMode.RMS, logger)
+    parser.classify_static_dev_and_build_missing_models()
+    parser.prepare_dgs_logical_actuator_topology()
+    parser.dynamic_model_import.convert_and_add_templates()
+    parser.dynamic_model_import.apply_templates_to_devices()
+    parser.prepare_dgs_circuit_for_rms()
+    if not parser.dynamic_model_import.finalize_partitioned_roots():
+        parser.prepare_dgs_circuit_for_rms()
     else:
         pass
-    host: Block = Block(children=list([controller, early]))
-    host_before: dict[str, object] = host.to_dict()
-    prepared_before: dict[str, object] = prepared.to_dict()
-    state_uids: tuple[int, ...] = tuple(var.uid for var in prepared.state_vars)
-
-    connected_count: int = _connect_meter_aliases(
-        host_model=host,
-        targets_by_name=targets,
-        alias_expressions=aliases,
-        meter_name=meter_name,
-        meter_kind=RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
-        var_factory=var_factory,
-        prepared_meter_block=prepared,
-    )
-    if conflicting_alias:
-        assert connected_count == 0
-        assert host.to_dict() == host_before
-        assert prepared.to_dict() == prepared_before
-    else:
-        assert connected_count == 1
-        assert host.children[1] is prepared
-        assert prepared.uid == early.uid
-        assert tuple(var.uid for var in prepared.state_vars) == state_uids
-        assert any(var is retained_output for var in prepared.out_vars)
-        assert retained_output in prepared.init_eqs
-        assert retained_output.shared_ref is not None
-        assert controller.in_vars[0] is retained_output
-
-        # The same equation and variable ownership must survive both
-        # supported lifecycle operations, without serializing runtime objects.
-        restored: Block
-        for restored in (host.copy(), roundtrip_block(host)):
-            restored_meter: Block = restored.children[1]
-            assert tuple(var.uid for var in restored_meter.state_vars) == state_uids
-            assert sum(
-                var.uid == retained_output.uid
-                for owner in restored.get_all_blocks()
-                for var in owner.algebraic_vars
-            ) == 1
-            assert retained_output.uid in set(var.uid for var in restored_meter.init_eqs)
-            assert restored.children[0].in_vars[0].uid == retained_output.uid
+    parser.complete_model_references()
+    parser.dynamic_model_import.report_inputs_without_source()
+    return parser
 
 
-def test_physical_meter_terminal_side_rejects_invalid_ordinals() -> None:
-    """Reject unsupported DGS cubicle ordinals before building meter equations.
+def test_imported_pll_preserves_output_ownership_after_copy_and_roundtrip() -> None:
+    """Import the real PLL and preserve its consumers through persistence.
 
     :return: None.
     """
-    from_bus: Bus = Bus(name="From bus", is_dc=True)
-    to_bus: Bus = Bus(name="To bus")
-    converter: VSC = VSC(bus_from=from_bus, bus_to=to_bus)
-    branch: Line = Line(bus_from=from_bus, bus_to=to_bus)
-    invalid_terminal_index: int
+    grid: MultiCircuit = dgs_to_circuit(
+        str(_get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v2_complete_static_dynamic.dgs")),
+        use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    host: VSC = next(device for device in grid.vsc_devices
+                     if any(block.name == "Phase meter 266" for block in device.rms_model.get_all_blocks()))
+    meter: Block = next(block for block in host.rms_model.get_all_blocks() if block.name == "Phase meter 266")
+    assert meter.state_vars
+    output_uids: set[int] = set(variable.uid for variable in meter.out_vars)
+    state_uids: set[int] = set(variable.uid for variable in meter.state_vars)
 
-    assert _get_physical_meter_terminal_side(
-        source_device=converter,
-        source_terminal_index=0,
-    ) is RmsTerminalSide.TO
-    assert _get_physical_meter_terminal_side(
-        source_device=branch,
-        source_terminal_index=0,
-    ) is RmsTerminalSide.FROM
-    assert _get_physical_meter_terminal_side(
-        source_device=branch,
-        source_terminal_index=1,
-    ) is RmsTerminalSide.TO
-    for invalid_terminal_index in (-1, 2):
-        assert _get_physical_meter_terminal_side(
-            source_device=converter,
-            source_terminal_index=invalid_terminal_index,
-        ) is None
-        assert _get_physical_meter_terminal_side(
-            source_device=branch,
-            source_terminal_index=invalid_terminal_index,
-        ) is None
+    # Device duplication and persistence must preserve the imported ownership.
+    restored: Block
+    for restored in (host.rms_model.copy(), roundtrip_block(host.rms_model)):
+        restored_meter: Block = next(block for block in restored.get_all_blocks() if block.name == meter.name)
+        assert set(variable.uid for variable in restored_meter.state_vars) == state_uids
+        assert set(variable.uid for variable in restored_meter.out_vars) == output_uids
+        assert output_uids.issubset(set(variable.uid for block in restored.get_all_blocks()
+                                       if block is not restored_meter for variable in block.in_vars))
+        output_uid: int
+        for output_uid in output_uids:
+            owners: list[Block] = list(block for block in restored.get_all_blocks()
+                                      for variable in block.algebraic_vars if variable.uid == output_uid)
+            assert owners == list((restored_meter,))
+
+
+@pytest.mark.parametrize("terminal_index", (-1, 2))
+@pytest.mark.parametrize("source_is_converter", (False, True))
+def test_import_reports_current_meter_with_invalid_terminal(terminal_index: int, source_is_converter: bool) -> None:
+    """Reject invalid native cubicle terminals through the production parser.
+
+    :param terminal_index: Unsupported terminal ordinal in the native source.
+    :param source_is_converter: Whether to measure a converter or a passive branch.
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    measured_ids: set[str]
+    if source_is_converter:
+        measured_ids = set(device.idtag for device in grid.vsc_devices)
     else:
-        pass
+        measured_ids = set(device.idtag for device in grid.get_branches_iter(add_vsc=False, add_hvdc=False))
+    meter: StaImea = next(item for item in source.staimeas if item.outserv == 0
+                         and any(cubic.ID == item.pcubic and cubic.obj_id in measured_ids
+                                 for cubic in source.stacubics))
+    cubicle: StaCubic = next(item for item in source.stacubics if item.ID == meter.pcubic)
+    cubicle.obj_bus = terminal_index
+    logger: Logger = Logger()
+    _import_test_dynamic_models(source, grid, logger)
+    assert any(entry.msg == "DGS native RMS meter could not be resolved"
+               and entry.value == meter.ID for entry in logger.entries)
+    assert not any(block.name == "Current meter " + meter.ID
+                   for device in grid.vsc_devices for block in device.rms_model.get_all_blocks())
 
 
 class DgsSwitchEventProblem(EmtProblemTemplate):
@@ -1237,20 +1178,24 @@ def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
     ),
 )
 # Alex review required: converter controls use configured setpoints, never solved m:* columns.
+@pytest.mark.parametrize("use_dynamic_information", (False, True))
 def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
         file_name: str,
         second_active_power_setpoint: float,
         first_dc_voltage_setpoint: float,
+        use_dynamic_information: bool,
 ) -> None:
     """Build generic HVDC converters from configured targets, never ``m:*`` results.
 
     :param file_name: Exact tracked fixture name.
     :param second_active_power_setpoint: Configured active-power target of converter two.
     :param first_dc_voltage_setpoint: Configured DC voltage converted to the bus base.
+    :param use_dynamic_information: Whether to assemble the dynamic measurement graph too.
     :return: None.
     """
     dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
-    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
+    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path), use_dynamic_information=use_dynamic_information,
+                                         dynamic_simulation_mode=DynamicSimulationMode.RMS)
     first_converter: VSC = circuit.vsc_devices[0]
     second_converter: VSC = circuit.vsc_devices[1]
 
@@ -4170,136 +4115,36 @@ def test_direct_dynamic_import_excludes_every_empty_or_duplicate_root_fid() -> N
     )
 
 
-def test_rms_measurement_binding_rejects_a_duplicated_root_with_a_shell() -> None:
-    """Do not treat a prepared standard RMS shell as DGS activation evidence.
+def test_import_rejects_duplicate_dynamic_root() -> None:
+    """Reject duplicate source identities through the production parser.
 
     :return: None.
     """
-    dgs_circuit: DgsCircuit = DgsCircuit()
-    dgs_circuit.parse_dgs(
-        str(
-            _get_complete_hvdc_vsc_dgs_path(
-                file_name="hvdc_vsc_v1_complete_static_dynamic.dgs",
-            )
-        )
-    )
-    source_root: ElmComp = dgs_circuit.elmcomps[0]
-    duplicate_root: ElmComp = ElmComp()
-    duplicate_root.ID = source_root.ID
-    duplicate_root.loc_name = "Duplicate measurement root"
-    duplicate_root.typ_id = source_root.typ_id
-    duplicate_root.pblk = list(source_root.pblk)
-    duplicate_root.pelm = list(source_root.pelm)
-    dgs_circuit.elmcomps = [source_root, duplicate_root]
-
-    host_source_id: str | None = None
-    direct_entry: ElmCompInstanceEntry
-    for direct_entry in extract_elmcomp_direct_instances(
-            circuit=dgs_circuit,
-            root_element=source_root,
-    ):
-        if direct_entry.element_kind == "ElmVscmono":
-            host_source_id = direct_entry.element_id
-        else:
-            pass
-    assert host_source_id is not None
-
-    destination: MultiCircuit = MultiCircuit()
-    dc_bus: Bus = Bus(name="DC host bus", is_dc=True)
-    ac_bus: Bus = Bus(name="AC host bus")
-    destination.add_bus(dc_bus)
-    destination.add_bus(ac_bus)
-    physical_host: VSC = VSC(
-        bus_from=dc_bus,
-        bus_to=ac_bus,
-        idtag=host_source_id,
-    )
-    destination.add_vsc(physical_host)
-    prepared_shell: RmsModelTemplate = RmsModelTemplate(
-        name="Prepared standard shell",
-    )
-    shell_var: Var = Var(name="shell_signal")
-    prepared_shell.block = Block(
-        name="Prepared standard shell",
-        algebraic_vars=[shell_var],
-        algebraic_eqs=[shell_var],
-    )
-    physical_host.rms_template = prepared_shell
-
-    report: DgsRmsMeasurementBindingReport = bind_dgs_rms_measurements(
-        circuit=destination,
-        dgs_circuit=dgs_circuit,
-        templates_by_root_dgs_id={source_root.ID: prepared_shell},
-        child_blocks_by_root_and_slot_id=dict(),
-        logger=Logger(),
-    )
-
-    assert report.get_bound_meter_count() == 0
-    assert report.get_bound_signal_count() == 0
-    assert report.get_skipped_meter_count() == 0
-    assert report.get_failed_meter_count() == 0
-
-
-def test_rms_measurement_binding_reports_active_meter_without_host() -> None:
-    """Fail closed when an active supported root has no resolvable RMS host.
-
-    :return: None.
-    """
-    dgs_circuit: DgsCircuit = DgsCircuit()
-    dgs_circuit.parse_dgs(
-        str(
-            _get_complete_hvdc_vsc_dgs_path(
-                file_name="hvdc_vsc_v1_complete_static_dynamic.dgs",
-            )
-        )
-    )
-    source_root: ElmComp | None = None
-    candidate_root: ElmComp
-    for candidate_root in dgs_circuit.elmcomps:
-        candidate_entry: ElmCompInstanceEntry
-        for candidate_entry in extract_elmcomp_direct_instances(
-                circuit=dgs_circuit,
-                root_element=candidate_root,
-        ):
-            if (
-                    source_root is None
-                    and int(candidate_root.outserv) == 0
-                    and candidate_entry.element_kind in (
-                        "StaVmea",
-                        "StaImea",
-                        "StaPqmea",
-                        "ElmPhi",
-                    )
-            ):
-                source_root = candidate_root
-            else:
-                pass
-    assert source_root is not None
-    prepared_template: RmsModelTemplate = RmsModelTemplate(
-        name="Registered active controller",
-    )
-    templates_by_root_id: dict[str, RmsModelTemplate] = dict()
-    templates_by_root_id[source_root.ID] = prepared_template
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v1_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    root: ElmComp = source.elmcomps[0]
+    source.elmcomps.append(copy.deepcopy(root))
     logger: Logger = Logger()
+    with pytest.raises(ValueError, match="DGS element FID is duplicated"):
+        _import_test_dynamic_models(source, grid, logger)
 
-    report: DgsRmsMeasurementBindingReport = bind_dgs_rms_measurements(
-        circuit=MultiCircuit(),
-        dgs_circuit=dgs_circuit,
-        templates_by_root_dgs_id=templates_by_root_id,
-        child_blocks_by_root_and_slot_id=dict(),
-        logger=logger,
-    )
-    host_warnings: list[LogEntry] = list(
-        entry
-        for entry in logger.entries
-        if entry.msg == "DGS native RMS meter has no unique active host"
-    )
 
-    assert source_root.outserv == 0
-    assert report.get_bound_meter_count() == 0
-    assert report.get_bound_signal_count() == 0
-    assert report.get_failed_meter_count() > 0
-    assert len(host_warnings) == report.get_failed_meter_count()
+def test_import_reports_dynamic_root_without_physical_host() -> None:
+    """An absent physical host cannot activate an imported controller template.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v1_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    grid.vsc_devices.clear()
+    logger: Logger = Logger()
+    parser: DynDgsParser = _import_test_dynamic_models(source, grid, logger)
+    assert not parser.conversion_result.templates_by_root_dgs_id
+    assert logger.warning_count() > 0 or logger.error_count() > 0
 
 
 def test_dgs_dynamic_import_catalog_reports_live_graphical_binding_gaps() -> None:

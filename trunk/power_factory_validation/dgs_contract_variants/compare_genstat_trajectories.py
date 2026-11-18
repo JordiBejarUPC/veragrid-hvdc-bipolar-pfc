@@ -47,29 +47,18 @@ def run_veragrid(directory, case, mode, output, step, fault_meter_kcl=False, leg
     if hashlib.sha256(path.read_bytes()).hexdigest() != case['sha256']:
         raise ValueError('Native DGS hash mismatch')
     source = DgsCircuit(); source.parse_dgs(str(path))
-    fault = None
-    from unittest.mock import patch
-    from VeraGridEngine.IO.dgs import dgs_rms_measurement_binding as binding
-    original_bind = binding.bind_dgs_rms_measurements
-
-    def bind_with_complete_topology(*args, **kwargs):
-        nonlocal fault
-        circuit = kwargs['circuit']
-        if case['event']['kind'] == 'three_phase_fault' and not legacy_late_fault:
-            if fault is not None:
-                raise ValueError('Unexpected repeated final measurement binding')
-            fault_bus = next(bus for bus in circuit.buses if bus.name == case['event']['bus'])
-            fault = gce.Shunt(name='Trajectory fault', G=0., B=0.)
-            circuit.add_shunt(fault_bus, fault)
-            fault.rms_template = get_shunt_template(circuit.var_factory, name='Trajectory fault RMS', phasor=False)
-        report = original_bind(*args, **kwargs)
-        return report
-
-    # Test-harness interception: complete the topology before the importer's
-    # final physical measurement binding, without altering the production API.
-    with patch.object(binding, 'bind_dgs_rms_measurements', bind_with_complete_topology):
-        grid = dgs_to_circuit(str(path), use_dynamic_information=True,
-                              dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    fault: gce.Shunt | None = None
+    # Import through the production entry point. Historical topology-order
+    # interventions must not intercept or recreate the measurement phase.
+    if case["event"]["kind"] == "three_phase_fault" and not legacy_late_fault:
+        raise ValueError(
+            "Topology-first fault comparison requires the fault shunt in the source DGS; "
+            "use --legacy-late-fault only for the historical post-import intervention")
+    else:
+        pass
+    grid: gce.MultiCircuit = dgs_to_circuit(
+        str(path), use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
     host = next(device for device in grid.static_generators if device.name == 'AMD_PV_Converter_CT_EQ')
     poi = next(bus for bus in grid.buses if bus.name == 'PC_AMD_34.5')
     controller = next(block for block in host.rms_model.get_all_blocks() if block.name == 'PPC_FINAL2')
@@ -124,13 +113,6 @@ def run_veragrid(directory, case, mode, output, step, fault_meter_kcl=False, leg
     meter_source = next(meter for meter in source.stapqmeas if meter.loc_name == 'medicion POI')
     meter = next(block for block in host.rms_model.get_all_blocks() if block.name == f'Power meter {meter_source.ID}')
     meter_uses_switch_mapping = None
-    if case['event']['kind'] == 'three_phase_fault' and not legacy_late_fault:
-        measured_switch = next(device for device in grid.switch_devices if device.name == 'CB_AMD')
-        mapped_q_uids = {measured_switch.rms_model.external_mapping[ref].uid for ref in [Ref.Qf, Ref.Qt]}
-        meter_dependency_uids = {variable.uid for equation in meter.algebraic_eqs for variable in equation.get_vars()}
-        meter_uses_switch_mapping = bool(mapped_q_uids & meter_dependency_uids)
-        if not meter_uses_switch_mapping:
-            raise ValueError('Topology-first meter must read the measured switch external_mapping Qf/Qt')
     if fault_meter_kcl and mode == 'disturbance' and case['event']['kind'] == 'three_phase_fault':
         # Diagnostic intervention: the imported switch-flow relay was bound
         # before the artificial fault shunt was added to its junction.
