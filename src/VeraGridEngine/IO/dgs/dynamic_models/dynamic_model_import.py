@@ -37,10 +37,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     _build_voltage_alias_expressions,
     _build_current_alias_expressions,
     _build_power_alias_expressions,
-    _build_pll_alias_expressions,
     _resolve_cubicle_source,
-    _connect_meter_aliases,
-    _translate_slot_blocks_to_runtime,
     _build_exact_meter_targets,
     _build_dynamic_device_index,
     _build_bus_index,
@@ -239,6 +236,25 @@ class _DgsRmsMeasurementSpec:
         self.connections: List[_DgsRmsMeasurementConnection] = connections
         self.use_stationary_reference: bool = use_stationary_reference
 
+
+
+class _DgsMeasurementSource:
+    """Retain a physical signal endpoint until its device instance is installed."""
+
+    __slots__ = ("device", "reference", "variable")
+
+    def __init__(self, device: DynamicDevice, reference: VarPowerFlowReferenceType,
+                 variable: Var) -> None:
+        """Keep the source identity independently of template duplication.
+
+        :param device: Physical device supplying the measured quantity.
+        :param reference: Quantity on that device's physical interface.
+        :param variable: Factory endpoint feeding the measurement aliases.
+        :return: None.
+        """
+        self.device: DynamicDevice = device
+        self.reference: VarPowerFlowReferenceType = reference
+        self.variable: Var = variable
 
 
 class DgsDynamicTemplateConversionResult:
@@ -1454,7 +1470,8 @@ class DynamicModelImport:
     """
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
-                 "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id")
+                 "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id",
+                 "_measurement_sources")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1475,6 +1492,7 @@ class DynamicModelImport:
         self.block_metadata: Dict[int, Dict[str, bool | int | float | str | None]] = dict()
         self._import_metadata: DgsImportMetadata = DgsImportMetadata(self.block_metadata)
         self._template_factories: Dict[int, VarFactory] = dict()
+        self._measurement_sources: Dict[Tuple[str, VarPowerFlowReferenceType], _DgsMeasurementSource] = dict()
         # Root selection queries the same source graph for every composite.
         # Index it once so a large DGS export does not rescan every element
         # for each physical host and each candidate owner.
@@ -1834,7 +1852,52 @@ class DynamicModelImport:
                 return False
             assign_import_template(source, template)
             self._circuit.add_rms_model(template)
-        return not source.rms_model.empty()
+        return not source.rms_model.empty() or isinstance(source, (InjectionParent, VSC))
+
+    def _measurement_source_model(self, device: DynamicDevice) -> Block:
+        """Expose stable physical endpoints before the source is instantiated.
+
+        :param device: Measured physical device identified by the DGS cubicle.
+        :return: Interface whose quantities feed factory connection chains.
+        """
+        references: Tuple[VarPowerFlowReferenceType, ...]
+        if isinstance(device, VSC):
+            references = (VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt)
+        elif isinstance(device, BranchParent):
+            references = (VarPowerFlowReferenceType.Pf, VarPowerFlowReferenceType.Qf,
+                          VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt)
+        else:
+            references = (VarPowerFlowReferenceType.P, VarPowerFlowReferenceType.Q)
+        model: Block = Block()
+        reference: VarPowerFlowReferenceType
+        for reference in references:
+            key: Tuple[str, VarPowerFlowReferenceType] = (str(device.idtag), reference)
+            source: _DgsMeasurementSource | None = self._measurement_sources.get(key, None)
+            if source is None:
+                # The endpoint has no local bus reference: its device and side,
+                # rather than the consuming model's host, determine its source.
+                variable: Var = self._circuit.var_factory.add_var(
+                    name=f"measurement_{device.idtag}_{reference.name}")
+                source = _DgsMeasurementSource(device, reference, variable)
+                self._measurement_sources[key] = source
+            else:
+                pass
+            model.external_mapping[reference] = source.variable
+        return model
+
+    def connect_measurement_sources(self) -> None:
+        """Connect existing measurement endpoints to installed physical variables.
+
+        :return: None. No measurement block or equation is constructed here.
+        """
+        source: _DgsMeasurementSource
+        for source in self._measurement_sources.values():
+            physical: Var | None = source.device.rms_model.external_mapping.get(source.reference, None)
+            if physical is None:
+                pass
+            else:
+                self._circuit.var_factory.add_connection(
+                    var_to_subs=source.variable, incoming_var=physical)
 
     def _bind_native_meter_network_expression(self, spec: _DgsRmsMeasurementSpec, expression: Expr) -> Expr:
         """Retain exact remote device variables across reusable template copies.
@@ -1843,9 +1906,10 @@ class DynamicModelImport:
         explicit network edge owns them. A local Pf/Vm reference could otherwise
         rebind a remote meter to the converter during equipment assembly.
         """
-        substitutions: Dict[Var, Var] = {}
+        substitutions: Dict[Var, Var] = dict()
+        physical_variable: Var
         for physical_variable in expression.get_vars():
-            terminal_alias = self._circuit.var_factory.add_var(
+            terminal_alias: Var = self._circuit.var_factory.add_var(
                 f'meter_{spec.source_fid}_{physical_variable.name}')
             self._circuit.var_factory.add_network_connection(terminal_alias, physical_variable)
             substitutions[physical_variable] = terminal_alias
@@ -1894,23 +1958,35 @@ class DynamicModelImport:
                 _build_dynamic_device_index(self._circuit), _build_bus_index(self._circuit))
             if source is None or bus is None or terminal is None:
                 return None
-            if isinstance(source, VSC) and spec.physical_references:
-                # Exact native AC-terminal current with the selected output base.
-                outputs = build_rms_current_meter_outputs_from_pq(
+            else:
+                pass
+            if (isinstance(source, VSC) and spec.physical_references
+                    and all(reference in physical_inputs_by_reference for reference in references)):
+                # Local converter terminals use the same declared interface as
+                # the equipment, so ordinary template assignment supplies Vm/Va.
+                outputs: Dict[str, Expr] = build_rms_current_meter_outputs_from_pq(
                     physical_inputs_by_reference[references[0]], physical_inputs_by_reference[references[1]],
                     physical_inputs_by_reference[references[2]], physical_inputs_by_reference[references[3]])
                 if meter.i_mode == 1 and float(source.rate) <= 0.0:
                     raise ValueError('Native converter current meter requires a positive connected-element rating')
-                scale = (-float(self._circuit.Sbase)/float(source.rate) if meter.i_mode == 1
-                         else -_get_ac_current_meter_unit_scale(meter, bus, float(self._circuit.Sbase)))
-                native_name = next((name for name in outputs if name.lower() == normalized_name), None)
-                return Const(scale)*outputs[native_name] if native_name is not None else None
+                else:
+                    pass
+                scale: float = (-float(self._circuit.Sbase) / float(source.rate) if meter.i_mode == 1
+                                else -_get_ac_current_meter_unit_scale(meter, bus, float(self._circuit.Sbase)))
+                native_name: str | None = next((name for name in outputs if name.lower() == normalized_name), None)
+                if native_name is None:
+                    return None
+                else:
+                    return Const(scale) * outputs[native_name]
+            else:
+                pass
             if not self._prepare_native_passive_meter_source(source):
                 return None
             if bus.rms_model.empty():
                 initialize_bus_rms(bus, self._circuit.var_factory)
             expression = _build_current_alias_expressions(
-                meter, [alias_name], bus, source, terminal, float(self._circuit.Sbase), host_model).get(alias_name)
+                meter, [alias_name], bus, source, terminal, float(self._circuit.Sbase), host_model,
+                source_model=self._measurement_source_model(source)).get(alias_name)
             return self._bind_native_meter_network_expression(spec, expression) if expression is not None else None
         if spec.meter_kind is RmsPhysicalMeterKind.POWER:
             power_meter: StaPqmea | None
@@ -1921,7 +1997,7 @@ class DynamicModelImport:
             if power_meter is None or power_meter.outserv != 0:
                 pass
             else:
-                if not references and spec.host_device is not None:
+                if spec.host_device is not None:
                     source, bus, terminal = _resolve_cubicle_source(
                         power_meter.pcubic, _build_dgs_element_index(self._dgs_circuit),
                         _build_dynamic_device_index(self._circuit), _build_bus_index(self._circuit))
@@ -1929,7 +2005,10 @@ class DynamicModelImport:
                             and self._prepare_native_passive_meter_source(source)):
                         native_expression = _build_power_alias_expressions(
                             power_meter, [alias_name], source, terminal, float(self._circuit.Sbase),
-                            self._circuit, spec.host_device, self._import_metadata).get(alias_name)
+                            self._circuit, spec.host_device, self._import_metadata,
+                            native_source=self._source_element_by_id.get(str(source.idtag), None),
+                            source_model=self._measurement_source_model(source),
+                            host_model=self._measurement_source_model(spec.host_device)).get(alias_name)
                         if native_expression is not None:
                             return self._bind_native_meter_network_expression(spec, native_expression)
                 orientation: float = 1.0 if power_meter.i_orient == 0 else -1.0
@@ -2052,9 +2131,13 @@ class DynamicModelImport:
         replaced_input_object_ids: Set[int] = set()
         spec: _DgsRmsMeasurementSpec
         for spec in native_specs:
-            required_references: List[VarPowerFlowReferenceType] = (
-                _get_native_dgs_measurement_physical_references(spec=spec)
-            )
+            # Keep explicitly resolved local terminals. Remote native sources
+            # use factory connections rather than inferred host references.
+            required_references: List[VarPowerFlowReferenceType]
+            if spec.host_device is not None and isinstance(spec.meter_element, (ElmPhi, StaVmea, StaImea, StaPqmea)):
+                required_references = list(spec.physical_references)
+            else:
+                required_references = _get_native_dgs_measurement_physical_references(spec=spec)
             required_reference: VarPowerFlowReferenceType
             for required_reference in required_references:
                 _get_or_create_dgs_physical_input(
@@ -2124,6 +2207,7 @@ class DynamicModelImport:
                             spec=spec,
                             alias_name=connection.alias_name,
                             physical_inputs_by_reference=physical_inputs_by_reference,
+                            host_model=block,
                         )
                     )
                     if source_expression is None:
@@ -2172,7 +2256,16 @@ class DynamicModelImport:
                     connected_count += 1
 
             if connected_count == 0:
-                pass
+                # Disabled native meters retain their receiver fallback; they
+                # do not represent an unresolved active physical source.
+                if isinstance(spec.meter_element, (StaVmea, StaImea, StaPqmea)) and spec.meter_element.outserv != 0:
+                    pass
+                else:
+                    self._logger.add_warning(
+                        msg="DGS native RMS meter could not be resolved",
+                        device=spec.source_name,
+                        value=spec.source_fid,
+                    )
             else:
                 block.children.append(measurement_block)
                 if variable_bindings is not None:
@@ -2196,7 +2289,8 @@ class DynamicModelImport:
         :param variable_bindings: Correspondence for parser-built models; absent for whole-device templates.
         :return: None.
         """
-        measurement_var_factory: VarFactory = VarFactory()
+        measurement_var_factory: VarFactory = (
+            VarFactory() if variable_bindings is None else variable_bindings.factory)
         physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var] = dict()
         replaced_input_object_ids: Set[int] = (
             self._materialize_native_dgs_rms_measurements(
@@ -3263,36 +3357,35 @@ class DynamicModelImport:
             parts[0].control.add(original)
         else:
             pass
-        # Reserve native measurement producers before assembling equipment. Their
-        # actual physical expressions are bound once standard network shells exist.
+        # Identify and build real measurements once, before equipment assembly.
+        # The same materializer owns the equations for single- and multi-host
+        # roots; partitioning only chooses the owner of the resulting block.
         meter_view: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
             aggregate, direct.child_block_by_slot_id, direct.graphical_tree_by_slot_id,
-            list(entry for entry in direct.direct_entries if entry.element_kind not in ("ElmDsl", "ElmComp")))
-        specs: List[_DgsRmsMeasurementSpec] = self._collect_native_dgs_rms_measurement_specs(root_element, meter_view, None)
+            list(entry for entry in direct.direct_entries if entry.element_kind not in ("ElmDsl", "ElmComp")),
+            variable_bindings=direct.variable_bindings)
+        meter_view.instance_path = direct.instance_path
+        specs: List[_DgsRmsMeasurementSpec] = self._collect_native_dgs_rms_measurement_specs(
+            root_element, meter_view, None)
         spec: _DgsRmsMeasurementSpec
         for spec in specs:
             meter_entries: List[ElmCompInstanceEntry] = list(entry for entry in direct.direct_entries
                 if entry.element_id == spec.source_fid or entry.slot_id == spec.source_fid)
-            if len(meter_entries) != 1 or meter_entries[0].slot_id is None:
-                raise ValueError("Native measurement has no unique source slot")
-            else:
-                slot_id: str = meter_entries[0].slot_id
-                part: DgsModelPartition = next(candidate for candidate in parts if slot_id in candidate.slots)
-                outputs: Dict[str, Var] = dict()
-                substitutions: Dict[Var, Var] = dict()
-                connection: _DgsRmsMeasurementConnection
-                for connection in spec.connections:
-                    _remove_meter_target_fallback_ownership(aggregate, connection.target_var)
-                    if connection.alias_name not in outputs:
-                        outputs[connection.alias_name] = connection.target_var
-                    else:
-                        substitutions[connection.target_var] = outputs[connection.alias_name]
-                aggregate.update_model_bulk(substitutions)
-                meter: Block = Block(name=spec.source_name, out_vars=list(outputs.values()),
-                                     algebraic_vars=list(outputs.values()),
-                                     algebraic_eqs=list(variable - Const(0.0) for variable in outputs.values()))
+            slot_id: str = str(meter_entries[0].slot_id)
+            part: DgsModelPartition = next(candidate for candidate in parts if slot_id in candidate.slots)
+            spec.host_device = part.device
+            child_count: int = len(aggregate.children)
+            self._materialize_native_dgs_rms_measurements(
+                block=aggregate, native_specs=list((spec,)),
+                physical_inputs_by_reference=dict(),
+                var_factory=direct.variable_bindings.factory,
+                variable_bindings=direct.variable_bindings)
+            measurement_children: List[Block] = aggregate.children[child_count:]
+            del aggregate.children[child_count:]
+            for meter in measurement_children:
                 part.control.add(meter)
-                direct.child_block_by_slot_id[slot_id] = meter
+                for meter_entry in meter_entries:
+                    direct.child_block_by_slot_id[str(meter_entry.slot_id)] = meter
         for part in parts:
             _apply_composite_child_interface_if_missing(part.control)
             context: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
@@ -3372,89 +3465,19 @@ class DynamicModelImport:
         return successful
 
     def _finalize_partitioned_root(self, root_id: str, parts: List[DgsModelPartition]) -> None:
-        """Connect final instance UIDs and resolve exact physical meter expressions.
+        """Connect final instances without rebuilding their measurement blocks.
 
         :param root_id: Source composite identity.
         :param parts: Constructed and activated equipment partitions.
         :return: None.
         """
-        runtime_slots: Dict[str, Block] = dict()
-        canonical_slots: Dict[str, Block] = self._conversion_result.child_blocks_by_root_and_slot_id[root_id]
         part: DgsModelPartition
         for part in parts:
             copy_partition_diagrams(part.template.block, part.device.rms_model)
-            runtime_slots.update(_translate_slot_blocks_to_runtime(part.template.block, part.device.rms_model,
-                                                                   canonical_slots))
         connect_dgs_partitions(parts, self._circuit.var_factory)
-        source_root: ElmComp = next(root for root in self._dgs_circuit.elmcomps if root.ID == root_id)
-        entries: List[ElmCompInstanceEntry] = get_unique_elmcomp_slot_entries(
-            extract_elmcomp_direct_instances(self._dgs_circuit, source_root))
-        view: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
-            Block(), runtime_slots, dict(), list(entry for entry in entries
-                                                  if entry.element_kind not in ("ElmDsl", "ElmComp")))
-        specs: List[_DgsRmsMeasurementSpec] = self._collect_native_dgs_rms_measurement_specs(source_root, view, None)
-        elements: Dict[str, DGSElement] = _build_dgs_element_index(self._dgs_circuit)
-        all_devices: dict = self._circuit.get_all_elements_dict()[0]
-        devices: Dict[str, DynamicDevice] = dict((key, value) for key, value in all_devices.items()
-                                                if isinstance(value, DynamicDevice))
-        buses: Dict[str, Bus] = dict((bus.idtag, bus) for bus in self._circuit.buses)
-        spec: _DgsRmsMeasurementSpec
-        for spec in specs:
-            entry: ElmCompInstanceEntry = next(entry for entry in entries
-                if entry.element_id == spec.source_fid or entry.slot_id == spec.source_fid)
-            part = next(candidate for candidate in parts if entry.slot_id in candidate.slots)
-            meter: DGSElement | None = spec.meter_element
-            names: List[str] = list(dict.fromkeys(connection.alias_name for connection in spec.connections))
-            aliases: Dict[str, Expr] = dict()
-            prepared: Block | None = None
-            if isinstance(meter, StaVmea):
-                bus: Bus | None = buses.get(_resolve_terminal_id(str(meter.pbusbar).lstrip('#'),
-                              _build_dgs_element_index(self._dgs_circuit)), None)
-                if bus is not None:
-                    aliases = _build_voltage_alias_expressions(meter, names, bus)
-                else:
-                    raise ValueError(f"Unresolved DGS voltage measurement terminal: {spec.source_fid}")
-            elif isinstance(meter, (StaImea, StaPqmea)):
-                measured_device: DynamicDevice | None
-                measured_bus: Bus | None
-                terminal: int | None
-                measured_device, measured_bus, terminal = _resolve_cubicle_source(
-                    str(meter.pcubic).lstrip('#'), elements, devices, buses)
-                if measured_device is None or measured_bus is None or terminal is None:
-                    raise ValueError(f"Unresolved DGS measurement cubicle: {spec.source_fid}")
-                elif isinstance(meter, StaImea):
-                    aliases = _build_current_alias_expressions(meter, names, measured_bus, measured_device,
-                        terminal, float(self._circuit.Sbase), host_model=part.device.rms_model)
-                else:
-                    aliases = _build_power_alias_expressions(meter, names, measured_device, terminal,
-                        float(self._circuit.Sbase), self._circuit, part.device, self._import_metadata)
-            elif isinstance(meter, ElmPhi):
-                bus = buses.get(_resolve_terminal_id(str(meter.pbusbar).lstrip('#'),
-                              _build_dgs_element_index(self._dgs_circuit)), None)
-                if bus is not None or spec.use_stationary_reference:
-                    aliases, prepared = _build_pll_alias_expressions(self._circuit, names,
-                        part.device.bus if bus is None else bus, meter, spec.source_fid, spec.use_stationary_reference)
-                else:
-                    raise ValueError(f"Unresolved DGS PLL terminal: {spec.source_fid}")
-            else:
-                raise ValueError(f"Unsupported partitioned DGS measurement: {spec.source_fid}")
-            targets: Dict[str, List[Var]] = dict()
-            connection: _DgsRmsMeasurementConnection
-            for connection in spec.connections:
-                if connection.alias_name not in targets:
-                    targets[connection.alias_name] = list()
-                else:
-                    pass
-                targets[connection.alias_name].append(connection.target_var)
-            if set(aliases) != set(targets):
-                raise ValueError(f"Incomplete partitioned DGS measurement outputs: {spec.source_fid}")
-            else:
-                connected: int = _connect_meter_aliases(part.device.rms_model, targets, aliases, spec.source_name,
-                    spec.meter_kind, self._circuit.var_factory, prepared, self._import_metadata)
-                if connected == 0:
-                    raise ValueError(f"DGS partition measurement could not be connected: {spec.source_fid}")
-                else:
-                    pass
+        # All equations were created before partitioning. Only the physical
+        # endpoints and inter-instance edges remain to be connected here.
+        self.connect_measurement_sources()
         # Persist the completed graph, including interconnection nodes, using
         # existing UID/factory semantics. No import plan survives in runtime.
         for part in parts:
@@ -3466,7 +3489,7 @@ class DynamicModelImport:
                 owner.post_init_seed_eqs = dict(owner.post_init_seed_eqs.items())
             build_partition_diagram_connections(part.device.rms_model)
             part.template.block = part.device.rms_model.copy()
-        self._logger.add_info(msg="DGS partition interconnections and measurements finalized", device=source_root.loc_name,
+        self._logger.add_info(msg="DGS partition interconnections and measurements finalized", device=root_id,
                               value=f"devices={len(parts)}")
 
     def _convert_single_direct_root(self, root_id: str, root_element: ElmComp,
@@ -3651,6 +3674,11 @@ class DynamicModelImport:
 
         if self._target_domain == DynamicSimulationMode.RMS:
             self._apply_uncontrolled_native_machines()
+            # Every installed source now owns its final physical variables.
+            # Factory propagation completes remote aliases in either host order.
+            self.connect_measurement_sources()
+        else:
+            pass
 
         self._logger.add_info(
             msg="DGS dynamic device assignment completed",
@@ -3851,7 +3879,8 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
     for child_block in block.children:
         # Preserve the child order so imported reusable-template ports stay stable.
         for input_var in child_block.in_vars:
-            if input_var.uid in input_vars_by_uid or input_var in intern_connected_vars_list:
+            if (input_var.uid in input_vars_by_uid or input_var in intern_connected_vars_list
+                    or input_var.network_conn):
                 pass
             else:
                 input_vars_by_uid[input_var.uid] = input_var
