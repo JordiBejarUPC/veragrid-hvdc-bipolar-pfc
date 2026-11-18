@@ -42,6 +42,7 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimula
 from VeraGridEngine.basic_structures import Logger
 
 DATA = Path(__file__).resolve().parents[4] / 'trunk/native_options_pf2024'
+NINE_BUS_DATA = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_nine_bus_pf2024'
 
 
 def test_native_equipment_initialization_replaces_connected_controller_defaults():
@@ -91,7 +92,7 @@ def test_sliced_vsc_uses_local_converter_and_negative_pole_indices():
 
 @pytest.mark.parametrize('controller_outserv', [0, 1])
 def test_active_machine_without_an_enabled_composite_keeps_native_equilibrium(controller_outserv):
-    path = DATA / 'nine_bus_avr_pss.dgs'
+    path = NINE_BUS_DATA / 'nine_bus_avr_pss.dgs'
     source = DgsCircuit()
     source.parse_dgs(str(path))
     grid = dgs_to_circuit(str(path), use_dynamic_information=False)
@@ -119,7 +120,7 @@ def test_active_machine_without_an_enabled_composite_keeps_native_equilibrium(co
 ])
 def test_native_command_fallback_requires_explicit_absence_of_controller(state, expected):
     source = DgsCircuit()
-    source.parse_dgs(str(DATA / 'nine_bus_avr_pss.dgs'))
+    source.parse_dgs(str(NINE_BUS_DATA / 'nine_bus_avr_pss.dgs'))
     machine = next(machine for machine in source.elmsyms if machine.loc_name == 'G2')
     root = next(root for root in source.elmcomps if machine.ID in root.pelm)
     entry = next(entry for entry in extract_elmcomp_direct_instances(source, root)
@@ -139,7 +140,7 @@ def test_native_command_fallback_requires_explicit_absence_of_controller(state, 
 
 @pytest.mark.parametrize('broken_wire', [False, True])
 def test_native_machine_without_mechanical_input_holds_equilibrium_but_rejects_broken_wire(broken_wire):
-    path = DATA / 'nine_bus_avr_pss.dgs'
+    path = NINE_BUS_DATA / 'nine_bus_avr_pss.dgs'
     source = DgsCircuit()
     source.parse_dgs(str(path))
     grid = dgs_to_circuit(str(path), use_dynamic_information=False)
