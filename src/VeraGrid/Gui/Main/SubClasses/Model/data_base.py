@@ -388,7 +388,9 @@ class DataBaseTableMain(DiagramsMain):
                     mdl = AssociationsModel(objects=elements,
                                             associated_objects=associated_objects,
                                             gc_prop=gc_prop,
-                                            table_view=self.ui.associationsTableView)
+                                            table_view=self.ui.associationsTableView,
+                                            t_idx=self.get_db_slider_index(),
+                                            scn_idx=self.get_time_series_scn_idx())
 
                     self.ui.associationsTableView.setModel(mdl)
                 else:

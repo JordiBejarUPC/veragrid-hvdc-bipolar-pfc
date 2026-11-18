@@ -344,12 +344,40 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
-        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"), icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png",
+                          function_ptr=self.show_settings)
         menu.addSeparator()
-        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
+                          function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
+                          function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
+                          function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
+                          icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+
+        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
+                          icon_path=":/Icons/icons/assign_to_profile.png",
+                          function_ptr=self.gui.consolidate_diagram_coordinates)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"),
+                          icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png",
+                          function_ptr=self.gui.color_substations_by)
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png",
+                          function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png",
+                          function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png",
+                          function_ptr=self.show_video_settings)
 
     def show_settings(self) -> None:
         """Open the settings window owned by this map editor.
@@ -1400,7 +1428,8 @@ class GridMapWidget(BaseDiagramWidget):
 
             # ask to create a se diagram
             ok = yes_no_question(title=self.tr("create substation diagram"),
-                                 text=self.tr("Do you want to finalize the editing of the substation in the schematic?"))
+                                 text=self.tr(
+                                     "Do you want to finalize the editing of the substation in the schematic?"))
 
             if ok:
                 self.new_substation_diagram(substation=se_object)
@@ -1935,9 +1964,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Update lengths?'),
                              text=self.tr('Do you want to update lengths of lines? \n'
-                                  'IMPORTANT: This will take into account every movement of substation and line '
-                                  'locations. If you are unsure of the effects of this updating, click no and perform '
-                                  'the individual length update in a new map or in the specific line.'))
+                                          'IMPORTANT: This will take into account every movement of substation and line '
+                                          'locations. If you are unsure of the effects of this updating, click no and perform '
+                                          'the individual length update in a new map or in the specific line.'))
         if ok:
             line_graphics_dict = self.graphics_manager.get_device_type_dict(DeviceType.LineDevice)
 
@@ -2110,9 +2139,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Transform waypoint to substation?'),
                              text=self.tr('Do you want to transform to substation the selected '
-                                  'waypoint? This operation will split the line at the '
-                                  'selected location, and will connect the new ends to '
-                                  'the new substation.'))
+                                          'waypoint? This operation will split the line at the '
+                                          'selected location, and will connect the new ends to '
+                                          'the new substation.'))
 
         if ok:
 
@@ -2449,8 +2478,8 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(
             text=self.tr('Do you want to delete the substation where the lines were connecting? This will'
-                 ' open the substation deletion menu, with the information of the items that would '
-                 'be removed.'), title=self.tr('Remove substation?'))
+                         ' open the substation deletion menu, with the information of the items that would '
+                         'be removed.'), title=self.tr('Remove substation?'))
         if ok:
             merging_substation = self.graphics_manager.query(elm=joint_bus.substation)
             merging_substation.remove_function_from_schematic_and_db()
@@ -2480,9 +2509,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Update lengths?'),
                              text=self.tr('Do you want to update lengths of lines? \n'
-                                  'IMPORTANT: This will take into account every movement of substation and line '
-                                  'locations. If you are unsure of the effects of this updating, click no and perform '
-                                  'the individual length update in a new map or in the specific line.'))
+                                          'IMPORTANT: This will take into account every movement of substation and line '
+                                          'locations. If you are unsure of the effects of this updating, click no and perform '
+                                          'the individual length update in a new map or in the specific line.'))
         if ok:
 
             for line_graphic in line_graphics_list:
@@ -2541,13 +2570,15 @@ class GridMapWidget(BaseDiagramWidget):
             msg = QMessageBox()
             msg.setIcon(QMessageBox.Icon.Warning)
             msg.setText(
-                self.tr("No suitable voltage level ({voltage:.2f} kV) found in substation \"{substation_name}\".").format(
+                self.tr(
+                    "No suitable voltage level ({voltage:.2f} kV) found in substation \"{substation_name}\".").format(
                     voltage=vnom,
                     substation_name=substation_api.name,
                 )
             )
             msg.setInformativeText(
-                self.tr("The line cannot be connected. Please ensure the target substation has a bus with a matching nominal voltage.")
+                self.tr(
+                    "The line cannot be connected. Please ensure the target substation has a bus with a matching nominal voltage.")
             )
             msg.setWindowTitle(self.tr("Connection Error"))
             exec_dialog_safely(dialog=msg)
@@ -2735,7 +2766,6 @@ class GridMapWidget(BaseDiagramWidget):
         self.gui.show_info_toast(
             f'{line1.name} ({line1.length:.3f}km) and {line2.name} ({line2.length:.3f}km) created. {line_api.name} removed.'
         )
-
 
     def create_t_joint_to_substation(self):
         """

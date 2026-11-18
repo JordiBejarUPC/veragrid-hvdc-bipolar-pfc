@@ -131,6 +131,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_cap
                                                        resolve_dgs_elmgenstat_source,
                                                        build_dgs_elmgenstat_fallback,
                                                        _bind_dgs_elmsym_reference_frequencies,
+                                                       _bind_dgs_branch_conduction_status,
                                                        _find_unique_rms_conduction_parameter)
 
 from VeraGridEngine.Utils.Symbolic.block import (
@@ -1027,6 +1028,7 @@ class DynDgsParser:
                                         device=device.name, device_class=device.device_type.value)
             else:
                 assign_import_template(device, template)
+                _bind_dgs_branch_conduction_status(device)
                 # Templates compare by idtag, so the idtag set answers the same
                 # membership as the circuit list without traversing it.
                 if template.idtag not in registered_template_ids:

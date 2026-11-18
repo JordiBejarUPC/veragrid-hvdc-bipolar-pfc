@@ -3299,8 +3299,9 @@ def test_full_vectorized_capacitive_dc_nodal_layout_matches_jacobian() -> None:
     )
 
 
-def test_full_vectorized_rejects_isolated_bus_before_runtime_layout() -> None:
-    """Fail closed instead of inventing runtime rows for an isolated bus.
+def test_full_vectorized_fixes_active_isolated_bus_voltage() -> None:
+    """An in-service bus without connected power (a de-energized PF island) keeps its voltage
+    variables square through the fixed-voltage boundary, as in the scalar problem, and warns.
 
     :return: None.
     """
@@ -3326,13 +3327,21 @@ def test_full_vectorized_rejects_isolated_bus_before_runtime_layout() -> None:
         bus_types=np.zeros(1, dtype=int),
     )
     power_flow_results.voltage = np.array((1.0 + 0.0j,))
+    logger: Logger = Logger()
 
-    with pytest.raises(ValueError, match="Isolated RMS bus"):
-        RmsProblemDaeFullVec(
-            grid=grid,
-            options=RmsOptions(),
-            pf_results=power_flow_results,
-        )
+    problem: RmsProblemDaeFullVec = RmsProblemDaeFullVec(
+        grid=grid,
+        options=RmsOptions(),
+        pf_results=power_flow_results,
+        logger=logger,
+    )
+
+    assert [(entry.msg, entry.severity) for entry in logger.entries if entry.device == bus.name] == [
+        ("Isolated active bus", LogSeverity.Warning)]
+    x0: np.ndarray = problem.get_x0()
+    residual: np.ndarray = np.asarray(problem.rhs_algebraic(x0, np.zeros(problem.get_diff_var_number())))
+    assert len(residual) == len(x0) - problem.get_states_number()
+    assert float(np.max(np.abs(residual))) == pytest.approx(0.0, abs=1.0e-12)
 
 
 def _build_two_generator_dc_initialization_case() -> tuple[MultiCircuit, PowerFlowResults, Var, Var]:
