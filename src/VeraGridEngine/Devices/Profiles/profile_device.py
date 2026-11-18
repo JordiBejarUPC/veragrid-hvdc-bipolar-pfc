@@ -568,25 +568,35 @@ class ProfileDevice:
         :return: ``True`` when both profiles match.
         """
         if isinstance(other, ProfileDevice):
-            if self._is_sparse == other._is_sparse:
-                if self._is_sparse:
-                    if self._sparse_array is None and other._sparse_array is None:
-                        return self.default_value == other.default_value
-                    else:
-                        if self._sparse_array is not None and other._sparse_array is not None:
-                            return self._sparse_array == other._sparse_array
-                        else:
-                            return False
-                else:
-                    if self._dense_array is None and other._dense_array is None:
-                        return self.default_value == other.default_value
-                    else:
-                        if self._dense_array is not None and other._dense_array is not None:
-                            return np.array_equal(self._dense_array, other._dense_array)
-                        else:
-                            return False
-            else:
+            if self.shape != other.shape:
                 return False
+            else:
+                for scn_idx in range(self.n_cols):
+                    for t_idx in range(max(1, self.n_rows)):
+                        first: EditableDevice | str | None
+                        second: EditableDevice | str | None
+                        if self.n_rows == 0:
+                            first = self.default_value
+                            second = other.default_value
+                        else:
+                            first = self.at(time_index=t_idx, scn_idx=scn_idx)
+                            second = other.at(time_index=t_idx, scn_idx=scn_idx)
+
+                        if first is None or isinstance(first, str):
+                            first_id: str | None = first
+                        else:
+                            first_id = first.idtag
+
+                        if second is None or isinstance(second, str):
+                            second_id: str | None = second
+                        else:
+                            second_id = second.idtag
+
+                        if first_id != second_id:
+                            return False
+                        else:
+                            pass
+                return True
         else:
             return False
 

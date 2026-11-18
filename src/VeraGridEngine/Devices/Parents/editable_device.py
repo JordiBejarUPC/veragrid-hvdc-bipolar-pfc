@@ -122,21 +122,23 @@ def parse_idtag(val: Union[str, None]) -> str:
         return str(val)
 
 
-def smart_compare(a, b, atol=1.e-10):
+def smart_compare(a: Any, b: Any, atol: float = 1.e-10) -> bool:
     """
     Compares two Python objects with tolerance for numerical values.
 
-    If both inputs are numeric (int, float, complex, or NumPy numbers),
-    the function uses `np.isclose()` to compare them. For all other types, it falls back to
-    standard equality comparison (`==`).
+    Compare ordinary device references by ID across copied models, floating-point
+    values with tolerance, and other values using their equality implementation.
 
     a :First object to compare.
     b :Second object to compare.
     :return: bool
     """
-    if isinstance(a, float) and isinstance(b, float):
+    if isinstance(a, EditableDevice) and isinstance(b, EditableDevice):
+        return a.idtag == b.idtag
+    elif isinstance(a, float) and isinstance(b, float):
         return np.isclose(a, b, atol=atol)
-    return a == b
+    else:
+        return a == b
 
 
 class GCProp:
@@ -776,19 +778,8 @@ class EditableDevice(metaclass=EditableDeviceMeta):
     def __repr__(self) -> str:
         return get_action_symbol(self.action) + "::" + self.idtag + '::' + self.name
 
-    def __hash__(self) -> int:
-        # alternatively, return hash(repr(self))
-        # return int(self.idtag, 16)  # hex string to int
-        return hash(repr(self))
-
     def __lt__(self, other) -> bool:
         return self.__hash__() < other.__hash__()
-
-    def __eq__(self, other) -> bool:
-        if hasattr(other, 'idtag'):
-            return self.idtag == other.idtag
-        else:
-            return False
 
     @property
     def idtag(self) -> str:
@@ -1494,7 +1485,12 @@ class EditableDevice(metaclass=EditableDeviceMeta):
             v1 = self.get_property_value(prop=prop, t_idx=None, scn_idx=0)
             v2 = other.get_property_value(prop=prop, t_idx=None, scn_idx=0)
 
-            if not smart_compare(v1, v2):
+            if isinstance(prop.tpe, SubObjectType):
+                values_match: bool = v1 == v2
+            else:
+                values_match = smart_compare(v1, v2)
+
+            if not values_match:
                 logger.add_info(msg="Different snapshot values",
                                 device_class=self.device_type.value,
                                 device_property=prop.name,

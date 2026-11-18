@@ -3,7 +3,7 @@
 This directory contains two separate model bridges:
 
 - `benchmark_gridsfm_veragrid.py` compares VeraGrid power flow, Microsoft's GridSFM-Open AC-OPF model, and LF Energy's GridFM power-flow model.
-- `lfenergy_gridfm.py` builds an LF Energy GridFM GraphKit graph from a VeraGrid `NumericalCircuit`. GraphKit inference still requires a task-matched checkpoint, YAML config, and normalizer; installing GraphKit alone does not provide a ready-to-run pretrained model for this bridge.
+- `lfenergy_gridfm.py` builds LF Energy GridFM GraphKit graphs from VeraGrid circuits and provides in-memory batched power-flow time-series inference. It requires a task-matched checkpoint, YAML config, and normalizer.
 
 Install each model into an existing VeraGrid virtual environment:
 
@@ -69,7 +69,7 @@ The table also reports power mismatch in p.u. VeraGrid's nonlinear solver report
 
 ## 3. LF Energy GridFM GraphKit
 
-GraphKit is separate from GridSFM and is required by the combined benchmark above. The standalone example builds GraphKit's graph representation; the benchmark also runs the trained power-flow model.
+GraphKit is separate from GridSFM and is required by the combined benchmark above. The standalone example builds GraphKit's graph representation; the benchmark also loads and runs a trained power-flow model.
 
 Create a separate Python 3.12 environment, then install VeraGrid and the published GraphKit package:
 
@@ -81,7 +81,45 @@ python -m pip install -e /Users/santi/Git/eRoots/VeraGrid/src
 python -m pip install gridfm-graphkit
 ```
 
-Install the PyTorch/PyTorch Geometric versions required by the particular GraphKit release and hardware using that release's installation instructions. Do not reuse GridSFM's pinned PyTorch environment without checking GraphKit's requirements. To run a trained PowerFlow or OptimalPowerFlow model, obtain its matching checkpoint, YAML configuration, and normalizer statistics from that model's training release. The present `lfenergy_gridfm.py` is a graph-conversion example; its command-line handoff intentionally stops before inference because the public GraphKit prediction path expects GraphKit scenario data rather than a VeraGrid `NumericalCircuit`.
+Install the PyTorch/PyTorch Geometric versions required by the particular GraphKit release and hardware using that release's installation instructions. Do not reuse GridSFM's pinned PyTorch environment without checking GraphKit's requirements. The command-line example only builds a graph. For in-memory PowerFlow time-series inference, call the Python function from this directory:
+
+```python
+import numpy as np
+import VeraGridEngine.api as gce
+from benchmark_gridsfm_veragrid import load_gridfm
+from lfenergy_gridfm import predict_time_series
+
+grid = gce.open_file("your_grid_with_profiles.gridcal")
+task, args, normalizer = load_gridfm()  # Loads the benchmark's case500 checkpoint once.
+indices = np.arange(len(grid.time_profile))
+voltage, injection, sf, st = predict_time_series(grid, indices, task, args, normalizer)
+```
+
+To fine-tune the loaded task on the first 80% of the profiles using VeraGrid power-flow solutions, without writing training data or checkpoints:
+
+```python
+from lfenergy_gridfm import train_time_series
+
+split = int(0.8 * len(grid.time_profile))
+train_indices = np.arange(split)
+test_indices = np.arange(split, len(grid.time_profile))
+loss = train_time_series(grid, train_indices, task, args, normalizer,
+                         epochs=20, batch_size=16, learning_rate=0.001)
+voltage, injection, sf, st = predict_time_series(grid, test_indices, task, args, normalizer)
+print("Training voltage loss:", loss)
+```
+
+`train_time_series` first solves the selected snapshots in VeraGrid, then updates the supplied task in memory and puts it in evaluation mode. It uses a masked voltage MSE, not GraphKit's configured multi-loss training pipeline; generator outputs are not supervised. To start with random weights instead, replace the loaded task and normalizer before training:
+
+```python
+from lfenergy_gridfm import create_time_series_task
+
+task, normalizer = create_time_series_task(grid, train_indices, args)
+```
+
+This fits the normalizer from training inputs only. It still uses the architecture in `args`; for fine-tuning, retain the original checkpoint's normalizer instead. Save weights and normalizer separately if the trained model must survive the Python process.
+
+The returned arrays have shape `(time, bus)` or `(time, branch)` in the requested time-index order and numerical-circuit order. Voltage is complex p.u.; net bus injections and from/to branch powers are complex MVA, calculated from the predicted voltage and VeraGrid's admittance matrices. Each time step is an independent steady-state prediction, not a temporal forecast. The task and batches run on CPU. The bridge covers the fields in its converter and does not fully represent every VeraGrid device or control; validate results against held-out VeraGrid solutions, especially for networks with other injection devices or solver-controlled taps. OPF training and inference are not implemented.
 
 ## Troubleshooting
 
