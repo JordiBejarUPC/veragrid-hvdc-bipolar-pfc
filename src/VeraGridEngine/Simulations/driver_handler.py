@@ -12,6 +12,7 @@ from VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow_op
 from VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow_input import ContinuationPowerFlowInput
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.Clustering.clustering_options import ClusteringAnalysisOptions
+from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.InvestmentsEvaluation.investments_evaluation_options import InvestmentsEvaluationOptions
 
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_driver import (AvailableTransferCapacityDriver)
@@ -74,13 +75,17 @@ def create_driver(grid: MultiCircuit,
                   driver_tpe: SimulationTypes,
                   time_indices: IntVec | None,
                   scn_idx: int,
-                  pf_results: PowerFlowResults | None = None) -> DRIVER_OBJECTS | None:
+                  pf_results: PowerFlowResults | None = None,
+                  clustering_results: ClusteringResults | None = None) -> DRIVER_OBJECTS | None:
     """
     Create driver with the results
+
     :param grid: MultiCircuit instance
     :param driver_tpe: SimulationTypes
     :param time_indices: list of time indices
     :param scn_idx: Stochastic scenario column selected by the caller.
+    :param pf_results: optional PowerFlowResults
+    :param clustering_results: Optional clustering results for the SDDP driver.
     :return: Driver or None
     """
     if time_indices is None:
@@ -148,7 +153,7 @@ def create_driver(grid: MultiCircuit,
         drv = SddpDriver(grid=grid,
                          options=SddpOptions(),
                          time_indices=time_indices,
-                         clustering_results=None)
+                         clustering_results=clustering_results)
 
     elif driver_tpe == SimulationTypes.NodalCapacity_run:
         drv = NodalCapacityDriver(grid=grid,
