@@ -193,7 +193,7 @@ def test_dfig_nested_rotations_have_real_output_owners_before_partition() -> Non
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:
@@ -265,7 +265,7 @@ def test_dfig_dc_link_initial_condition_targets_its_executable_integrator() -> N
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:
