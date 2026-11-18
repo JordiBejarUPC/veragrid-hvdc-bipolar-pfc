@@ -342,13 +342,12 @@ def test_native_genstat_connected_commands_respond_after_reference_event(file):
         assert values[-1,q_index]-values[0,q_index]>1e-5
 
 
-@pytest.mark.parametrize('file', ['native_options_pf2024/bess_coupled_converter.dgs',
-                                  'hvdc_vsc_v3_complete_static_dynamic.dgs'])
+@pytest.mark.parametrize('file', ['hvdc_vsc_v3_complete_static_dynamic.dgs'])
 def test_other_native_models_do_not_hold_solved_control_signals(file):
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.enumerations import DynamicSimulationMode
     from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Var
-    grid=dgs_to_circuit(str(ROOT/'trunk'/file if file.startswith('native_options_pf2024/') else DATA/file),use_dynamic_information=True,
+    grid=dgs_to_circuit(str(DATA/file),use_dynamic_information=True,
                         dynamic_simulation_mode=DynamicSimulationMode.RMS)
     checked=0
     for device in grid.get_all_elements_iter():

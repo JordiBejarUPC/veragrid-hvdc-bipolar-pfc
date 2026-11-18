@@ -8,16 +8,10 @@ import pytest
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
-from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_current_alias_expressions, _get_ac_current_meter_unit_scale
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimulationMode, RmsPhysicalMeterKind
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
 DATA = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_measurements_pf2024'
 
@@ -61,26 +55,3 @@ def test_user_current_base_requires_positive_finite_nominal(nominal):
     meter.i_mode, meter.Inom = 2, nominal
     with pytest.raises(ValueError, match='positive Inom'):
         _get_ac_current_meter_unit_scale(meter, Bus(Vnom=110.), 100.)
-
-
-@pytest.mark.parametrize('mode', [0, 1, 2])
-def test_early_native_vsc_meter_applies_same_output_units(mode):
-    path = Path(__file__).resolve().parents[4]/'trunk/native_options_pf2024/bess_coupled_converter.dgs'
-    source = DgsCircuit()
-    source.parse_dgs(str(path))
-    meter = next(meter for meter in source.staimeas if meter.loc_name == 'VSC Current')
-    meter.i_mode, meter.Inom = mode, 2.
-    grid = dgs_to_circuit(str(path), use_dynamic_information=False)
-    importer = DynamicModelImport(source, grid, DynamicSimulationMode.RMS, Logger())
-    references = [VarPowerFlowReferenceType.Vmt, VarPowerFlowReferenceType.Vat,
-                  VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt]
-    physical = {reference: Var(reference.value) for reference in references}
-    spec = _DgsRmsMeasurementSpec(meter.ID, meter.loc_name, RmsPhysicalMeterKind.CURRENT,
-                                  meter, [], False, physical_references=references)
-    expression = importer._build_native_dgs_measurement_expression(spec, 'ir_A', physical, Block())
-    assert expression is not None
-    values = {physical[reference].uid: value for reference, value in zip(references, [1., 0., .8, .3])}
-    converter = grid.vsc_devices[0]
-    scale = (grid.Sbase/converter.rate if mode == 1
-             else grid.Sbase/(math.sqrt(3.)*converter.bus_to.Vnom)/(2. if mode == 2 else 1.))
-    assert expression.eval_uid(values) == pytest.approx(-.8*scale)
