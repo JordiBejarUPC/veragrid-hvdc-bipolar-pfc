@@ -1347,18 +1347,14 @@ class SampledValueLogic(ProceduralLogicBase):
                 problem.sys_block,
                 self.output_var_name,
             )
+            output_uid = output_var.uid
         else:
-            output_var_optional: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if output_var_optional is None:
+            output_uid = self.output_var_uid
+            if output_uid not in problem.uid2idx_event_params:
                 raise KeyError(
                     f"Procedural output UID '{self.output_var_uid}' was not found"
                 )
-            else:
-                output_var = output_var_optional
-        self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
+        self.output_idx = int(problem.uid2idx_event_params[output_uid])
         self._register_output_parameter_index(self.output_idx)
         self._source_eval = self._build_numeric_evaluator(self.source_expr)
 
@@ -1536,6 +1532,146 @@ class PeriodicSampleLogic(ProceduralLogicBase):
             name=self.name,
             output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
+
+
+def advance_sustained_timer(active: bool, sample_time: float, current_time: float,
+                            delay: float, pickup_time: float | None) -> tuple[float | None, bool]:
+    """Share continuous-condition timing between Genstat protection and step controls.
+
+    :param active: Whether the triggering condition remains satisfied.
+    :param sample_time: Accepted boundary at which the condition was sampled.
+    :param current_time: Time at which timer expiry is evaluated.
+    :param delay: Required uninterrupted duration in seconds.
+    :param pickup_time: Start of the current sustained interval, or None.
+    :return: Updated pickup time and whether the delay has elapsed.
+    """
+    if not active:
+        return None, False
+    else:
+        start: float = sample_time if pickup_time is None else pickup_time
+        ready: bool = delay <= 0.0 or current_time >= start + delay - 1e-15
+        return start, ready
+
+
+class DelayedStepControlLogic(ProceduralLogicBase):
+    """Commit one bounded step after a persistent directional violation."""
+
+    __slots__ = ('output_var_name', 'output_var_uid', 'direction_expr', 'step_delay',
+                 'maximum_step', 'output_idx', 'direction_eval', 'direction', 'pickup_time')
+    logic_tpe = ProceduralLogicType.DelayedStepControl
+
+    def __init__(self, output_var_name: str, direction_expr: Expr,
+                 step_delay: float, maximum_step: int, name: str = '',
+                 output_var_uid: int | None = None) -> None:
+        """Declare the controller without allocating runtime history.
+
+        :param output_var_name: Held event parameter containing the connected step count.
+        :param direction_expr: Signed increase/decrease request, zero within the band.
+        :param step_delay: Required continuous violation time between step changes.
+        :param maximum_step: Largest permissible connected-step count.
+        :param name: Diagnostic declaration name.
+        :param output_var_uid: Stable symbolic output identity.
+        :return: None.
+        """
+        super().__init__(name=name)
+        self.output_var_name: str = output_var_name
+        self.output_var_uid: int | None = output_var_uid
+        self.direction_expr: Expr = direction_expr
+        if not math.isfinite(step_delay) or step_delay <= 0.0 or maximum_step < 1:
+            raise ValueError('Delayed step control requires positive delay and maximum step')
+        else:
+            pass
+        self.step_delay: float = step_delay
+        self.maximum_step: int = maximum_step
+        self.output_idx: int = -1
+        self.direction_eval: ProceduralNumericEvaluator | None = None
+        self.direction: int = 0
+        self.pickup_time: float | None = None
+
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
+        """Resolve the held output and reset the per-run controller timer.
+
+        :param problem: Owning numerical problem.
+        :param expression_mode: Compiled or interpreted expression evaluation.
+        :return: None.
+        """
+        super().bind(problem, expression_mode)
+        variable: Var
+        if self.output_var_uid is None:
+            variable = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            variable = _resolve_procedural_output_var(problem, self.output_var_uid)
+        self.output_idx = int(problem.uid2idx_event_params[variable.uid])
+        self._register_output_parameter_index(self.output_idx)
+        self.direction_eval = self._build_numeric_evaluator(self.direction_expr)
+        self.direction = 0
+        self.pickup_time = None
+
+    def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
+        """Change at most one step using only the accepted numerical snapshot.
+
+        :param t: Accepted simulation time.
+        :param x: Accepted network solution.
+        :param params: Held runtime parameters.
+        :return: None.
+        """
+        if self.direction_eval is not None:
+            sample_time: float = float(t)
+            self._sample_time = sample_time
+            request: float = self.direction_eval(t, x, params)
+            requested_direction: int = 1 if request > 0.5 else -1 if request < -0.5 else 0
+            step: int = int(round(float(params[self.output_idx])))
+            if (requested_direction > 0 and step >= self.maximum_step) or (requested_direction < 0 and step <= 0):
+                requested_direction = 0
+            else:
+                pass
+            if requested_direction != self.direction:
+                self.pickup_time = None
+            else:
+                pass
+            self.direction = requested_direction
+            due: bool
+            self.pickup_time, due = advance_sustained_timer(
+                active=requested_direction != 0, sample_time=sample_time, current_time=sample_time,
+                delay=self.step_delay, pickup_time=self.pickup_time)
+            if due:
+                params[self.output_idx] = float(min(self.maximum_step, max(0, step + self.direction)))
+                # The next whole step requires a new uninterrupted delay interval.
+                self.pickup_time = sample_time
+            else:
+                pass
+        else:
+            pass
+
+    def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
+        """Prevent an integration step from skipping the pending switch boundary.
+
+        :param t_prev: Last accepted time.
+        :param t_target: Proposed next time.
+        :return: Due timer boundary, or None.
+        """
+        if self.pickup_time is not None:
+            expiry: float = self.pickup_time + self.step_delay
+            if t_prev < expiry <= t_target:
+                return expiry
+            else:
+                return None
+        else:
+            return None
+
+    def remap(self, var_mapping: VarRemap) -> 'DelayedStepControlLogic':
+        """Clone the declaration while preserving the canonical held-output identity.
+
+        :param var_mapping: Symbolic variable substitutions.
+        :return: Independent, unbound controller declaration.
+        """
+        names: Dict[str, str] = _build_name_mapping(var_mapping)
+        return DelayedStepControlLogic(
+            output_var_name=names.get(self.output_var_name, self.output_var_name),
+            direction_expr=self.direction_expr.subs(var_mapping),
+            step_delay=self.step_delay, maximum_step=self.maximum_step, name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping))
 
 
 class SampledPiLimiterLogic(ProceduralLogicBase):
@@ -2138,18 +2274,11 @@ class TimeDelayLogic(ProceduralLogicBase):
         self.timer_delay = delay_value
 
         if self.continuous:
-            if source_value <= 0.0:
-                self.pickup_time = None
-                params[self.output_idx] = 0.0
-            else:
-                if self.pickup_time is None:
-                    self.pickup_time = sample_time
-                else:
-                    pass
-                if delay_value <= 0.0 or t >= self.pickup_time + delay_value - 1.0e-15:
-                    params[self.output_idx] = 1.0
-                else:
-                    params[self.output_idx] = 0.0
+            ready: bool
+            self.pickup_time, ready = advance_sustained_timer(
+                active=source_value > 0.0, sample_time=sample_time, current_time=t,
+                delay=delay_value, pickup_time=self.pickup_time)
+            params[self.output_idx] = 1.0 if ready else 0.0
             return
         else:
             pass
@@ -6017,6 +6146,12 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         # timestamp with a corrected state, while retained entries protect their
         # own latch, timer or sample history.
         self.update(t=float(t), x=x, params=params)
+        logic: ProceduralLogicBase
+        for logic in self.logic_entries:
+            if isinstance(logic, DelayedStepControlLogic):
+                logic.commit_boundary(float(t), x, params)
+            else:
+                pass
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         """
@@ -6067,7 +6202,7 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         """
         logic: ProceduralLogicBase
         for logic in self.logic_entries:
-            if isinstance(logic, ResetOnRisingEdgeLogic):
+            if isinstance(logic, (ResetOnRisingEdgeLogic, DelayedStepControlLogic)):
                 logic.commit_boundary(t, x, params)
             else:
                 pass
@@ -6153,6 +6288,11 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
             'source_expr': _expr_like_to_dict(entry.source_expr),
             'sample_period': entry.sample_period,
         })
+        return data
+    elif isinstance(entry, DelayedStepControlLogic):
+        data.update(dict(output_var_name=entry.output_var_name, output_var_uid=entry.output_var_uid,
+                         direction_expr=_expr_like_to_dict(entry.direction_expr),
+                         step_delay=entry.step_delay, maximum_step=entry.maximum_step))
         return data
     elif isinstance(entry, SampledPiLimiterLogic):
         data.update({
@@ -6908,6 +7048,14 @@ def build_procedural_logic_entry(
         return _sampled_value_logic_from_dict(data)
     elif logic_tpe == ProceduralLogicType.PeriodicSample:
         return _periodic_sample_logic_from_dict(data)
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        return DelayedStepControlLogic(
+            output_var_name=str(data['output_var_name']),
+            direction_expr=_expr_like_from_dict(_get_expr_like_field(data, 'direction_expr')),
+            step_delay=_read_finite_procedural_float(data, 'step_delay'),
+            maximum_step=int(_read_finite_procedural_float(data, 'maximum_step')),
+            name=str(data.get('name', '')),
+            output_var_uid=int(data['output_var_uid']) if data.get('output_var_uid', None) is not None else None)
     elif logic_tpe == ProceduralLogicType.SampledPiLimiter:
         return _sampled_pi_limiter_logic_from_dict(data)
     elif logic_tpe == ProceduralLogicType.PssPTIST3SampledOutput:

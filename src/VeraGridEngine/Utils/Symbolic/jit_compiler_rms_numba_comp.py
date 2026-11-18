@@ -35,6 +35,7 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 
 # Import libraries for utils
 import ast
+import sys
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -53,7 +54,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_express
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
-from VeraGridEngine.Utils.Symbolic.symbolic import _binary_function_to_python, _binary_function_to_ad_python
+from VeraGridEngine.Utils.Symbolic.symbolic import binary_function_to_python, binary_function_to_ad_python
 from VeraGridEngine.basic_structures import Vec
 
 
@@ -638,8 +639,6 @@ def _compile_to_file(full_source: str, func_name: str) -> Callable:
     Writes source code to a file in __pycache_jit__ and imports it.
     This allows Numba's cache=True to work.
     """
-    import sys
-
     header = "import numpy as np\nimport math\nfrom numpy import nan\nfrom VeraGridEngine.Utils.Symbolic.symbolic import heaviside_num as _heaviside\n\n"
     full_content = header + full_source
 
@@ -1507,7 +1506,7 @@ class SymbolicToPythonVisitor:
         """
         first: str = self.visit(node.arg1, 0)
         second: str = self.visit(node.arg2, 0)
-        return _binary_function_to_python(node.name, first, second)
+        return binary_function_to_python(node.name, first, second)
 
     # def visit_binop(self, node: BinOp, prec: int) -> str:
     #     curr_prec = self.OP_PRECEDENCE.get(node.op, 0)
@@ -1966,7 +1965,7 @@ class ADVisitor(SymbolicToPythonVisitor):
         second_derivative: str
         first, first_derivative = self.visit(node.arg1, 0)
         second, second_derivative = self.visit(node.arg2, 0)
-        return _binary_function_to_ad_python(node.name, first, first_derivative, second, second_derivative)
+        return binary_function_to_ad_python(node.name, first, first_derivative, second, second_derivative)
 
     def visit_const(self, node: Const, _: int) -> Tuple[str, str]:
         return str(node.value), "0.0"
@@ -2201,7 +2200,7 @@ class EquationCompiler:
         self.diff_var_map = {
             diff_var.base_var.uid: i
             for i, diff_var in enumerate(self.diff_vars_objs)
-            if getattr(diff_var, 'base_var', None) is not None
+            if diff_var.base_var is not None
         }
 
         self.visitor = SymbolicToPythonVisitor(self.var_map, self.param_map, self.strategy, diff_var_map=self.diff_var_map)
@@ -3145,13 +3144,16 @@ class RMSCompiler(EquationCompiler):
         self.v_params = v_params
         self.compiler_names_dict[self.dt_var.uid] = 'h'
 
-    def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
         Compiles the residual equations (RHS) into a fast, executable JIT function.
 
         Args:
             equations (List[Expr]): The list of symbolic expressions to evaluate.
             func_name (str): The desired name for the compiled target function.
+            source_ids (List[str | None] | None): Optional equation identities,
+                accepted to match the shared RMS compiler interface.
 
         Returns:
             Callable: An executable function computing the RHS residuals.
@@ -3349,13 +3351,16 @@ class RMSCompilerVec(EquationCompiler):
         self.v_params = v_params
         self.compiler_names_dict[self.dt_var.uid] = 'h'
 
-    def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
         Compiles the residual equations (RHS) into a fast, executable JIT function.
 
         Args:
             equations (List[Expr]): The list of symbolic expressions to evaluate.
             func_name (str): The desired name for the compiled target function.
+            source_ids (List[str | None] | None): Optional equation identities,
+                accepted to match the shared RMS compiler interface.
 
         Returns:
             Callable: An executable function computing the RHS residuals.

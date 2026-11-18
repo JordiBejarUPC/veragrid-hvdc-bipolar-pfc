@@ -11,7 +11,7 @@ That means that solves the OPF problem for a complete time series at once
 from __future__ import annotations
 import os
 import numpy as np
-from typing import Dict, List, Union, Tuple, Callable
+from typing import Dict, List, Union, Tuple, Callable, TYPE_CHECKING
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.IO.file_system import opf_file_path
@@ -40,6 +40,11 @@ from VeraGridEngine.enumerations import (HvdcControlType, ZonalGrouping, MIPSolv
                                          ConverterControlType, MIPFramework, OpfDispatchMode, BatteryDispatchMode)
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingency,
                                                                       LinearMultiContingencies)
+
+if TYPE_CHECKING:
+    from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
+else:
+    pass
 
 
 def get_hydro_power_to_flow_coeff(flow_rate: float,
@@ -313,6 +318,8 @@ class BatteryVars(GenerationVars):
         'e',
         'charge',
         'discharge',
+        'energy_balance',
+        'energy_value',
     )
 
     def __init__(self, nt: int, n_elm: int):
@@ -325,6 +332,8 @@ class BatteryVars(GenerationVars):
         self.e = np.zeros((nt, n_elm), dtype=object)
         self.charge: np.ndarray = np.zeros((nt, n_elm), dtype=object)
         self.discharge: np.ndarray = np.zeros((nt, n_elm), dtype=object)
+        self.energy_balance: np.ndarray = np.zeros((nt, n_elm), dtype=object)
+        self.energy_value: np.ndarray = np.zeros((nt, n_elm), dtype=float)
 
     def get_values(self, Sbase: float, model: LpModel,
                    gen_emissions_rates_matrix: csc_matrix = None,  # not needed but included for compatibiliy
@@ -349,6 +358,17 @@ class BatteryVars(GenerationVars):
                 data.shutting_down[t, i] = model.get_value(self.shutting_down[t, i])
                 data.cost[t, i] = model.get_value(self.cost[t, i])
                 data.invested[t, i] = model.get_value(self.invested[t, i])
+                energy_balance: object = self.energy_balance[t, i]
+                if isinstance(energy_balance, (int, float)):
+                    data.energy_value[t, i] = 0.0
+                else:
+                    energy_balance_dual: float = model.get_dual_value(energy_balance)
+                    # IMPORTANT BATTERY ENERGY VALUE SIGN CONVENTION:
+                    # The LP equality is written as e[t] == e[t-1] + dt * (eff_c * p_neg - p_pos / eff_d).
+                    # Because both the LP objective and e[t] are scaled by 1 / Sbase, the raw row dual has
+                    # units of (currency / MWh) with the opposite sign of the marginal value of stored energy.
+                    # Reporting -dual means positive values indicate stored MWh reduces the OPF objective cost.
+                    data.energy_value[t, i] = -energy_balance_dual
 
             # format the arrays appropriately
             data.p = data.p.astype(float, copy=False)
@@ -361,6 +381,7 @@ class BatteryVars(GenerationVars):
             data.shutting_down = data.shutting_down.astype(int, copy=False)
             data.cost = data.cost.astype(float, copy=False)
             data.invested = data.invested.astype(bool, copy=False)
+            data.energy_value = data.energy_value.astype(float, copy=False)
 
         return data
 
@@ -780,6 +801,9 @@ class OpfVars:
         "fluid_path_vars",
         "fluid_inject_vars",
         "sys_vars",
+        "fobj_value",
+        "future_cost_var",
+        "expected_future_cost",
     )
 
     def __init__(self, nt: int, nbus: int, ng: int, nb: int, nl: int, nbr: int, n_hvdc: int, n_vsc: int,
@@ -812,6 +836,9 @@ class OpfVars:
         self.n_cap_buses = n_cap_buses
 
         self.acceptable_solution = False
+        self.fobj_value: float = 0.0
+        self.future_cost_var: object = 0.0
+        self.expected_future_cost: float = 0.0
 
         self.bus_vars = BusVars(nt=nt, n_elm=nbus)
         self.nodal_capacity_vars = NodalCapacityVars(nt=nt, n_elm=n_cap_buses)
@@ -874,6 +901,8 @@ class OpfVars:
                                               shedding_cost=data.load_vars.shedding_cost)
 
         data.acceptable_solution = self.acceptable_solution
+        data.fobj_value = self.fobj_value
+        data.expected_future_cost = float(model.get_value(self.future_cost_var))
 
         return data
 
@@ -2095,16 +2124,18 @@ def add_linear_battery_formulation(t: Union[int, None],
 
                 if t > 0:
                     # energy falls when discharging (p_pos) and rises when charging (p_neg)
-                    prob.add_cst(cst=(batt_vars.e[t, k] == batt_vars.e[t - 1, k]
-                                      + dt * (batt_data_t.charge_efficiency[k] * p_neg
-                                              - p_pos / batt_data_t.discharge_efficiency[k])),
-                                 name=join("batt_energy_", [t, k], "_"))
+                    batt_vars.energy_balance[t, k] = prob.add_cst(
+                        cst=(batt_vars.e[t, k] == batt_vars.e[t - 1, k]
+                             + dt * (batt_data_t.charge_efficiency[k] * p_neg
+                                     - p_pos / batt_data_t.discharge_efficiency[k])),
+                        name=join("batt_energy_", [t, k], "_"))
                 else:
                     # tie the first modeled interval to the provided initial energy
-                    prob.add_cst(cst=(batt_vars.e[t, k] == energy_0[k] / Sbase
-                                      + dt * (batt_data_t.charge_efficiency[k] * p_neg
-                                              - p_pos / batt_data_t.discharge_efficiency[k])),
-                                 name=join("batt_energy_", [t, k], "_"))
+                    batt_vars.energy_balance[t, k] = prob.add_cst(
+                        cst=(batt_vars.e[t, k] == energy_0[k] / Sbase
+                             + dt * (batt_data_t.charge_efficiency[k] * p_neg
+                                     - p_pos / batt_data_t.discharge_efficiency[k])),
+                        name=join("batt_energy_", [t, k], "_"))
 
             else:
 
@@ -2166,17 +2197,19 @@ def add_linear_battery_formulation(t: Union[int, None],
                 if t > 0:
                     # The same signed power split is reused here: p_pos discharges the battery
                     # and p_neg charges it, so the state-of-charge continuity is preserved.
-                    prob.add_cst(cst=(batt_vars.e[t, k] == batt_vars.e[t - 1, k]
-                                      + dt * (batt_data_t.charge_efficiency[k] * p_neg
-                                              - p_pos / batt_data_t.discharge_efficiency[k])),
-                                 name=join("batt_energy_", [t, k], "_"))
+                    batt_vars.energy_balance[t, k] = prob.add_cst(
+                        cst=(batt_vars.e[t, k] == batt_vars.e[t - 1, k]
+                             + dt * (batt_data_t.charge_efficiency[k] * p_neg
+                                     - p_pos / batt_data_t.discharge_efficiency[k])),
+                        name=join("batt_energy_", [t, k], "_"))
                 else:
                     # The first modeled interval must also carry the energy state forward from
                     # the provided initial condition, even if dispatch is disabled here.
-                    prob.add_cst(cst=(batt_vars.e[t, k] == energy_0[k] / Sbase
-                                      + dt * (batt_data_t.charge_efficiency[k] * p_neg
-                                              - p_pos / batt_data_t.discharge_efficiency[k])),
-                                 name=join("batt_energy_", [t, k], "_"))
+                    batt_vars.energy_balance[t, k] = prob.add_cst(
+                        cst=(batt_vars.e[t, k] == energy_0[k] / Sbase
+                             + dt * (batt_data_t.charge_efficiency[k] * p_neg
+                                     - p_pos / batt_data_t.discharge_efficiency[k])),
+                        name=join("batt_energy_", [t, k], "_"))
 
             # add to the balance
             bus_vars.Pbalance[t, bus_idx] += batt_vars.p[t, k]
@@ -2912,7 +2945,9 @@ def add_hydro_formulation(t: Union[int, None],
                           generator_vars: GenerationVars,
                           fluid_level_0: Vec,
                           prob: LpModel,
-                          logger: Logger):
+                          logger: Logger,
+                          path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
+                          delayed_path_flows_0: Union[Mat, None] = None):
     """
     Formulate the branches
     :param t: local time index
@@ -2932,6 +2967,8 @@ def add_hydro_formulation(t: Union[int, None],
     :param fluid_level_0: Initial node level
     :param prob: OR problem
     :param logger: log of the LP
+    :param path_delay_steps: Optional per-FluidPath integer transport delay in time steps.
+    :param delayed_path_flows_0: Optional matrix of shape ``(max_delay, n_fluid_path)`` with in-transit flows from prior stage.
     :return objective function
     """
 
@@ -2970,13 +3007,30 @@ def add_hydro_formulation(t: Union[int, None],
         # flow: amount of fluid flowing through the river in m3/s
         loss_factor: float = path_data.loss_factor[m]
         remaining_factor: float = max(0.0, 1.0 - loss_factor)
-        # PyPSA Link uses an oriented linear terminal equation: p1 is always
-        # efficiency times p0 with the opposite terminal sign. Retain that
-        # exact affine convention even when p0 may become negative. A physical
-        # symmetric bidirectional pipe is a different model and needs a binary
-        # direction choice; PyPSA does not impose that disjunction.
+        delay_m: int = 0
+        if path_delay_steps is not None and t is not None:
+            if isinstance(path_delay_steps, dict):
+                delay_m = max(0, int(path_delay_steps.get(m, 0)))
+            elif m < len(path_delay_steps):
+                delay_m = max(0, int(path_delay_steps[m]))
+            else:
+                delay_m = 0
+        else:
+            pass
+
         node_vars.flow_out[t, path_data.source_idx[m]] += path_vars.flow[t, m]
-        node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t, m]
+        if delay_m == 0 or t is None:
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t, m]
+        elif t >= delay_m:
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * path_vars.flow[t - delay_m, m]
+        elif (
+            delayed_path_flows_0 is not None
+            and t < delayed_path_flows_0.shape[0]
+            and m < delayed_path_flows_0.shape[1]
+        ):
+            node_vars.flow_in[t, path_data.target_idx[m]] += remaining_factor * float(delayed_path_flows_0[t, m])
+        else:
+            pass
 
     for m in range(turbine_data.nelm):
         gen_idx = turbine_data.generator_idx[m]
@@ -3090,6 +3144,71 @@ def add_hydro_formulation(t: Union[int, None],
     return f_obj
 
 
+def add_sddp_fcf_cuts_formulation(
+    nt: int,
+    nb: int,
+    n_fluid_node: int,
+    mip_vars: OpfVars,
+    prob: LpModel,
+    fcf_cuts: List[SddpCut],
+    discount_factor: float,
+) -> LpExp | float:
+    """
+    Add the SDDP Future Cost Function (FCF) variable ``theta`` and supporting Benders cut
+    hyperplanes coupling the terminal storage states at ``t_last = nt - 1`` to future stages.
+
+    :param nt: Number of time steps in this stage.
+    :param nb: Number of batteries in the circuit.
+    :param n_fluid_node: Number of fluid nodes (reservoirs) in the circuit.
+    :param mip_vars: Stage OPF variable container.
+    :param prob: LP/MIP optimization model.
+    :param fcf_cuts: List of Benders cuts constraining the terminal state of this stage.
+    :param discount_factor: Per-stage discount factor applied to the future cost variable.
+    :return: Discounted future cost expression added to the stage LP objective.
+    """
+    if len(fcf_cuts) == 0 or nt <= 0:
+        mip_vars.future_cost_var = 0.0
+        return 0.0
+    else:
+        t_last: int = nt - 1
+        theta_var: LpVar = prob.add_var(lb=-1e20, ub=1e20, name="sddp_fcf_theta")
+        mip_vars.future_cost_var = theta_var
+
+        cut_idx: int
+        cut: SddpCut
+        for cut_idx, cut in enumerate(fcf_cuts):
+            cut_rhs: LpExp | float = cut.lp_intercept
+
+            if nb > 0 and cut.lp_pi_battery_pu.size == nb:
+                k: int
+                for k in range(nb):
+                    slope_batt: float = float(cut.lp_pi_battery_pu[k])
+                    if slope_batt != 0.0 and not isinstance(mip_vars.batt_vars.e[t_last, k], (int, float)):
+                        cut_rhs += slope_batt * mip_vars.batt_vars.e[t_last, k]
+                    else:
+                        pass
+            else:
+                pass
+
+            if n_fluid_node > 0 and cut.lp_pi_fluid.size == n_fluid_node:
+                m: int
+                for m in range(n_fluid_node):
+                    slope_fluid: float = float(cut.lp_pi_fluid[m])
+                    if slope_fluid != 0.0 and not isinstance(mip_vars.fluid_node_vars.current_level[t_last, m], (int, float)):
+                        cut_rhs += slope_fluid * mip_vars.fluid_node_vars.current_level[t_last, m]
+                    else:
+                        pass
+            else:
+                pass
+
+            prob.add_cst(
+                cst=(theta_var >= cut_rhs),
+                name=f"sddp_benders_cut_{cut_idx}",
+            )
+
+        return float(discount_factor) * theta_var
+
+
 def run_linear_opf_ts(grid: MultiCircuit,
                       time_indices: Union[IntVec, None],
                       dispatch_mode: OpfDispatchMode = OpfDispatchMode.Normal,
@@ -3106,6 +3225,10 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       inter_aggregation_info: InterAggregationInfo | None = None,
                       energy_0: Union[Vec, None] = None,
                       fluid_level_0: Union[Vec, None] = None,
+                      fcf_cuts: Union[List[SddpCut], None] = None,
+                      discount_factor: float = 1.0,
+                      path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
+                      delayed_path_flows_0: Union[Mat, None] = None,
                       nodal_capacity_sign: float = 1.0,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       use_glsk_as_cost: bool = False,
@@ -3658,7 +3781,9 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                generator_vars=mip_vars.gen_vars,
                                                fluid_level_0=fluid_level_0,
                                                prob=lp_model,
-                                               logger=logger)
+                                               logger=logger,
+                                               path_delay_steps=path_delay_steps,
+                                               delayed_path_flows_0=delayed_path_flows_0)
 
         elif zonal_grouping == ZonalGrouping.All:
             # this is the copper plate approach
@@ -3668,12 +3793,55 @@ def run_linear_opf_ts(grid: MultiCircuit,
                 prob=lp_model,
             )
 
+            # add hydro side in copper-plate mode as well
+            if local_t_idx == 0 and fluid_level_0 is None:
+                fluid_level_0 = nc.fluid_node_data.initial_level
+            else:
+                pass
+
+            if n_fluid_node > 0:
+                f_obj += add_hydro_formulation(t=local_t_idx,
+                                               time_global_tidx=global_t_idx,
+                                               time_array=grid.time_profile,
+                                               Sbase=nc.Sbase,
+                                               node_vars=mip_vars.fluid_node_vars,
+                                               path_vars=mip_vars.fluid_path_vars,
+                                               inj_vars=mip_vars.fluid_inject_vars,
+                                               node_data=nc.fluid_node_data,
+                                               path_data=nc.fluid_path_data,
+                                               turbine_data=nc.fluid_turbine_data,
+                                               pump_data=nc.fluid_pump_data,
+                                               p2x_data=nc.fluid_p2x_data,
+                                               generator_data=nc.generator_data,
+                                               generator_vars=mip_vars.gen_vars,
+                                               fluid_level_0=fluid_level_0,
+                                               prob=lp_model,
+                                               logger=logger,
+                                               path_delay_steps=path_delay_steps,
+                                               delayed_path_flows_0=delayed_path_flows_0)
+            else:
+                pass
+
         # production equals demand -------------------------------------------------------------------------------------
         # NOTE: The production == demand, happens with the kirchoff equation for the grid and with the
         # copper plate balance for the copper plate scenario
 
         if progress_func is not None:
             progress_func((local_t_idx + 1) / nt * 100.0)
+
+    # Append SDDP Future Cost Function (FCF) Benders cuts when provided
+    if fcf_cuts is not None and len(fcf_cuts) > 0:
+        f_obj += add_sddp_fcf_cuts_formulation(
+            nt=nt,
+            nb=nb,
+            n_fluid_node=n_fluid_node,
+            mip_vars=mip_vars,
+            prob=lp_model,
+            fcf_cuts=fcf_cuts,
+            discount_factor=discount_factor,
+        )
+    else:
+        pass
 
     # set the objective function
     lp_model.minimize(f_obj)
@@ -3695,7 +3863,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
     logger.add_info(msg="Status", value=lp_model.status2string(status))
 
     if status == lp_model.OPTIMAL:
-        logger.add_info("Objective function", value=lp_model.fobj_value())
+        mip_vars.fobj_value = float(lp_model.fobj_value())
+        logger.add_info("Objective function", value=mip_vars.fobj_value)
         mip_vars.acceptable_solution = True
     else:
         logger.add_error("The problem does not have an optimal solution.")

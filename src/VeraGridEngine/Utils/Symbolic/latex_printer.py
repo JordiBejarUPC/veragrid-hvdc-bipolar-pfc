@@ -26,16 +26,13 @@ Precedence levels (higher binds tighter):
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from VeraGridEngine.Utils.Symbolic.symbolic import Expr
 
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     CmpOp,
     Comparison,
     Const,
+    Expr,
     Func,
     Func2,
     NUMBER,

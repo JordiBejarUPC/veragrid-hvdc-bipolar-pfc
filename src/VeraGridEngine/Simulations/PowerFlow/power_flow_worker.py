@@ -854,14 +854,8 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
-            )
-
-            # TODO: SANPEN: This must be inside apply_from_island, looks like fucking AI garbage
-            # Preserve the numerical bus modes actually used by this island,
-            # including any automatically promoted angular reference.
-            results.bus_types[island.bus_data.original_idx] = (
-                island.bus_data.bus_types
+                vsc_idx=island.vsc_data.original_idx,
+                bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
 
@@ -951,12 +945,8 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
-            )
-            # Preserve the numerical bus modes actually used by this island,
-            # including any automatically promoted angular reference.
-            results.bus_types[island.bus_data.original_idx] = (
-                island.bus_data.bus_types
+                vsc_idx=island.vsc_data.original_idx,
+                bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
 
@@ -1020,7 +1010,18 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     # Only the complete-support formulation carries the voltage-dependent droop injections.
     has_static_droop: bool = (len(static_droop.idx) + len(static_droop.shunt_idx) + len(shunt_droop.idx) > 0
                              or (len(static_droop.generator_idx) > 0 and options.solver_type != SolverType.HELM))
-    if has_static_droop or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
+    # Induction-machine reactive demand changes with voltage and slip. The
+    # limited formulation omits that injection, so use the existing complete
+    # residual for nonlinear solvers even when no branch controller is present.
+    has_asynchronous_machine: bool = bool(np.any(
+        nc.generator_data.active
+        & (nc.generator_data.tpe_int == GeneratorType.Asynchronous.idx())
+    ))
+    requires_asynchronous_residual: bool = (
+        has_asynchronous_machine
+        and options.solver_type in (SolverType.NR, SolverType.LM, SolverType.PowellDogLeg)
+    )
+    if has_static_droop or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
             nc=nc,

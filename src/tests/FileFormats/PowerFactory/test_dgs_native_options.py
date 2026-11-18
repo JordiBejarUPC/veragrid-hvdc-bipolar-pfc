@@ -60,15 +60,15 @@ def test_native_current_limit_symbols_keep_distinct_underscores():
     assert parser.parse('idpos_sat-Iq_max_+Iq_max_0').eval_uid(values) == 3.
 
 
-@pytest.mark.parametrize('field', ['i_ctrl', 'i_mod', 'iVIsource'])
-def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field):
+@pytest.mark.parametrize('field,selection', [('i_mod', 2), ('iVIsource', 1)])
+def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(field, selection):
     """Exercise the importer gate using a known complete graph, changed in memory."""
 
     path = DATA / 'hvdc_vsc_v1_complete_static_dynamic.dgs'
     circuit = DgsCircuit()
     circuit.parse_dgs(str(path))
     for converter in circuit.elmvscmonos:
-        setattr(converter, field, 1)
+        setattr(converter, field, selection)
     destination = dgs_to_circuit(path=str(path))
     logger = Logger()
     result = convert_and_add_dgs_dynamic_templates_to_circuit(
@@ -79,7 +79,7 @@ def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(fi
     warnings = [entry for entry in logger.entries
                 if entry.msg == 'DGS converter options require an unsupported RMS equipment model']
     assert len(warnings) == len(circuit.elmvscmonos)
-    assert all(field + '=1' in str(entry.value) for entry in warnings)
+    assert all(field + '=' + str(selection) in str(entry.value) for entry in warnings)
 
 
 @pytest.mark.parametrize('selected_root,outserv,expected', [

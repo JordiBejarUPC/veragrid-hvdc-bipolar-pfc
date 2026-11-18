@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -114,6 +114,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.admittance_matrices</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdmittanceMatrices</span><span class="p">,</span> <span class="n">AdmittanceMatricesFast</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">ShuntControlMode</span><span class="p">,</span> <span class="n">GeneratorControlMode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">generator_qv_droop</span>
 
 
 <div class="viewcode-block" id="get_q_increment">
@@ -482,37 +483,13 @@
 
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">qv_droop_gen_idx</span><span class="p">:</span>
         <span class="n">bus_i</span> <span class="o">=</span> <span class="n">generator_bus_idx</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-        <span class="n">k_droop</span> <span class="o">=</span> <span class="n">generator_k_droop</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
         <span class="n">db</span> <span class="o">=</span> <span class="n">generator_dead_band</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
         <span class="n">dV</span> <span class="o">=</span> <span class="n">generator_v</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">Vm</span><span class="p">[</span><span class="n">bus_i</span><span class="p">]</span>
-
+        <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span><span class="n">Vm</span><span class="p">[</span><span class="n">bus_i</span><span class="p">],</span> <span class="n">generator_v</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">generator_k_droop</span><span class="p">[</span><span class="n">k</span><span class="p">],</span>
+                                           <span class="n">db</span><span class="p">,</span> <span class="n">generator_qmin</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+        <span class="n">S0</span><span class="o">.</span><span class="n">imag</span><span class="p">[</span><span class="n">bus_i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
         <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dV</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">db</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">dV</span> <span class="o">&gt;</span> <span class="n">db</span><span class="p">:</span>
-                <span class="n">any_change</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">dV</span> <span class="o">-</span> <span class="n">db</span><span class="p">)</span> <span class="o">*</span> <span class="n">k_droop</span> <span class="o">*</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]:</span>
-                    <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">generator_qmin</span><span class="p">[</span><span class="n">k</span><span class="p">]:</span>
-                    <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">generator_qmin</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="n">S0</span><span class="o">.</span><span class="n">imag</span><span class="p">[</span><span class="n">bus_i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-            <span class="k">elif</span> <span class="n">dV</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">db</span><span class="p">:</span>
-                <span class="n">any_change</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">dV</span> <span class="o">+</span> <span class="n">db</span><span class="p">)</span> <span class="o">*</span> <span class="n">k_droop</span> <span class="o">*</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]:</span>
-                    <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">generator_qmax</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">generator_qmin</span><span class="p">[</span><span class="n">k</span><span class="p">]:</span>
-                    <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">generator_qmin</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-                <span class="n">S0</span><span class="o">.</span><span class="n">imag</span><span class="p">[</span><span class="n">bus_i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">generator_q</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
+            <span class="n">any_change</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">return</span> <span class="n">any_change</span></div>
 

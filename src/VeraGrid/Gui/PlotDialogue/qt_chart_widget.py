@@ -583,6 +583,9 @@ class GraphsWidget(QtWidgets.QWidget):
         "_tight_axis_layout",
     )
 
+    # Emitted with (series_index, point_index) when the user clicks on a scatter point.
+    point_clicked: QtCore.Signal = QtCore.Signal(int, int)
+
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         """Create a single QWidget chart with Python-owned state only.
 
@@ -1771,6 +1774,49 @@ class GraphsWidget(QtWidgets.QWidget):
         else:
             return None
 
+    def get_scatter_point_at(self, position: QtCore.QPointF) -> tuple[int, int] | None:
+        """Find the visible scatter point closest to a pointer position.
+
+        :param position: Pointer position in this widget's coordinates.
+        :return: ``(series_index, point_index)`` of the nearest scatter point within 5 px, or ``None``.
+        """
+        result: tuple[int, int] | None = None
+        if self._content_type == ChartContentType.XY:
+            plot_rect: QtCore.QRectF = self._get_plot_rect()
+            if plot_rect.contains(position):
+                # Same 5 px pick radius as the hover tooltips so clicking feels consistent with hovering.
+                pick_distance: float = 5.0
+                nearest_distance_squared: float = pick_distance * pick_distance
+                series_index: int
+                for series_index in range(len(self._series)):
+                    series: ChartSeries = self._series[series_index]
+                    if series.get_visible() and series.get_series_type() == ChartSeriesType.SCATTER:
+                        x_data: np.ndarray = series.get_x_data()
+                        y_data: np.ndarray = series.get_y_data()
+                        point_index: int
+                        for point_index in range(len(x_data)):
+                            # Compare in screen pixels so the pick radius does not depend on the zoom level.
+                            mapped_point: QtCore.QPointF = self._map_xy_point(
+                                x_value=float(x_data[point_index]),
+                                y_value=float(y_data[point_index]),
+                                plot_rect=plot_rect,
+                            )
+                            delta_x: float = mapped_point.x() - position.x()
+                            delta_y: float = mapped_point.y() - position.y()
+                            distance_squared: float = delta_x * delta_x + delta_y * delta_y
+                            if distance_squared <= nearest_distance_squared:
+                                result = (series_index, point_index)
+                                nearest_distance_squared = distance_squared
+                            else:
+                                pass
+                    else:
+                        pass
+            else:
+                pass
+        else:
+            pass
+        return result
+
     def add_horizontal_bar_series(self,
                                   labels: Sequence[str],
                                   values: Sequence[float] | np.ndarray,
@@ -2075,6 +2121,16 @@ class GraphsWidget(QtWidgets.QWidget):
             self._update_rhi_selection_overlay(plot_rect=self._get_plot_rect())
             self.unsetCursor()
             if selection is not None:
+                # A selection smaller than the zoom minimum is a plain click: report the picked
+                # scatter point (if any) so owners can react to point selection.
+                if selection.width() < 6.0 and selection.height() < 6.0:
+                    picked: tuple[int, int] | None = self.get_scatter_point_at(position=event.position())
+                    if picked is not None:
+                        self.point_clicked.emit(picked[0], picked[1])
+                    else:
+                        pass
+                else:
+                    pass
                 self._apply_zoom_selection(selection=selection)
             else:
                 pass

@@ -90,7 +90,7 @@ def parse_xiidm_file(file_path: str) -> IidmCircuit:
 
         elif tag == "generator":
             circuit.generators.append(IidmGenerator(
-                id=elem.attrib.get("id", ""),
+                id_=elem.attrib.get("id", ""),
                 bus=elem.attrib.get("bus", ""),
                 targetP=float(elem.attrib.get("targetP", 0)),
                 targetQ=float(elem.attrib.get("targetQ", 0)),

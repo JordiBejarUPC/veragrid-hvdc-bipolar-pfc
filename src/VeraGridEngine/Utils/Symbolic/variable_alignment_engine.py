@@ -397,6 +397,13 @@ class VariableAlignmentData:
         else:
             pass
 
+    def get_variable_count(self) -> int:
+        """Count the variables that carry a signature, i.e. those an alignment can map.
+
+        :return: Number of signed variables in this snapshot.
+        """
+        return len(self._keys)
+
     def build_candidate_map(self, other: "VariableAlignmentData") -> Dict[int, Set[int]]:
         """Find signature-equal variables without comparing every variable pair.
 
@@ -462,12 +469,15 @@ class VariableAlignmentEngine:
         if not self._candidate_map:
             return True
 
-        sorted_vars = sorted(
-            self._candidate_map.keys(),
-            key=lambda u: (len(self._candidate_map[u]), u),
-        )
+        sorted_vars: List[int] = [
+            uid
+            for _, uid in sorted(
+                (len(candidates), uid)
+                for uid, candidates in self._candidate_map.items()
+            )
+        ]
 
-        assigned: Dict[int, int] = {}
+        assigned: Dict[int, int] = dict()
         used_sys2: Set[int] = set()
 
         return self._recursive_match(sorted_vars, 0, assigned, used_sys2)

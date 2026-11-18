@@ -1822,24 +1822,22 @@ class MapWidget(QWidget):
 
         # search from high zoom (more detail) to low zoom (zoomed out)
         for z in range(tile_src.max_level, tile_src.min_level - 1, -1):
-            if not tile_src.set_level(z):
-                continue
+            if tile_src.set_level(z):
+                # convert bbox corners to fractional tile coordinates at this zoom
+                tx_min, ty_min = tile_src.Geo2Tile(longitude=min_lon, latitude=min_lat)
+                tx_max, ty_max = tile_src.Geo2Tile(longitude=max_lon, latitude=max_lat)
 
-            # convert bbox corners to fractional tile coordinates at this zoom
-            tx_min, ty_min = tile_src.Geo2Tile(longitude=min_lon, latitude=min_lat)
-            tx_max, ty_max = tile_src.Geo2Tile(longitude=max_lon, latitude=max_lat)
+                # tile extents in X/Y
+                dx_tiles = abs(tx_max - tx_min)
+                dy_tiles = abs(ty_max - ty_min)
 
-            # tile extents in X/Y
-            dx_tiles = abs(tx_max - tx_min)
-            dy_tiles = abs(ty_max - ty_min)
+                # pixel span at this zoom
+                width_px = dx_tiles * tile_size_x
+                height_px = dy_tiles * tile_size_y
 
-            # pixel span at this zoom
-            width_px = dx_tiles * tile_size_x
-            height_px = dy_tiles * tile_size_y
-
-            # if fits in viewport, good zoom level
-            if width_px <= view_width and height_px <= view_height:
-                return z
+                # if fits in viewport, good zoom level
+                if width_px <= view_width and height_px <= view_height:
+                    return z
 
         # otherwise return the minimum zoom
         return tile_src.min_level

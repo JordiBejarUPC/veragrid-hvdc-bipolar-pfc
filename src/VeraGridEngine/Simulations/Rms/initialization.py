@@ -1998,7 +1998,7 @@ def init_pseudo_transient(mdl: Block,
             continue
         try:
             value = float(eval_expr_uid(eq, uid_bindings))
-        except Exception:  # TODO: except what?
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
             continue
         if np.isfinite(value):
             event_parameters_eqs[ep_idx] = Const(value)

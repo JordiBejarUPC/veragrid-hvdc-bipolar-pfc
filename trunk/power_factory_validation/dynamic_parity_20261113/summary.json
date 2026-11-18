@@ -1,0 +1,1623 @@
+{
+  "exclusion_window_s": 0.005,
+  "elmlod": [
+    {
+      "label": "typeless",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.468024262152312e-07,
+          "rmse": 1.3811121578230954e-07,
+          "final_error": 1.4680242443887437e-07,
+          "native_peak_to_peak": 3.0475034961845857
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404268771907027e-08,
+          "rmse": 4.1435187496516814e-08,
+          "final_error": 4.404268727498106e-08,
+          "native_peak_to_peak": 0.9142510488547115
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8752717873281597e-08,
+          "rmse": 2.7647872073867473e-08,
+          "final_error": -2.8752717429192387e-08,
+          "native_peak_to_peak": 0.16062390393235115
+        }
+      }
+    },
+    {
+      "label": "static_typed",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.468024262152312e-07,
+          "rmse": 1.3811121578230954e-07,
+          "final_error": 1.4680242443887437e-07,
+          "native_peak_to_peak": 3.0475034961845857
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404268771907027e-08,
+          "rmse": 4.1435187496516814e-08,
+          "final_error": 4.404268727498106e-08,
+          "native_peak_to_peak": 0.9142510488547115
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8752717873281597e-08,
+          "rmse": 2.7647872073867473e-08,
+          "final_error": -2.8752717429192387e-08,
+          "native_peak_to_peak": 0.16062390393235115
+        }
+      }
+    },
+    {
+      "label": "constant_power",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.0,
+          "rmse": 0.0,
+          "final_error": 0.0,
+          "native_peak_to_peak": 4.372742782976502e-06
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.440892098500626e-16,
+          "rmse": 2.080958251447823e-16,
+          "final_error": 0.0,
+          "native_peak_to_peak": 6.912477674703155e-07
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7605558870352185e-08,
+          "final_error": -2.8701279575216176e-08,
+          "native_peak_to_peak": 0.16164977276224535
+        }
+      }
+    },
+    {
+      "label": "constant_current",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 7.366966947586207e-08,
+          "rmse": 7.130875207816797e-08,
+          "final_error": 7.366966769950523e-08,
+          "native_peak_to_peak": 1.666632421602241
+        },
+        "load_q_mvar": {
+          "max_abs_error": 2.2100899332855306e-08,
+          "rmse": 2.1392624627015455e-08,
+          "final_error": 2.2100898444676886e-08,
+          "native_peak_to_peak": 0.4999897333401466
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.872709226053871e-08,
+          "rmse": 2.762722984630057e-08,
+          "final_error": -2.8727091927471804e-08,
+          "native_peak_to_peak": 0.16108741273636162
+        }
+      }
+    },
+    {
+      "label": "constant_impedance",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.4680906446074005e-07,
+          "rmse": 1.381174360806579e-07,
+          "final_error": 1.4680906446074005e-07,
+          "native_peak_to_peak": 3.0475034961835057
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404271924940417e-08,
+          "rmse": 4.143523046292204e-08,
+          "final_error": 4.404271924940417e-08,
+          "native_peak_to_peak": 0.9142510488548705
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.875271887248232e-08,
+          "rmse": 2.764787295618431e-08,
+          "final_error": -2.875271842839311e-08,
+          "native_peak_to_peak": 0.1606239039323516
+        }
+      }
+    },
+    {
+      "label": "mixed_zip",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 6.893381332417903e-08,
+          "rmse": 5.6212135348650633e-08,
+          "final_error": 5.159732019421881e-08,
+          "native_peak_to_peak": 1.1118457096685272
+        },
+        "load_q_mvar": {
+          "max_abs_error": 2.0716538262632866e-08,
+          "rmse": 2.0098796278536043e-08,
+          "final_error": 1.990182019184772e-08,
+          "native_peak_to_peak": 0.4169332213848449
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.872315041368978e-08,
+          "rmse": 2.7625135677149813e-08,
+          "final_error": -2.8723150191645175e-08,
+          "native_peak_to_peak": 0.1612026404366339
+        }
+      }
+    },
+    {
+      "label": "split_pq",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 9.531344424829058e-08,
+          "rmse": 8.332709376096636e-08,
+          "final_error": 9.531344247193374e-08,
+          "native_peak_to_peak": 2.102510901227185
+        },
+        "load_q_mvar": {
+          "max_abs_error": 5.938760772039586e-08,
+          "rmse": 5.805513985304523e-08,
+          "final_error": 5.938760683221744e-08,
+          "native_peak_to_peak": 1.1625570352409755
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8761078851857746e-08,
+          "rmse": 2.765588738395958e-08,
+          "final_error": -2.876107851879084e-08,
+          "native_peak_to_peak": 0.16048467049809068
+        }
+      }
+    },
+    {
+      "label": "mixed_static_dynamic",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 5.88845878723987e-08,
+          "rmse": 5.536026601899892e-08,
+          "final_error": 5.888458609604186e-08,
+          "native_peak_to_peak": 1.2214594574777369
+        },
+        "load_q_mvar": {
+          "max_abs_error": 3.091440792246658e-08,
+          "rmse": 2.9420169039199357e-08,
+          "final_error": 3.091440747837737e-08,
+          "native_peak_to_peak": 0.6662312447546688
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8733271872916077e-08,
+          "rmse": 2.7632003071903326e-08,
+          "final_error": -2.873327153984917e-08,
+          "native_peak_to_peak": 0.16097990270586704
+        }
+      }
+    },
+    {
+      "label": "linear",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 9.215047391819553e-08,
+          "rmse": 8.93399190412717e-08,
+          "final_error": 9.215047391819553e-08,
+          "native_peak_to_peak": 2.08479901351832
+        },
+        "load_q_mvar": {
+          "max_abs_error": 1.2023612083744695e-07,
+          "rmse": 7.716115206974432e-08,
+          "final_error": 5.741683573035061e-08,
+          "native_peak_to_peak": 1.2989905834662565
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.875909399513432e-08,
+          "rmse": 2.7666470652651166e-08,
+          "final_error": -2.8759093662067414e-08,
+          "native_peak_to_peak": 0.16036910775458357
+        }
+      }
+    },
+    {
+      "label": "linear_delay",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.007755273709216581,
+          "rmse": 0.004083490029176117,
+          "final_error": -0.0012144023242512958,
+          "native_peak_to_peak": 1.8071559954516339
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.004862006227040805,
+          "rmse": 0.002550307442726101,
+          "final_error": -0.0007552994711792493,
+          "native_peak_to_peak": 1.1260119792909071
+        },
+        "voltage_pu": {
+          "max_abs_error": 4.809642629388655e-06,
+          "rmse": 2.528794791712871e-06,
+          "final_error": 7.319719472764774e-07,
+          "native_peak_to_peak": 0.1627570121326808
+        }
+      }
+    },
+    {
+      "label": "linear_lead_lag",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.005344309407357528,
+          "rmse": 0.002813947675891038,
+          "final_error": -0.0008408416905467675,
+          "native_peak_to_peak": 1.8923857866357476
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.003759745125113678,
+          "rmse": 0.0019747190084517603,
+          "final_error": -0.0005884815578847125,
+          "native_peak_to_peak": 1.1641778126630173
+        },
+        "voltage_pu": {
+          "max_abs_error": 3.6708832902299093e-06,
+          "rmse": 1.928035018931314e-06,
+          "final_error": 5.541712525536369e-07,
+          "native_peak_to_peak": 0.1621940496813965
+        }
+      }
+    },
+    {
+      "label": "nonlinear_delay",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.007762610813482951,
+          "rmse": 0.004119994110305524,
+          "final_error": -0.0012555002760539224,
+          "native_peak_to_peak": 1.8285098708589924
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.004202428852402296,
+          "rmse": 0.0023021571269866994,
+          "final_error": -0.0007780905657965853,
+          "native_peak_to_peak": 1.0276924527525944
+        },
+        "voltage_pu": {
+          "max_abs_error": 4.242843245516603e-06,
+          "rmse": 2.3190725443361343e-06,
+          "final_error": 7.553385189540407e-07,
+          "native_peak_to_peak": 0.16267641364141006
+        }
+      }
+    },
+    {
+      "label": "nonlinear_lead_lag",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.005316376824165303,
+          "rmse": 0.002831924368981228,
+          "final_error": -0.0008695429255869414,
+          "native_peak_to_peak": 1.9128290136681585
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0031548391374336404,
+          "rmse": 0.001764349406983989,
+          "final_error": -0.0006069244601345503,
+          "native_peak_to_peak": 1.0579741974409211
+        },
+        "voltage_pu": {
+          "max_abs_error": 3.1491045601184098e-06,
+          "rmse": 1.7487395756335342e-06,
+          "final_error": 5.726538733208386e-07,
+          "native_peak_to_peak": 0.16215044493293862
+        }
+      }
+    },
+    {
+      "label": "nonlinear_frequency",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.011214695087742754,
+          "rmse": 0.005972681070606735,
+          "final_error": -0.0013302842472455723,
+          "native_peak_to_peak": 1.828163882577293
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0033467749456010942,
+          "rmse": 0.0018367715430456595,
+          "final_error": -0.0007402814741119812,
+          "native_peak_to_peak": 1.0277464082932493
+        },
+        "voltage_pu": {
+          "max_abs_error": 3.7028531675309395e-06,
+          "rmse": 2.0157446381833745e-06,
+          "final_error": 7.298858442084111e-07,
+          "native_peak_to_peak": 0.16267643010799127
+        }
+      }
+    },
+    {
+      "label": "regulated",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.007125297995438373,
+          "rmse": 0.002735323489328263,
+          "final_error": 0.0020824904849074954,
+          "native_peak_to_peak": 5.525532609949603
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0021337897865296718,
+          "rmse": 0.0008149591659789976,
+          "final_error": 0.0006309205567118781,
+          "native_peak_to_peak": 1.657659782984512
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.4807854469566237e-06,
+          "rmse": 9.290454842288487e-07,
+          "final_error": -7.642552080078246e-07,
+          "native_peak_to_peak": 0.1612016282635106
+        }
+      }
+    },
+    {
+      "label": "low_voltage",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.5229647587489126e-07,
+          "rmse": 7.431307095805544e-08,
+          "final_error": 0.0,
+          "native_peak_to_peak": 0.46559634442144215
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.568894240719601e-08,
+          "rmse": 2.229392111406196e-08,
+          "final_error": 0.0,
+          "native_peak_to_peak": 0.13967921981880638
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7594144022874643e-08,
+          "final_error": -2.870127968623848e-08,
+          "native_peak_to_peak": 0.16149234771685816
+        }
+      }
+    },
+    {
+      "label": "high_voltage",
+      "step_s": 0.001,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.0,
+          "rmse": 0.0,
+          "final_error": 0.0,
+          "native_peak_to_peak": 4.372742782976502e-06
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.440892098500626e-16,
+          "rmse": 2.080958251447823e-16,
+          "final_error": 0.0,
+          "native_peak_to_peak": 6.912477674703155e-07
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7605558870352185e-08,
+          "final_error": -2.8701279575216176e-08,
+          "native_peak_to_peak": 0.16164977276224535
+        }
+      }
+    },
+    {
+      "label": "typeless",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.468024262152312e-07,
+          "rmse": 1.380993415246981e-07,
+          "final_error": 1.4680242443887437e-07,
+          "native_peak_to_peak": 3.0475034961845857
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404268771907027e-08,
+          "rmse": 4.143162503312379e-08,
+          "final_error": 4.404268727498106e-08,
+          "native_peak_to_peak": 0.9142510488547115
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8752717873281597e-08,
+          "rmse": 2.76463794231212e-08,
+          "final_error": -2.8752717429192387e-08,
+          "native_peak_to_peak": 0.16062390393235115
+        }
+      }
+    },
+    {
+      "label": "static_typed",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.468024262152312e-07,
+          "rmse": 1.380993415246981e-07,
+          "final_error": 1.4680242443887437e-07,
+          "native_peak_to_peak": 3.0475034961845857
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404268771907027e-08,
+          "rmse": 4.143162503312379e-08,
+          "final_error": 4.404268727498106e-08,
+          "native_peak_to_peak": 0.9142510488547115
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8752717873281597e-08,
+          "rmse": 2.76463794231212e-08,
+          "final_error": -2.8752717429192387e-08,
+          "native_peak_to_peak": 0.16062390393235115
+        }
+      }
+    },
+    {
+      "label": "constant_power",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.0,
+          "rmse": 0.0,
+          "final_error": 0.0,
+          "native_peak_to_peak": 4.372742782976502e-06
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.440892098500626e-16,
+          "rmse": 2.0885985920085344e-16,
+          "final_error": 0.0,
+          "native_peak_to_peak": 6.912477674703155e-07
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7604078742578775e-08,
+          "final_error": -2.8701279575216176e-08,
+          "native_peak_to_peak": 0.16164977276224535
+        }
+      }
+    },
+    {
+      "label": "constant_current",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 7.366966947586207e-08,
+          "rmse": 7.130557331541406e-08,
+          "final_error": 7.366966769950523e-08,
+          "native_peak_to_peak": 1.666632421602241
+        },
+        "load_q_mvar": {
+          "max_abs_error": 2.2100899332855306e-08,
+          "rmse": 2.1391670965710834e-08,
+          "final_error": 2.2100898444676886e-08,
+          "native_peak_to_peak": 0.4999897333401466
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.872709226053871e-08,
+          "rmse": 2.762574403761764e-08,
+          "final_error": -2.8727091927471804e-08,
+          "native_peak_to_peak": 0.16108741273636162
+        }
+      }
+    },
+    {
+      "label": "constant_impedance",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.4680906446074005e-07,
+          "rmse": 1.381055612584284e-07,
+          "final_error": 1.4680906446074005e-07,
+          "native_peak_to_peak": 3.0475034961835057
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.404271924940417e-08,
+          "rmse": 4.143166801511831e-08,
+          "final_error": 4.404271924940417e-08,
+          "native_peak_to_peak": 0.9142510488548705
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.875271887248232e-08,
+          "rmse": 2.764638030527796e-08,
+          "final_error": -2.875271842839311e-08,
+          "native_peak_to_peak": 0.1606239039323516
+        }
+      }
+    },
+    {
+      "label": "mixed_zip",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 6.893381332417903e-08,
+          "rmse": 5.6217996478343295e-08,
+          "final_error": 5.159732019421881e-08,
+          "native_peak_to_peak": 1.1118457096685272
+        },
+        "load_q_mvar": {
+          "max_abs_error": 2.0716538262632866e-08,
+          "rmse": 2.0099055894481795e-08,
+          "final_error": 1.990182019184772e-08,
+          "native_peak_to_peak": 0.4169332213848449
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8723150524712082e-08,
+          "rmse": 2.762365241116314e-08,
+          "final_error": -2.8723150191645175e-08,
+          "native_peak_to_peak": 0.1612026404366339
+        }
+      }
+    },
+    {
+      "label": "split_pq",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 9.531344424829058e-08,
+          "rmse": 8.331007434742034e-08,
+          "final_error": 9.531344247193374e-08,
+          "native_peak_to_peak": 2.102510901227185
+        },
+        "load_q_mvar": {
+          "max_abs_error": 5.938760772039586e-08,
+          "rmse": 5.80533547166007e-08,
+          "final_error": 5.938760683221744e-08,
+          "native_peak_to_peak": 1.1625570352409755
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8761078851857746e-08,
+          "rmse": 2.7654394265235576e-08,
+          "final_error": -2.876107851879084e-08,
+          "native_peak_to_peak": 0.16048467049809068
+        }
+      }
+    },
+    {
+      "label": "mixed_static_dynamic",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 5.88845878723987e-08,
+          "rmse": 5.535544924312412e-08,
+          "final_error": 5.888458609604186e-08,
+          "native_peak_to_peak": 1.2214594574777369
+        },
+        "load_q_mvar": {
+          "max_abs_error": 3.091440792246658e-08,
+          "rmse": 2.94181395853771e-08,
+          "final_error": 3.091440747837737e-08,
+          "native_peak_to_peak": 0.6662312447546688
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8733271872916077e-08,
+          "rmse": 2.7630515331481638e-08,
+          "final_error": -2.873327153984917e-08,
+          "native_peak_to_peak": 0.16097990270586704
+        }
+      }
+    },
+    {
+      "label": "linear",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 9.215047391819553e-08,
+          "rmse": 8.933613781732907e-08,
+          "final_error": 9.215047391819553e-08,
+          "native_peak_to_peak": 2.08479901351832
+        },
+        "load_q_mvar": {
+          "max_abs_error": 1.2023612083744695e-07,
+          "rmse": 7.718395424688411e-08,
+          "final_error": 5.741683573035061e-08,
+          "native_peak_to_peak": 1.2989905834662565
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.875909399513432e-08,
+          "rmse": 2.7664994853933994e-08,
+          "final_error": -2.8759093662067414e-08,
+          "native_peak_to_peak": 0.16036910775458357
+        }
+      }
+    },
+    {
+      "label": "linear_delay",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.003938648144936607,
+          "rmse": 0.0020719434924049247,
+          "final_error": -0.0006093658088683895,
+          "native_peak_to_peak": 1.8071559954516339
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0024839549139130668,
+          "rmse": 0.0012969590699468624,
+          "final_error": -0.00037831518082498405,
+          "native_peak_to_peak": 1.1260119792909071
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.466902451869757e-06,
+          "rmse": 1.2850101016284028e-06,
+          "final_error": 3.5241014739728627e-07,
+          "native_peak_to_peak": 0.1627570121326808
+        }
+      }
+    },
+    {
+      "label": "linear_lead_lag",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.002714067250590091,
+          "rmse": 0.0014277683519638565,
+          "final_error": -0.0004219358168153775,
+          "native_peak_to_peak": 1.8923857866357476
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0019168441363293098,
+          "rmse": 0.0010034372936984365,
+          "final_error": -0.0002949567651571172,
+          "native_peak_to_peak": 1.1641778126630173
+        },
+        "voltage_pu": {
+          "max_abs_error": 1.8823146176183414e-06,
+          "rmse": 9.789924645687492e-07,
+          "final_error": 2.634901357101427e-07,
+          "native_peak_to_peak": 0.1621940496813965
+        }
+      }
+    },
+    {
+      "label": "nonlinear_delay",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.003942222342560697,
+          "rmse": 0.0020902297577848486,
+          "final_error": -0.0006299665778346508,
+          "native_peak_to_peak": 1.8285098708589924
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.002150570344813474,
+          "rmse": 0.001170616864479411,
+          "final_error": -0.0003897648425685851,
+          "native_peak_to_peak": 1.0276924527525944
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.1802932002046305e-06,
+          "rmse": 1.1776502564500478e-06,
+          "final_error": 3.6414183068878003e-07,
+          "native_peak_to_peak": 0.16267641364141006
+        }
+      }
+    },
+    {
+      "label": "nonlinear_lead_lag",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.002699346334930297,
+          "rmse": 0.0014367427423460132,
+          "final_error": -0.0004363469131458686,
+          "native_peak_to_peak": 1.9128290136681585
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0016092207055042884,
+          "rmse": 0.0008962302857271323,
+          "final_error": -0.00030426860118826227,
+          "native_peak_to_peak": 1.0579741974409211
+        },
+        "voltage_pu": {
+          "max_abs_error": 1.617033976164528e-06,
+          "rmse": 8.868443438019178e-07,
+          "final_error": 2.728145267472115e-07,
+          "native_peak_to_peak": 0.16215044493293862
+        }
+      }
+    },
+    {
+      "label": "nonlinear_frequency",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.008411877160440895,
+          "rmse": 0.004075537070341792,
+          "final_error": -0.0007019794043152672,
+          "native_peak_to_peak": 1.828163882577293
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0023442642036193284,
+          "rmse": 0.0008085379455682004,
+          "final_error": -0.0003529127121870701,
+          "native_peak_to_peak": 1.0277464082932493
+        },
+        "voltage_pu": {
+          "max_abs_error": 1.673708993843448e-06,
+          "rmse": 8.995058305455038e-07,
+          "final_error": 3.3925157938430317e-07,
+          "native_peak_to_peak": 0.16267643010799127
+        }
+      }
+    },
+    {
+      "label": "regulated",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.0035306499036984462,
+          "rmse": 0.0013734166743825389,
+          "final_error": 0.0010489073781574376,
+          "native_peak_to_peak": 5.525532609949603
+        },
+        "load_q_mvar": {
+          "max_abs_error": 0.0010553953590077825,
+          "rmse": 0.0004064921195356549,
+          "final_error": 0.00032084562468703837,
+          "native_peak_to_peak": 1.657659782984512
+        },
+        "voltage_pu": {
+          "max_abs_error": 1.2131465035869482e-06,
+          "rmse": 4.625054745714328e-07,
+          "final_error": -4.018130292937627e-07,
+          "native_peak_to_peak": 0.1612016282635106
+        }
+      }
+    },
+    {
+      "label": "low_voltage",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 1.5229647587489126e-07,
+          "rmse": 7.436226862710408e-08,
+          "final_error": 0.0,
+          "native_peak_to_peak": 0.46559634442144215
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.568894240719601e-08,
+          "rmse": 2.2308680414661785e-08,
+          "final_error": 0.0,
+          "native_peak_to_peak": 0.13967921981880638
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7592648159686074e-08,
+          "final_error": -2.870127968623848e-08,
+          "native_peak_to_peak": 0.16149234771685816
+        }
+      }
+    },
+    {
+      "label": "high_voltage",
+      "step_s": 0.0005,
+      "errors": {
+        "load_p_mw": {
+          "max_abs_error": 0.0,
+          "rmse": 0.0,
+          "final_error": 0.0,
+          "native_peak_to_peak": 4.372742782976502e-06
+        },
+        "load_q_mvar": {
+          "max_abs_error": 4.440892098500626e-16,
+          "rmse": 2.0885985920085344e-16,
+          "final_error": 0.0,
+          "native_peak_to_peak": 6.912477674703155e-07
+        },
+        "voltage_pu": {
+          "max_abs_error": 2.8701279908283084e-08,
+          "rmse": 2.7604078742578775e-08,
+          "final_error": -2.8701279575216176e-08,
+          "native_peak_to_peak": 0.16164977276224535
+        }
+      }
+    }
+  ],
+  "synchronous": [
+    {
+      "label": "syn_amplidyne",
+      "run": "synchronous_baseline",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.003649674657936e-05,
+          "rmse": 7.665703551996024e-06,
+          "final_error": 4.815014960968256e-06,
+          "native_peak_to_peak": 6.939862629451454e-06
+        },
+        "q_mvar": {
+          "max_abs_error": 8.752099681430536e-06,
+          "rmse": 8.621261175043699e-06,
+          "final_error": 8.603193915490692e-06,
+          "native_peak_to_peak": 1.185176735418736e-06
+        },
+        "voltage_pu": {
+          "max_abs_error": 4.325224667312e-08,
+          "rmse": 3.954251082076811e-08,
+          "final_error": 4.325224667312e-08,
+          "native_peak_to_peak": 1.2851142372483082e-08
+        }
+      }
+    },
+    {
+      "label": "syn_classical",
+      "run": "synchronous_baseline",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.0681533638035035e-05,
+          "rmse": 7.501085325632766e-06,
+          "final_error": 3.64757283932704e-06,
+          "native_peak_to_peak": 1.3469658483700186e-05
+        },
+        "q_mvar": {
+          "max_abs_error": 7.672267152258883e-06,
+          "rmse": 7.2621334854993045e-06,
+          "final_error": 6.978858131390098e-06,
+          "native_peak_to_peak": 1.2766565298250043e-05
+        },
+        "voltage_pu": {
+          "max_abs_error": 3.551019167602476e-08,
+          "rmse": 3.429075798634834e-08,
+          "final_error": 3.547020543948065e-08,
+          "native_peak_to_peak": 1.3969690293436088e-08
+        }
+      }
+    },
+    {
+      "label": "syn_pss",
+      "run": "synchronous_baseline",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 3.388948778138001e-05,
+          "rmse": 1.6152130642497502e-05,
+          "final_error": -4.017638843833993e-08,
+          "native_peak_to_peak": 4.007458088040039e-05
+        },
+        "q_mvar": {
+          "max_abs_error": 2.0235718810823755e-05,
+          "rmse": 9.885446476649503e-06,
+          "final_error": 8.082439677536968e-07,
+          "native_peak_to_peak": 2.4530700386549142e-05
+        },
+        "voltage_pu": {
+          "max_abs_error": 5.8682467551918194e-08,
+          "rmse": 3.4902522055374976e-08,
+          "final_error": 2.3156492723330757e-08,
+          "native_peak_to_peak": 4.7143732695431595e-08
+        }
+      }
+    },
+    {
+      "label": "syn_standard",
+      "run": "synchronous_baseline",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.0036619698894356e-05,
+          "rmse": 7.749890578532132e-06,
+          "final_error": 5.174025346832423e-06,
+          "native_peak_to_peak": 6.619065629820398e-06
+        },
+        "q_mvar": {
+          "max_abs_error": 9.064593793794984e-06,
+          "rmse": 8.745168862090818e-06,
+          "final_error": 9.064593793794984e-06,
+          "native_peak_to_peak": 1.4974690891733644e-06
+        },
+        "voltage_pu": {
+          "max_abs_error": 4.433717681884275e-08,
+          "rmse": 3.983999968294392e-08,
+          "final_error": 4.433717681884275e-08,
+          "native_peak_to_peak": 1.393606696709071e-08
+        }
+      }
+    },
+    {
+      "label": "syn_amplidyne",
+      "run": "synchronous_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09675748227516578,
+          "rmse": 0.04466958750450202,
+          "final_error": -0.02641312269290097,
+          "native_peak_to_peak": 1.4710455887648095
+        },
+        "q_mvar": {
+          "max_abs_error": 0.1663899704737659,
+          "rmse": 0.09639467658872697,
+          "final_error": -0.11201137482013745,
+          "native_peak_to_peak": 5.2661508490292
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005305989127810662,
+          "rmse": 0.00034481442996325,
+          "final_error": -0.0004198011666558532,
+          "native_peak_to_peak": 0.006546992625144021
+        }
+      }
+    },
+    {
+      "label": "syn_classical",
+      "run": "synchronous_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.6730921196227655,
+          "rmse": 0.4307323366011324,
+          "final_error": -0.40118261811997513,
+          "native_peak_to_peak": 1.8603541960346206
+        },
+        "q_mvar": {
+          "max_abs_error": 1.1922135921672101,
+          "rmse": 0.556837542731702,
+          "final_error": -0.36678392841573704,
+          "native_peak_to_peak": 4.600311643595957
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0030968415107464065,
+          "rmse": 0.0014912050129912134,
+          "final_error": -0.0010390562976394513,
+          "native_peak_to_peak": 0.005433314471152473
+        }
+      }
+    },
+    {
+      "label": "syn_pss",
+      "run": "synchronous_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.4807656460363319,
+          "rmse": 0.8185826952185542,
+          "final_error": -0.07732471234893978,
+          "native_peak_to_peak": 2.918541187024516
+        },
+        "q_mvar": {
+          "max_abs_error": 1.6460338087234128,
+          "rmse": 1.003753237159254,
+          "final_error": -1.4246756794018927,
+          "native_peak_to_peak": 4.868096622263836
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.004161538866202852,
+          "rmse": 0.002462646119492747,
+          "final_error": -0.004054296344817354,
+          "native_peak_to_peak": 0.008917036030561043
+        }
+      }
+    },
+    {
+      "label": "syn_standard",
+      "run": "synchronous_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09483999542047172,
+          "rmse": 0.0407538210995357,
+          "final_error": 0.024971375232468063,
+          "native_peak_to_peak": 1.449180205748661
+        },
+        "q_mvar": {
+          "max_abs_error": 0.16491386521118123,
+          "rmse": 0.08452316951356928,
+          "final_error": -0.056606456061996546,
+          "native_peak_to_peak": 5.267948167347235
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005276666497400218,
+          "rmse": 0.0003153922313250789,
+          "final_error": -0.00029449326549113586,
+          "native_peak_to_peak": 0.006550551991905351
+        }
+      }
+    },
+    {
+      "label": "syn_amplidyne",
+      "run": "synchronous_halfstep",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09739440158554658,
+          "rmse": 0.04444410273677747,
+          "final_error": -0.024759554791387473,
+          "native_peak_to_peak": 1.4710455887648095
+        },
+        "q_mvar": {
+          "max_abs_error": 0.16719543870902243,
+          "rmse": 0.09636991493520469,
+          "final_error": -0.11160405395916939,
+          "native_peak_to_peak": 5.2661508490292
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005325430389242491,
+          "rmse": 0.0003451052537459359,
+          "final_error": -0.00042009087939254286,
+          "native_peak_to_peak": 0.006546992625144021
+        }
+      }
+    },
+    {
+      "label": "syn_classical",
+      "run": "synchronous_halfstep",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.674807935883166,
+          "rmse": 0.43056805333963555,
+          "final_error": -0.40082660568239703,
+          "native_peak_to_peak": 1.8603541960346206
+        },
+        "q_mvar": {
+          "max_abs_error": 1.1988159790650563,
+          "rmse": 0.5571689118014712,
+          "final_error": -0.3665141617567578,
+          "native_peak_to_peak": 4.600311643595957
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.003113462593601346,
+          "rmse": 0.0014924111147003702,
+          "final_error": -0.001039168441756111,
+          "native_peak_to_peak": 0.005433314471152473
+        }
+      }
+    },
+    {
+      "label": "syn_pss",
+      "run": "synchronous_halfstep",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.4794504909601187,
+          "rmse": 0.8181099453279185,
+          "final_error": -0.07567113463309738,
+          "native_peak_to_peak": 2.918541187024516
+        },
+        "q_mvar": {
+          "max_abs_error": 1.645646418375943,
+          "rmse": 1.0034312921432675,
+          "final_error": -1.424268342125953,
+          "native_peak_to_peak": 4.868096622263836
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.004161864546232685,
+          "rmse": 0.0024619955707967014,
+          "final_error": -0.004054586016217776,
+          "native_peak_to_peak": 0.008917036030561043
+        }
+      }
+    },
+    {
+      "label": "syn_standard",
+      "run": "synchronous_halfstep",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09547691426405436,
+          "rmse": 0.04098597239363901,
+          "final_error": 0.026624957449087105,
+          "native_peak_to_peak": 1.449180205748661
+        },
+        "q_mvar": {
+          "max_abs_error": 0.1657193321348096,
+          "rmse": 0.08456498721584324,
+          "final_error": -0.056199113293316394,
+          "native_peak_to_peak": 5.267948167347235
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005296107812320372,
+          "rmse": 0.0003157416758366123,
+          "final_error": -0.00029478291545514956,
+          "native_peak_to_peak": 0.006550551991905351
+        }
+      }
+    },
+    {
+      "label": "syn_amplidyne",
+      "run": "synchronous_fixed_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09447743011537568,
+          "rmse": 0.04100942668319469,
+          "final_error": 0.03234900603470692,
+          "native_peak_to_peak": 1.4710455887648095
+        },
+        "q_mvar": {
+          "max_abs_error": 0.16469576277321174,
+          "rmse": 0.08334925002628144,
+          "final_error": -0.0497960560376951,
+          "native_peak_to_peak": 5.2661508490292
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005272354231535825,
+          "rmse": 0.0003118907293817687,
+          "final_error": -0.0002770245257113224,
+          "native_peak_to_peak": 0.006546992625144021
+        }
+      }
+    },
+    {
+      "label": "syn_classical",
+      "run": "synchronous_fixed_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.6730921196227655,
+          "rmse": 0.4307323366011324,
+          "final_error": -0.40118261811997513,
+          "native_peak_to_peak": 1.8603541960346206
+        },
+        "q_mvar": {
+          "max_abs_error": 1.1922135921672101,
+          "rmse": 0.556837542731702,
+          "final_error": -0.36678392841573704,
+          "native_peak_to_peak": 4.600311643595957
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0030968415107464065,
+          "rmse": 0.0014912050129912134,
+          "final_error": -0.0010390562976394513,
+          "native_peak_to_peak": 0.005433314471152473
+        }
+      }
+    },
+    {
+      "label": "syn_pss",
+      "run": "synchronous_fixed_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.11462208934463547,
+          "rmse": 0.06877504867666566,
+          "final_error": 0.08749804573957931,
+          "native_peak_to_peak": 2.918541187024516
+        },
+        "q_mvar": {
+          "max_abs_error": 0.14248184969106426,
+          "rmse": 0.06754611286901663,
+          "final_error": 0.1035086024715941,
+          "native_peak_to_peak": 4.868096622263836
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.00048140375638894284,
+          "rmse": 0.0002233701691638598,
+          "final_error": 0.0002333090244890368,
+          "native_peak_to_peak": 0.008917036030561043
+        }
+      }
+    },
+    {
+      "label": "syn_standard",
+      "run": "synchronous_fixed_fault",
+      "initialized": true,
+      "converged": true,
+      "final_time_s": 0.4,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09483999542047172,
+          "rmse": 0.0407538210995357,
+          "final_error": 0.024971375232468063,
+          "native_peak_to_peak": 1.449180205748661
+        },
+        "q_mvar": {
+          "max_abs_error": 0.16491386521118123,
+          "rmse": 0.08452316951356928,
+          "final_error": -0.056606456061996546,
+          "native_peak_to_peak": 5.267948167347235
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005276666497400218,
+          "rmse": 0.0003153922313250789,
+          "final_error": -0.00029449326549113586,
+          "native_peak_to_peak": 0.006550551991905351
+        }
+      }
+    }
+  ],
+  "additional_synchronous": [
+    {
+      "label": "syn_load_flow",
+      "run": "additional_baseline",
+      "completed": true,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 1.0036619698894356e-05,
+          "rmse": 7.749890578532132e-06,
+          "final_error": 5.174025346832423e-06,
+          "native_peak_to_peak": 6.619065629820398e-06
+        },
+        "q_mvar": {
+          "max_abs_error": 9.064593793794984e-06,
+          "rmse": 8.745168862090818e-06,
+          "final_error": 9.064593793794984e-06,
+          "native_peak_to_peak": 1.4974690891733644e-06
+        },
+        "voltage_pu": {
+          "max_abs_error": 4.433717681884275e-08,
+          "rmse": 3.983999968294392e-08,
+          "final_error": 4.433717681884275e-08,
+          "native_peak_to_peak": 1.393606696709071e-08
+        }
+      }
+    },
+    {
+      "label": "syn_scpt",
+      "run": "additional_baseline",
+      "completed": true,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 9.994643505706335e-06,
+          "rmse": 6.638930102029206e-06,
+          "final_error": 4.10338424217116e-06,
+          "native_peak_to_peak": 8.289425863949873e-06
+        },
+        "q_mvar": {
+          "max_abs_error": 8.321050024129306e-06,
+          "rmse": 6.7860106009135964e-06,
+          "final_error": 4.511477874835634e-06,
+          "native_peak_to_peak": 3.809572149293672e-06
+        },
+        "voltage_pu": {
+          "max_abs_error": 3.6194153452129285e-08,
+          "rmse": 3.462297733009296e-08,
+          "final_error": 3.205915355408706e-08,
+          "native_peak_to_peak": 1.1438690439291577e-08
+        }
+      }
+    },
+    {
+      "label": "syn_load_flow",
+      "run": "additional_fault",
+      "completed": true,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.09483999542047172,
+          "rmse": 0.0407538210995357,
+          "final_error": 0.024971375232468063,
+          "native_peak_to_peak": 1.449180205748661
+        },
+        "q_mvar": {
+          "max_abs_error": 0.16491386521118123,
+          "rmse": 0.08452316951356928,
+          "final_error": -0.056606456061996546,
+          "native_peak_to_peak": 5.267948167347235
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.0005276666497400218,
+          "rmse": 0.0003153922313250789,
+          "final_error": -0.00029449326549113586,
+          "native_peak_to_peak": 0.006550551991905351
+        }
+      }
+    },
+    {
+      "label": "syn_scpt",
+      "run": "additional_fault",
+      "completed": true,
+      "errors": {
+        "p_mw": {
+          "max_abs_error": 0.0677626926718915,
+          "rmse": 0.045382395189023005,
+          "final_error": 0.055562570400354616,
+          "native_peak_to_peak": 1.9778316566988963
+        },
+        "q_mvar": {
+          "max_abs_error": 0.14957238502772263,
+          "rmse": 0.06452375329040703,
+          "final_error": 0.031056802099652003,
+          "native_peak_to_peak": 5.0315291384173655
+        },
+        "voltage_pu": {
+          "max_abs_error": 0.000495670854881336,
+          "rmse": 0.00023948475084974814,
+          "final_error": -1.7798951390535223e-05,
+          "native_peak_to_peak": 0.006782289530578245
+        }
+      }
+    }
+  ],
+  "genstat": [
+    {
+      "label": "ppc_mode0_source0_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 1.7695138412265887e-05,
+        "response_rmse": 1.5545385313306443e-05,
+        "response_max_error": 1.8133374951490033e-05,
+        "native_response_peak": 0.01021113790285777,
+        "veragrid_response_peak": 0.01022189063212292,
+        "native_final": 0.45526486708774194,
+        "veragrid_final": 0.4552568427836118
+      }
+    },
+    {
+      "label": "ppc_mode0_source1_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 1.7695138412265887e-05,
+        "response_rmse": 1.5545385313306443e-05,
+        "response_max_error": 1.8133374951490033e-05,
+        "native_response_peak": 0.01021113790285777,
+        "veragrid_response_peak": 0.01022189063212292,
+        "native_final": 0.45526486708774194,
+        "veragrid_final": 0.4552568427836118
+      }
+    },
+    {
+      "label": "ppc_mode0_source1_delay1_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 1.7695138412265887e-05,
+        "response_rmse": 1.5545385313306443e-05,
+        "response_max_error": 1.8133374951490033e-05,
+        "native_response_peak": 0.01021113790285777,
+        "veragrid_response_peak": 0.01022189063212292,
+        "native_final": 0.45526486708774194,
+        "veragrid_final": 0.4552568427836118
+      }
+    },
+    {
+      "label": "ppc_mode1_source0_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0008575461858907341,
+        "response_rmse": 0.0001685581971897872,
+        "response_max_error": 0.0008555870577670599,
+        "native_response_peak": 0.16315848562088253,
+        "veragrid_response_peak": 0.16326794372016523,
+        "native_final": 0.6081988755341303,
+        "veragrid_final": 0.6083028958717193
+      }
+    },
+    {
+      "label": "ppc_mode1_source1_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0008575461858907341,
+        "response_rmse": 0.0001685581971897872,
+        "response_max_error": 0.0008555870577670599,
+        "native_response_peak": 0.16315848562088253,
+        "veragrid_response_peak": 0.16326794372016523,
+        "native_final": 0.6081988755341303,
+        "veragrid_final": 0.6083028958717193
+      }
+    },
+    {
+      "label": "ppc_mode1_source1_delay1_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0008575461858907341,
+        "response_rmse": 0.0001685581971897872,
+        "response_max_error": 0.0008555870577670599,
+        "native_response_peak": 0.16315848562088253,
+        "veragrid_response_peak": 0.16326794372016523,
+        "native_final": 0.6081988755341303,
+        "veragrid_final": 0.6083028958717193
+      }
+    },
+    {
+      "label": "ppc_mode2_source0_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.002791611504573799,
+        "response_rmse": 0.0003840880646526657,
+        "response_max_error": 0.0028011135581532676,
+        "native_response_peak": 0.26521777504913224,
+        "veragrid_response_peak": 0.2652479754500117,
+        "native_final": 0.7102755310023521,
+        "veragrid_final": 0.7102829276017565
+      }
+    },
+    {
+      "label": "ppc_mode2_source1_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.002791611504573799,
+        "response_rmse": 0.0003840880646526657,
+        "response_max_error": 0.0028011135581532676,
+        "native_response_peak": 0.26521777504913224,
+        "veragrid_response_peak": 0.2652479754500117,
+        "native_final": 0.7102755310023521,
+        "veragrid_final": 0.7102829276017565
+      }
+    },
+    {
+      "label": "ppc_mode2_source1_delay1_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.002791611504573799,
+        "response_rmse": 0.0003840880646526657,
+        "response_max_error": 0.0028011135581532676,
+        "native_response_peak": 0.26521777504913224,
+        "veragrid_response_peak": 0.2652479754500117,
+        "native_final": 0.7102755310023521,
+        "veragrid_final": 0.7102829276017565
+      }
+    },
+    {
+      "label": "ppc_mode3_source0_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0070341057913413385,
+        "response_rmse": 0.0007409569506953189,
+        "response_max_error": 0.00704626878784359,
+        "native_response_peak": 0.14710918271392237,
+        "veragrid_response_peak": 0.1471540614343248,
+        "native_final": 0.5921653802541786,
+        "veragrid_final": 0.5921890135862284
+      }
+    },
+    {
+      "label": "ppc_mode3_source1_delay0_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0070341057913413385,
+        "response_rmse": 0.0007409569506953189,
+        "response_max_error": 0.00704626878784359,
+        "native_response_peak": 0.14710918271392237,
+        "veragrid_response_peak": 0.1471540614343248,
+        "native_final": 0.5921653802541786,
+        "veragrid_final": 0.5921890135862284
+      }
+    },
+    {
+      "label": "ppc_mode3_source1_delay1_vq1",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 0.0070341057913413385,
+        "response_rmse": 0.0007409569506953189,
+        "response_max_error": 0.00704626878784359,
+        "native_response_peak": 0.14710918271392237,
+        "veragrid_response_peak": 0.1471540614343248,
+        "native_final": 0.5921653802541786,
+        "veragrid_final": 0.5921890135862284
+      }
+    },
+    {
+      "label": "ppc_mode0_source1_delay0_vq0",
+      "completed": true,
+      "q_metrics": {
+        "initial_native": 0.4450349521533197,
+        "initial_veragrid": 0.44503495215142397,
+        "initial_offset": -1.8957058145474548e-12,
+        "absolute_max_error": 4.600023805900744e-05,
+        "response_rmse": 1.593798753908355e-05,
+        "response_max_error": 1.7502217441955903e-05,
+        "native_response_peak": 0.010211721270992902,
+        "veragrid_response_peak": 0.010229223488434858,
+        "native_final": 0.48389572536705483,
+        "veragrid_final": 0.4838944179722477
+      }
+    }
+  ],
+  "classical_model_contract": {
+    "states": 6,
+    "completed": true,
+    "errors": {
+      "p_mw": {
+        "max_abs_error": 0.006648072971188412,
+        "rmse": 0.003362058538255685,
+        "final_error": -0.006367956479209624,
+        "native_peak_to_peak": 1.8603541960346206
+      },
+      "q_mvar": {
+        "max_abs_error": 0.0006021199848262881,
+        "rmse": 0.0002543774150287695,
+        "final_error": -0.0006021199848262881,
+        "native_peak_to_peak": 4.600311643595957
+      },
+      "voltage_pu": {
+        "max_abs_error": 2.415894503338123e-06,
+        "rmse": 1.1765229200637615e-06,
+        "final_error": 2.3866309097897442e-06,
+        "native_peak_to_peak": 0.005433314471152473
+      }
+    }
+  },
+  "maga_reference_after_fix": {
+    "completed": true,
+    "event": {
+      "device": "G2",
+      "parameter": "usetp",
+      "time_s": 0.1,
+      "initial": 1.025,
+      "value": 1.035,
+      "increment_pu": 0.01,
+      "final_runtime_value": 1.035
+    },
+    "errors": {
+      "p_mw": {
+        "max_abs_error": 0.05040602107899872,
+        "rmse": 0.03230664985795816,
+        "final_error": 0.03677616042671161,
+        "native_peak_to_peak": 1.1567935397688132
+      },
+      "q_mvar": {
+        "max_abs_error": 0.06424162603009442,
+        "rmse": 0.028005630481191084,
+        "final_error": 0.06424162603009442,
+        "native_peak_to_peak": 1.6665938239397207
+      },
+      "voltage_pu": {
+        "max_abs_error": 0.0002540110702642373,
+        "rmse": 9.76085398414834e-05,
+        "final_error": 0.0002540110702642373,
+        "native_peak_to_peak": 0.004063616564574657
+      }
+    }
+  }
+}

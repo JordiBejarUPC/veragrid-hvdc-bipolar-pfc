@@ -115,6 +115,31 @@ def test_linear_fallback_reaches_lsqr_after_failed_direct_and_regularized_solves
     assert [call[0] for call in calls.mock_calls] == ["direct", "regularized", "regularized", "lsqr"]
 
 
+def test_failed_initial_projection_without_logger_returns_initial_sample(monkeypatch):
+    """Direct problem construction may leave the logger empty; failure must still return."""
+    problem = Mock()
+    problem.logger = None
+    problem.get_x0.return_value = np.array([1.0])
+    problem.get_diff_var_number.return_value = 0
+    monkeypatch.setattr(back_euler_fx, "project_initial_algebraic_state",
+                        Mock(return_value=(np.array([1.0]), False, 1.0)))
+    solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
+    solver.problem = problem
+    solver.t0 = 0.0
+    solver.tol = 1e-7
+    solver.max_iter_0 = 5
+    solver._sparse_solver_backend_provider = None
+    solver.t = np.zeros(3)
+    solver.y = np.zeros((3, 1))
+
+    t, y, well_initialized, converged = solver.simulate()
+
+    np.testing.assert_array_equal(t, [0.0])
+    np.testing.assert_array_equal(y, [[1.0]])
+    assert not well_initialized
+    assert not converged
+
+
 def test_full_raw_assembly_inserts_missing_identity_and_rebuilds_changed_pattern():
     assembler = JacobianAssembler()
     raw = sparse.csc_matrix([[0.0, 2.0], [3.0, 4.0]])

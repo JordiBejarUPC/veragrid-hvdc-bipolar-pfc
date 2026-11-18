@@ -9,6 +9,7 @@ from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageS
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
+from VeraGridEngine.Utils.procedural_logic import gradlim_const
 
 from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.common import (
     build_rms_pll,
@@ -37,17 +38,20 @@ class ExternalGridRmsModel:
 class BreakerRmsModel:
     """Contain the RMS breaker template and its close input."""
 
-    __slots__ = ("template", "close_command")
+    __slots__ = ("template", "close_command", "electrical_engagement")
 
-    def __init__(self, template: RmsModelTemplate, close_command: Var) -> None:
+    def __init__(self, template: RmsModelTemplate, close_command: Var,
+                 electrical_engagement: Var) -> None:
         """Store the breaker interface.
 
         :param template: Fixed-dimension branch template.
         :param close_command: Input driven by the GFM-load synchronizer.
+        :param electrical_engagement: Applied Thevenin-admittance fraction.
         :return: None.
         """
         self.template: RmsModelTemplate = template
         self.close_command: Var = close_command
+        self.electrical_engagement: Var = electrical_engagement
 
 
 def get_external_grid_rms(
@@ -109,6 +113,9 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
     vmt: Var = vfactory.add_var(f"{symbol_prefix}_vmt", reference=VarPowerFlowReferenceType.Vmt)
     vat: Var = vfactory.add_var(f"{symbol_prefix}_vat", reference=VarPowerFlowReferenceType.Vat)
     close: Var = vfactory.add_var(f"{symbol_prefix}_close")
+    engagement: Var = vfactory.add_var(f"{symbol_prefix}_eng")
+    engagement_output: Var = vfactory.add_var(f"{symbol_prefix}_eng_out")
+    engagement_rate: Var = vfactory.add_var(f"{symbol_prefix}_eng_rate")
     pf: Var = vfactory.add_var(f"{symbol_prefix}_pf", reference=VarPowerFlowReferenceType.Pf)
     pt: Var = vfactory.add_var(f"{symbol_prefix}_pt", reference=VarPowerFlowReferenceType.Pt)
     qf: Var = vfactory.add_var(f"{symbol_prefix}_qf", reference=VarPowerFlowReferenceType.Qf)
@@ -118,16 +125,16 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
     # not change when the breaker operates.
     thevenin_conductance: float = 0.01 / (0.01 * 0.01 + 0.10 * 0.10)
     thevenin_susceptance: float = -0.10 / (0.01 * 0.01 + 0.10 * 0.10)
-    conductance: Expr = close * vfactory.add_const(thevenin_conductance) + (
-        vfactory.add_const(1.0) - close
+    conductance: Expr = engagement * vfactory.add_const(thevenin_conductance) + (
+        vfactory.add_const(1.0) - engagement
     ) * vfactory.add_const(1e-8)
-    susceptance: Expr = close * vfactory.add_const(thevenin_susceptance)
+    susceptance: Expr = engagement * vfactory.add_const(thevenin_susceptance)
     angle: Expr = vaf - vat
     reverse_angle: Expr = vat - vaf
     quadrature: Expr = vfactory.add_const(math.pi / 2.0)
     block: Block = Block(
         name=name,
-        algebraic_vars=list([pf, pt, qf, qt]),
+        algebraic_vars=list([pf, pt, qf, qt, engagement_output]),
         algebraic_eqs=list([
             pf - (vmf ** 2 * conductance - conductance * vmf * vmt * sym.cos(angle)
                   + susceptance * vmf * vmt * sym.cos(angle + quadrature)),
@@ -137,8 +144,25 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
                   + susceptance * vmt * vmf * sym.cos(reverse_angle + quadrature)),
             qt - (-susceptance * vmt ** 2 - conductance * vmt * vmf * sym.sin(reverse_angle)
                   + susceptance * vmt * vmf * sym.sin(reverse_angle + quadrature)),
+            engagement_output - engagement,
         ]),
-        in_vars=list([vmf, vaf, vmt, vat, close]), out_vars=list([pf, pt, qf, qt]),
+        in_vars=list([vmf, vaf, vmt, vat, close]),
+        out_vars=list([pf, pt, qf, qt, engagement_output]),
+        event_dict=dict({engagement_rate: vfactory.add_const(100.0)}),
+        mode_dict=dict({engagement: vfactory.add_const(0.0)}),
+        procedural_logic=list([
+            # The RMS solver does not run a separate network-consistency
+            # initialization after this internally qualified topology event.
+            # Apply the already qualified branch through a 10 ms numerical
+            # continuation so each accepted point seeds the next Newton solve.
+            gradlim_const(
+                input_expr=close,
+                gradmin=-engagement_rate,
+                gradmax=engagement_rate,
+                output=engagement,
+                name=f"{symbol_prefix}_electrical_engagement",
+            ),
+        ]),
     )
     template.block.children = list([block])
     template.block.in_vars = list(block.in_vars)
@@ -149,4 +173,4 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
         VarPowerFlowReferenceType.Pf: pf, VarPowerFlowReferenceType.Pt: pt,
         VarPowerFlowReferenceType.Qf: qf, VarPowerFlowReferenceType.Qt: qt,
     })
-    return BreakerRmsModel(template, close)
+    return BreakerRmsModel(template, close, engagement_output)

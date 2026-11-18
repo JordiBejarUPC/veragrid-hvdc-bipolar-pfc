@@ -317,12 +317,18 @@ class BackEulerImplicitIntegration:
         if well_initialized:
             pass
         else:
-            self.problem.logger.add_error(
-                msg="RMS algebraic initial projection did not converge",
-                device=type(self).__name__,
-                value=initial_residual,
-                expected_value=self.tol,
-            )
+            if self.problem.logger is not None:
+                self.problem.logger.add_error(
+                    msg="RMS algebraic initial projection did not converge",
+                    device=type(self).__name__,
+                    value=initial_residual,
+                    expected_value=self.tol,
+                )
+            else:
+                pass
+            self.t[0] = self.t0
+            self.y[0, :] = x0
+            return self.t[:1].copy(), self.y[:1, :].copy(), False, False
 
         # timing accumulators
         self._timings = {
@@ -424,14 +430,17 @@ class BackEulerImplicitIntegration:
 
                     h_eff: float = t_curr - t_local_prev
                     if h_eff <= 0.0:
-                        self.problem.logger.add_error(
-                            msg=(f"Invalid RMS local step size {h_eff:g} s at "
-                                 f"time {t_local_prev:g} s (macro step {step_idx + 1}). "
-                                 f"Completed results through "
-                                 f"{self.t[completed_samples - 1]:g} s are retained; "
-                                 f"the failed step is omitted."),
-                            device=type(self).__name__,
-                        )
+                        if self.problem.logger is not None:
+                            self.problem.logger.add_error(
+                                msg=(f"Invalid RMS local step size {h_eff:g} s at "
+                                     f"time {t_local_prev:g} s (macro step {step_idx + 1}). "
+                                     f"Completed results through "
+                                     f"{self.t[completed_samples - 1]:g} s are retained; "
+                                     f"the failed step is omitted."),
+                                device=type(self).__name__,
+                            )
+                        else:
+                            pass
                         substep_converged = False
                         converged = False
                         break
@@ -513,11 +522,14 @@ class BackEulerImplicitIntegration:
                                 pass
                             if not np.all(np.isfinite(x_new)):
                                 if not attempt_reused_jacobian or attempt > 0:
-                                    self.problem.logger.add_error(
-                                        msg=(f"Non-finite RMS candidate at {t_curr:g} s "
-                                             f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                        device=type(self).__name__,
-                                    )
+                                    if self.problem.logger is not None:
+                                        self.problem.logger.add_error(
+                                            msg=(f"Non-finite RMS candidate at {t_curr:g} s "
+                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                            device=type(self).__name__,
+                                        )
+                                    else:
+                                        pass
                                 else:
                                     pass
                                 break
@@ -546,11 +558,14 @@ class BackEulerImplicitIntegration:
                                 pass
                             if not np.all(np.isfinite(rhs)):
                                 if not attempt_reused_jacobian or attempt > 0:
-                                    self.problem.logger.add_error(
-                                        msg=(f"Non-finite RMS residual at {t_curr:g} s "
-                                             f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                        device=type(self).__name__,
-                                    )
+                                    if self.problem.logger is not None:
+                                        self.problem.logger.add_error(
+                                            msg=(f"Non-finite RMS residual at {t_curr:g} s "
+                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                            device=type(self).__name__,
+                                        )
+                                    else:
+                                        pass
                                 else:
                                     pass
                                 break
@@ -584,13 +599,16 @@ class BackEulerImplicitIntegration:
                                 # never assemble a Jacobian after that budget is spent.
                                 if n_iter >= self.max_iter_0:
                                     if not attempt_reused_jacobian or attempt > 0:
-                                        self.problem.logger.add_error(
-                                            msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
-                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                            device=type(self).__name__,
-                                            value=residual,
-                                            expected_value=tol,
-                                        )
+                                        if self.problem.logger is not None:
+                                            self.problem.logger.add_error(
+                                                msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
+                                                     f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                                device=type(self).__name__,
+                                                value=residual,
+                                                expected_value=tol,
+                                            )
+                                        else:
+                                            pass
                                     else:
                                         pass
                                     break
@@ -697,16 +715,19 @@ class BackEulerImplicitIntegration:
                                     else:
                                         pass
                                     nonfinite_rhs = np.flatnonzero(~np.isfinite(rhs)).tolist()
-                                    self.problem.logger.add_error(
-                                        msg=(f"RMS linear solve returned non-finite values at "
-                                             f"time {t_curr:g} s (macro step {step_idx + 1}); "
-                                             f"Jacobian shape={Jf.shape}, "
-                                             f"non-finite RHS indices={nonfinite_rhs}. "
-                                             f"Completed results through "
-                                             f"{self.t[completed_samples - 1]:g} s are retained; "
-                                             f"the failed step is omitted."),
-                                        device=type(self).__name__,
-                                    )
+                                    if self.problem.logger is not None:
+                                        self.problem.logger.add_error(
+                                            msg=(f"RMS linear solve returned non-finite values at "
+                                                 f"time {t_curr:g} s (macro step {step_idx + 1}); "
+                                                 f"Jacobian shape={Jf.shape}, "
+                                                 f"non-finite RHS indices={nonfinite_rhs}. "
+                                                 f"Completed results through "
+                                                 f"{self.t[completed_samples - 1]:g} s are retained; "
+                                                 f"the failed step is omitted."),
+                                            device=type(self).__name__,
+                                        )
+                                    else:
+                                        pass
                                     substep_converged = False
                                     break
                                 else:
@@ -726,12 +747,15 @@ class BackEulerImplicitIntegration:
                                     if confirming_pending:
                                         substep_converged = True
                                     elif not attempt_reused_jacobian or attempt > 0:
-                                        self.problem.logger.add_error(
-                                            msg=(f"RMS Newton correction did not change the candidate at "
-                                                 f"{t_curr:g} s (macro step {step_idx + 1}); "
-                                                 f"the failed step is omitted."),
-                                            device=type(self).__name__,
-                                        )
+                                        if self.problem.logger is not None:
+                                            self.problem.logger.add_error(
+                                                msg=(f"RMS Newton correction did not change the candidate at "
+                                                     f"{t_curr:g} s (macro step {step_idx + 1}); "
+                                                     f"the failed step is omitted."),
+                                                device=type(self).__name__,
+                                            )
+                                        else:
+                                            pass
                                     else:
                                         pass
                                     break
@@ -741,11 +765,14 @@ class BackEulerImplicitIntegration:
                                 # reject before presenting this point to FMI ME inputs.
                                 if not confirming_pending and not np.all(np.isfinite(x_new)):
                                     if not attempt_reused_jacobian or attempt > 0:
-                                        self.problem.logger.add_error(
-                                            msg=(f"Non-finite corrected RMS candidate at {t_curr:g} s "
-                                                 f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                            device=type(self).__name__,
-                                        )
+                                        if self.problem.logger is not None:
+                                            self.problem.logger.add_error(
+                                                msg=(f"Non-finite corrected RMS candidate at {t_curr:g} s "
+                                                     f"(macro step {step_idx + 1}); the failed step is omitted."),
+                                                device=type(self).__name__,
+                                            )
+                                        else:
+                                            pass
                                     else:
                                         pass
                                     break

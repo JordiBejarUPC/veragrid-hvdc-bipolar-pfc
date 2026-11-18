@@ -46,14 +46,16 @@ def build_isolated_bus_voltage_boundaries(
     :param init_guess: Global operating-point values keyed by symbolic UID.
     :return: One DC boundary or two AC boundaries, or none for an invalid model.
     """
-    vdc: Var | None
-    vm: Var | None
-    va: Var | None
-    vdc, vm, va = get_bus_rms_algebraic_vars(bus.rms_model)
+    # Read the mapping directly: get_bus_rms_algebraic_vars raises for a bus model without
+    # voltage variables, which the callers report as an invalid model instead.
+    mapping: Dict[VarPowerFlowReferenceType, Var] = bus.rms_model.external_mapping
+    vdc: Var | None = mapping.get(VarPowerFlowReferenceType.Vdc)
+    vm: Var | None = mapping.get(VarPowerFlowReferenceType.Vm)
+    va: Var | None = mapping.get(VarPowerFlowReferenceType.Va)
     coordinates: Tuple[Tuple[Var, float], ...]
-    if vdc is not None:
+    if vdc is not None and vm is None and va is None:
         coordinates = ((vdc, 1.0),)
-    elif vm is not None and va is not None:
+    elif vdc is None and vm is not None and va is not None:
         coordinates = ((vm, 1.0), (va, 0.0))
     else:
         coordinates = tuple()
@@ -216,7 +218,6 @@ def dc_bus_rms_model_has_capacitive_state(bus_rms_model: Block) -> bool:
             and len(bus_rms_model.diff_vars) == 1
             and bus_rms_model.diff_vars[0] is vdc_derivative
             and vdc_derivative.base_var is vdc
-            and vdc.diff_var is vdc_derivative
             and len(bus_rms_model.algebraic_vars) == 1
             and bus_rms_model.algebraic_vars[0] is active_power
         )

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -115,9 +115,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeSeriesDriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Clustering.clustering_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClusteringResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.NTC.ntc_ts_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">NtcOperatingPoints</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.OPF.opf_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimalPowerFlowResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.OPF.opf_ts_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimalPowerFlowTimeSeriesResults</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_worker</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pf_worker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.circuit_to_pgm</span><span class="w"> </span><span class="kn">import</span> <span class="n">pgm_pf</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSLV_AVAILABLE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSLV_AVAILABLE</span><span class="p">,</span> <span class="n">GSLV_UNAVAILABLE_REASON</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.Simulations.power_flow</span><span class="w"> </span><span class="kn">import</span> <span class="n">gslv_pf</span><span class="p">,</span> <span class="n">translate_gslv_pf_time_series_results</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
@@ -128,7 +131,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PowerFlowTimeSeriesDriver</span><span class="p">(</span><span class="n">TimeSeriesDriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"options"</span><span class="p">,</span>
+        <span class="s2">"scn_idx"</span><span class="p">,</span>
         <span class="s2">"opf_time_series_results"</span><span class="p">,</span>
+        <span class="s2">"ntc_operating_points"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">tpe</span> <span class="o">=</span> <span class="n">SimulationTypes</span><span class="o">.</span><span class="n">PowerFlowTimeSeries_run</span>
@@ -140,15 +145,20 @@
                  <span class="n">time_indices</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">opf_time_series_results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                  <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">engine</span><span class="p">:</span> <span class="n">EngineType</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span><span class="p">):</span>
+                 <span class="n">engine</span><span class="p">:</span> <span class="n">EngineType</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span><span class="p">,</span>
+                 <span class="n">ntc_operating_points</span><span class="p">:</span> <span class="n">NtcOperatingPoints</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="o">*</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        PowerFlowTimeSeries constructor</span>
 <span class="sd">        :param grid: MultiCircuit instance</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">        :param options: PowerFlowOptions instance</span>
 <span class="sd">        :param time_indices: array of time indices to simulate</span>
 <span class="sd">        :param opf_time_series_results: ClusteringResults instance (optional)</span>
 <span class="sd">        :param clustering_results: ClusteringResults instance (optional)</span>
 <span class="sd">        :param engine: Calculation engine to use</span>
+<span class="sd">        :param ntc_operating_points: NTC time series operating points to reproduce</span>
 <span class="sd">        """</span>
         <span class="n">TimeSeriesDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
@@ -159,8 +169,10 @@
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">opf_time_series_results</span> <span class="o">=</span> <span class="n">opf_time_series_results</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ntc_operating_points</span><span class="p">:</span> <span class="n">NtcOperatingPoints</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">ntc_operating_points</span>
 
         <span class="n">n</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">get_bus_number</span><span class="p">()</span>
 
@@ -231,11 +243,19 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Time series at '</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">time_profile</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">+</span> <span class="s1">'...'</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">report_progress2</span><span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_indices</span><span class="p">))</span>
 
+            <span class="c1"># the NTC operating point of this step, if any, or else the OPF results</span>
+            <span class="n">opf_results</span><span class="p">:</span> <span class="n">OptimalPowerFlowResults</span> <span class="o">|</span> <span class="n">OptimalPowerFlowTimeSeriesResults</span> <span class="o">|</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntc_operating_points</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">opf_results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ntc_operating_points</span><span class="o">.</span><span class="n">get_at</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">opf_results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">opf_time_series_results</span>
+
             <span class="c1"># run power flow</span>
             <span class="n">pf_res</span> <span class="o">=</span> <span class="n">pf_worker</span><span class="o">.</span><span class="n">multi_island_pf</span><span class="p">(</span><span class="n">multi_circuit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
                                                <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                               <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
                                                <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
-                                               <span class="n">opf_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">opf_time_series_results</span><span class="p">,</span>
+                                               <span class="n">opf_results</span><span class="o">=</span><span class="n">opf_results</span><span class="p">,</span>
                                                <span class="n">bus_dict</span><span class="o">=</span><span class="n">bus_dict</span><span class="p">,</span>
                                                <span class="n">areas_dict</span><span class="o">=</span><span class="n">areas_dict</span><span class="p">)</span>
 
@@ -261,7 +281,8 @@
                       <span class="n">time_series</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                       <span class="n">time_indices</span><span class="o">=</span><span class="n">time_indices</span><span class="p">,</span>
                       <span class="n">opf_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">opf_time_series_results</span><span class="p">,</span>
-                      <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+                      <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                      <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">translate_gslv_pf_time_series_results</span><span class="p">(</span>
             <span class="n">grid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
             <span class="n">res</span><span class="o">=</span><span class="n">res</span><span class="p">,</span>
@@ -284,7 +305,7 @@
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">GSLV_AVAILABLE</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s1">'Failed back to VeraGrid'</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="sa">f</span><span class="s1">'GSLV unavailable: </span><span class="si">{</span><span class="n">GSLV_UNAVAILABLE_REASON</span><span class="si">}</span><span class="s1">; falling back to VeraGrid'</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_single_thread</span><span class="p">(</span><span class="n">time_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">)</span>
@@ -295,7 +316,8 @@
 
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">PGM</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Running Power Grid Model... '</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">pgm_pf</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span> <span class="n">time_series</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">pgm_pf</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                                  <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span> <span class="n">time_series</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">area_names</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">a</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">areas</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
 
         <span class="k">else</span><span class="p">:</span>

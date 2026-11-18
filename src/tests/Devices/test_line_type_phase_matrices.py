@@ -301,7 +301,10 @@ def _assert_template_matrix_contract(template, expected_z: np.ndarray, expected_
     np.testing.assert_array_equal(template.z_phases_nabc, np.array([1, 2, 3]))
     np.testing.assert_array_equal(template.y_phases_nabc, np.array([1, 2, 3]))
 
-    line = Line(template=template, length=10.0)
+    bus_from = Bus(name="From", Vnom=template.Vnom if getattr(template, "Vnom", 0.0) > 0.0 else 20.0)
+    bus_to = Bus(name="To", Vnom=bus_from.Vnom)
+    line = Line(bus_from=bus_from, bus_to=bus_to, length=10.0)
+    line.apply_template(obj=template, Sbase=100.0, freq=50.0)
     angular_frequency = 2.0 * np.pi * 50.0
     expected_tau = line.length * np.sqrt(np.imag(expected_z[0, 0]) * np.imag(expected_y[0, 0])) / angular_frequency
     assert np.isclose(line.get_tau(w=angular_frequency), expected_tau)

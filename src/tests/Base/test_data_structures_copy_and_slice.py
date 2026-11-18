@@ -334,6 +334,20 @@ def _expected_slice_value(source, name: str, value, *, bus_only: bool):
             expected[mask] = TEST_BUS_MAP[expected[mask]]
             return expected
 
+        if isinstance(source, VscData) and name == "F_dcn":
+            expected = value[TEST_ELM_IDX].copy()
+            mask = expected >= 0
+            expected[mask] = TEST_BUS_MAP[expected[mask]]
+            return expected
+
+        if isinstance(source, VscData) and name in {"control1_branch_idx", "control2_branch_idx"}:
+            mapping = np.full(source.nelm, -1, dtype=int)
+            mapping[TEST_ELM_IDX] = np.arange(len(TEST_ELM_IDX))
+            expected = value[TEST_ELM_IDX].copy()
+            mask = expected >= 0
+            expected[mask] = mapping[expected[mask]]
+            return expected
+
         if name == "tap_controlled_buses":
             expected = value[TEST_ELM_IDX].copy()
             mask = expected != 0

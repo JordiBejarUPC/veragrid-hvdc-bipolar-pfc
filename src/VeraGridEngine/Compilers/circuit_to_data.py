@@ -55,12 +55,12 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
 def delta2StarAdmittance(Yab: complex,
                          Ybc: complex,
                          Yca: complex):
-    """
-    Converts Delta to Star in admittances
-    :param Yab:
-    :param Ybc:
-    :param Yca:
-    :return: Ya, Yb, Yc
+    """Build the four-wire nodal admittance matrix for a delta connection.
+
+    :param Yab: Admittance between phases A and B.
+    :param Ybc: Admittance between phases B and C.
+    :param Yca: Admittance between phases C and A.
+    :return: Neutral-plus-phase nodal admittance matrix equivalent to the delta.
     """
     return 1 / 3 * np.array([
         [0, 0, 0, 0],
@@ -337,17 +337,17 @@ def get_bus_data(bus_data: BusData,
                  use_stored_guess=False,
                  consider_grounded_buses: bool = False,
                  logger: Logger = Logger()) -> None:
-    """
+    """Compile circuit buses into numerical bus data.
 
-    :param bus_data: BusData
-    :param circuit:
-    :param areas_dict:
-    :param t_idx:
-    :param scn_idx:
-    :param use_stored_guess:
-    :param consider_grounded_buses:
-    :param logger:
-    :return:
+    :param bus_data: Preallocated numerical bus data to populate.
+    :param circuit: Circuit that owns the buses.
+    :param areas_dict: Mapping from area objects to numerical indices.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param use_stored_guess: Preserve stored voltage guesses instead of rebuilding them.
+    :param consider_grounded_buses: Represent active grounded DC buses with a near-zero voltage.
+    :param logger: Logger receiving compilation diagnostics.
+    :return: None.
     """
 
     substation_dict: Dict[dev.Substation | None, int] = {sub: i for i, sub in enumerate(circuit.substations)}
@@ -413,20 +413,20 @@ def get_load_data(data: LoadData,
                   use_stored_guess: bool = False,
                   opf_results: Union[OptimalPowerFlowResults, None] = None,
                   fill_three_phase: bool = False) -> LoadData:
-    """
+    """Compile loads and other fixed-injection devices into load data.
 
-    :param data:
-    :param circuit:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param bus_data:
-    :param logger:
-    :param t_idx:
-    :param scn_idx:
-    :param opf_results:
-    :param use_stored_guess:
-    :param fill_three_phase: Fill the tree phase info?
-    :return:
+    :param data: Preallocated load data to populate.
+    :param circuit: Circuit that owns the load-like devices.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param bus_data: Compiled bus data updated with fixed reactive injections.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving control-voltage conflicts.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param opf_results: Optional OPF dispatch results used for load shedding.
+    :param fill_three_phase: Populate phase-domain load, current, and admittance data.
+    :return: Populated load data.
     """
     data.fixed_voltage = np.zeros(data.nelm, dtype=bool) if fill_three_phase else None
     ii = 0
@@ -783,7 +783,7 @@ def get_load_data(data: LoadData,
             data.original_idx[ii] = ii
 
             # change stuff depending on the modes
-            if elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -799,7 +799,7 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.mode == ExternalGridMode.PV:
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
 
                 set_bus_control_voltage(i=i,
                                         j=-1,
@@ -911,20 +911,20 @@ def get_shunt_data(
         control_remote_voltage: bool = True,
         fill_three_phase: bool = False
 ) -> None:
-    """
+    """Compile shunts and their voltage-control settings into numerical data.
 
-    :param data:
-    :param circuit:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param bus_data:
-    :param logger:
-    :param t_idx:
-    :param scn_idx:
-    :param use_stored_guess:
-    :param control_remote_voltage:
-    :param fill_three_phase:
-    :return:
+    :param data: Preallocated shunt data to populate.
+    :param circuit: Circuit that owns the shunt devices.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param bus_data: Compiled bus data updated with shunt control information.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving control-voltage conflicts.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param control_remote_voltage: Allow remote shunt voltage controls to set their target bus.
+    :param fill_three_phase: Populate phase-domain shunt admittance data.
+    :return: None.
     """
 
     ii = 0
@@ -1084,6 +1084,10 @@ def get_shunt_data(
             if elm.control_mode == ShuntControlMode.Locked:
                 data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
+            if elm.control_mode == ShuntControlMode.ReactivePower:
+                # Reactive-power controllers without a measured target retain their imported operating admittance.
+                data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
+
             if elm.control_mode == ShuntControlMode.Continuous:
                 data.Y[ii] += elm.get_Y_at(t_idx, scn_idx=scn_idx)
 
@@ -1219,21 +1223,21 @@ def fill_generator_parent(
         control_remote_voltage: bool = True,
         fill_three_phase: bool = False
 ) -> None:
-    """
-    Fill the common ancestor of generation and batteries
-    :param k:
-    :param data:
-    :param elm:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param logger:
-    :param bus_data:
-    :param t_idx:
-    :param scn_idx:
-    :param use_stored_guess:
-    :param control_remote_voltage:
-    :param fill_three_phase:
-    :return:
+    """Compile the fields shared by a generator and a battery.
+
+    :param k: Device row in ``data``.
+    :param data: Generator or battery data receiving the compiled values.
+    :param elm: Generator-like device to compile.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param logger: Logger receiving control-voltage conflicts.
+    :param bus_data: Compiled bus data updated with generation and controls.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param control_remote_voltage: Allow remote voltage controls to set their target bus.
+    :param fill_three_phase: Populate the balanced phase-domain active-power values.
+    :return: None.
     """
     if elm.bus is None:
         data.bus_idx[k] = -1
@@ -1289,8 +1293,7 @@ def fill_generator_parent(
 
     data.p[k] = elm.get_P_at(t_idx, scn_idx=scn_idx)
     data.active[k] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-    if hasattr(data, 'is_static_generator'):
-        data.is_static_generator[k] = elm.is_static_generator
+    data.is_static_generator[k] = elm.is_static_generator
 
     if elm.facility is not None and elm.use_facility_control:
         data.v[k] = elm.facility.get_Vset_at(t_idx, scn_idx=scn_idx)
@@ -1405,21 +1408,22 @@ def get_generator_data(
         control_remote_voltage: bool = True,
         fill_three_phase: bool = False
 ) -> Dict[str, int]:
-    """
+    """Compile generators and return their numerical indices by idtag.
 
-    :param data:
-    :param circuit:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param logger:
-    :param bus_data:
-    :param opf_results:
-    :param t_idx:
-    :param time_series:
-    :param use_stored_guess:
-    :param control_remote_voltage:
-    :param fill_three_phase:
-    :return:
+    :param data: Pre-allocated generator data to populate.
+    :param circuit: Circuit that owns the generators.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param logger: Logger receiving control-voltage conflicts.
+    :param bus_data: Compiled bus data updated with generator controls.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param opf_results: Optional OPF dispatch results that replace active-power setpoints.
+    :param time_series: Select time-series slices from OPF results when available.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param control_remote_voltage: Allow remote voltage controls to set their target bus.
+    :param fill_three_phase: Populate balanced phase-domain active-power values.
+    :return: Mapping from generator idtag to row index.
     """
 
     gen_index_dict: Dict[str, int] = dict()
@@ -1465,21 +1469,21 @@ def get_battery_data(
         control_remote_voltage: bool = True,
         fill_three_phase: bool = False
 ) -> None:
-    """
+    """Compile batteries, including their energy bounds and OPF dispatch.
 
-    :param data:
-    :param circuit:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param logger:
-    :param bus_data:
-    :param opf_results:
-    :param t_idx:
-    :param scn_idx:
-    :param time_series:
-    :param control_remote_voltage:
-    :param fill_three_phase:
-    :return:
+    :param data: Preallocated battery data to populate.
+    :param circuit: Circuit that owns the batteries.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param logger: Logger receiving invalid state-of-charge bounds.
+    :param bus_data: Compiled bus data updated with battery controls.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param opf_results: Optional OPF dispatch results that replace active power.
+    :param time_series: Select time-series slices from OPF results when available.
+    :param control_remote_voltage: Allow remote voltage controls to set their target bus.
+    :param fill_three_phase: Populate balanced phase-domain active-power values.
+    :return: None.
     """
 
     for k, elm in enumerate(circuit.get_batteries()):
@@ -1541,18 +1545,18 @@ def fill_parent_branch(i: int,
                        use_stored_guess: bool,
                        t_idx: int | None,
                        scn_idx: int):
-    """
+    """Compile fields and endpoint indices common to every passive branch.
 
-    :param i:
-    :param elm:
-    :param data:
-    :param bus_data:
-    :param bus_dict:
-    :param bus_voltage_used:
-    :param use_stored_guess:
-    :param t_idx:
-    :param scn_idx:
-    :return:
+    :param i: Branch row in ``data``.
+    :param elm: Branch device to compile.
+    :param data: Passive branch data receiving the compiled values.
+    :param bus_data: Compiled bus data whose voltage guesses may be initialized.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param use_stored_guess: Preserve stored voltage guesses instead of virtual taps.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :return: Numerical indices of the from and to buses.
     """
     data.names[i] = elm.name
     data.idtag[i] = elm.idtag
@@ -1629,24 +1633,24 @@ def fill_controllable_branch(
         control_taps_modules: bool,
         control_taps_phase: bool,
         logger: Logger):
-    """
+    """Compile a transformer, winding, or UPFC and its active controls.
 
-    :param ii:
-    :param elm:
-    :param data:
-    :param ctrl_data:
-    :param bus_data:
-    :param bus_dict:
-    :param t_idx:
-    :param scn_idx:
-    :param opf_results:
-    :param use_stored_guess:
-    :param bus_voltage_used:
-    :param Sbase:
-    :param control_taps_modules:
-    :param control_taps_phase:
-    :param logger:
-    :return:
+    :param ii: Branch row in the passive and controllable branch data.
+    :param elm: Controllable branch device to compile.
+    :param data: Passive branch data receiving electrical parameters.
+    :param ctrl_data: Active branch data receiving tap and setpoint controls.
+    :param bus_data: Compiled bus data whose voltage guess may be initialized.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param opf_results: Optional OPF results that fix tap operating points.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param Sbase: Circuit power base used to convert power setpoints to per unit.
+    :param control_taps_modules: Compile tap-magnitude controls.
+    :param control_taps_phase: Compile tap-angle controls.
+    :param logger: Logger receiving invalid control configuration diagnostics.
+    :return: None.
     """
     fill_parent_branch(i=ii,
                        elm=elm,
@@ -1779,11 +1783,11 @@ def get_branch_data(
     :param circuit: MultiCircuit
     :param bus_dict: Dictionary of buses to compute the indices
     :param bus_data: BusData
-    :param bus_voltage_used:
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
     :param apply_temperature: apply the temperature correction?
     :param branch_tolerance_mode: BranchImpedanceMode
     :param t_idx: time index (-1 is useless)
-    :param scn_idx:
+    :param scn_idx: Scenario index used for profiled properties.
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param control_taps_modules: Control TapsModules
@@ -2233,6 +2237,10 @@ def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> No
         # Use the existing earth-wire reduction. A guard wire is not a load neutral.
         # Select active circuits before inversion: absent circuits carry no series current.
         # Self blocks retain each circuit's length; mutual blocks span the shorter circuit.
+        if tower.z_abc is None or tower.y_abc is None:
+            raise ValueError(f"Line coupling {name}: tower '{tower.name}' has uncomputed z_abc/y_abc matrices")
+        else:
+            pass
         section_lengths: np.ndarray = np.minimum.outer(lengths, lengths)
         ys: np.ndarray = np.linalg.inv(tower.z_abc[np.ix_(phases, phases)] * section_lengths)
         yh: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
@@ -2288,22 +2296,23 @@ def set_control_dev(k: int,
                     bus_angle_used: BoolVec,
                     use_stored_guess: bool,
                     logger: Logger):
-    """
+    """Resolve one converter control target and initialize its voltage seed.
 
-    :param k: device index
-    :param f:
-    :param t:
-    :param control_int: ConverterControlType
-    :param control_dev: control device
-    :param control_val: control value
-    :param control_bus_idx: array to be filled in
-    :param control_branch_idx: array to be filled in
-    :param bus_dict: dictionary to be filled in
-    :param bus_data: bus data
-    :param bus_voltage_used: used bus voltage
-    :param bus_angle_used: used bus angle
-    :param use_stored_guess:
-    :param logger:
+    :param k: Converter row receiving the resolved target index.
+    :param f: Numerical index of the converter's from bus.
+    :param t: Numerical index of the converter's to bus.
+    :param control_int: Encoded converter control mode.
+    :param control_dev: Bus or branch targeted by the control, if any.
+    :param control_val: Requested control setpoint.
+    :param control_bus_idx: Output array for controlled bus indices.
+    :param control_branch_idx: Output array for controlled branch indices.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_data: Compiled bus data updated with voltage or angle control.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param bus_angle_used: Flags for angle guesses already assigned by controls.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param logger: Logger receiving control-target diagnostics.
+    :return: None.
     """
     if control_dev is not None:
         if control_dev.device_type == DeviceType.BusDevice:
@@ -2393,7 +2402,6 @@ def set_control_dev(k: int,
                                       logger=logger)
 
         else:
-            # control_branch_idx[k] = len(branch_dict) + k  # TODO: why?
             control_branch_idx[k] = k
 
 
@@ -2418,9 +2426,9 @@ def get_vsc_data(
     :param bus_dict: Dictionary of buses to compute the indices
     :param branch_dict: Dictionary of branches to compute the indices
     :param bus_data: BusData
-    :param bus_voltage_used:
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
     :param t_idx: time index (-1 is useless)
-    :param scn_idx:
+    :param scn_idx: Scenario index used for profiled properties.
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param control_remote_voltage: Control RemoteVoltage
@@ -2570,19 +2578,19 @@ def get_hvdc_data(data: HvdcData,
                   opf_results: Union[OptimalPowerFlowResults, OptimalNetTransferCapacityResults, None] = None,
                   use_stored_guess: bool = False,
                   logger: Logger = Logger()):
-    """
+    """Compile HVDC lines and their terminal voltage controls.
 
-    :param data:
-    :param circuit:
-    :param bus_dict:
-    :param bus_data:
-    :param bus_voltage_used:
-    :param t_idx:
-    :param scn_idx:
-    :param opf_results:
-    :param use_stored_guess:
-    :param logger:
-    :return:
+    :param data: Preallocated HVDC data to populate.
+    :param circuit: Circuit that owns the HVDC lines.
+    :param bus_dict: Mapping from bus objects to numerical indices.
+    :param bus_data: Compiled bus data updated with terminal voltage controls.
+    :param bus_voltage_used: Flags for voltage guesses already assigned by controls.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param opf_results: Optional OPF results that replace HVDC active-power setpoints.
+    :param use_stored_guess: Preserve stored voltage guesses instead of control setpoints.
+    :param logger: Logger receiving control-voltage conflicts.
+    :return: None.
     """
 
     # HVDC
@@ -2655,14 +2663,14 @@ def get_fluid_node_data(data: FluidNodeData,
                         t_idx: int | None,
                         scn_idx: int,
                         logger: Logger = Logger()) -> Dict[str, int]:
-    """
+    """Compile fluid nodes and return their numerical indices by idtag.
 
-    :param data:
-    :param circuit:
-    :param t_idx:
-    :param scn_idx:
-    :param logger:
-    :return:
+    :param data: Preallocated fluid-node data to populate.
+    :param circuit: Circuit that owns the fluid nodes.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving invalid fluid-level-bound diagnostics.
+    :return: Mapping from fluid-node idtag to row index.
     """
     plant_dict: Dict[str, int] = dict()
 
@@ -2782,14 +2790,16 @@ def get_fluid_turbine_data(data: FluidTurbineData,
                            t_idx: int | None,
                            scn_idx: int,
                            logger: Logger = Logger()) -> FluidTurbineData:
-    """
+    """Compile valid fluid turbines and remove entries with broken links.
 
-    :param data:
-    :param circuit:
-    :param plant_dict:
-    :param gen_dict:
-    :param logger:
-    :return:
+    :param data: Preallocated fluid-turbine data to populate and resize.
+    :param circuit: Circuit that owns the fluid turbines.
+    :param plant_dict: Mapping from fluid-node idtag to row index.
+    :param gen_dict: Mapping from generator idtag to row index.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving invalid plant or generator links.
+    :return: Populated data containing only valid turbines.
     """
     k: int = 0
 
@@ -2825,14 +2835,16 @@ def get_fluid_pump_data(data: FluidPumpData,
                         t_idx: int | None,
                         scn_idx: int,
                         logger: Logger = Logger()) -> FluidPumpData:
-    """
+    """Compile valid fluid pumps and remove entries with broken links.
 
-    :param data:
-    :param circuit:
-    :param plant_dict:
-    :param gen_dict:
-    :param logger:
-    :return:
+    :param data: Preallocated fluid-pump data to populate and resize.
+    :param circuit: Circuit that owns the fluid pumps.
+    :param plant_dict: Mapping from fluid-node idtag to row index.
+    :param gen_dict: Mapping from generator idtag to row index.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving invalid plant or generator links.
+    :return: Populated data containing only valid pumps.
     """
 
     k: int = 0
@@ -2869,14 +2881,16 @@ def get_fluid_p2x_data(data: FluidP2XData,
                        t_idx: int | None,
                        scn_idx: int,
                        logger: Logger = Logger()) -> FluidP2XData:
-    """
+    """Compile valid power-to-X devices and remove entries with broken links.
 
-    :param data:
-    :param circuit:
-    :param plant_dict:
-    :param gen_dict:
-    :param logger:
-    :return:
+    :param data: Preallocated fluid power-to-X data to populate and resize.
+    :param circuit: Circuit that owns the power-to-X devices.
+    :param plant_dict: Mapping from fluid-node idtag to row index.
+    :param gen_dict: Mapping from generator idtag to row index.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving invalid plant or generator links.
+    :return: Populated data containing only valid power-to-X devices.
     """
 
     k: int = 0
@@ -2912,13 +2926,15 @@ def get_fluid_path_data(data: FluidPathData,
                         t_idx: int | None,
                         scn_idx: int,
                         logger: Logger = Logger()) -> FluidPathData:
-    """
+    """Compile fluid paths and their flow bounds.
 
-    :param data: FluidPathData
-    :param circuit:
-    :param plant_dict:
-    :param logger:
-    :return:
+    :param data: Preallocated fluid-path data to populate.
+    :param circuit: Circuit that owns the fluid paths.
+    :param plant_dict: Mapping from fluid-node idtag to row index.
+    :param t_idx: Optional time-series index; ``None`` selects the snapshot.
+    :param scn_idx: Scenario index used for profiled properties.
+    :param logger: Logger receiving invalid flow-bound diagnostics.
+    :return: Populated fluid-path data.
     """
 
     for k, elm in enumerate(circuit.get_fluid_paths()):
@@ -2943,6 +2959,67 @@ def get_fluid_path_data(data: FluidPathData,
         data.loss_factor[k] = elm.get_loss_factor_at(t_idx, scn_idx=scn_idx)
 
     return data
+
+
+def _initialize_bus_angles_from_branch_shifts(
+        bus_data: BusData,
+        branch_data: PassiveBranchData,
+        tap_data: ActiveBranchData,
+        vsc_data: VscData,
+) -> None:
+    """Seed positive-sequence AC angles from an active branch spanning forest.
+
+    Slack buses and angle-controlled VSC buses retain their reference angles.
+    Other buses inherit the accumulated mechanical and clock displacement along
+    the forest. Mesh chords remain for the power-flow solver to reconcile.
+    Only the voltage guess is changed; compiled tap and clock data stay separate.
+
+    :param bus_data: Compiled bus voltages and control classifications.
+    :param branch_data: Physical endpoints, activity and oriented clock numbers.
+    :param tap_data: Mechanical tap phase angles.
+    :param vsc_data: Compiled converter controls for the selected time/scenario.
+    :return: None.
+    """
+    shifts = tap_data.tap_angle + np.pi / 6.0 * branch_data.vector_group_number
+    active_ac = branch_data.active.astype(bool) & ~branch_data.dc.astype(bool)
+    if not np.any(shifts[active_ac] != 0.0):
+        return
+
+    adjacency: list[list[tuple[int, float]]] = [[] for _ in range(bus_data.nbus)]
+    for k in np.flatnonzero(active_ac):
+        source, target = int(branch_data.F[k]), int(branch_data.T[k])
+        shift = float(shifts[k])
+        adjacency[source].append((target, -shift))
+        adjacency[target].append((source, shift))
+
+    roots = list(np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value))
+    references = {index: float(np.angle(bus_data.Vbus[index])) for index in roots}
+    for k in np.flatnonzero(vsc_data.active):
+        controls = (
+            (vsc_data.control1_int[k], vsc_data.control1_bus_idx[k], vsc_data.control1_val[k]),
+            (vsc_data.control2_int[k], vsc_data.control2_bus_idx[k], vsc_data.control2_val[k]),
+        )
+        for control, controlled_bus, angle in controls:
+            if control == ConverterControlType.Va_ac.idx():
+                index = int(controlled_bus) if controlled_bus >= 0 else int(vsc_data.T[k])
+                if index not in references:
+                    references[index] = float(angle)
+                    bus_data.Vbus[index] = abs(bus_data.Vbus[index]) * np.exp(1j * angle)
+                    roots.append(index)
+
+    roots.extend(index for index in range(bus_data.nbus) if index not in references)
+    visited: set[int] = set()
+    for root in roots:
+        if root in visited or bus_data.is_dc[root]:
+            continue
+        visited.add(root)
+        pending = [(root, float(np.angle(bus_data.Vbus[root])))]
+        for node, angle in pending:
+            bus_data.Vbus[node] = abs(bus_data.Vbus[node]) * np.exp(1j * angle)
+            for neighbor, shift in adjacency[node]:
+                if neighbor not in visited and neighbor not in references:
+                    visited.add(neighbor)
+                    pending.append((neighbor, angle + shift))
 
 
 def compile_numerical_circuit_at(circuit: MultiCircuit,
@@ -2976,7 +3053,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
     :param control_taps_phase: control taps phase?
     :param control_remote_voltage: control remote voltage?
     :param fill_gep: fill generation expansion planning parameters?
-    :param fill_three_phase:
+    :param fill_three_phase: Populate three-phase device and coupling data.
     :param consider_grounded_buses: Consider the is_grounded bus state
     :param logger: Logger instance
     :return: NumericalCircuit instance
@@ -3130,6 +3207,10 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         logger=logger
     )
 
+    if not fill_three_phase and not use_stored_guess:
+        _initialize_bus_angles_from_branch_shifts(
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
+
     if len(circuit.fluid_nodes) > 0:
         plant_dict = get_fluid_node_data(
             data=nc.fluid_node_data,
@@ -3198,7 +3279,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                     nc.generator_data.capex[idx] = investment.CAPEX
 
                 nc.generator_data.is_candidate[idx] = True
-                nc.generator_data.discount_rate[idx] = investment.group.discount_rate
+                nc.generator_data.discount_rate[idx] = (
+                    investment.group.discount_rate if investment.group is not None else 0.0
+                )
             else:
 
                 # search in batteries
@@ -3210,7 +3293,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                         nc.battery_data.capex[idx] = investment.CAPEX
 
                     nc.battery_data.is_candidate[idx] = True
-                    nc.battery_data.discount_rate[idx] = investment.group.discount_rate
+                    nc.battery_data.discount_rate[idx] = (
+                        investment.group.discount_rate if investment.group is not None else 0.0
+                    )
                 else:
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 

@@ -1,0 +1,82 @@
+{
+  "samples": [
+    {
+      "x": -0.001,
+      "code": 0,
+      "messages": [
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n        'limstate(xa, Vrmin, Vrmax)': limited state initialisation expression evaluates to a value outside of its limits, limited state is re-initialised to its 'max' limit.",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n       Derivative of state variable xe is initialised to a non-negligible value (value of derivative at initialisation = -9.827156, value at first evaluation = -9.827156).",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 1.0
+    },
+    {
+      "x": 0.0,
+      "code": 0,
+      "messages": [
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n        'limstate(xa, Vrmin, Vrmax)': limited state initialisation expression evaluates to a value outside of its limits, limited state is re-initialised to its 'max' limit.",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n       Derivative of state variable xe is initialised to a non-negligible value (value of derivative at initialisation = -9.827156, value at first evaluation = -9.827156).",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 1.0
+    },
+    {
+      "x": 0.001,
+      "code": 0,
+      "messages": [
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n        'limstate(xa, Vrmin, Vrmax)': limited state initialisation expression evaluates to a value outside of its limits, limited state is re-initialised to its 'max' limit.",
+        "info - Nine-bus System\\Plant_G2\\SCPT.ElmDsl:\n       Derivative of state variable xe is initialised to a non-negligible value (value of derivative at initialisation = -14.128080, value at first evaluation = -14.128080).",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 0.00199999980000002
+    },
+    {
+      "x": 0.999,
+      "code": 0,
+      "messages": [
+        "info - Load flow calculation successful.",
+        "info - -------------------------------------------------------------------------------------\n            Report of Control Condition for Relevant Controllers\n       -------------------------------------------------------------------------------------",
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 1.9979998002000199
+    },
+    {
+      "x": 1.0,
+      "code": 0,
+      "messages": [
+        "info - Load flow calculation successful.",
+        "info - -------------------------------------------------------------------------------------\n            Report of Control Condition for Relevant Controllers\n       -------------------------------------------------------------------------------------",
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 3.0
+    },
+    {
+      "x": 1.001,
+      "code": 0,
+      "messages": [
+        "info - Load flow calculation successful.",
+        "info - -------------------------------------------------------------------------------------\n            Report of Control Condition for Relevant Controllers\n       -------------------------------------------------------------------------------------",
+        "info - Control conditions for all controllers of interest are fulfilled.",
+        "info - Element 'G1' is local reference in separated area of 'Bus 1'",
+        "info - Element 'G1' is reference in 60.0 Hz-system",
+        "info - (t=-100:000 ms) Initial conditions calculated."
+      ],
+      "value": 3.0
+    }
+  ]
+}

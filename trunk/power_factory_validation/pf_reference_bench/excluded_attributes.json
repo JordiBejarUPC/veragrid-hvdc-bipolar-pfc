@@ -1,0 +1,11 @@
+{
+ "note": "Parser-declared fields that PowerFactory reports as invalid for the class; measured, not assumed. Invalid variables that come from the standard definition itself (ElmVac generator fields, ElmLne c:, ElmTr2 m:...:bus1) are outside the generator and stay as PowerFactory had them.",
+ "classes": {
+  "ElmShnt": {
+   "e:usetp": "PowerFactory 2025 SP4 EXPORT_ATTRIBUTE_INVALID when exporting T4_RMS_CSC_Simple_mdlWIP (13 Nov 2026)"
+  },
+  "IntGrfnet": {
+   "e:grid_on": "PowerFactory 2025 SP4 EXPORT_ATTRIBUTE_INVALID when exporting T4_RMS_CSC_Simple_mdlWIP (13 Nov 2026)"
+  }
+ }
+}

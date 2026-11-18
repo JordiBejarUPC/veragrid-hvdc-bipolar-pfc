@@ -18,7 +18,7 @@ from typing import Any, Dict, Mapping, Union, List, Sequence, Tuple, Set, Option
 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-
+# Todo: this type has to be defined somewhere else
 NUMBER = Union[int, float, complex]
 
 
@@ -220,14 +220,12 @@ class Expr:
         return self
 
     def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
+        """Substitute expressions while preserving shared subexpressions.
+
+        :param mapping: Expressions or variable names and their replacements.
+        :return: Substituted expression with each source node copied once.
         """
-        substitute variables
-        :param mapping:
-        :type mapping:
-        :return:
-        :rtype:
-        """
-        return mapping.get(self, self)
+        return _substitute_expression(self, mapping, dict())
 
     def contains_var(self, var: Var) -> bool:
         """
@@ -250,11 +248,11 @@ class Expr:
         return json.dumps(self.to_dict(), **json_kwargs)
 
     @staticmethod
-    def from_dict(data: Dict[str, Any]) -> "Expr":
+    def from_dict(data: Dict[str, Any]) -> "Expr | Comparison":
         return _dict_to_expr(data)
 
     @staticmethod
-    def from_json(blob: str) -> "Expr":
+    def from_json(blob: str) -> "Expr | Comparison":
         return _dict_to_expr(json.loads(blob))
 
     # ------------------------------------------------------------------
@@ -539,7 +537,7 @@ class Var(Expr):
         except KeyError as exc:
             raise ValueError(f"No value for uid '{self.uid}'.") from exc
 
-    def subs(self, mapping: Dict[Var | str, Expr]) -> Expr:
+    def subs(self, mapping: Dict[Expr | str, Expr]) -> Expr:
         """
         Substitute this variable
         :param mapping:
@@ -694,9 +692,8 @@ class Var(Expr):
                 return result
             else:
                 return Const(0)
-        return Const(0)
 
-    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Optional[Const]) -> float:
+    def populate_initial_lag(self, x0: float, dx0: np.ndarray, lag_x: float, dt: Const) -> NUMBER:
         """
 
         Populate the numeric lag state for the current derivative order.
@@ -713,7 +710,7 @@ class Var(Expr):
         if dt is None or dt.value is None:
             dt_value: float = 1.0
         else:
-            dt_value = float(dt.value)
+            dt_value = dt.value
 
         index: int
         for index in range(diff_order):
@@ -995,16 +992,6 @@ class BinOp(Expr):
 
         return BinOp(l, self.op, r)
 
-    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
-        """
-        Substitution
-        :param mapping: mapping of variables to expressions
-        :return:
-        """
-        if self in mapping:
-            return mapping[self]
-        return BinOp(self.left.subs(mapping), self.op, self.right.subs(mapping))
-
     def contains_var(self, var: Var) -> bool:
         return self.left.contains_var(var) or self.right.contains_var(var)
 
@@ -1016,25 +1003,6 @@ class BinOp(Expr):
 
     def __print__(self) -> str:
         return self.__str__()
-
-    @staticmethod
-    def parse(data: Dict[str, Any]) -> Expr:
-        obj = BinOp(_dict_to_expr(data["left"]), data["op"], _dict_to_expr(data["right"]))
-        obj.uid = data["uid"]
-        return obj
-
-    def to_dict(self) -> Dict[str, Any]:
-        """
-
-        :return:
-        """
-        d = super().to_dict()
-        d["type"] = "BinOp"
-        d["op"] = self.op
-        d["left"] = self.left.to_dict()
-        d["right"] = self.right.to_dict()
-        return d
-
 
 class UnOp(Expr):
     """
@@ -1114,16 +1082,6 @@ class UnOp(Expr):
         if isinstance(opr, Const):
             return Const(-opr.value)
         return UnOp(self.op, opr)
-
-    def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
-        """
-
-        :param mapping:
-        :return:
-        """
-        if self in mapping:
-            return mapping[self]
-        return UnOp(self.op, self.operand.subs(mapping))
 
     def contains_var(self, var: Var) -> bool:
         return self.operand.contains_var(var)
@@ -1293,7 +1251,7 @@ def _differentiate_unary_function(op: str, u: Expr, du: Expr) -> Expr:
         raise ValueError(f"No derivative defined for {op}")
 
 
-def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
+def _evaluate_binary_function(name: str, arg1: NUMBER | None, arg2: NUMBER | None) -> NUMBER:
     """
     Evaluate a binary symbolic function explicitly by function name.
 
@@ -1302,6 +1260,10 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
     :param arg2: Second numeric argument.
     :return: Numeric function result.
     """
+    if arg1 is None:
+        raise ValueError(f"Argument '{arg1}' cannot be None")
+    if arg2 is None:
+        raise ValueError(f"Argument '{arg2}' cannot be None")
     if name == "atan2":
         return np.arctan2(arg1, arg2)
     elif name == "min":
@@ -1312,8 +1274,8 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
         raise ValueError(f"Unknown binary function '{name}'")
 
 
-def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
-                                  arg2: str, derivative2: str) -> Tuple[str, str]:
+def binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
+                                 arg2: str, derivative2: str) -> Tuple[str, str]:
     """Emit binary values and JVPs using the symbolic derivative conventions.
 
     :param name: Supported binary symbolic function name.
@@ -1327,7 +1289,7 @@ def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
         raise NotImplementedError(f"Binary function '{name}' is not supported in AD")
     else:
         pass
-    value: str = _binary_function_to_python(name, arg1, arg2)
+    value: str = binary_function_to_python(name, arg1, arg2)
     zero_sources: Tuple[str, ...] = ("0.0", "0", "0.00", "(-0.0)")
     first_zero: bool = derivative1 in zero_sources
     second_zero: bool = derivative2 in zero_sources
@@ -1364,7 +1326,7 @@ def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
     return value, derivative
 
 
-def _binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
+def binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
     """
     Emit the NumPy source for one binary symbolic function.
 
@@ -1460,11 +1422,6 @@ class Func(Expr):
         else:
             return _differentiate_unary_function(self.op, u, du)
 
-    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
-        if self in mapping:
-            return mapping[self]
-        return Func(self.arg.subs(mapping), self.op)
-
     def contains_var(self, var: Var) -> bool:
         return self.arg.contains_var(var)
 
@@ -1514,14 +1471,14 @@ def sin_diff(u: Expr, du: Expr) -> Expr:
 
 
 def cos(x: Expr) -> Expr:
-    return Func(_to_expr(x), "cos")
+    return Func(x, "cos")
 
 
 def cos_diff(u: Expr, du: Expr) -> Expr:
     return -sin(u) * du
 
 
-def sec(x: Expr | NUMBER) -> Expr:
+def sec(x: Expr) -> Expr:
     return Const(1) / cos(x)
 
 
@@ -1927,29 +1884,10 @@ class Func2(Expr):
         # return simplified symbolic form
         return Func2(self.name, a_s, b_s)
 
-    def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Expr":
-        """
-
-        substitude
-
-        :param mapping:
-        :type mapping:
-        :return:
-        :rtype:
-        """
-        if self in mapping:
-            return mapping[self]
-        return Func2(
-            self.name,
-            self.arg1.subs(mapping),
-            self.arg2.subs(mapping),
-        )
-
     def contains_var(self, var: Var) -> bool:
         return self.arg1.contains_var(var) or self.arg2.contains_var(var)
 
     def __str__(self) -> str:
-        return f"{self.name}({self.arg1}, {self.arg2})"
         return f"{self.name}({self.arg1}, {self.arg2})"
 
     def __repr__(self) -> str:
@@ -1959,6 +1897,49 @@ class Func2(Expr):
 # -----------------------------------------------------------------------------
 # Public constructor helpers
 # -----------------------------------------------------------------------------
+
+
+def _substitute_expression(expression: Expr, mapping: Dict[Expr | str, Expr],
+                           memo: Dict[int, Expr]) -> Expr:
+    """Copy a substitution graph without expanding shared nodes into trees.
+
+    :param expression: Source node in the expression graph.
+    :param mapping: Simultaneous replacements, including variable names.
+    :param memo: Replacements already built, indexed by source object identity.
+    :return: Replaced node, retaining the source graph's shared children.
+    """
+    # Native equipment formulas reuse intermediate expressions. Visiting each
+    # object once keeps connection substitution proportional to the graph size.
+    cached: Expr | None = memo.get(id(expression), None)
+    if cached is not None:
+        return cached
+    else:
+        pass
+
+    replacement: Expr | None = mapping.get(expression, None)
+    result: Expr
+    if replacement is not None:
+        # Replacements are simultaneous: do not substitute inside an incoming
+        # expression, which may itself contain a source variable.
+        result = replacement
+    elif isinstance(expression, BinOp):
+        result = BinOp(_substitute_expression(expression.left, mapping, memo), expression.op,
+                       _substitute_expression(expression.right, mapping, memo))
+    elif isinstance(expression, UnOp):
+        result = UnOp(expression.op, _substitute_expression(expression.operand, mapping, memo))
+    elif isinstance(expression, Func):
+        result = Func(_substitute_expression(expression.arg, mapping, memo), expression.op)
+    elif isinstance(expression, Func2):
+        result = Func2(expression.name,
+                       _substitute_expression(expression.arg1, mapping, memo),
+                       _substitute_expression(expression.arg2, mapping, memo))
+    elif isinstance(expression, (Var, Const)):
+        # Atomic nodes retain their existing name and unbound-constant rules.
+        result = expression.subs(mapping)
+    else:
+        result = expression
+    memo[id(expression)] = result
+    return result
 
 
 def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
@@ -2224,26 +2205,38 @@ def eval_uid(expr: Expr, uid_bindings: Dict[int, NUMBER]) -> NUMBER:  # noqa: D4
 
 
 def _collect_vars(expr: Expr, out: Set[Var]) -> None:
+    """Collect variables by visiting each expression object once.
+
+    :param expr: Root of the expression graph.
+    :param out: Set receiving the referenced variables.
+    :return: None.
     """
-    Collect variables in a deterministic order
-    Depth-first, left-to-right variable harvest.
-    :param expr: Some expression
-    :param out: List to fill
-    :return: None
-    """
-    if isinstance(expr, Var):
-        if expr not in out:
-            out.add(expr)
-    elif isinstance(expr, BinOp):
-        _collect_vars(expr.left, out)
-        _collect_vars(expr.right, out)
-    elif isinstance(expr, UnOp):
-        _collect_vars(expr.operand, out)
-    elif isinstance(expr, Func):
-        _collect_vars(expr.arg, out)
-    elif isinstance(expr, Func2):
-        _collect_vars(expr.arg1, out)
-        _collect_vars(expr.arg2, out)
+    # Model duplication repeatedly discovers a block's symbols. Shared native
+    # formulas must be scanned as graphs, otherwise even discovery revisits the
+    # same intermediate expression exponentially many times.
+    visited: Set[int] = set()
+    pending: List[Expr] = list((expr,))
+    current: Expr
+    while pending:
+        current = pending.pop()
+        if id(current) in visited:
+            pass
+        else:
+            visited.add(id(current))
+            if isinstance(current, Var):
+                out.add(current)
+            elif isinstance(current, BinOp):
+                pending.append(current.right)
+                pending.append(current.left)
+            elif isinstance(current, UnOp):
+                pending.append(current.operand)
+            elif isinstance(current, Func):
+                pending.append(current.arg)
+            elif isinstance(current, Func2):
+                pending.append(current.arg2)
+                pending.append(current.arg1)
+            else:
+                pass
 
 
 def _all_vars(expressions: Sequence[Expr]) -> List[Var]:
@@ -2258,7 +2251,7 @@ def _all_vars(expressions: Sequence[Expr]) -> List[Var]:
     return list(res)
 
 
-def _precedence(expr: Expr) -> int:
+def precedence(expr: Expr) -> int:
     """
     Return operator precedence for expression emission.
 
@@ -2317,7 +2310,7 @@ def expression2numba(expr: Expr,
     else:
         pass
 
-    my_prec = _precedence(expr)
+    my_prec = precedence(expr)
 
     if isinstance(expr, Const):
         s = repr(expr.value)
@@ -2374,7 +2367,7 @@ def expression2numba(expr: Expr,
     elif isinstance(expr, Func2):
         arg1 = expression2numba(expr.arg1, compiler_names_dict, 0, expression_names)
         arg2 = expression2numba(expr.arg2, compiler_names_dict, 0, expression_names)
-        s = _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        s = binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
 
     else:
         raise TypeError(type(expr))
@@ -2427,7 +2420,7 @@ def _emit_event_params_eq(expr: Expr, uid_map_t: Dict[int, str] | None = None) -
     if isinstance(expr, Func2):
         arg1 = _emit_event_params_eq(expr.arg1, uid_map_t)
         arg2 = _emit_event_params_eq(expr.arg2, uid_map_t)
-        return _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        return binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
     else:
         raise ValueError(f"Unsupported expression '{type(expr).__name__}' in _emit_params_eq")
 
@@ -2474,7 +2467,7 @@ def _emit_one(expr: Expr, uid_map_vars: Dict[int, str], uid_map_event_params: Di
     if isinstance(expr, Func2):
         arg1 = _emit_one(expr.arg1, uid_map_vars, uid_map_event_params, uid_map_params)
         arg2 = _emit_one(expr.arg2, uid_map_vars, uid_map_event_params, uid_map_params)
-        return _binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
+        return binary_function_to_python(name=expr.name, arg1=arg1, arg2=arg2)
 
     raise TypeError(expr)
 
@@ -2506,19 +2499,31 @@ def find_vars_order(expressions: Union[Expr, Sequence[Expr]],
     return [v if isinstance(v, Var) else var_dict[v.uid] for v in ordering]
 
 
-def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> List[Var]:
+def get_expression_vars(expr: Expr | Comparison, vars_found: Optional[List[Var]] = None) -> List[Var]:
     """
     Get the list of variables from any expression
-    :param expr: Expression Expr
+    :param expr: Symbolic expression or comparison to inspect.
     :param vars_found: already existing list of vars
     :return: Final list of vars
     """
     if vars_found is None:
         vars_found = list()
+    else:
+        pass
 
     if isinstance(expr, Var):
         if expr not in vars_found:
             vars_found.append(expr)
+        else:
+            pass
+
+    elif isinstance(expr, Comparison):
+        # Discover dependencies on both sides; numeric bounds contain no variables.
+        get_expression_vars(expr.lhs, vars_found)
+        if isinstance(expr.rhs, Expr):
+            get_expression_vars(expr.rhs, vars_found)
+        else:
+            pass
 
     elif isinstance(expr, BinOp):
         get_expression_vars(expr.left, vars_found)
@@ -2533,7 +2538,9 @@ def get_expression_vars(expr: Expr, vars_found: Optional[List[Var]] = None) -> L
         get_expression_vars(expr.arg1, vars_found)
         get_expression_vars(expr.arg2, vars_found)
 
-    # Todo: add comparisions
+    else:
+        # Constants and unsupported nodes contribute no symbolic variables.
+        pass
 
     return vars_found
 
@@ -2864,10 +2871,13 @@ def get_symbolic_parser_function_arity(function_name: str) -> int | None:
     return result
 
 
-def symbolic_to_string(expr: Expr) -> str:
+def symbolic_to_string(expr: Expr | Comparison | NUMBER) -> str:
     """
     Convert a symbolic expression into a string (parsable by parse_expr).
     """
+
+    if isinstance(expr, NUMBER):
+        return str(expr)
     if isinstance(expr, Const):
         return str(expr.value)
     elif isinstance(expr, Var):
@@ -2887,7 +2897,7 @@ def symbolic_to_string(expr: Expr) -> str:
     elif isinstance(expr, Comparison):
         left = symbolic_to_string(expr.lhs)
         right = symbolic_to_string(expr.rhs)
-        return f"({left} {expr.op} {right})"
+        return f"({left} {expr.op.value} {right})"
     else:
         raise TypeError(f"Unsupported expression type: {type(expr)}")
 
@@ -2921,5 +2931,10 @@ __all__ = [
     'abs',
     '_to_expr',
     'get_namespace',
-    'SharedVarReferenceType'
+    'SharedVarReferenceType',
+    'get_expr_factors',
+    'precedence',
+    'event_parameter_assignments',
+    'binary_function_to_python',
+    'binary_function_to_ad_python',
 ]

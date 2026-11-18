@@ -102,7 +102,7 @@ class DemoSignals:
         "res_frequency", "load_frequency", "pcc_voltage", "load_voltage",
         "grid_voltage", "vdc", "dc_power", "res_vd", "res_vq", "load_vd",
         "load_vq", "res_id", "res_iq", "load_id", "load_iq", "gfm_weight",
-        "gfl_weight", "phase_error", "breaker_closed", "load_current_reference_d",
+        "gfl_weight", "phase_error", "breaker_engagement", "load_current_reference_d",
         "load_current_reference_q", "load_limited_current_d", "load_limited_current_q",
         "load_converter_voltage_d", "load_converter_voltage_q", "load_midpoint_voltage",
     )
@@ -118,7 +118,7 @@ class DemoSignals:
             load_vd: np.ndarray, load_vq: np.ndarray, res_id: np.ndarray,
             res_iq: np.ndarray, load_id: np.ndarray, load_iq: np.ndarray,
             gfm_weight: np.ndarray, gfl_weight: np.ndarray,
-            phase_error: np.ndarray, breaker_closed: np.ndarray,
+            phase_error: np.ndarray, breaker_engagement: np.ndarray,
             load_current_reference_d: np.ndarray,
             load_current_reference_q: np.ndarray,
             load_limited_current_d: np.ndarray,
@@ -155,8 +155,8 @@ class DemoSignals:
         :param load_iq: GFM-load q-axis current injection in peak pu.
         :param gfm_weight: Slew-limited RES primitive-GFM weight.
         :param gfl_weight: Slew-limited RES GFL weight.
-        :param phase_error: External-grid PLL minus GFM-load LAGFM phase in radians.
-        :param breaker_closed: Synchronization-breaker state.
+        :param phase_error: External-grid PLL minus GFM-load terminal-PLL phase in radians.
+        :param breaker_engagement: Applied synchronization-breaker admittance fraction.
         :param load_current_reference_d: Virtual-admittance d-axis reference in peak pu.
         :param load_current_reference_q: Virtual-admittance q-axis reference in peak pu.
         :param load_limited_current_d: Limited d-axis current reference in peak pu.
@@ -193,7 +193,7 @@ class DemoSignals:
         self.gfm_weight: np.ndarray = gfm_weight
         self.gfl_weight: np.ndarray = gfl_weight
         self.phase_error: np.ndarray = phase_error
-        self.breaker_closed: np.ndarray = breaker_closed
+        self.breaker_engagement: np.ndarray = breaker_engagement
         self.load_current_reference_d: np.ndarray = load_current_reference_d
         self.load_current_reference_q: np.ndarray = load_current_reference_q
         self.load_limited_current_d: np.ndarray = load_limited_current_d
@@ -458,8 +458,8 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     # terminal P/Q would hide the internal current-loop dynamics being validated.
     load_id: np.ndarray = result_series(results, case.load_model.current_d)
     load_iq: np.ndarray = result_series(results, case.load_model.current_q)
-    # Report the exact external-grid-PLL minus LAGFM angle error used by the
-    # synchronizer and by the converter's rotating dq coordinates.
+    # Report the exact external-grid-PLL minus load-terminal-PLL angle error
+    # used by the source Simulink synchronizer.
     phase_error: np.ndarray = np.angle(
         np.exp(1j * (grid_angle - synchronization_angle)),
     )
@@ -492,7 +492,7 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
         result_series(results, case.res_model.current_q),
         load_id, load_iq,
         gfm_weight, gfl_weight,
-        phase_error, result_series(results, case.load_model.breaker_closed),
+        phase_error, result_series(results, case.breaker_model.electrical_engagement),
         result_series(results, case.load_model.current_reference_d),
         result_series(results, case.load_model.current_reference_q),
         result_series(results, case.load_model.limited_current_d),
@@ -678,16 +678,16 @@ def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
     figure, axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
     frequency_axis = axes[0].twinx()
     axes[0].plot(signals.time[time_mask], np.degrees(signals.phase_error[time_mask]),
-                 color="#0072B2", label="External-grid PLL - LAGFM phase")
+                 color="#0072B2", label="External-grid PLL - load terminal PLL")
     frequency_axis.plot(signals.time[time_mask], signals.load_frequency[time_mask],
                         color="#D55E00", label="GFM-L frequency")
     axes[0].set_ylabel("Phase error [deg]", color="#0072B2")
     frequency_axis.set_ylabel("Frequency [Hz]", color="#D55E00")
     axes[0].legend(loc="upper left")
     frequency_axis.legend(loc="upper right")
-    axes[1].step(signals.time[time_mask], signals.breaker_closed[time_mask], where="post",
-                 color="black", label="Breaker closed")
-    axes[1].set_ylabel("Breaker state")
+    axes[1].plot(signals.time[time_mask], signals.breaker_engagement[time_mask],
+                 color="black", label="Breaker electrical engagement")
+    axes[1].set_ylabel("Engagement")
     axes[1].set_ylim(-0.05, 1.05)
     axes[2].plot(signals.time[time_mask], signals.grid_p[time_mask], label="Grid P")
     axes[2].plot(signals.time[time_mask], signals.grid_q[time_mask], label="Grid Q")
@@ -823,7 +823,7 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
     table[:, 24] = signals.gfm_weight
     table[:, 25] = signals.gfl_weight
     table[:, 26] = np.degrees(signals.phase_error)
-    table[:, 27] = signals.breaker_closed
+    table[:, 27] = signals.breaker_engagement
     table[:, 28] = signals.load_current_reference_d
     table[:, 29] = signals.load_current_reference_q
     table[:, 30] = signals.load_limited_current_d
@@ -840,7 +840,7 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
         "gfm_load_dc_power_pu,res_vd_peak_pu,res_vq_peak_pu,gfm_load_vd_peak_pu,"
         "gfm_load_vq_peak_pu,res_id_peak_pu,res_iq_peak_pu,gfm_load_id_injection_peak_pu,"
         "gfm_load_iq_injection_peak_pu,res_gfm_weight,res_gfl_weight,"
-        "grid_minus_gfm_load_lagfm_phase_deg,breaker_closed,"
+        "grid_minus_gfm_load_terminal_pll_phase_deg,breaker_electrical_engagement,"
         "gfm_load_va_id_ref_peak_pu,gfm_load_va_iq_ref_peak_pu,"
         "gfm_load_limited_id_ref_peak_pu,gfm_load_limited_iq_ref_peak_pu,"
         "gfm_load_converter_ed_peak_pu,gfm_load_converter_eq_peak_pu,"

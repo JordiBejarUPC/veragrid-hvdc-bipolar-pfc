@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.numerical.back_euler_ts &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.numerical.back_euler_ts &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -111,13 +111,13 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="kn">import</span> <span class="n">csc_matrix</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.csc</span><span class="w"> </span><span class="kn">import</span> <span class="n">pack_4_by_4_scipy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseProviderLinearSolver</span><span class="p">,</span> <span class="n">solve_sparse_system_once</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SuperLUSparseBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemTemplate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
 
 
 <div class="viewcode-block" id="BackEulerImplicitTensygrid">
@@ -128,6 +128,8 @@
 <span class="sd">    """</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">"problem"</span><span class="p">,</span>
+        <span class="s2">"_sparse_solver_backend_provider"</span><span class="p">,</span>
+        <span class="s2">"_sparse_linear_solver"</span><span class="p">,</span>
         <span class="s2">"t0"</span><span class="p">,</span>
         <span class="s2">"h"</span><span class="p">,</span>
         <span class="s2">"max_iter_0"</span><span class="p">,</span>
@@ -141,12 +143,24 @@
                  <span class="n">t0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">t_end</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+                 <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""":param problem:</span>
 
-<span class="sd">        :param problem:</span>
+<span class="sd">        :param sparse_solver_backend_provider: Optional resolved LU provider; inherit the problem binding when absent, then use the existing SuperLU default. Factors belong to this numerical phase.</span>
+<span class="sd">        :return: None; initialize an independent numerical phase.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">problem</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sparse_solver_backend_provider</span>
+        <span class="c1"># A direct constructor inherits the problem's already-resolved selection.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">RmsProblemTemplate</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="n">resolved_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">SuperLUSparseBackendProvider</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">)</span>
+        <span class="c1"># Each temporal integrator owns its own factors; projections own another phase.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_linear_solver</span><span class="p">:</span> <span class="n">SparseProviderLinearSolver</span> <span class="o">=</span> <span class="n">SparseProviderLinearSolver</span><span class="p">(</span><span class="n">resolved_provider</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t0</span> <span class="o">=</span> <span class="n">t0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="n">h</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">max_iter_0</span> <span class="o">=</span> <span class="n">max_iter</span>
@@ -180,41 +194,8 @@
                            <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                            <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                            <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        :param x: vector or variables' values</span>
-<span class="sd">        :param dx: vector of diff values</span>
-<span class="sd">        :param h: step</span>
-<span class="sd">        :return:</span>
-<span class="sd">        """</span>
-
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">                  state Var    algeb var</span>
-<span class="sd">        state eq |I - h * J11 | - h* J12  |    | ∆ state var|    | ∆ state eq |</span>
-<span class="sd">                 |            |           |    |            |    |            |</span>
-<span class="sd">                 -------------------------- x  |------------|  = |------------|</span>
-<span class="sd">        algeb eq |J21         | J22       |    | ∆ algeb var|    | ∆ algeb eq |</span>
-<span class="sd">                 |            |           |    |            |    |            |</span>
-<span class="sd">        """</span>
-
-        <span class="c1"># returns only j22 if no states, returns J if states</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">j22</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">j22</span>
-
-        <span class="n">j11_val</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j11</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
-        <span class="n">j12_val</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j12</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
-        <span class="n">j21_val</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j21</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
-        <span class="n">j22_val</span><span class="p">:</span> <span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
-
-        <span class="n">I</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">m</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">(),</span> <span class="n">n</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">())</span>
-        <span class="n">j11</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span><span class="n">I</span> <span class="o">-</span> <span class="n">h</span> <span class="o">*</span> <span class="n">j11_val</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
-        <span class="n">j12</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="o">-</span> <span class="n">h</span> <span class="o">*</span> <span class="n">j12_val</span>
-        <span class="n">j21</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">j21_val</span>
-        <span class="n">j22</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">j22_val</span>
-
-        <span class="n">J</span> <span class="o">=</span> <span class="n">pack_4_by_4_scipy</span><span class="p">(</span><span class="n">j11</span><span class="p">,</span> <span class="n">j12</span><span class="p">,</span> <span class="n">j21</span><span class="p">,</span> <span class="n">j22</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">J</span>
+<span class="w">        </span><span class="sd">"""Return the problem's Backward Euler Newton matrix."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_jacobian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
 
 <div class="viewcode-block" id="BackEulerImplicitTensygrid.simulate">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#VeraGridEngine.Simulations.Rms.numerical.back_euler_ts.BackEulerImplicitTensygrid.simulate">[docs]</a>
@@ -253,7 +234,7 @@
             <span class="n">n_iter</span> <span class="o">=</span> <span class="mi">0</span>
             <span class="n">current_time</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">t</span><span class="p">[</span><span class="n">step_idx</span><span class="p">]</span>
             <span class="n">dx_last</span> <span class="o">=</span> <span class="n">dx</span> 
-            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">update_variable_params_ts</span><span class="p">(</span><span class="n">x_new</span><span class="p">,</span><span class="n">t</span><span class="o">=</span><span class="n">current_time</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">update_variable_params</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">current_time</span><span class="p">,</span> <span class="n">x_snapshot</span><span class="o">=</span><span class="n">x_new</span><span class="p">)</span>
 
             <span class="n">xn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">step_idx</span><span class="p">,</span> <span class="p">:]</span>
             <span class="n">tol</span> <span class="o">=</span> <span class="mf">1e-7</span>
@@ -279,7 +260,7 @@
                 <span class="c1">### print info ###</span>
                 <span class="k">if</span> <span class="n">step_idx</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                     <span class="n">Jf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_implicit</span><span class="p">(</span><span class="n">x_new</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>
-                    <span class="n">delta</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">spsolve</span><span class="p">(</span><span class="n">Jf</span><span class="p">,</span> <span class="o">-</span><span class="n">rhs</span><span class="p">)</span>
+                    <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span><span class="n">Jf</span><span class="p">,</span> <span class="o">-</span><span class="n">rhs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_linear_solver</span><span class="p">)</span>
                     <span class="k">if</span> <span class="n">converged</span><span class="p">:</span>
                         <span class="c1"># print("System well initialized.")</span>
                         <span class="c1"># print(f"x is {x_new}")</span>
@@ -301,7 +282,7 @@
 
                     <span class="n">solved</span> <span class="o">=</span> <span class="kc">False</span>
                     <span class="n">linear_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-                    <span class="n">delta</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">spsolve</span><span class="p">(</span><span class="n">Jf</span><span class="p">,</span> <span class="o">-</span><span class="n">rhs</span><span class="p">)</span>
+                    <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span><span class="n">Jf</span><span class="p">,</span> <span class="o">-</span><span class="n">rhs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_linear_solver</span><span class="p">)</span>
                     <span class="n">linear_end</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
                     <span class="n">timings</span><span class="p">[</span><span class="s2">"linear_solver_time"</span><span class="p">]</span> <span class="o">+=</span> <span class="n">linear_end</span> <span class="o">-</span> <span class="n">linear_start</span>
                     <span class="n">solved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">delta</span><span class="p">))</span>

@@ -71,8 +71,7 @@ reported as unmatched instead of being paired with unrelated VeraGrid states.
 
 ## Trajectory agreement results
 
-The values below are **absolute errors**, not relative errors or percentages.
-For every scenario, the difference is calculated as
+For every scenario, the absolute difference is calculated as
 `VeraGrid state value - ANDES state value` after aligning the common physical
 states and removing the single common rotor-angle reference offset.
 
@@ -80,21 +79,24 @@ states and removing the single common rotor-angle reference offset.
   matched states and all stored time samples.
 - **Absolute RMSE:** `sqrt(mean((VeraGrid - ANDES)^2))`, calculated jointly
   across all matched states and all stored time samples.
+- **Maximum per-state relative RMSE:** the largest value of
+  `100 * RMSE(state) / RMS(ANDES state)` across the matched states, reported as
+  a percentage.
 
 The values retain the native units of the compared state variables (mainly per
 unit, with rotor angles in radians). Because the global metrics combine several
-state types, they do not have one common physical unit. Per-state absolute and
-normalized errors are available in each scenario's
-`results/comparison/<SCENARIO>/per_state_error_metrics.csv` file. The table
-below does not use the normalized RMSE column.
+state types, they do not have one common physical unit. The relative metric
+normalizes every state separately before selecting the largest percentage.
+Per-state absolute and normalized errors are available in each scenario's
+`results/comparison/<SCENARIO>/per_state_error_metrics.csv` file.
 
-| Case | Base maximum absolute error | Base absolute RMSE | Event maximum absolute error | Event absolute RMSE |
-|---|---:|---:|---:|---:|
-| Kundur | `4.614090e-7` | `1.634310e-7` | `4.614090e-7` | `1.623597e-7` |
-| IEEE14 | `1.169618e-4` | `1.189578e-5` | `1.169618e-4` | `8.522585e-6` |
-| IEEE39 | `5.694499e-6` | `7.339123e-7` | `5.694629e-6` | `7.339001e-7` |
-| NPCC140 | `4.776740e-7` | `6.554336e-8` | `4.777500e-7` | `6.554303e-8` |
-| WECC179 | `1.535531e-3` | `4.515396e-5` | `1.535531e-3` | `3.827806e-5` |
+| Case | Base maximum absolute error | Base absolute RMSE | Base maximum per-state relative RMSE | Event maximum absolute error | Event absolute RMSE | Event maximum per-state relative RMSE |
+|---|---:|---:|---:|---:|---:|---:|
+| Kundur | `4.614090e-7` | `1.634310e-7` | `7.514587e-4%` | `4.614090e-7` | `1.623597e-7` | `4.696515e-4%` |
+| IEEE14 | `1.169618e-4` | `1.189578e-5` | `1.374257e-2%` | `1.169618e-4` | `8.522585e-6` | `9.892989e-3%` |
+| IEEE39 | `5.694499e-6` | `7.339123e-7` | `2.222097e-4%` | `5.694629e-6` | `7.339001e-7` | `2.230197e-4%` |
+| NPCC140 | `4.776740e-7` | `6.554336e-8` | `4.386829e-5%` | `4.777500e-7` | `6.554303e-8` | `4.386213e-5%` |
+| WECC179 | `1.535531e-3` | `4.515396e-5` | `5.201215e-1%` | `1.535531e-3` | `3.827806e-5` | `7.563554e-1%` |
 
 The largest IEEE14 differences are localized in zero-time-constant ESST3A
 `LAW2` states. The largest WECC179 differences occur in ESST3A and the IEEEG1

@@ -243,10 +243,14 @@ class DgsDynamicConnectionMap:
 
         :param path: Exact macro occurrence.
         :return: Source FIDs belonging to that occurrence.
+        :raises ValueError: If the occurrence has invalid endpoints or recursive containment.
         """
         diagnostic: DgsDynamicDiagnostic
         for diagnostic in self.diagnostics:
-            if diagnostic.instance_path == path and diagnostic.issue == DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE:
+            # A recursive occurrence can have no materializable children. It
+            # must remain an error rather than looking like a formula-only leaf.
+            if diagnostic.instance_path == path and diagnostic.issue in (
+                    DgsConnectionIssue.MISSING_ENDPOINT_REFERENCE, DgsConnectionIssue.RECURSIVE_INSTANCE):
                 raise ValueError(diagnostic.message)
             else:
                 pass
@@ -332,7 +336,8 @@ class _ConnectionBuilder:
     """Reconstruct source relationships before any symbolic model exists."""
     __slots__ = ('circuit', 'elements', 'definitions', 'scopes', 'owners', 'variables',
                  'relations', 'diagnostics', 'native_bindings', 'visited_definitions', 'visited_references',
-                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases')
+                 'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases',
+                 '_cables_by_node', '_references_by_boundary')
 
     def __init__(self, circuit: DgsCircuit) -> None:
         """Index source evidence without mutating its records.
@@ -364,6 +369,24 @@ class _ConnectionBuilder:
             identifier for cable in circuit.blksigs
             for identifier in (_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))
             if identifier in self.definitions)
+        # Repeated equipment instances share source cables. Index their exact
+        # endpoints once instead of scanning all cables for every expanded slot.
+        self._cables_by_node: dict[str, list[BlkSig]] = dict()
+        cable: BlkSig
+        endpoint: str
+        for cable in circuit.blksigs:
+            for endpoint in set((_normalize_dgs_pointer_id(cable.pnodfrom),
+                                 _normalize_dgs_pointer_id(cable.pnodto))):
+                self._cables_by_node.setdefault(endpoint, list()).append(cable)
+        self._references_by_boundary: dict[str, list[BlkRef]] = dict()
+        reference: BlkRef
+        for reference in circuit.blkrefs:
+            neighbors: set[str] = set()
+            for cable in self._cables_by_node.get(reference.ID, list()):
+                neighbors.update((_normalize_dgs_pointer_id(cable.pnodfrom),
+                                  _normalize_dgs_pointer_id(cable.pnodto)))
+            for endpoint in neighbors:
+                self._references_by_boundary.setdefault(endpoint, list()).append(reference)
 
     def declare(self, instance: _Instance, category: DgsVariableCategory,
                 declarations: list[str], producers: set[str]) -> None:
@@ -1052,10 +1075,8 @@ class _ConnectionBuilder:
         self.visited_definitions.add(definition_id)
         boundary: _Instance = self.definition_instance(definition, path)
         reference: BlkRef
-        for reference in self.circuit.blkrefs:
-            if _normalize_dgs_pointer_id(reference.typ_id) in stack + (definition_id,) and any(
-                    set((_normalize_dgs_pointer_id(cable.pnodfrom), _normalize_dgs_pointer_id(cable.pnodto))) == set((definition_id, reference.ID))
-                    for cable in self.circuit.blksigs):
+        for reference in self._references_by_boundary.get(definition_id, list()):
+            if _normalize_dgs_pointer_id(reference.typ_id) in stack + (definition_id,):
                 chain: tuple[str, ...] = stack[1:] + (definition_id, _normalize_dgs_pointer_id(reference.typ_id))
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.RECURSIVE_INSTANCE,
                     path, (reference.ID,), f'Recursive graphical BlkRef containment: {" -> ".join(chain)}; references an enclosing macro definition'))
@@ -1100,7 +1121,14 @@ class _ConnectionBuilder:
             slot_id: str | None
             equipment_id: str | None
             for slot_id, equipment_id in zip(composite.pblk, composite.pelm):
-                slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                if _normalize_dgs_pointer_id(slot_id):
+                    slots[_normalize_dgs_pointer_id(slot_id)] = _normalize_dgs_pointer_id(equipment_id)
+                else:
+                    # An element listed in a composite row whose frame slot is empty has no
+                    # interface in the frame, so it carries no signal.
+                    self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
+                        path, (composite.ID, _normalize_dgs_pointer_id(equipment_id)),
+                        'Composite element without a frame slot is ignored'))
             selected.update(slots)
             # Public labels classify native adapters; private slot names retain
             # the executable interface. Both come from the same source plan.
@@ -1110,7 +1138,7 @@ class _ConnectionBuilder:
                 for category in (DgsVariableCategory.INPUT, DgsVariableCategory.OUTPUT):
                     labels: list[str] = list()
                     cable: BlkSig
-                    for cable in self.circuit.blksigs:
+                    for cable in self._cables_by_node.get(slot_id, list()):
                         matches: bool = (category == DgsVariableCategory.INPUT and _normalize_dgs_pointer_id(cable.pnodto) == slot_id and cable.iconto == 1) or (category == DgsVariableCategory.OUTPUT and _normalize_dgs_pointer_id(cable.pnodfrom) == slot_id and cable.iconfrom == 2)
                         if matches:
                             label: str
@@ -1319,6 +1347,19 @@ class _ConnectionBuilder:
             elif target in nodes:
                 self.diagnostics.append(DgsDynamicDiagnostic(DgsConnectionIssue.MISSING_REFERENCE,
                     path, (cable.ID, _normalize_dgs_pointer_id(cable.pnodfrom)), 'Cable producer is absent from the current instance'))
+                # A cable naming an absent producer FID is broken. When the
+                # concrete definition declares its receiving input, that input
+                # stays a live unresolved input instead of a silent inc() held
+                # default. Ports absent from the definition resolve to no
+                # declaration; an empty source is a disconnected input instead.
+                if target != definition_id and cable.iconto in (0, 1) and _normalize_dgs_pointer_id(cable.pnodfrom):
+                    member: int
+                    for member in nodes[target].ports.get((DgsVariableCategory.INPUT, cable.inodto), tuple()):
+                        receiver: DgsDynamicVariable = self.variables[member]
+                        pending: tuple[str, ...] = self.unresolved_inputs.get(receiver.instance_path, tuple())
+                        self.unresolved_inputs[receiver.instance_path] = tuple(sorted(set(pending + (receiver.name,))))
+                else:
+                    pass
             else:
                 pass
         if composite is not None:

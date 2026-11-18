@@ -1,0 +1,12 @@
+........................................................................ [100%]
+=============================== warnings summary ===============================
+src/tests/PowerFlow/test_controlled_shunt_q_workflow.py::test_reactive_power_shunt_obeys_target_and_voltage_dependent_limits[5.0-20.0]
+  /home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/src/VeraGridEngine/Utils/Sparse/csc2.py:1513: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+    @nb.jit(cache=True)
+
+src/tests/PowerFlow/test_controlled_shunt_q_workflow.py::test_reactive_power_shunt_obeys_target_and_voltage_dependent_limits[5.0-20.0]
+  /home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py:215: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+    dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 238 deselected, 2 warnings in 36.60s

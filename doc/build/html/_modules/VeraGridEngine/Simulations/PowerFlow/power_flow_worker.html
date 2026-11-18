@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.power_flow_worker &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.power_flow_worker &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -109,7 +109,7 @@
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pflw</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolverType</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">GeneratorType</span><span class="p">,</span> <span class="n">ShuntControlMode</span>
@@ -134,8 +134,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.circuit_to_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_numerical_circuit_at</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_slack_distribution</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop</span><span class="w"> </span><span class="kn">import</span> <span class="n">StaticGeneratorDroop</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShuntDroop</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation.area</span><span class="w"> </span><span class="kn">import</span> <span class="n">Area</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.switch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Switch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">BRANCH_TYPES</span><span class="p">,</span> <span class="n">INJECTION_DEVICE_TYPES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Vec</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>  <span class="c1"># Only imports the below statements during type checking</span>
@@ -959,14 +962,8 @@
                 <span class="n">b_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
                 <span class="n">br_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
                 <span class="n">hvdc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
-                <span class="n">vsc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">original_idx</span>
-            <span class="p">)</span>
-
-            <span class="c1"># TODO: SANPEN: This must be inside apply_from_island, looks like fucking AI garbage</span>
-            <span class="c1"># Preserve the numerical bus modes actually used by this island,</span>
-            <span class="c1"># including any automatically promoted angular reference.</span>
-            <span class="n">results</span><span class="o">.</span><span class="n">bus_types</span><span class="p">[</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span>
+                <span class="n">vsc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
+                <span class="n">bus_types</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">results</span><span class="o">.</span><span class="n">convergence_reports</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
 
@@ -1056,12 +1053,8 @@
                 <span class="n">b_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
                 <span class="n">br_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
                 <span class="n">hvdc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
-                <span class="n">vsc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">original_idx</span>
-            <span class="p">)</span>
-            <span class="c1"># Preserve the numerical bus modes actually used by this island,</span>
-            <span class="c1"># including any automatically promoted angular reference.</span>
-            <span class="n">results</span><span class="o">.</span><span class="n">bus_types</span><span class="p">[</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span>
+                <span class="n">vsc_idx</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">,</span>
+                <span class="n">bus_types</span><span class="o">=</span><span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">results</span><span class="o">.</span><span class="n">convergence_reports</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
 
@@ -1123,7 +1116,10 @@
                 <span class="n">V0</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">Vbus</span>
 
     <span class="n">static_droop</span><span class="p">:</span> <span class="n">StaticGeneratorDroop</span> <span class="o">=</span> <span class="n">StaticGeneratorDroop</span><span class="p">(</span><span class="n">nc</span><span class="p">)</span>
-    <span class="n">has_static_droop</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="n">shunt_droop</span><span class="p">:</span> <span class="n">ShuntDroop</span> <span class="o">=</span> <span class="n">ShuntDroop</span><span class="p">(</span><span class="n">nc</span><span class="p">)</span>
+    <span class="c1"># Only the complete-support formulation carries the voltage-dependent droop injections.</span>
+    <span class="n">has_static_droop</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">shunt_droop</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
+                             <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">generator_idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">!=</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">HELM</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">has_static_droop</span> <span class="ow">or</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">any_pf_control</span> <span class="ow">and</span> <span class="n">options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">!=</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">HELM</span><span class="p">):</span>
 
         <span class="n">results</span> <span class="o">=</span> <span class="n">__multi_island_pf_nc_complete_support</span><span class="p">(</span>
@@ -1158,7 +1154,9 @@
 
         <span class="n">V_for_q</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span><span class="p">]</span> <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">topology_performed</span> <span class="k">else</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span>
         <span class="n">q0_gen</span> <span class="o">=</span> <span class="n">_get_generator_q_for_split</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">V</span><span class="o">=</span><span class="n">V_for_q</span><span class="p">)</span>
-        <span class="n">droop_q</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">static_droop</span><span class="o">.</span><span class="n">delta_q_bus</span><span class="p">(</span><span class="n">V_for_q</span><span class="p">)</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
+        <span class="c1"># The result splitter already evaluates generator k_droop; exclude it here.</span>
+        <span class="n">droop_q</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">delta_q_bus</span><span class="p">(</span><span class="n">V_for_q</span><span class="p">,</span> <span class="n">include_generators</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                       <span class="o">+</span> <span class="n">shunt_droop</span><span class="o">.</span><span class="n">delta_q_bus</span><span class="p">(</span><span class="n">V_for_q</span><span class="p">))</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
         <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">topology_performed</span><span class="p">:</span>
             <span class="n">droop_q</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">propagate_bus_result</span><span class="p">(</span><span class="n">droop_q</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1189,6 +1187,13 @@
         <span class="c1"># Reconstruct the fixed shunt-like device reactive power from the final</span>
         <span class="c1"># solved voltage so the reported device values remain in nodal balance.</span>
         <span class="n">results</span><span class="o">.</span><span class="n">shunt_q</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">Y</span><span class="o">.</span><span class="n">imag</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">vm_abs</span><span class="p">[</span><span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">],</span> <span class="mf">2.0</span><span class="p">))</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">active</span>
+        <span class="c1"># A droop shunt has no compiled admittance; it reports the Q its law gives at the final voltage</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">shunt_q</span><span class="p">[</span><span class="n">shunt_droop</span><span class="o">.</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">shunt_droop</span><span class="o">.</span><span class="n">q</span><span class="p">(</span><span class="n">V_for_q</span><span class="p">)</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">first_shunt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span>
+            <span class="n">last_shunt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">first_shunt</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">static_droop</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span>
+            <span class="n">legacy_power</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">static_droop</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">V_for_q</span><span class="p">[</span><span class="n">static_droop</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">])[</span><span class="n">first_shunt</span><span class="p">:</span><span class="n">last_shunt</span><span class="p">]</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">shunt_q</span><span class="p">[</span><span class="n">static_droop</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">legacy_power</span><span class="o">.</span><span class="n">imag</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
 
         <span class="c1"># Split only the remaining generator-like reactive power after removing</span>
         <span class="c1"># the fixed compiled bus contribution.</span>
@@ -1413,9 +1418,70 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_recover_ideal_switch_flows</span><span class="p">(</span><span class="n">circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">PowerFlowResults</span><span class="p">,</span>
+                               <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Recover reduced ideal AC-switch flows at an unambiguous KCL boundary.</span>
+
+<span class="sd">    :param circuit: Original circuit, before buses joined by switches were merged.</span>
+<span class="sd">    :param results: Converged result with propagated original-bus voltages.</span>
+<span class="sd">    :param t_idx: Snapshot or profile index used by the solved circuit.</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column used by the solved circuit.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    """</span>
+    <span class="n">branch_indices</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">BRANCH_TYPES</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_branches_index_dict</span><span class="p">(</span>
+        <span class="n">add_vsc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_hvdc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">bus_indices</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Bus</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_bus_index_dict</span><span class="p">()</span>
+    <span class="n">switch</span><span class="p">:</span> <span class="n">Switch</span>
+    <span class="k">for</span> <span class="n">switch</span> <span class="ow">in</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_switches</span><span class="p">():</span>
+        <span class="c1"># The tiny default impedance denotes an ideal switch; finite impedance,</span>
+        <span class="c1"># retained switches, and open switches keep their existing results.</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">switch</span><span class="o">.</span><span class="n">get_active_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">switch</span><span class="o">.</span><span class="n">retained</span> <span class="ow">and</span> <span class="n">switch</span><span class="o">.</span><span class="n">reducible</span>
+                <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">switch</span><span class="o">.</span><span class="n">R</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">switch</span><span class="o">.</span><span class="n">X</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.0e-18</span>
+                <span class="ow">and</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">is_dc</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">is_dc</span>
+                <span class="ow">and</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">==</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">Vnom</span><span class="p">):</span>
+            <span class="n">recovered</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">boundary</span><span class="p">:</span> <span class="n">Bus</span>
+            <span class="k">for</span> <span class="n">boundary</span> <span class="ow">in</span> <span class="p">(</span><span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span><span class="p">,</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_to</span><span class="p">):</span>
+                <span class="n">associated_branches</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">BRANCH_TYPES</span><span class="p">]</span>
+                <span class="n">associated_injections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">INJECTION_DEVICE_TYPES</span><span class="p">]</span>
+                <span class="n">associated_branches</span><span class="p">,</span> <span class="n">associated_injections</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_bus_devices</span><span class="p">(</span><span class="n">boundary</span><span class="p">)</span>
+                <span class="n">active_branches</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">BRANCH_TYPES</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+                    <span class="n">branch</span> <span class="k">for</span> <span class="n">branch</span> <span class="ow">in</span> <span class="n">associated_branches</span> <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">get_active_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
+                <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">recovered</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_branches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span>
+                        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">injection</span><span class="o">.</span><span class="n">get_active_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="k">for</span> <span class="n">injection</span> <span class="ow">in</span> <span class="n">associated_injections</span><span class="p">)):</span>
+                    <span class="n">neighbor</span><span class="p">:</span> <span class="n">BRANCH_TYPES</span> <span class="o">=</span> <span class="n">active_branches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">active_branches</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="n">switch</span> <span class="k">else</span> <span class="n">active_branches</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+                    <span class="n">neighbor_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">branch_indices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">neighbor</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">neighbor_idx</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">neighbor</span><span class="o">.</span><span class="n">reducible</span><span class="p">:</span>
+                        <span class="c1"># The other terminal flow is known; KCL determines the</span>
+                        <span class="c1"># switch flow exactly without changing the solved network.</span>
+                        <span class="n">boundary_power</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span>
+                            <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">neighbor_idx</span><span class="p">]</span> <span class="k">if</span> <span class="n">neighbor</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="n">boundary</span> <span class="k">else</span> <span class="n">results</span><span class="o">.</span><span class="n">St</span><span class="p">[</span><span class="n">neighbor_idx</span><span class="p">])</span>
+                        <span class="n">switch_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">branch_indices</span><span class="p">[</span><span class="n">switch</span><span class="p">]</span>
+                        <span class="n">from_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">bus_indices</span><span class="p">[</span><span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span><span class="p">]</span>
+                        <span class="n">to_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">bus_indices</span><span class="p">[</span><span class="n">switch</span><span class="o">.</span><span class="n">bus_to</span><span class="p">]</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">boundary_power</span> <span class="k">if</span> <span class="n">switch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="n">boundary</span> <span class="k">else</span> <span class="n">boundary_power</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">St</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">If</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span>
+                                                         <span class="o">/</span> <span class="p">(</span><span class="n">circuit</span><span class="o">.</span><span class="n">Sbase</span> <span class="o">*</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">from_idx</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">))</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">It</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">St</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span>
+                                                         <span class="o">/</span> <span class="p">(</span><span class="n">circuit</span><span class="o">.</span><span class="n">Sbase</span> <span class="o">*</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">to_idx</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">))</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">losses</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">loading</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">switch</span><span class="o">.</span><span class="n">get_rate_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1.0e-9</span><span class="p">)</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">Vbranch</span><span class="p">[</span><span class="n">switch_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">from_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">to_idx</span><span class="p">]</span>
+                        <span class="n">recovered</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+
 <div class="viewcode-block" id="multi_island_pf">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.html#VeraGridEngine.Simulations.PowerFlow.power_flow_worker.multi_island_pf">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">multi_island_pf</span><span class="p">(</span><span class="n">multi_circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
+                    <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                     <span class="n">options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
                     <span class="n">opf_results</span><span class="p">:</span> <span class="n">VALID_OPF_RESULTS</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                     <span class="n">t</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1425,6 +1491,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Multiple islands power flow (this is the most generic power flow function)</span>
 <span class="sd">    :param multi_circuit: MultiCircuit instance</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">    :param options: PowerFlowOptions instance</span>
 <span class="sd">    :param opf_results: OPF results, to be used if not None</span>
 <span class="sd">    :param t: time step, if None, the snapshot is compiled</span>
@@ -1437,6 +1504,7 @@
     <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span>
         <span class="n">circuit</span><span class="o">=</span><span class="n">multi_circuit</span><span class="p">,</span>
         <span class="n">t_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+        <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
         <span class="n">apply_temperature</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">apply_temperature_correction</span><span class="p">,</span>
         <span class="n">branch_tolerance_mode</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">branch_impedance_tolerance_mode</span><span class="p">,</span>
         <span class="n">opf_results</span><span class="o">=</span><span class="n">opf_results</span><span class="p">,</span>
@@ -1452,6 +1520,12 @@
     <span class="p">)</span>
 
     <span class="n">res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+
+    <span class="c1"># Reconstruct only uniquely determined ideal-switch outputs after solving.</span>
+    <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">topology_performed</span> <span class="ow">and</span> <span class="n">res</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+        <span class="n">_recover_ideal_switch_flows</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">multi_circuit</span><span class="p">,</span> <span class="n">results</span><span class="o">=</span><span class="n">res</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="k">return</span> <span class="n">res</span></div>
 

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.line &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.line &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -820,16 +820,20 @@
 
 <div class="viewcode-block" id="Line.change_base">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.line.Line.change_base">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">change_base</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Sbase_old</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Sbase_new</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Refer the same physical line to another system power base.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">change_base</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Sbase_old</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Sbase_new</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                    <span class="n">Vbase_old</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">Vbase_new</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refer the same physical line to another power and voltage base.</span>
 
-<span class="sd">        Voltage bases stay fixed. Sequence impedances scale with power base,</span>
-<span class="sd">        while shunts and stored phase admittances scale with its reciprocal.</span>
+<span class="sd">        Sequence impedances scale with power base and the squared inverse</span>
+<span class="sd">        voltage ratio; shunts and stored phase admittances use the reciprocal.</span>
+<span class="sd">        Omitting voltage arguments retains the previous power-only conversion.</span>
 <span class="sd">        Invalid bases leave the line unchanged; ratios and transformed values</span>
 <span class="sd">        must remain within the representable floating-point range.</span>
 
 <span class="sd">        :param Sbase_old: Existing three-phase system power base in MVA.</span>
 <span class="sd">        :param Sbase_new: Requested three-phase system power base in MVA.</span>
+<span class="sd">        :param Vbase_old: Existing line-to-line voltage reference in kV.</span>
+<span class="sd">        :param Vbase_new: Requested line-to-line voltage reference in kV.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="n">has_valid_base_change</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
@@ -837,10 +841,41 @@
             <span class="ow">and</span> <span class="n">Sbase_old</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
             <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">Sbase_new</span><span class="p">)</span>
             <span class="ow">and</span> <span class="n">Sbase_new</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">Vbase_old</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">Vbase_old</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">Vbase_new</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">Vbase_new</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">has_valid_base_change</span><span class="p">:</span>
-            <span class="n">impedance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Sbase_new</span> <span class="o">/</span> <span class="n">Sbase_old</span>
-            <span class="n">admittance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Sbase_old</span> <span class="o">/</span> <span class="n">Sbase_new</span>
+            <span class="c1"># Check every transformed value before changing any owned data.</span>
+            <span class="c1"># A partial conversion would mix electrical coordinate systems.</span>
+            <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">over</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">under</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+                <span class="n">impedance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">(</span><span class="n">Sbase_new</span><span class="p">)</span> <span class="o">/</span> <span class="n">Sbase_old</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">(</span><span class="n">Vbase_old</span><span class="p">)</span> <span class="o">/</span> <span class="n">Vbase_new</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+                <span class="p">)</span>
+                <span class="n">admittance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">(</span><span class="n">Sbase_old</span><span class="p">)</span> <span class="o">/</span> <span class="n">Sbase_new</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">(</span><span class="n">Vbase_new</span><span class="p">)</span> <span class="o">/</span> <span class="n">Vbase_old</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+                <span class="p">)</span>
+                <span class="n">transformed_impedances</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">R0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">R2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X2</span><span class="p">,</span>
+                <span class="p">))</span> <span class="o">*</span> <span class="n">impedance_ratio</span>
+                <span class="n">transformed_shunts</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">G0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">G2</span><span class="p">,</span>
+                <span class="p">))</span> <span class="o">*</span> <span class="n">admittance_ratio</span>
+                <span class="n">transformed_series</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ys</span><span class="o">.</span><span class="n">values</span> <span class="o">*</span> <span class="n">admittance_ratio</span>
+                <span class="n">transformed_phase_shunts</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ysh</span><span class="o">.</span><span class="n">values</span> <span class="o">*</span> <span class="n">admittance_ratio</span>
+            <span class="n">has_valid_base_change</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">impedance_ratio</span><span class="p">)</span> <span class="ow">and</span> <span class="n">impedance_ratio</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">admittance_ratio</span><span class="p">)</span> <span class="ow">and</span> <span class="n">admittance_ratio</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transformed_impedances</span><span class="p">))</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transformed_shunts</span><span class="p">))</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transformed_series</span><span class="p">))</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transformed_phase_shunts</span><span class="p">))</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="k">if</span> <span class="n">has_valid_base_change</span><span class="p">:</span>
 
             <span class="c1"># Preserve ohmic impedances independently in all stored sequences.</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
@@ -881,8 +916,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">apply_template</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                        <span class="n">obj</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">OverheadLineType</span><span class="p">,</span> <span class="n">UndergroundLineType</span><span class="p">,</span> <span class="n">SequenceLineType</span><span class="p">],</span>
                        <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">freq</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                       <span class="n">logger</span><span class="o">=</span><span class="n">Logger</span><span class="p">(),</span>
-                       <span class="n">decimals_rounding</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">6</span><span class="p">):</span>
+                       <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
+                       <span class="n">decimals_rounding</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Apply a line template to this object</span>
 <span class="sd">        :param obj: OverheadLineType, UndergroundLineType, SequenceLineType</span>
@@ -890,7 +925,20 @@
 <span class="sd">        :param freq: Frequency in Hz</span>
 <span class="sd">        :param logger: Logger</span>
 <span class="sd">        :param decimals_rounding: Number of decimals to round to</span>
+<span class="sd">        :return: None; the supplied provider remains the line's template.</span>
 <span class="sd">        """</span>
+
+        <span class="c1"># Electrical data use the retained Line's from reference. Keep the old</span>
+        <span class="c1"># maximum-voltage rating and Transformer conversion policy independent.</span>
+        <span class="n">rating_voltage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
+        <span class="n">electrical_voltage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">rating_voltage</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">is_dc</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">is_dc</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_this_be_a_transformer</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">)):</span>
+            <span class="n">electrical_voltage</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">OverheadLineType</span><span class="p">):</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">obj</span><span class="o">.</span><span class="n">is_computed</span><span class="p">():</span>
@@ -898,14 +946,18 @@
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">obj</span><span class="o">.</span><span class="n">is_computed</span><span class="p">():</span>
                     <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">"No admittance data"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
                     <span class="k">return</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
 
-            <span class="n">template_vn</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span>
-            <span class="n">vn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
+            <span class="n">template_vn</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span>
+            <span class="n">vn</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">rating_voltage</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="n">accept_line_connection</span><span class="p">(</span><span class="n">template_vn</span><span class="p">,</span> <span class="n">vn</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s1">'Template voltage differs too much from the line nominal voltage'</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
             <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="n">has_sequence_data</span><span class="p">():</span>
                 <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">,</span>
@@ -913,12 +965,24 @@
                  <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_values</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
                                              <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
                                              <span class="n">circuit_index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span>
-                                             <span class="n">Vnom</span><span class="o">=</span><span class="n">vn</span><span class="p">)</span>
+                                             <span class="n">Vnom</span><span class="o">=</span><span class="n">electrical_voltage</span><span class="p">)</span>
+                <span class="c1"># Sequence shunts include genuine zero conductance; overwrite</span>
+                <span class="c1"># stale values from any previously applied provider.</span>
+                <span class="n">sequence_shunt</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">y_seq</span>
+                <span class="n">zero_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                <span class="n">positive_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">zero_index</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">sequence_shunt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">positive_index</span> <span class="o">&lt;</span> <span class="n">sequence_shunt</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                    <span class="n">shunt_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="n">electrical_voltage</span> <span class="o">*</span> <span class="n">electrical_voltage</span> <span class="o">/</span> <span class="n">Sbase</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sequence_shunt</span><span class="p">[</span><span class="n">positive_index</span><span class="p">,</span> <span class="n">positive_index</span><span class="p">]</span><span class="o">.</span><span class="n">real</span> <span class="o">*</span> <span class="n">shunt_factor</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sequence_shunt</span><span class="p">[</span><span class="n">zero_index</span><span class="p">,</span> <span class="n">zero_index</span><span class="p">]</span><span class="o">.</span><span class="n">real</span> <span class="o">*</span> <span class="n">shunt_factor</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">*=</span> <span class="n">rating_voltage</span> <span class="o">/</span> <span class="n">electrical_voltage</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="s2">"No sequence data"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">ys</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ys</span><span class="p">(</span><span class="n">circuit_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span> <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">vn</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">ysh</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ysh</span><span class="p">(</span><span class="n">circuit_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span> <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">vn</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ys</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ys</span><span class="p">(</span><span class="n">circuit_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span> <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">electrical_voltage</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ysh</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ysh</span><span class="p">(</span><span class="n">circuit_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span> <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">electrical_voltage</span><span class="p">)</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="n">obj</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">rms_template</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">rms_template</span>
@@ -930,9 +994,9 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
 
-            <span class="n">connected_voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
+            <span class="n">connected_voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">rating_voltage</span>
             <span class="k">if</span> <span class="n">connected_voltage_kv</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
-                <span class="n">line_voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">connected_voltage_kv</span>
+                <span class="n">line_voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">electrical_voltage</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">line_voltage_kv</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span>
             <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">,</span>
@@ -941,6 +1005,25 @@
                                          <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
                                          <span class="n">circuit_index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span>
                                          <span class="n">Vnom</span><span class="o">=</span><span class="n">line_voltage_kv</span><span class="p">)</span>
+
+            <span class="c1"># Geometry-backed cables expose loss conductance through public</span>
+            <span class="c1"># sequence data. The legacy scalar representation is lossless.</span>
+            <span class="n">sequence_shunt</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">y_seq</span>
+            <span class="n">zero_index</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">positive_index</span> <span class="o">=</span> <span class="n">zero_index</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">sequence_shunt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">positive_index</span> <span class="o">&lt;</span> <span class="n">sequence_shunt</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                <span class="n">shunt_factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="n">line_voltage_kv</span> <span class="o">*</span> <span class="n">line_voltage_kv</span> <span class="o">/</span> <span class="n">Sbase</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sequence_shunt</span><span class="p">[</span><span class="n">positive_index</span><span class="p">,</span> <span class="n">positive_index</span><span class="p">]</span><span class="o">.</span><span class="n">real</span> <span class="o">*</span> <span class="n">shunt_factor</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sequence_shunt</span><span class="p">[</span><span class="n">zero_index</span><span class="p">,</span> <span class="n">zero_index</span><span class="p">]</span><span class="o">.</span><span class="n">real</span> <span class="o">*</span> <span class="n">shunt_factor</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="ow">not</span> <span class="n">obj</span><span class="o">.</span><span class="n">has_physical_data</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="s2">"No complete sequence conductance data"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">obj</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">connected_voltage_kv</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">*=</span> <span class="n">connected_voltage_kv</span> <span class="o">/</span> <span class="n">line_voltage_kv</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">ys</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ys</span><span class="p">(</span><span class="n">circuit_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">circuit_idx</span><span class="p">,</span>
                                  <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
@@ -961,8 +1044,9 @@
              <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_values</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
                                          <span class="n">freq</span><span class="o">=</span><span class="n">freq</span><span class="p">,</span>
                                          <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
-                                         <span class="n">line_Vnom</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">(),</span>
+                                         <span class="n">line_Vnom</span><span class="o">=</span><span class="n">electrical_voltage</span><span class="p">,</span>
                                          <span class="n">decimals_rounding</span><span class="o">=</span><span class="n">decimals_rounding</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">*=</span> <span class="n">rating_voltage</span> <span class="o">/</span> <span class="n">electrical_voltage</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="n">obj</span>
             <span class="c1"># Reuse total per-unit sequence values, including length, base and frequency conversion.</span>
@@ -1100,7 +1184,15 @@
 <span class="sd">        :param logger: Logger</span>
 <span class="sd">        :return self pointer</span>
 <span class="sd">        """</span>
-        <span class="n">Vnom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
+        <span class="n">rating_voltage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
+        <span class="n">Vnom</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">rating_voltage</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">is_dc</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">is_dc</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_this_be_a_transformer</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">)):</span>
+            <span class="n">Vnom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">Vnom</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
 
@@ -1114,7 +1206,9 @@
                                                                           <span class="n">Vnom</span><span class="o">=</span><span class="n">Vnom</span><span class="p">,</span>
                                                                           <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
-            <span class="n">old_rate</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span>
+            <span class="c1"># Ampacity policy uses the previous maximum nominal voltage.</span>
+            <span class="n">new_rate</span> <span class="o">*=</span> <span class="n">rating_voltage</span> <span class="o">/</span> <span class="n">Vnom</span>
+            <span class="n">old_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">=</span> <span class="n">new_rate</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">=</span> <span class="n">length</span>
@@ -1125,6 +1219,8 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">rate_prof</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">prof_old</span> <span class="o">*</span> <span class="n">new_rate</span> <span class="o">/</span> <span class="n">old_rate</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">rate_prof</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="n">new_rate</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">"Nominal voltage is zero"</span><span class="p">,</span> <span class="n">device_class</span><span class="o">=</span><span class="s2">"Line"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 
@@ -1135,32 +1231,55 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.line.Line.get_tau">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_tau</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">w</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        get EMT delay parameter (tau) in seconds</span>
-<span class="sd">        :param w: 2 * pi * freq</span>
-<span class="sd">        :return: tau value</span>
+<span class="sd">        Get EMT propagation delay parameter (tau) in seconds from line ys and ysh matrices.</span>
+
+<span class="sd">        :param w: Angular frequency (2 * pi * freq) in rad/s</span>
+<span class="sd">        :return: Propagation delay tau in seconds</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">w</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
             <span class="k">return</span> <span class="mf">0.0</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># TODO: consider using line.ys and line.ysh instead</span>
-            <span class="c1"># Physical parameters per unit length</span>
-            <span class="n">Z</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="o">.</span><span class="n">z_nabc</span>  <span class="c1"># Ohm/km</span>
-            <span class="n">Y</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="o">.</span><span class="n">y_nabc</span>  <span class="c1"># S/km</span>
+            <span class="k">pass</span>
 
-            <span class="n">Z_phys_m</span> <span class="o">=</span> <span class="n">Z</span> <span class="o">/</span> <span class="mf">1e3</span>  <span class="c1"># ohm/m</span>
-            <span class="n">Y_phys_m</span> <span class="o">=</span> <span class="n">Y</span> <span class="o">/</span> <span class="mf">1e3</span>  <span class="c1"># S/m</span>
+        <span class="n">ys_mat</span><span class="p">:</span> <span class="n">AdmittanceMatrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ys</span>
+        <span class="n">ysh_mat</span><span class="p">:</span> <span class="n">AdmittanceMatrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ysh</span>
+        <span class="k">if</span> <span class="n">ys_mat</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">ysh_mat</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">0.0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
-            <span class="c1"># line parameters / meter</span>
-            <span class="n">l_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">Z_phys_m</span><span class="p">)</span> <span class="o">/</span> <span class="n">w</span>  <span class="c1"># H/m</span>
-            <span class="n">c_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">Y_phys_m</span><span class="p">)</span> <span class="o">/</span> <span class="n">w</span>  <span class="c1"># F/m</span>
+        <span class="n">active_idx</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">idx</span>
+            <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">is_present</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="n">ys_mat</span><span class="o">.</span><span class="n">phN</span><span class="p">,</span> <span class="n">ys_mat</span><span class="o">.</span><span class="n">phA</span><span class="p">,</span> <span class="n">ys_mat</span><span class="o">.</span><span class="n">phB</span><span class="p">,</span> <span class="n">ys_mat</span><span class="o">.</span><span class="n">phC</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">is_present</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">ys_mat</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_idx</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">0.0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
-            <span class="c1"># v_wave and tau from the travelling wave are taken only from the diagonal components</span>
-            <span class="n">L_w</span> <span class="o">=</span> <span class="n">l_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
-            <span class="n">C_w</span> <span class="o">=</span> <span class="n">c_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
-            <span class="n">v_wave</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">L_w</span> <span class="o">*</span> <span class="n">C_w</span><span class="p">)</span>
+        <span class="c1"># self.ys stores total series admittance (Y_s,pu = inv(length * Z_km / Z_base)).</span>
+        <span class="c1"># self.ysh stores total shunt admittance scaled by 1e6 (Y_sh,pu = length * Y_km * Z_base).</span>
+        <span class="n">ys_active</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">ys_mat</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">active_idx</span><span class="p">,</span> <span class="n">active_idx</span><span class="p">)]</span>
+        <span class="n">ysh_active</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">ysh_mat</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">active_idx</span><span class="p">,</span> <span class="n">active_idx</span><span class="p">)]</span> <span class="o">*</span> <span class="mf">1e-6</span>
 
-            <span class="c1"># line time delay (tau) (only relevant for Bergeron and JMartí)</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="mf">1e3</span> <span class="o">/</span> <span class="n">v_wave</span>  <span class="c1"># s</span></div>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Invert total series admittance to recover total series impedance Z_pu = length * Z_km / Z_base.</span>
+            <span class="n">z_pu</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">ys_active</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">0.0</span>
+
+        <span class="c1"># Prefer phase A (index 1 in NABC) when available, matching the physical phase diagonal.</span>
+        <span class="n">phase_pos</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">active_idx</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="mi">1</span> <span class="ow">in</span> <span class="n">active_idx</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="c1"># Compute total inductance (Im(Z_pu) / w) and capacitance (Im(Y_sh,pu) / w);</span>
+        <span class="c1"># Z_base cancels out in the product l_total * c_total = (length * L_km) * (length * C_km).</span>
+        <span class="n">l_total</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">z_pu</span><span class="p">[</span><span class="n">phase_pos</span><span class="p">,</span> <span class="n">phase_pos</span><span class="p">])</span> <span class="o">/</span> <span class="n">w</span><span class="p">)</span>
+        <span class="n">c_total</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">ysh_active</span><span class="p">[</span><span class="n">phase_pos</span><span class="p">,</span> <span class="n">phase_pos</span><span class="p">])</span> <span class="o">/</span> <span class="n">w</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">l_total</span> <span class="o">&lt;=</span> <span class="mf">0.0</span> <span class="ow">or</span> <span class="n">c_total</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">0.0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># tau = length / v_wave = length * sqrt(L_km * C_km) = sqrt(l_total * c_total).</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">l_total</span> <span class="o">*</span> <span class="n">c_total</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="Line.fill_3_phase_from_sequence">

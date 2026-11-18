@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Derivatives.csc_derivatives &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Derivatives.csc_derivatives &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -908,7 +908,8 @@
         <span class="n">f_idx</span> <span class="o">=</span> <span class="n">j_lookup</span><span class="p">[</span><span class="n">f</span><span class="p">]</span>
         <span class="n">t_idx</span> <span class="o">=</span> <span class="n">j_lookup</span><span class="p">[</span><span class="n">t</span><span class="p">]</span>
 
-        <span class="k">if</span> <span class="n">f_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">t_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="c1"># A fixed angle at one end does not remove sensitivity at the other.</span>
+        <span class="k">if</span> <span class="n">f_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">t_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">Vm_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">])</span>
             <span class="n">Vm_t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">t</span><span class="p">])</span>
             <span class="n">th_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">])</span>
@@ -930,6 +931,8 @@
                 <span class="n">Ti</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">k_counter</span>
                 <span class="n">Tj</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">t_idx</span>
                 <span class="n">nnz</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
     <span class="c1"># convert to csc</span>
     <span class="n">mat</span><span class="o">.</span><span class="n">fill_from_coo</span><span class="p">(</span><span class="n">Ti</span><span class="p">,</span> <span class="n">Tj</span><span class="p">,</span> <span class="n">Tx</span><span class="p">,</span> <span class="n">nnz</span><span class="p">)</span>

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.sparse import csc_matrix
+from scipy.sparse import csc_matrix, issparse
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.StateEstimation.pseudo_measurements_augmentation import (add_pseudo_measurements,
                                                                                          build_neighbors)
@@ -229,7 +229,7 @@ def profile_measurements(Hsub, ids, tol=1e-9, include_line_measurements_on_both_
     ids = [tuple(id_) for id_ in ids]
     groups = build_local_groups(ids, include_line_measurements_on_both_ends=include_line_measurements_on_both_ends)
     # Convert Hsub to dense once if it's sparse
-    H_dense = Hsub.toarray() if hasattr(Hsub, "toarray") else Hsub
+    H_dense = Hsub.toarray() if issparse(Hsub) else Hsub
     # Precompute G = H.T @ H once
     G = H_dense.T @ H_dense
     for idx, meas_id in enumerate(ids):
@@ -288,7 +288,7 @@ def profile_measurements_ultrafast(Hsub, ids, tol=1e-9, include_line_measurement
     ids = [tuple(id_) for id_ in ids]
     groups = build_local_groups(ids, include_line_measurements_on_both_ends=include_line_measurements_on_both_ends)
 
-    H_dense = Hsub.toarray() if hasattr(Hsub, "toarray") else Hsub
+    H_dense = Hsub.toarray() if issparse(Hsub) else Hsub
     G = H_dense.T @ H_dense
 
     # Precompute SVD for smart criticality screening

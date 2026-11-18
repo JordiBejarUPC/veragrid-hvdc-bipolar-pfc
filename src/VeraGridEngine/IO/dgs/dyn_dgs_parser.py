@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 from typing import Dict, Iterator, List, Type, Optional, Tuple, Set, Iterable
 
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_load import build_dgs_load_template
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.vsc import VSC
@@ -130,6 +131,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_cap
                                                        resolve_dgs_elmgenstat_source,
                                                        build_dgs_elmgenstat_fallback,
                                                        _bind_dgs_elmsym_reference_frequencies,
+                                                       _bind_dgs_branch_conduction_status,
                                                        _find_unique_rms_conduction_parameter)
 
 from VeraGridEngine.Utils.Symbolic.block import (
@@ -978,16 +980,34 @@ class DynDgsParser:
     def _prepare_dgs_rms_device(
             self,
             device: DynamicDevice,
-            ideal_ac_connector_constraint_ids: Set[str]) -> None:
+            ideal_ac_connector_constraint_ids: Set[str],
+            load_sources: Dict[str, ElmLod],
+            registered_template_ids: Set[str]) -> None:
         """Instantiate a standard template and register its concrete model.
 
         :param device: Static device whose model is prepared.
         :param ideal_ac_connector_constraint_ids: Independent ideal voltage constraints.
+        :param load_sources: First exported ElmLod of each DGS ID.
+        :param registered_template_ids: idtags of the circuit RMS templates, kept in step with the circuit.
         :return: None.
         """
         if device.rms_model.empty():
+            load_source = load_sources.get(str(device.idtag), None)
             source = resolve_dgs_elmgenstat_source(str(device.idtag), self.dgs_grid.elmgenstats)
-            if source is not None:
+            if load_source is not None:
+                type_id = _ref_id(load_source.typ_id)
+                typ = next((row for row in self.dgs_grid.typlods if row.ID == type_id), None)
+                try:
+                    if type_id and typ is None:
+                        raise ValueError('Referenced TypLod was not exported')
+                    if typ is not None and typ.lodst is None:
+                        self.logger.add_warning(msg='DGS ElmLod RMS settings absent; using static impedance fallback', device=device.name)
+                    template = build_dgs_load_template(self.grid.var_factory,load_source,typ,self.grid.fBase)
+                except ValueError as error:
+                    self.logger.add_error(msg='DGS ElmLod RMS model unsupported; device kept inactive', device=device.name, value=str(error))
+                    device.active = False
+                    template = None
+            elif source is not None:
                 has_controller = any(root.outserv == 0 and any(
                     str(reference).strip().lstrip('#') == source.ID for reference in root.pelm
                     if reference is not None) for root in self.dgs_grid.elmcomps)
@@ -1008,8 +1028,12 @@ class DynDgsParser:
                                         device=device.name, device_class=device.device_type.value)
             else:
                 assign_import_template(device, template)
-                if template not in self.grid.rms_models:
+                _bind_dgs_branch_conduction_status(device)
+                # Templates compare by idtag, so the idtag set answers the same
+                # membership as the circuit list without traversing it.
+                if template.idtag not in registered_template_ids:
                     self.grid.add_rms_model(template)
+                    registered_template_ids.add(template.idtag)
                 else:
                     pass
         else:
@@ -1129,26 +1153,41 @@ class DynDgsParser:
             else:
                 pass
 
+        # One lookup per device instead of one scan of the exported loads and of
+        # the circuit templates; the first ElmLod of an ID wins, as before.
+        load_sources: Dict[str, ElmLod] = dict()
+        load_row: ElmLod
+        for load_row in self.dgs_grid.elmlods:
+            if load_row.ID not in load_sources:
+                load_sources[load_row.ID] = load_row
+            else:
+                pass
+        registered_template_ids: Set[str] = set(template.idtag for template in self.grid.rms_models)
+
         # Branches are connected before injections so all passive network equations
         # are available when the RMS problem compiles its nodal balances.
         for device in branch_devices:
             self._prepare_dgs_rms_device(
                 device=device,
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
-
+                load_sources=load_sources,
+                registered_template_ids=registered_template_ids,
             )
 
         for device in self.grid.get_vsc():
             self._prepare_dgs_rms_device(
                 device=device,
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
-
+                load_sources=load_sources,
+                registered_template_ids=registered_template_ids,
             )
 
         for device in injection_devices:
             self._prepare_dgs_rms_device(
                 device=device,
-                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids
+                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+                load_sources=load_sources,
+                registered_template_ids=registered_template_ids,
             )
 
     def complete_model_references(self) -> None:
@@ -1156,6 +1195,23 @@ class DynDgsParser:
 
         :return: None.
         """
+        from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
+        bind_dgs_rms_measurements(
+            circuit=self.grid,
+            dgs_circuit=self.dgs_grid,
+            templates_by_root_dgs_id=self.conversion_result.templates_by_root_dgs_id,
+            child_blocks_by_root_and_slot_id=self.conversion_result.child_blocks_by_root_and_slot_id,
+            logger=self.logger,
+            import_metadata=self.dynamic_model_import.get_import_metadata(),
+        )
+        from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import bind_dgs_shared_instances
+        bind_dgs_shared_instances(
+            circuit=self.grid,
+            dgs_circuit=self.dgs_grid,
+            templates_by_root_dgs_id=self.conversion_result.templates_by_root_dgs_id,
+            child_blocks_by_root_and_slot_id=self.conversion_result.child_blocks_by_root_and_slot_id,
+            logger=self.logger,
+        )
         _bind_dgs_elmsym_reference_frequencies(
             circuit=self.grid,
             branch_devices=list(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)),

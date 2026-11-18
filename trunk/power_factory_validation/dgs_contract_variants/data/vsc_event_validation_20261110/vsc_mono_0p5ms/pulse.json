@@ -1,0 +1,184 @@
+{
+  "case": "pulse",
+  "file": "hvdc_vsc_v1_complete_static_dynamic.dgs",
+  "sha256": "32d22863fd68d8b23bb2cad0b7300f5b281abd142d4f633aa87307014897d581",
+  "requested_duration_s": 5.0,
+  "time_step_s": 0.0005,
+  "newton_tolerance": 1e-09,
+  "converter": "Slave_PWM_nl",
+  "reference_parameter": "Q_ref",
+  "stage": "complete",
+  "import_gaps": [],
+  "converters": [
+    {
+      "name": "Master_PWM_nl",
+      "active": true
+    },
+    {
+      "name": "Slave_PWM_nl",
+      "active": true
+    }
+  ],
+  "load_flow_converged": true,
+  "reference": {
+    "name": "Q_ref",
+    "initial": -0.0,
+    "pulse_delta": 0.02,
+    "start_s": 0.1,
+    "restore_s": 0.2
+  },
+  "dimensions": {
+    "states": 10,
+    "algebraic_variables": 211,
+    "algebraic_equations": 211
+  },
+  "initialized": true,
+  "converged": true,
+  "reached_time_s": 5.0,
+  "samples": 10001,
+  "finite": true,
+  "reached_end": true,
+  "event_reached": true,
+  "restore_reached": true,
+  "channels": {
+    "Vdc": {
+      "initial": 0.9937002487763625,
+      "final": 0.9937002778960756,
+      "minimum": 0.9934604615542443,
+      "maximum": 0.9940430506592778
+    },
+    "Vm": {
+      "initial": 1.0023478251589188,
+      "final": 1.0023478251577675,
+      "minimum": 1.002347802949751,
+      "maximum": 1.0108157084394727
+    },
+    "Va": {
+      "initial": 0.1776597782721876,
+      "final": 0.17765977827405233,
+      "minimum": 0.1746353007674133,
+      "maximum": 0.17765978908070196
+    },
+    "id": {
+      "initial": 0.701396078372556,
+      "final": 0.701396078376271,
+      "minimum": 0.6993994151618568,
+      "maximum": 0.7013960909807028
+    },
+    "iq": {
+      "initial": 0.12593765818198885,
+      "final": 0.1259376581858779,
+      "minimum": 0.1039798735811289,
+      "maximum": 0.1259377172664237
+    },
+    "uDC": {
+      "initial": 0.9937002487763625,
+      "final": 0.9937002778960756,
+      "minimum": 0.9934604615542443,
+      "maximum": 0.9940430506592778
+    },
+    "Pdc": {
+      "initial": 10.071094345321793,
+      "final": 10.071094345372131,
+      "minimum": 10.06071775169363,
+      "maximum": 10.081607533838007
+    },
+    "Pac": {
+      "initial": -9.999999999971125,
+      "final": -10.000000000020597,
+      "minimum": -10.011073438747694,
+      "maximum": -9.990204162077141
+    },
+    "Qac": {
+      "initial": -2.4086740540569183e-11,
+      "final": 1.7692663105067303e-12,
+      "minimum": -0.27061649165253904,
+      "maximum": 6.868588518336569e-07
+    },
+    "Iac": {
+      "initial": 9.976576742105971,
+      "final": 9.976576742166785,
+      "minimum": 9.899315874947263,
+      "maximum": 9.97657705497663
+    },
+    "Idc_network": {
+      "initial": 10.134941958315046,
+      "final": 10.134941661368101,
+      "minimum": 10.122038414191705,
+      "maximum": 10.146646172134906
+    },
+    "Pdc_conversion": {
+      "initial": 10.071094345321793,
+      "final": 10.071094345372131,
+      "minimum": 10.06071775169363,
+      "maximum": 10.081607533838007
+    },
+    "Outer_Ctrl_P_wEPC-PI_V2 / Outer_Ctrl_P_wEPC-PI_V2__dx": {
+      "initial": 0.7013960783731088,
+      "final": 0.7013960783762719,
+      "minimum": 0.6993940642277778,
+      "maximum": 0.7013961118854979
+    },
+    "Outer_Ctrl_Q / Outer_Ctrl_Q__dx": {
+      "initial": 0.12593765818217073,
+      "final": 0.12593765818587804,
+      "minimum": 0.10394283922783351,
+      "maximum": 0.12593787485280547
+    },
+    "Inner_Control / Inner_Control__xd": {
+      "initial": 0.007045464899875432,
+      "final": 0.007045464900703091,
+      "minimum": 0.007026433597390292,
+      "maximum": 0.007045464900704887
+    },
+    "Inner_Control / Inner_Control__xq": {
+      "initial": 0.0010839178316235654,
+      "final": 0.0010839178319212947,
+      "minimum": 0.0009142290856115041,
+      "maximum": 0.0010839178319223281
+    }
+  },
+  "largest_state_excursions": [
+    {
+      "name": "Inner_Control__xq",
+      "max_change": 1.89155373273432e-07
+    },
+    {
+      "name": "Outer_Ctrl_Q__dx",
+      "max_change": 2.2799961707092864e-06
+    },
+    {
+      "name": "Inner_Control__xd",
+      "max_change": 7.454017504878244e-06
+    },
+    {
+      "name": "Inner_Control__xd",
+      "max_change": 1.9031302485140317e-05
+    },
+    {
+      "name": "Inner_Control__xq",
+      "max_change": 0.00016968874601206124
+    },
+    {
+      "name": "Vdc",
+      "max_change": 0.0003361365098502045
+    },
+    {
+      "name": "Vdc",
+      "max_change": 0.0003428018829152446
+    },
+    {
+      "name": "Outer_Ctrl_P__dx",
+      "max_change": 0.001003985853627265
+    },
+    {
+      "name": "Outer_Ctrl_P_wEPC-PI_V2__dx",
+      "max_change": 0.002002014145330966
+    },
+    {
+      "name": "Outer_Ctrl_Q__dx",
+      "max_change": 0.02199481895433722
+    }
+  ],
+  "elapsed_seconds": 7.368682841000009
+}

@@ -263,14 +263,11 @@ class DiagramsMain(ServerMain):
 
 
         # list / tree clicks
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is not None:
-            diagrams_view.clicked.connect(self.set_selected_diagram_on_click)
-            if hasattr(diagrams_view, 'doubleClicked'):
-                diagrams_view.doubleClicked.connect(self.set_selected_diagram_on_click)
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        diagrams_view.clicked.connect(self.set_selected_diagram_on_click)
+        diagrams_view.doubleClicked.connect(self.set_selected_diagram_on_click)
 
-        # TODO: this lambda calls to colour twice is the simulation is run the first time
-        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(lambda: self.colour_diagrams(False))
+        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(self._on_results_color_combo_changed)
 
         # sliders
         self.ui.diagram_step_slider.sliderReleased.connect(self.colour_diagrams)
@@ -1867,11 +1864,11 @@ class DiagramsMain(ServerMain):
                 if allow_popups:
                     self.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
 
-        elif normalized_current_study == sim.OptimalPowerFlowTimeSeriesDriver.tpe:
+        elif normalized_current_study in (sim.OptimalPowerFlowTimeSeriesDriver.tpe, sim.SddpDriver.tpe):
 
             if t_idx is not None:
                 results: sim.OptimalPowerFlowTimeSeriesResults = self.session.get_results(
-                    SimulationTypes.OPFTimeSeries_run
+                    normalized_current_study
                 )
                 if results.Sbus.shape[0] > 0:
                     self.opf_ts_colouring(t_idx=t_idx,
@@ -2122,6 +2119,15 @@ class DiagramsMain(ServerMain):
         else:
             print("grid_colour_function: <" + current_study_label + "> Not implemented :(")
 
+    def _on_results_color_combo_changed(self, _index: int) -> None:
+        """
+        Recolour diagrams when the selected result series changes.
+
+        :param _index: New combo box index.
+        :return: None.
+        """
+        self.colour_diagrams(allow_popups=False)
+
     def colour_diagrams(self, allow_popups: bool = True) -> None:
         """
         Color the grid now
@@ -2161,37 +2167,29 @@ class DiagramsMain(ServerMain):
         """
         Create the diagrams' tree view
         """
-        mdl = DiagramsTreeModel(self.circuit.diagrams, self.diagram_widgets_list)
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is not None:
-            diagrams_view.setModel(mdl)
-            if hasattr(diagrams_view, 'expandAll'):
-                diagrams_view.expandAll()
-            if hasattr(mdl, 'item_dropped'):
-                mdl.item_dropped.connect(self._on_diagram_tree_item_dropped)
+        mdl: DiagramsTreeModel = DiagramsTreeModel(self.circuit.diagrams, self.diagram_widgets_list)
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        diagrams_view.setModel(mdl)
+        diagrams_view.expandAll()
+        mdl.item_dropped.connect(self._on_diagram_tree_item_dropped)
 
     def _on_diagram_tree_item_dropped(self, item: Any) -> None:
         """
         Handle post-drop UI updates: expand ancestors and select moved item.
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
-            return
-
-        model = diagrams_view.model() if hasattr(diagrams_view, 'model') else None
-        if model is None or not hasattr(model, 'index_for_item'):
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        model = diagrams_view.model()
+        if not isinstance(model, DiagramsTreeModel):
             return
 
         index = model.index_for_item(item)
         if index.isValid():
             p_idx = index.parent()
             while p_idx.isValid():
-                if hasattr(diagrams_view, 'expand'):
-                    diagrams_view.expand(p_idx)
+                diagrams_view.expand(p_idx)
                 p_idx = p_idx.parent()
             diagrams_view.setCurrentIndex(index)
-            if hasattr(diagrams_view, 'scrollTo'):
-                diagrams_view.scrollTo(index)
+            diagrams_view.scrollTo(index)
 
     def set_diagrams_list_view(self) -> None:
         """
@@ -2204,16 +2202,13 @@ class DiagramsMain(ServerMain):
         Get the currently selected diagram folder, or the parent folder of the selected diagram,
         or None if at root.
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        model = diagrams_view.model()
+        if not isinstance(model, DiagramsTreeModel):
             return None
 
-        model = diagrams_view.model() if hasattr(diagrams_view, 'model') else None
-        if model is None or not hasattr(model, 'get_item'):
-            return None
-
-        indices = diagrams_view.selectedIndexes() if hasattr(diagrams_view, 'selectedIndexes') else []
-        selected_index = indices[0] if len(indices) else (diagrams_view.currentIndex() if hasattr(diagrams_view, 'currentIndex') else QtCore.QModelIndex())
+        indices = diagrams_view.selectedIndexes()
+        selected_index = indices[0] if len(indices) else diagrams_view.currentIndex()
         if not selected_index.isValid():
             return None
 
@@ -2251,20 +2246,17 @@ class DiagramsMain(ServerMain):
         new_folder = self.circuit.diagrams.add_folder(folder_or_name=folder_name, parent=parent_folder)
         self.set_diagrams_list_view()
 
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is not None:
-            model = diagrams_view.model() if hasattr(diagrams_view, 'model') else None
-            if model is not None and hasattr(model, 'index_for_item'):
-                idx = model.index_for_item(new_folder)
-                if idx.isValid():
-                    p_idx = idx.parent()
-                    while p_idx.isValid():
-                        if hasattr(diagrams_view, 'expand'):
-                            diagrams_view.expand(p_idx)
-                        p_idx = p_idx.parent()
-                    diagrams_view.setCurrentIndex(idx)
-                    if hasattr(diagrams_view, 'scrollTo'):
-                        diagrams_view.scrollTo(idx)
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        model = diagrams_view.model()
+        if isinstance(model, DiagramsTreeModel):
+            idx = model.index_for_item(new_folder)
+            if idx.isValid():
+                p_idx = idx.parent()
+                while p_idx.isValid():
+                    diagrams_view.expand(p_idx)
+                    p_idx = p_idx.parent()
+                diagrams_view.setCurrentIndex(idx)
+                diagrams_view.scrollTo(idx)
 
         return new_folder
 
@@ -2272,9 +2264,7 @@ class DiagramsMain(ServerMain):
         """
         Trigger inline rename of the selected diagram or folder in the tree view.
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
-            return
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
 
         indices = diagrams_view.selectedIndexes()
         selected_index = indices[0] if len(indices) else diagrams_view.currentIndex()
@@ -2375,24 +2365,20 @@ class DiagramsMain(ServerMain):
         Get the currently selected diagram
         :return: None, DiagramEditorWidget, GridMapWidget, BusViewerGUI
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
-            return None
-
-        indices = diagrams_view.selectedIndexes() if hasattr(diagrams_view, 'selectedIndexes') else []
-        selected_index = indices[0] if len(indices) else (diagrams_view.currentIndex() if hasattr(diagrams_view, 'currentIndex') else QtCore.QModelIndex())
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        indices = diagrams_view.selectedIndexes()
+        selected_index = indices[0] if len(indices) else diagrams_view.currentIndex()
 
         if selected_index.isValid():
-            model = diagrams_view.model() if hasattr(diagrams_view, 'model') else None
-            if model is not None and hasattr(model, 'get_item'):
+            model = diagrams_view.model()
+            if isinstance(model, DiagramsTreeModel):
                 item = model.get_item(selected_index)
                 if isinstance(item, dev.BaseDiagram):
-                    if hasattr(model, 'get_widget_for_diagram'):
-                        w = model.get_widget_for_diagram(item)
-                        if w is not None:
-                            return w
+                    w = model.get_widget_for_diagram(item)
+                    if w is not None:
+                        return w
                     for w in self.diagram_widgets_list:
-                        if getattr(w, 'diagram', None) is item:
+                        if w.diagram is item:
                             return w
                 elif isinstance(item, dev.DiagramFolder):
                     return None
@@ -2463,26 +2449,23 @@ class DiagramsMain(ServerMain):
         on list/tree-view click, set the currently selected diagram widget
         """
         if index is not None and isinstance(index, QtCore.QModelIndex) and index.isValid():
-            diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-            if diagrams_view is not None:
-                model = diagrams_view.model()
-                if model is not None and hasattr(model, 'get_item'):
-                    item = model.get_item(index)
-                    if isinstance(item, dev.DiagramFolder):
-                        # Folder clicked, do not switch current diagram view
-                        return
-                    elif isinstance(item, dev.BaseDiagram):
-                        widget = None
-                        if hasattr(model, 'get_widget_for_diagram'):
-                            widget = model.get_widget_for_diagram(item)
-                        if widget is None:
-                            for w in self.diagram_widgets_list:
-                                if getattr(w, 'diagram', None) is item:
-                                    widget = w
-                                    break
-                        if widget is not None:
-                            self.set_diagram_widget(widget)
-                        return
+            diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+            model = diagrams_view.model()
+            if isinstance(model, DiagramsTreeModel):
+                item = model.get_item(index)
+                if isinstance(item, dev.DiagramFolder):
+                    # Folder clicked, do not switch current diagram view
+                    return
+                elif isinstance(item, dev.BaseDiagram):
+                    widget = model.get_widget_for_diagram(item)
+                    if widget is None:
+                        for w in self.diagram_widgets_list:
+                            if w.diagram is item:
+                                widget = w
+                                break
+                    if widget is not None:
+                        self.set_diagram_widget(widget)
+                    return
 
         diagram = self.get_selected_diagram_widget()
 
@@ -2828,7 +2811,7 @@ class DiagramsMain(ServerMain):
         :param diagram: SchematicDiagram or MapDiagram
         :param folder: Optional parent DiagramFolder
         """
-        if folder is None and getattr(diagram, 'group', None) is not None:
+        if folder is None and diagram.group is not None:
             folder = diagram.group
 
         # add the widget pointer
@@ -2837,13 +2820,29 @@ class DiagramsMain(ServerMain):
         # add the diagram to the circuit
         self.circuit.add_diagram(diagram, folder=folder)
 
+    def remove_diagram_widget_and_diagram(self, diagram_widget: DIAGRAM_WIDGETS) -> None:
+        """
+        Remove one diagram widget and its diagram without asking the user (counterpart of
+        add_diagram_widget_and_diagram, used by tools that manage their own temporary diagrams)
+        :param diagram_widget: Diagram widget previously added with add_diagram_widget_and_diagram
+        """
+        if diagram_widget in self.diagram_widgets_list:
+            # release the widget resources and drop the pointer
+            self.dispose_diagram_widget(diagram_widget)
+            self.diagram_widgets_list.remove(diagram_widget)
+
+            # remove the diagram from the circuit and refresh the diagrams panel;
+            # the caller decides which diagram is displayed next
+            self.circuit.remove_diagram(diagram_widget.diagram)
+            self.set_diagrams_list_view()
+        else:
+            pass
+
     def remove_diagram(self):
         """
         Remove one or more selected diagrams or folders
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
-            return
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
 
         model = diagrams_view.model()
         if model is None:
@@ -2855,13 +2854,13 @@ class DiagramsMain(ServerMain):
 
         # Gather unique selected items
         selected_items = []
-        if hasattr(model, 'get_item'):
+        if isinstance(model, DiagramsTreeModel):
             seen_idtags = set()
             for idx in selected_indexes:
                 if idx.isValid():
                     item = model.get_item(idx)
-                    if item is not None and getattr(item, 'idtag', None) not in seen_idtags:
-                        seen_idtags.add(getattr(item, 'idtag', None))
+                    if item is not None and item.idtag not in seen_idtags:
+                        seen_idtags.add(item.idtag)
                         selected_items.append(item)
         else:
             selected_rows = sorted({idx.row() for idx in selected_indexes})
@@ -2898,7 +2897,7 @@ class DiagramsMain(ServerMain):
 
         remaining_widgets = []
         for widget in self.diagram_widgets_list:
-            if getattr(widget, 'diagram', None) in diagrams_to_delete:
+            if widget.diagram in diagrams_to_delete:
                 self.dispose_diagram_widget(widget)
             else:
                 remaining_widgets.append(widget)
@@ -2922,7 +2921,7 @@ class DiagramsMain(ServerMain):
         """
         diagram_widget = self.get_selected_diagram_widget()
         if diagram_widget is not None:
-            parent_folder = getattr(diagram_widget.diagram, 'group', None)
+            parent_folder = diagram_widget.diagram.group
             new_diagram_widget = diagram_widget.copy()
 
             self.add_diagram_widget_and_diagram(diagram_widget=new_diagram_widget,
@@ -2944,9 +2943,7 @@ class DiagramsMain(ServerMain):
 
         self.diagram_widgets_list.clear()
         self.remove_all_diagram_widgets()
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is not None:
-            diagrams_view.setModel(None)
+        self.ui.diagramsTreeView.setModel(None)
 
     def remove_all_diagram_widgets(self) -> None:
         """
@@ -2982,22 +2979,20 @@ class DiagramsMain(ServerMain):
         self.ui.diagram_selection_splitter.setStretchFactor(1, 1)
 
         # set the selected index
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is not None:
-            model = diagrams_view.model()
-            if model is not None:
-                if hasattr(model, 'index_for_item') and hasattr(widget, 'diagram'):
-                    index = model.index_for_item(widget.diagram)
-                else:
-                    try:
-                        row = self.diagram_widgets_list.index(widget)
-                        index = model.index(row, 0)
-                    except (ValueError, Exception):
-                        index = QtCore.QModelIndex()
-                if index.isValid():
-                    diagrams_view.setCurrentIndex(index)
-                    if hasattr(diagrams_view, 'scrollTo'):
-                        diagrams_view.scrollTo(index)
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
+        model = diagrams_view.model()
+        if model is not None:
+            if isinstance(model, DiagramsTreeModel) and isinstance(widget, (SchematicWidget, GridMapWidget, BaseDiagramWidget)):
+                index = model.index_for_item(widget.diagram)
+            else:
+                try:
+                    row = self.diagram_widgets_list.index(widget)
+                    index = model.index(row, 0)
+                except (ValueError, Exception):
+                    index = QtCore.QModelIndex()
+            if index.isValid():
+                diagrams_view.setCurrentIndex(index)
+                diagrams_view.scrollTo(index)
 
 
     def diagrams_time_slider_change(self) -> None:
@@ -3872,14 +3867,12 @@ class DiagramsMain(ServerMain):
         Show diagrams tree view context menu
         :param pos: Relative click position
         """
-        diagrams_view = getattr(self.ui, 'diagramsTreeView', getattr(self.ui, 'diagramsListView', None))
-        if diagrams_view is None:
-            return
+        diagrams_view: QtWidgets.QTreeView = self.ui.diagramsTreeView
 
         context_menu = QtWidgets.QMenu(parent=diagrams_view)
         index = diagrams_view.indexAt(pos)
-        model = diagrams_view.model() if hasattr(diagrams_view, 'model') else None
-        item = model.get_item(index) if (model is not None and hasattr(model, 'get_item')) else None
+        model = diagrams_view.model()
+        item = model.get_item(index) if isinstance(model, DiagramsTreeModel) else None
 
         target_folder = None
         if index.isValid() and item is not None:

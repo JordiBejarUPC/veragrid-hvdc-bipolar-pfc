@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -122,7 +122,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">DynamicSimulationMode</span><span class="p">,</span>
-    <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
     <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span>
     <span class="n">RmsInitializationMethod</span><span class="p">,</span>
 <span class="p">)</span>
@@ -135,7 +134,7 @@
     <span class="n">build_rms_single_equation_compiler</span><span class="p">,</span>
     <span class="n">init_explicit_common</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_pseudo_transient</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_pseudo_transient</span><span class="p">,</span> <span class="n">_select_rms_initialization_method</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.initialization_rms</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_rms_consistent_initialization</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">RmsProblemTemplate</span><span class="p">,</span>
@@ -148,16 +147,18 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.injection_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">InjectionParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.branch_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">BranchParent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.load</span><span class="w"> </span><span class="kn">import</span> <span class="n">Load</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.rms_events_group</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsEventsGroup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.rms_event</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsEvent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transformer2W</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">RMSCompiler</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">RMSCompiler</span><span class="p">,</span> <span class="n">ProceduralExpressionCompiler</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.buses.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">build_isolated_bus_boundary_equations</span><span class="p">,</span>
     <span class="n">build_dc_bus_nodal_power_equation</span><span class="p">,</span>
     <span class="n">dc_bus_rms_model_has_capacitive_state</span><span class="p">,</span>
     <span class="n">get_bus_rms_algebraic_vars</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_boundary_updater_from_block</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_boundary_updater_from_block</span><span class="p">,</span> <span class="n">ProceduralExpressionMode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic_contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManufacturerNativeRuntimeSessionProtocol</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.co_simulation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">advance_rms_fmu_cs_devices</span><span class="p">,</span>
@@ -178,7 +179,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.profile</span><span class="w"> </span><span class="kn">import</span> <span class="n">FmuMeEvaluationBudget</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">StaticParameterMappingDiagnostics</span><span class="p">,</span>
     <span class="n">assign_static_api_object_mapping_for_device</span><span class="p">,</span>
     <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">,</span>
     <span class="n">resolve_constant_parameter_initial_value</span><span class="p">,</span>
@@ -197,55 +197,19 @@
     <span class="k">return</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
 
 
+
+
 <div class="viewcode-block" id="build_inactive_bus_boundary_equations">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.build_inactive_bus_boundary_equations">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_inactive_bus_boundary_equations</span><span class="p">(</span>
         <span class="n">bus</span><span class="p">:</span> <span class="n">Bus</span><span class="p">,</span>
         <span class="n">init_guess</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Build algebraic boundary equations for one isolated inactive bus.</span>
-
-<span class="sd">    Inactive buses can remain stored in legacy grids without any connected</span>
-<span class="sd">    active network element.  Their RMS voltage variables are still present in</span>
-<span class="sd">    the bus block, but nodal P/Q balances do not exist.  Fixing those detached</span>
-<span class="sd">    algebraic variables at the power-flow initial point removes them from the</span>
-<span class="sd">    active DAE without adding electrical behavior to the network.</span>
-
-<span class="sd">    :param bus: Isolated inactive bus owning the RMS voltage variables.</span>
-<span class="sd">    :param init_guess: Global RMS initial-value lookup keyed by variable uid.</span>
-<span class="sd">    :return: One DC or two AC voltage boundary equations.</span>
-<span class="sd">    """</span>
-    <span class="n">boundary_equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-    <span class="n">vdc</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
-    <span class="n">vm</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
-    <span class="n">va</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
-    <span class="n">vdc</span><span class="p">,</span> <span class="n">vm</span><span class="p">,</span> <span class="n">va</span> <span class="o">=</span> <span class="n">get_bus_rms_algebraic_vars</span><span class="p">(</span><span class="n">bus_rms_model</span><span class="o">=</span><span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">vdc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">vdc_initial_raw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">vdc</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">vdc_initial_raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">vdc_initial_raw</span><span class="p">):</span>
-            <span class="n">vdc_initial</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">vdc_initial</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">vdc_initial_raw</span><span class="p">))</span>
-        <span class="n">boundary_equations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vdc</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">vdc_initial</span><span class="p">))</span>
-    <span class="k">elif</span> <span class="n">vm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">va</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">vm_initial_raw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">vm</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
-        <span class="n">va_initial_raw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">va</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">vm_initial_raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">vm_initial_raw</span><span class="p">):</span>
-            <span class="n">vm_initial</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">vm_initial</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">vm_initial_raw</span><span class="p">))</span>
-        <span class="k">if</span> <span class="n">va_initial_raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">va_initial_raw</span><span class="p">):</span>
-            <span class="n">va_initial</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">va_initial</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">va_initial_raw</span><span class="p">))</span>
-        <span class="n">boundary_equations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vm</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">vm_initial</span><span class="p">))</span>
-        <span class="n">boundary_equations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">va</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">va_initial</span><span class="p">))</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">pass</span>
-
-    <span class="k">return</span> <span class="n">boundary_equations</span></div>
+<span class="w">    </span><span class="sd">"""Compatibility alias for isolated-bus voltage boundary construction."""</span>
+    <span class="k">return</span> <span class="n">build_isolated_bus_boundary_equations</span><span class="p">(</span>
+        <span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">,</span>
+        <span class="n">init_guess</span><span class="o">=</span><span class="n">init_guess</span><span class="p">,</span>
+    <span class="p">)</span></div>
 
 
 
@@ -585,70 +549,6 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_block_has_complete_explicit_initialization</span><span class="p">(</span><span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
-                                                <span class="n">init_guess</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span>
-                                                <span class="n">uid2idx_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return whether every local variable has an explicit initialization source."""</span>
-    <span class="n">explicit_eq_uids</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">blk</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
-        <span class="n">explicit_eq_uids</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-            <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">init_eqs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="n">Var</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="n">explicit_eq_uids</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-            <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">diff_init_eqs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="n">Var</span><span class="p">)</span>
-        <span class="p">)</span>
-
-    <span class="k">for</span> <span class="n">blk</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">event_var</span><span class="p">,</span> <span class="n">event_value</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">event_var</span><span class="p">,</span> <span class="n">Var</span><span class="p">)</span>
-                    <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event_value</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span>
-                    <span class="ow">and</span> <span class="n">event_value</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span>
-                    <span class="ow">and</span> <span class="n">event_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">explicit_eq_uids</span><span class="p">):</span>
-                <span class="k">return</span> <span class="kc">False</span>
-
-        <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">blk</span><span class="o">.</span><span class="n">state_vars</span><span class="p">)</span> <span class="o">+</span> <span class="nb">list</span><span class="p">(</span><span class="n">blk</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">):</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="n">Var</span><span class="p">)</span> <span class="ow">or</span> <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">uid2idx_vars</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="k">if</span> <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">init_guess</span> <span class="ow">and</span> <span class="n">init_guess</span><span class="p">[</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="k">if</span> <span class="n">var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">explicit_eq_uids</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="k">return</span> <span class="kc">False</span>
-    <span class="k">return</span> <span class="kc">True</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_select_rms_initialization_method</span><span class="p">(</span><span class="n">configured_method</span><span class="p">:</span> <span class="n">RmsInitializationMethod</span><span class="p">,</span>
-                                      <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
-                                      <span class="n">init_guess</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span>
-                                      <span class="n">uid2idx_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">RmsInitializationMethod</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Select the concrete initialization method for one RMS block.</span>
-
-<span class="sd">    :param configured_method: User-selected initialization method.</span>
-<span class="sd">    :param mdl: RMS symbolic block to initialize.</span>
-<span class="sd">    :param init_guess: Initial values already seeded from power flow or previous blocks.</span>
-<span class="sd">    :param uid2idx_vars: Global system variable index map.</span>
-<span class="sd">    :return: Concrete initialization method to execute.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">configured_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">:</span>
-        <span class="n">selected_method</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span>
-            <span class="k">if</span> <span class="n">_block_has_complete_explicit_initialization</span><span class="p">(</span>
-                <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
-                <span class="n">init_guess</span><span class="o">=</span><span class="n">init_guess</span><span class="p">,</span>
-                <span class="n">uid2idx_vars</span><span class="o">=</span><span class="n">uid2idx_vars</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="k">else</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span>
-        <span class="p">)</span>
-    <span class="k">elif</span> <span class="n">configured_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">:</span>
-        <span class="c1"># Explicit equations provide the seed for the global consistency solve.</span>
-        <span class="n">selected_method</span> <span class="o">=</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">selected_method</span> <span class="o">=</span> <span class="n">configured_method</span>
-
-    <span class="k">return</span> <span class="n">selected_method</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_run_rms_model_pseudo_transient</span><span class="p">(</span><span class="o">*</span><span class="p">,</span>
                                     <span class="n">auto_fallback</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
@@ -703,7 +603,6 @@
         <span class="s2">"_constant_parameters"</span><span class="p">,</span>
         <span class="s2">"_parameters_values"</span><span class="p">,</span>
         <span class="s2">"_static_parameters_values_mapping"</span><span class="p">,</span>
-        <span class="s2">"_static_parameter_mapping_diagnostics"</span><span class="p">,</span>
         <span class="s2">"_runtime_all_parameters_source"</span><span class="p">,</span>
         <span class="s2">"_runtime_all_eqs_source"</span><span class="p">,</span>
         <span class="s2">"_runtime_continuous_parameters"</span><span class="p">,</span>
@@ -723,6 +622,7 @@
         <span class="s2">"_mode_runtime_expression_by_uid"</span><span class="p">,</span>
         <span class="s2">"_mode_runtime_initialized_uids"</span><span class="p">,</span>
         <span class="s2">"_procedural_logic_updater"</span><span class="p">,</span>
+        <span class="s2">"_procedural_expression_compiler"</span><span class="p">,</span>
         <span class="s2">"_manufacturer_native_runtime_session"</span><span class="p">,</span>
         <span class="s2">"_derivative_fn"</span><span class="p">,</span>
         <span class="s2">"_event_params_fn"</span><span class="p">,</span>
@@ -730,12 +630,15 @@
         <span class="s2">"_rhs_state_fn"</span><span class="p">,</span>
         <span class="s2">"_j11_fn"</span><span class="p">,</span>
         <span class="s2">"_j12_fn"</span><span class="p">,</span>
+        <span class="s2">"_j13_fn"</span><span class="p">,</span>
         <span class="s2">"_j21_fn"</span><span class="p">,</span>
         <span class="s2">"_j22_fn"</span><span class="p">,</span>
+        <span class="s2">"_j23_fn"</span><span class="p">,</span>
         <span class="s2">"_fx_ct_fn"</span><span class="p">,</span>
         <span class="s2">"_fy_ct_fn"</span><span class="p">,</span>
         <span class="s2">"_gx_ct_fn"</span><span class="p">,</span>
         <span class="s2">"_gy_ct_fn"</span><span class="p">,</span>
+        <span class="s2">"_raw_partial_fns"</span><span class="p">,</span>
         <span class="s2">"_variable_parameters_values"</span><span class="p">,</span>
         <span class="s2">"_last_variable_parameters_values"</span><span class="p">,</span>
         <span class="s2">"_constant_params"</span><span class="p">,</span>
@@ -786,17 +689,13 @@
 <span class="sd">        :param logger: Optional logger owned by the simulation driver.</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">progress_signal</span><span class="o">=</span><span class="n">progress_signal</span><span class="p">,</span>
-                         <span class="n">progress_text</span><span class="o">=</span><span class="n">progress_text</span><span class="p">)</span>
+                         <span class="n">progress_text</span><span class="o">=</span><span class="n">progress_text</span><span class="p">,</span>
+                         <span class="n">sparse_solver</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span>
+                         <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="c1"># The driver owns the logger. Direct problem construction may remain</span>
         <span class="c1"># silent without changing any numerical mapping behavior.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">logger</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnostics</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">StaticParameterMappingDiagnostics</span><span class="p">(</span>
-                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
-                <span class="n">simulation_mode</span><span class="o">=</span><span class="n">DynamicSimulationMode</span><span class="o">.</span><span class="n">RMS</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">=</span> <span class="n">pf_results</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Sf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">Sf</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
@@ -843,6 +742,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_active_events_group</span><span class="p">:</span> <span class="n">RmsEventsGroup</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_expression_by_uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_initialized_uids</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span><span class="p">:</span> <span class="n">ProceduralExpressionCompiler</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="p">:</span> <span class="n">BlockProceduralLogicUpdater</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_manufacturer_native_runtime_session</span><span class="p">:</span> <span class="n">ManufacturerNativeRuntimeSessionProtocol</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -853,12 +753,15 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_rhs_state_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">],</span> <span class="n">Vec</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_j11_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_j12_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_j13_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_j21_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_j23_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fx_ct_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fy_ct_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_gx_ct_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_gy_ct_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Vec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_variable_parameters_values</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Vec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -940,16 +843,41 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">add_variables_to_compilation_dicts</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
 
             <span class="c1"># add init values from powerflow to initial guess</span>
+            <span class="n">power_flow_voltage</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_num</span><span class="p">]</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span>
+                    <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">power_flow_voltage</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">power_flow_voltage</span><span class="o">.</span><span class="n">imag</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">power_flow_voltage</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-12</span>
+            <span class="p">):</span>
+                <span class="c1"># Power-flow results retain their zero-filled placeholder for</span>
+                <span class="c1"># one-node islands omitted by ``ignore_single_node_islands``.</span>
+                <span class="c1"># Such a value is not an electrical operating point. Use the</span>
+                <span class="c1"># bus's stored voltage guess, which is the same source used to</span>
+                <span class="c1"># seed a power-flow island before it is solved.</span>
+                <span class="c1"># RMS initialization is a snapshot read, so ``t_idx=None``</span>
+                <span class="c1"># ignores this required scenario argument.</span>
+                <span class="n">operating_voltage</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span>
+                    <span class="n">elm</span><span class="o">.</span><span class="n">get_voltage_guess_at</span><span class="p">(</span>
+                        <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                        <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                        <span class="n">use_stored_guess</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">operating_voltage</span> <span class="o">=</span> <span class="n">power_flow_voltage</span>
+
             <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">is_dc</span><span class="p">:</span>
                 <span class="c1"># DC bus: use Vdc (magnitude) - angle is not applicable for DC</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span>
-                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_num</span><span class="p">])))</span>
+                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">operating_voltage</span><span class="p">)))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># AC bus: use Vm and Va</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span>
-                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_num</span><span class="p">])))</span>
+                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">operating_voltage</span><span class="p">)))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Va</span><span class="p">,</span>
-                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="n">bus_num</span><span class="p">])))</span>
+                                    <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">operating_voltage</span><span class="p">)))</span>
 
             <span class="c1"># add model to system block</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">sys_block</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -970,7 +898,7 @@
                                                             <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                                                             <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                                                             <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">)</span>
+                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">add_variables_to_compilation_dicts</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
                 <span class="n">register_rms_fmu_cs_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -1010,8 +938,17 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
 
-                <span class="c1"># Run explicit initialization for branches to solve algebraic equations</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">Transformer2W</span><span class="p">):</span>
+                <span class="c1"># Dynamic branches also own explicit state seeds (for example,</span>
+                <span class="c1"># series line currents). Initialize them before assembling the</span>
+                <span class="c1"># network, as is already done for transformers.</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">Transformer2W</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                        <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">state_vars</span> <span class="ow">and</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">init_eqs</span><span class="p">):</span>
+
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_seed_rms_input_initialization_from_branch_bus_models</span><span class="p">(</span>
+                        <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                        <span class="n">bus_from_model</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                        <span class="n">bus_to_model</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                    <span class="p">)</span>
 
                     <span class="n">initialization_method</span><span class="p">:</span> <span class="n">RmsInitializationMethod</span> <span class="o">=</span> <span class="n">_select_rms_initialization_method</span><span class="p">(</span>
                         <span class="n">configured_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span><span class="p">,</span>
@@ -1020,7 +957,7 @@
                         <span class="n">uid2idx_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
                     <span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">initialization_method</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">):</span>
                         <span class="n">diff_sys_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">diff_var</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span> <span class="n">diff_var</span> <span class="k">for</span> <span class="n">diff_var</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">}</span>
                         <span class="n">rms_compiler_init</span> <span class="o">=</span> <span class="n">RMSCompiler</span><span class="p">(</span>
                             <span class="n">variables</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
@@ -1077,9 +1014,9 @@
                             <span class="n">CONSTANT_PARAMS_NAME</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="p">,</span>
                             <span class="n">dtau0</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
                             <span class="n">max_iter</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">)),</span>
-                            <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span>
+                            <span class="n">tol</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">),</span>
                             <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
-                        <span class="p">)</span>
+                            <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">())</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Not implemented initialization method"</span><span class="p">)</span>
 
@@ -1117,7 +1054,7 @@
                                                             <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                                                             <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
                                                             <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">)</span>
+                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
 
 
                 <span class="n">St_vsc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">St_vsc</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
@@ -1244,7 +1181,7 @@
                     <span class="n">uid2idx_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
                 <span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">initialization_method</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">):</span>
                     <span class="c1"># common initialization to integrate</span>
 
                     <span class="c1"># create constant parameters array</span>
@@ -1292,6 +1229,48 @@
                         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
 
                 <span class="k">elif</span> <span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">InjectionParent</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_seed_rms_input_initialization_from_single_bus_model</span><span class="p">(</span>
+                            <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                            <span class="n">bus_model</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                        <span class="p">)</span>
+                    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">BranchParent</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_seed_rms_input_initialization_from_branch_bus_models</span><span class="p">(</span>
+                            <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                            <span class="n">bus_from_model</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                            <span class="n">bus_to_model</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                        <span class="p">)</span>
+
+                    <span class="n">diff_sys_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="n">diff_var</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span> <span class="n">diff_var</span> <span class="k">for</span> <span class="n">diff_var</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span>
+                    <span class="p">}</span>
+                    <span class="n">rms_compiler_init</span> <span class="o">=</span> <span class="n">RMSCompiler</span><span class="p">(</span>
+                        <span class="n">variables</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
+                        <span class="n">diff_vars</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">diff_sys_vars</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
+                        <span class="n">v_params</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">,</span>
+                        <span class="n">c_params</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters</span><span class="p">,</span>
+                        <span class="n">compiler_names_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">compile_single_equation</span> <span class="o">=</span> <span class="n">build_rms_single_equation_compiler</span><span class="p">(</span><span class="n">rms_compiler_init</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span> <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
+                        <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                        <span class="n">sys_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="p">,</span>
+                        <span class="n">sys_diff_vars</span><span class="o">=</span><span class="n">diff_sys_vars</span><span class="p">,</span>
+                        <span class="n">variable_parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">,</span>
+                        <span class="n">event_parameters_eqs</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs0</span><span class="p">,</span>
+                        <span class="n">constant_parameters</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters</span><span class="p">,</span>
+                        <span class="n">event_param_init_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">event_params_init_dict</span><span class="p">,</span>
+                        <span class="n">init_guess</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span>
+                        <span class="n">diff_init_guess</span><span class="o">=</span><span class="n">diff_init_guess_common</span><span class="p">,</span>
+                        <span class="n">uid2idx_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">uid2idx_vars</span><span class="p">,</span>
+                        <span class="n">uid2idx_diff</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_diff</span><span class="p">,</span>
+                        <span class="n">uid2idx_params</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">,</span>
+                        <span class="n">uid2idx_event_params</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">,</span>
+                        <span class="n">params_array</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">,</span>
+                        <span class="n">compile_single_equation</span><span class="o">=</span><span class="n">compile_single_equation</span><span class="p">,</span>
+                        <span class="n">external_uid_values</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_explicit_external_uid_values</span><span class="p">(</span><span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">),</span>
+                        <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
+                    <span class="p">)</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span> <span class="o">=</span> <span class="n">_run_rms_model_pseudo_transient</span><span class="p">(</span>
                         <span class="n">auto_fallback</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">,</span>
                         <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
@@ -1312,18 +1291,22 @@
                         <span class="n">CONSTANT_PARAMS_NAME</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="p">,</span>
                         <span class="n">dtau0</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>
                         <span class="n">max_iter</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">)),</span>
-                        <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span>
+                        <span class="n">tol</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">),</span>
                         <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
-                    <span class="p">)</span>
+                        <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">())</span>
 
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Not implemented initialization method"</span><span class="p">)</span>
-                <span class="c1"># add model to system block</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">sys_block</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
+                <span class="c1"># PF seeding already registered this canonical VSC model.</span>
+                <span class="c1"># Initialization must not add a second procedural owner.</span>
 
         <span class="n">injection_init_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_injection_init_data</span><span class="p">(</span><span class="n">bus_dict</span><span class="o">=</span><span class="n">bus_dict</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">get_injection_devices_iter</span><span class="p">():</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">Load</span><span class="p">):</span>
+                <span class="c1"># Other out-of-service injections may own controller states;</span>
+                <span class="c1"># omit those subsystems rather than initializing them at zero.</span>
+                <span class="k">continue</span>
             <span class="n">Sdev</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">injection_init_data</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">idtag</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
@@ -1344,7 +1327,7 @@
                     <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                     <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                     <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">,</span>
+                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
                 <span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">add_variables_to_compilation_dicts</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -1413,7 +1396,7 @@
                     <span class="n">uid2idx_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
                 <span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">initialization_method</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">):</span>
 
                     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">InjectionParent</span><span class="p">):</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">_seed_rms_input_initialization_from_single_bus_model</span><span class="p">(</span><span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
@@ -1484,10 +1467,10 @@
                         <span class="n">VARS_NAME</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">VARS_NAME</span><span class="p">,</span>
                         <span class="n">DIFF_NAME</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">DIFF_NAME</span><span class="p">,</span>
                         <span class="n">CONSTANT_PARAMS_NAME</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="p">,</span>
-                        <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-                        <span class="n">tol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span>
+                        <span class="n">max_iter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span>
+                        <span class="n">tol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span><span class="p">,</span>
                         <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
-                    <span class="p">)</span>
+                        <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">())</span>
 
                 <span class="c1"># not implemented yet</span>
                 <span class="c1"># elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:</span>
@@ -1606,24 +1589,27 @@
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">pass</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="c1"># Detached out-of-service buses must not leave free algebraic</span>
-                        <span class="c1"># voltage variables in an otherwise square RMS system.</span>
-                        <span class="n">boundary_equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">build_inactive_bus_boundary_equations</span><span class="p">(</span>
+                        <span class="c1"># Inactive buses retain voltage variables that need fixed-value residuals.</span>
+                        <span class="n">boundary_equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">build_isolated_bus_boundary_equations</span><span class="p">(</span>
                             <span class="n">bus</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                             <span class="n">init_guess</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span>
                         <span class="p">)</span>
                         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">boundary_equations</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">boundary_equations</span><span class="p">)</span>
                             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="s2">"Inactive isolated bus fixed at its initial voltage"</span><span class="p">,</span>
-                                                     <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                                    <span class="s2">"Inactive isolated bus fixed at its initial voltage"</span><span class="p">,</span>
+                                    <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                <span class="p">)</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">pass</span>
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">"Invalid RMS model for inactive isolated bus"</span><span class="p">,</span>
-                                                      <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                                                      <span class="n">value</span><span class="o">=</span><span class="n">i</span><span class="p">)</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span>
+                                    <span class="s2">"Invalid RMS model for inactive isolated bus"</span><span class="p">,</span>
+                                    <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">i</span><span class="p">,</span>
+                                <span class="p">)</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
@@ -1720,15 +1706,6 @@
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">eq</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">eq</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s1">' Event parameter </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">[</span><span class="n">it</span><span class="p">]</span><span class="si">}</span><span class="s1"> has None Value'</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="ow">in</span> <span class="p">{</span>
-            <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">,</span>
-            <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">,</span>
-        <span class="p">}:</span>
-            <span class="n">run_rms_consistent_initialization</span><span class="p">(</span>
-                <span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
-                <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
-                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
-            <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_explicit_external_uid_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Bind imported external inputs and retain their exact runtime UIDs.</span>
@@ -1783,8 +1760,12 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">same_group_requested</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_events_group</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">rms_events_group</span><span class="o">.</span><span class="n">idtag</span>
 
-        <span class="k">if</span> <span class="n">same_group_requested</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">same_group_requested</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_initialized</span><span class="p">():</span>
             <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="c1"># Preparing another group invalidates the previous runtime certificate.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_is_initialized</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="n">active_runtime_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source0</span><span class="p">)</span>
 
@@ -1891,7 +1872,6 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source</span> <span class="o">=</span> <span class="n">active_runtime_eqs</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_scheduled_mode_events</span> <span class="o">=</span> <span class="n">scheduled_mode_events</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_active_events_group</span> <span class="o">=</span> <span class="n">rms_events_group</span>
 
         <span class="c1"># The active runtime equations must replace the current event-parameter</span>
         <span class="c1"># equations before recompilation. Otherwise the JIT event-parameter</span>
@@ -1948,30 +1928,47 @@
             <span class="n">timings</span><span class="p">[</span><span class="s2">"RHS state"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
 
             <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_j11_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="s2">"j11"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j11_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="s2">"j11"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">timings</span><span class="p">[</span><span class="s2">"J11 (dF/dx)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_fx_ct_fn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j11_fn</span>
 
             <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_j12_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j12"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j12_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j12"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">timings</span><span class="p">[</span><span class="s2">"J12 (dF/dy)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_fy_ct_fn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j12_fn</span>
 
             <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_j21_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="s2">"j21"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j21_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="p">,</span> <span class="s2">"j21"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">timings</span><span class="p">[</span><span class="s2">"J21 (dG/dx)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_gx_ct_fn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j21_fn</span>
 
             <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j22"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j22"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">timings</span><span class="p">[</span><span class="s2">"J22 (dG/dy)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_gy_ct_fn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span>
 
         <span class="k">else</span><span class="p">:</span>
             <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j22"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="p">,</span> <span class="s2">"j22"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">timings</span><span class="p">[</span><span class="s2">"J22 only (no states)"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_gy_ct_fn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">:</span>
+            <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j13_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">,</span> <span class="s2">"j13"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_j23_fn</span> <span class="o">=</span> <span class="n">rms_compiler</span><span class="o">.</span><span class="n">compile_sparse_jacobian</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">,</span> <span class="s2">"j23"</span><span class="p">,</span> <span class="n">independent_partials</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_j11_fn</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j12_fn</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j13_fn</span><span class="p">,</span>
+                                     <span class="bp">self</span><span class="o">.</span><span class="n">_j21_fn</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j22_fn</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_j23_fn</span><span class="p">)</span>
+            <span class="n">timings</span><span class="p">[</span><span class="s2">"Derivative Jacobian partials"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_toc</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Model compiled with </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span><span class="si">}</span><span class="s2"> variables"</span><span class="p">)</span>
@@ -1985,9 +1982,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_fn</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span> <span class="o">=</span> <span class="n">variable_parameters_init</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># TODO: think about this thing of calling twice here</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_fn</span><span class="p">(</span><span class="n">variable_parameters_init</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_fn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_initialized_uids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_all_vars_number</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_latched_mode_defaults</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_x0</span><span class="p">())</span>
@@ -2001,6 +1996,25 @@
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Total compile time: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">timings</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
 
         <span class="c1"># we mark the problem as ready for simulation</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">ConsistentNewton</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Auto</span><span class="p">,</span>
+                <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span><span class="p">):</span>
+            <span class="c1"># Local PTC success does not certify the assembled network. Reuse</span>
+            <span class="c1"># the global owner only after the final replay/latch snapshot.</span>
+            <span class="c1"># Record the completed replay/latch snapshot in its existing UID owner.</span>
+            <span class="n">initial_parameter</span><span class="p">:</span> <span class="n">Var</span>
+            <span class="k">for</span> <span class="n">initial_parameter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">event_params_init_dict</span><span class="p">[</span><span class="n">initial_parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">[</span><span class="n">initial_parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]])</span>
+            <span class="n">consistency_converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">run_rms_consistent_initialization</span><span class="p">(</span><span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span> <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">consistency_converged</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"RMS Auto consistent initialization did not converge"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="c1"># A failed new group must remain retryable instead of looking accepted.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_active_events_group</span> <span class="o">=</span> <span class="n">rms_events_group</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">set_initialize_flag</span><span class="p">()</span></div>
 
 
@@ -2014,8 +2028,11 @@
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_manufacturer_native_runtime_session</span> <span class="o">=</span> <span class="n">runtime_session</span>
+        <span class="c1"># Finalize compiler snapshots before binding kernels to runtime indexes.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_procedural_expression_compiler</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="o">=</span> <span class="n">build_boundary_updater_from_block</span><span class="p">(</span>
             <span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
+            <span class="n">expression_mode</span><span class="o">=</span><span class="n">ProceduralExpressionMode</span><span class="o">.</span><span class="n">Compiled</span><span class="p">,</span>
             <span class="n">runtime_session</span><span class="o">=</span><span class="n">runtime_session</span><span class="p">,</span>
             <span class="n">model_mode</span><span class="o">=</span><span class="mi">2</span> <span class="k">if</span> <span class="n">runtime_session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
         <span class="p">)</span>
@@ -2023,14 +2040,14 @@
 <div class="viewcode-block" id="RmsProblemDae.resolve_manufacturer_native_boundary">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.resolve_manufacturer_native_boundary">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">resolve_manufacturer_native_boundary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Advance due manufacturer controllers after an accepted RMS step.</span>
+<span class="w">        </span><span class="sd">"""Commit procedural assignments and native controllers after an accepted RMS step.</span>
 
 <span class="sd">        :param t: Accepted RMS boundary time.</span>
 <span class="sd">        :param x: Accepted state and algebraic vector.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="n">updater</span><span class="p">:</span> <span class="n">BlockProceduralLogicUpdater</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span>
-        <span class="k">if</span> <span class="n">updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_manufacturer_native_runtime_session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">constant_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
@@ -2040,6 +2057,15 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span></div>
+
+<div class="viewcode-block" id="RmsProblemDae.get_forced_event_times">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.get_forced_event_times">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_forced_event_times</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Include aligned symbolic parameter events from the active group."""</span>
+        <span class="k">return</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">float</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">time</span><span class="p">)</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span>
+                       <span class="bp">self</span><span class="o">.</span><span class="n">_get_rms_events_for_group</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_active_events_group</span><span class="p">)</span>
+                       <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">force_step_alignment</span><span class="p">})</span></div>
+
 
 <div class="viewcode-block" id="RmsProblemDae.get_next_forced_event_time">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.get_next_forced_event_time">[docs]</a>
@@ -2072,12 +2098,47 @@
                 <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">native_event_time</span><span class="p">,</span> <span class="n">t_fmu</span><span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_rebuild_procedural_expression_compiler</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Snapshot finalized RMS indexes and constants before procedural binding.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Event groups can reorder runtime parameters, so kernels must use a fresh snapshot.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span> <span class="o">=</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">(</span>
+            <span class="n">state_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">,</span>
+            <span class="n">runtime_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">,</span>
+            <span class="n">constant_map</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">,</span>
+            <span class="n">constant_values</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="p">,</span>
+            <span class="n">global_time_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="RmsProblemDae.get_procedural_expression_compiler">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.get_procedural_expression_compiler">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_procedural_expression_compiler</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProceduralExpressionCompiler</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the RMS compiler shared by fused and standalone evaluators.</span>
+
+<span class="sd">        :return: Compiler bound to the current RMS parameter layout.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Direct bindings also need a compiler when no event group has been installed.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_procedural_expression_compiler</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_expression_compiler</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_procedural_logic_updater</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Build solver-owned procedural state without binding model entries.</span>
 
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="o">=</span> <span class="n">build_boundary_updater_from_block</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="c1"># Finalize compiler snapshots before binding kernels to runtime indexes.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_procedural_expression_compiler</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="o">=</span> <span class="n">build_boundary_updater_from_block</span><span class="p">(</span>
+            <span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
+            <span class="n">expression_mode</span><span class="o">=</span><span class="n">ProceduralExpressionMode</span><span class="o">.</span><span class="n">Compiled</span><span class="p">,</span>
+        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_validate_deferred_mode_parameter_sources</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Reject null RMS modes that have no startup value owner.</span>
@@ -2525,7 +2586,6 @@
         <span class="c1"># procedurally below so arbitrary event combinations do not build fragile</span>
         <span class="c1"># nested symbolic piecewise trees.</span>
         <span class="n">updated</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_fn</span><span class="p">(</span><span class="n">ev_param</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
-        <span class="n">updated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_params_fn</span><span class="p">(</span><span class="n">updated</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">mode_snapshot</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">updated</span><span class="p">[</span><span class="n">runtime_mode_slice</span><span class="p">]</span> <span class="o">=</span> <span class="n">mode_snapshot</span>
@@ -2806,7 +2866,8 @@
                 <span class="c1"># variable through the parent interface. In that case the same</span>
                 <span class="c1"># symbolic Var instance appears multiple times in the hierarchy</span>
                 <span class="c1"># and must only be registered once globally.</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">v</span><span class="p">:</span>
+                <span class="n">existing_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">existing_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">existing_var</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">v</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
                     <span class="k">continue</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"State variable '</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is already registered in the system. "</span>
                                  <span class="sa">f</span><span class="s2">"Previous device may have created a duplicate variable."</span><span class="p">)</span>
@@ -2826,7 +2887,8 @@
                 <span class="c1"># variable through the parent interface. In that case the same</span>
                 <span class="c1"># symbolic Var instance appears multiple times in the hierarchy</span>
                 <span class="c1"># and must only be registered once globally.</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">v</span><span class="p">:</span>
+                <span class="n">existing_var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">existing_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">existing_var</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">v</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
                     <span class="k">continue</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Algebraic variable '</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is already registered in the system. "</span>
                                  <span class="sa">f</span><span class="s2">"Previous device may have created a duplicate variable."</span><span class="p">)</span>
@@ -3386,6 +3448,25 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rhs_algeb_fn</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span>
                                   <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">,</span>
                                   <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemDae.supports_derivative_jacobian_partials">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.supports_derivative_jacobian_partials">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">supports_derivative_jacobian_partials</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="RmsProblemDae.evaluate_jacobian_partials">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae.RmsProblemDae.evaluate_jacobian_partials">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_jacobian_partials</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">dx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+                                   <span class="n">derivative_base_indices</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_diff_var_number</span><span class="p">():</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">evaluate_jacobian_partials</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">derivative_base_indices</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Independent Jacobian partials have not been compiled"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">fn</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">,</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                     <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="RmsProblemDae.get_j11">

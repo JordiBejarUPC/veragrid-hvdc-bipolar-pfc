@@ -6,11 +6,13 @@
 
 import math
 
+import numpy as np
 import pytest
 
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
     build_dgs_elmgenstat_block,
+    build_dgs_elmgenstat_voltage_block,
     build_dgs_elmsvs_block,
     build_dgs_elmsym_block,
     build_dgs_elmvsc_block,
@@ -148,6 +150,109 @@ def test_elmgenstat_converts_equipment_currents_to_system_power(delay: float) ->
     assert bindings[block.out_vars[2].uid] == pytest.approx(0.4)
     assert bindings[block.out_vars[3].uid] == pytest.approx(0.2)
     assert len(block.state_vars) == (2 if delay > 0.0 else 0)
+
+
+def _series_reactor_currents(block: Block, terminal: complex, internal: complex) -> complex:
+    """Solve the two series-reactor rows of a voltage block for its current.
+
+    The rows are linear in It_r and It_i, so three evaluations give the exact
+    2x2 system without reading the builder's coefficients. Polar and
+    rectangular terminal coordinates are bound consistently.
+
+    :param block: ElmGenstat voltage-source block.
+    :param terminal: Terminal phasor Vt on the equipment base.
+    :param internal: Commanded internal phasor u1_in.
+    :return: Equipment-base terminal current It_r + j It_i.
+    """
+    bindings: dict[int, float] = dict((variable.uid, 0.0) for variable in (*block.in_vars, *block.algebraic_vars))
+    names: dict[str, Var] = dict((variable.name, variable) for variable in (*block.in_vars, *block.algebraic_vars))
+    bindings[names["Vm"].uid] = abs(terminal)
+    bindings[names["Va"].uid] = math.atan2(terminal.imag, terminal.real)
+    bindings[names["Vt_r"].uid] = terminal.real
+    bindings[names["Vt_i"].uid] = terminal.imag
+    bindings[names["u1r_in"].uid] = internal.real
+    bindings[names["u1i_in"].uid] = internal.imag
+    rows: tuple[Expr, Expr] = (block.algebraic_eqs[6], block.algebraic_eqs[7])
+    offset: np.ndarray = np.array(list(row.eval_uid(bindings) for row in rows))
+    matrix: np.ndarray = np.zeros((2, 2))
+    column: int
+    current: Var
+    for column, current in enumerate((names["It_r"], names["It_i"])):
+        bindings[current.uid] = 1.0
+        matrix[:, column] = np.array(list(row.eval_uid(bindings) for row in rows)) - offset
+        bindings[current.uid] = 0.0
+    solution: np.ndarray = np.linalg.solve(matrix, -offset)
+    return complex(solution[0], solution[1])
+
+
+def test_elmgenstat_voltage_source_without_series_reactor_is_ideal() -> None:
+    """uk = 0 and Pcu = 0 hold the terminal at the commanded phasor for any current.
+
+    :return: None.
+    """
+    block: Block = build_dgs_elmgenstat_voltage_block(100.0, 167.0, 0.0, 0.0)
+    bindings: dict[int, float] = _initial_bindings(block, dict(Vm=1.02, Va=0.3, Pg=0.4, Qg=-0.1))
+    _assert_equilibrium(block, bindings, tolerance=1e-12)
+    assert bindings[block.in_vars[2].uid] == pytest.approx(1.02 * math.cos(0.3), abs=1e-15)
+    assert bindings[block.in_vars[3].uid] == pytest.approx(1.02 * math.sin(0.3), abs=1e-15)
+    # The network, not the source, fixes the current of an ideal source.
+    bindings[block.out_vars[6].uid] += 0.5
+    bindings[block.out_vars[7].uid] -= 0.3
+    assert block.algebraic_eqs[6].eval_uid(bindings) == pytest.approx(0.0, abs=1e-15)
+    assert block.algebraic_eqs[7].eval_uid(bindings) == pytest.approx(0.0, abs=1e-15)
+    bindings[block.in_vars[2].uid] += 0.01
+    assert block.algebraic_eqs[6].eval_uid(bindings) == pytest.approx(-0.01)
+
+
+@pytest.mark.parametrize("system_base, equipment_base", ((100.0, 25.0), (50.0, 200.0)))
+@pytest.mark.parametrize("impedance_percent", (0.5, 10.0, 15.0, 100.0))
+@pytest.mark.parametrize("resistance_fraction", (0.0, 0.5, 1.0))
+@pytest.mark.parametrize("angle", (0.0, 0.7, -1.2))
+def test_elmgenstat_voltage_source_currents_equal_series_admittance_law(
+        system_base: float, equipment_base: float, impedance_percent: float,
+        resistance_fraction: float, angle: float) -> None:
+    """Solving the impedance rows reproduces I = (u1_in - u1) / z1 and its start.
+
+    :param system_base: Network apparent-power base.
+    :param equipment_base: Single-unit sgn base.
+    :param impedance_percent: Series reactor uk.
+    :param resistance_fraction: r1 / z1, so Pcu = fraction * 10 * uk * sgn kW.
+    :param angle: Terminal phasor angle in radians.
+    :return: None.
+    """
+    losses: float = resistance_fraction * 10.0 * impedance_percent * equipment_base
+    block: Block = build_dgs_elmgenstat_voltage_block(system_base, equipment_base, impedance_percent, losses)
+    resistance: float = losses / (1000.0 * equipment_base)
+    impedance: complex = complex(resistance, math.sqrt((impedance_percent / 100.0) ** 2 - resistance ** 2))
+    terminal: complex = 0.97 * complex(math.cos(angle), math.sin(angle))
+    internal: complex = terminal + complex(0.02, -0.05)
+    expected: complex = (internal - terminal) / impedance
+    current: complex = _series_reactor_currents(block, terminal, internal)
+    assert current.real == pytest.approx(expected.real, rel=1e-12, abs=1e-12)
+    assert current.imag == pytest.approx(expected.imag, rel=1e-12, abs=1e-12)
+    # Explicit initialization recovers u1_in from the corresponding load flow.
+    power: complex = terminal * expected.conjugate() * equipment_base / system_base
+    bindings: dict[int, float] = _initial_bindings(block, dict(
+        Vm=abs(terminal), Va=angle, Pg=power.real, Qg=power.imag))
+    _assert_equilibrium(block, bindings, tolerance=1e-12)
+    assert bindings[block.in_vars[2].uid] == pytest.approx(internal.real, rel=1e-12, abs=1e-12)
+    assert bindings[block.in_vars[3].uid] == pytest.approx(internal.imag, rel=1e-12, abs=1e-12)
+
+
+@pytest.mark.parametrize("losses, resistance, reactance", (
+        (50.0, 0.002, math.sqrt(0.01 - 4e-6)), (2500.0, 0.1, 0.0), (0.0, 0.0, 0.1)))
+def test_elmgenstat_series_reactor_follows_uk_and_copper_losses(
+        losses: float, resistance: float, reactance: float) -> None:
+    """z1 = uk/100, r1 = Pcu/(1000 sgn), x1 = sqrt(z1^2 - r1^2) on sgn.
+
+    :param losses: Pcu in kW for uk = 10 % and sgn = 25 MVA (2500 kW is r1 = z1).
+    :param resistance: Expected r1 in p.u.
+    :param reactance: Expected x1 in p.u.
+    :return: None.
+    """
+    block: Block = build_dgs_elmgenstat_voltage_block(100.0, 25.0, 10.0, losses)
+    current: complex = _series_reactor_currents(block, complex(0.0, 0.0), complex(1.0, 0.0))
+    assert 1.0 / current == pytest.approx(complex(resistance, reactance), rel=1e-12, abs=1e-15)
 
 
 def test_svc_uses_voltage_squared_and_preserves_native_metadata() -> None:

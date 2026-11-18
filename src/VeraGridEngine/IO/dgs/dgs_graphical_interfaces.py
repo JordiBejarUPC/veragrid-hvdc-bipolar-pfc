@@ -347,11 +347,14 @@ def get_graphical_switch_signal_specs(
         control_name: str = ordered_control_inputs[0][1]
     elif len(ordered_data_inputs) > 2:
         control_port: int
-        control_port, control_name = ordered_data_inputs.pop()
+        if [port for port, _ in ordered_data_inputs] != [0, 1, 2]:
+            raise ValueError(f"Unsupported native switch pin layout: {node.ID}")
+        # Native ordinary pins: control, true input, false input.
+        control_port, control_name = ordered_data_inputs.pop(0)
+        ordered_data_inputs.reverse()
         control_connector = (DgsGraphicalConnectorKind.Input, control_port)
     else:
         control_name = ''
         control_connector = (DgsGraphicalConnectorKind.UpperLimitInput, 0)
 
     return ordered_data_inputs, control_connector, control_name, outputs_by_port
-

@@ -1,0 +1,9 @@
+Native suite: 8 passed, 2 existing Numba cache warnings in 25.15s.
+Regression selection (shunt or generator_and_voltage): 68 passed, 238 deselected, 2 existing Numba cache warnings in 28.65s.
+Expanded shared-bus recovery test (initial B=0 and B=5): 2 passed in 4.02s.
+Shared-bus test moved unchanged from src/tests/PowerFlow/test_controlled_shunt_q_workflow.py to src/tests/RMS/test_rms_continuous_shunt_operating_point.py after execution.
+Power-flow worker restored to base revision; PF result immutability checked.
+
+Original branch transfer validation:
+.venv/bin/python -m pytest -q src/tests/RMS/test_rms_continuous_shunt_operating_point.py src/tests/PowerFlow/test_shunt_qv_droop.py src/tests/RMS/test_rms_terminal_power_assembly.py trunk/power_factory_validation/native_svc_parity_20261113/test_svc_native_parity.py -k 'shunt or generator_and_voltage or native_svc'
+77 passed, 238 deselected, 2 existing Numba cache warnings in 51.78s.

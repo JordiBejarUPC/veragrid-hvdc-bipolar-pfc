@@ -1,0 +1,871 @@
+{
+  "native_job_id": "0531e7289afa43e7ae851123d186de38",
+  "step_s": 0.001,
+  "cases": [
+    {
+      "label": "voltage_dip",
+      "event": {
+        "kind": "three_phase_fault",
+        "time_s": 0.1,
+        "clear_s": 0.2,
+        "r_ohm": 0.0,
+        "x_ohm": 8.0,
+        "bus": "PC_AMD_34.5",
+        "bus_kv": 34.5
+      },
+      "runs": [
+        {
+          "mode": "baseline",
+          "step_s": 0.001,
+          "initialized": true,
+          "converged": true,
+          "finite": true,
+          "samples": 1001,
+          "final_time_s": 1.0,
+          "seconds": 2.9967864059999556,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.09275705799973366"
+            }
+          ],
+          "file": "voltage_dip_baseline_veragrid_0.001.csv",
+          "passed": true
+        },
+        {
+          "mode": "disturbance",
+          "step_s": 0.001,
+          "initialized": true,
+          "converged": true,
+          "finite": true,
+          "samples": 1001,
+          "final_time_s": 1.0,
+          "seconds": 2.8168306600000506,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trajectory fault",
+              "value": "Trajectory fault RMS: b -> b; API=0.0; template=0.4"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.06097938399989289"
+            }
+          ],
+          "file": "voltage_dip_disturbance_veragrid_0.001.csv",
+          "passed": true
+        }
+      ],
+      "metrics": {
+        "generator_p_mw": {
+          "initial_native": 8.06358893413487,
+          "initial_veragrid": 8.063588934013827,
+          "initial_offset": -1.2104273139357247e-10,
+          "absolute_max_error": 0.04070664935995616,
+          "response_rmse": 0.011193599294242176,
+          "response_max_error": 0.04073970943361971,
+          "native_response_peak": 2.10768693884952,
+          "veragrid_response_peak": 2.125793809842852,
+          "native_final": 8.07298253255047,
+          "veragrid_final": 8.06791354892277
+        },
+        "generator_q_mvar": {
+          "initial_native": 0.6048514296755245,
+          "initial_veragrid": 0.6048514296515177,
+          "initial_offset": -2.400679655067961e-11,
+          "absolute_max_error": 0.9720707112338869,
+          "response_rmse": 0.5781587918640058,
+          "response_max_error": 0.9722002372093659,
+          "native_response_peak": 5.517429420415899,
+          "veragrid_response_peak": 5.475655430460238,
+          "native_final": 3.0579322497167656,
+          "veragrid_final": 3.9957063358298996
+        },
+        "generator_voltage_pu": {
+          "initial_native": 1.023962095417545,
+          "initial_veragrid": 1.022566504020799,
+          "initial_offset": -0.0013955913967460543,
+          "absolute_max_error": 0.0035522553135930446,
+          "response_rmse": 0.002571817959696933,
+          "response_max_error": 0.004476922743412048,
+          "native_response_peak": 0.18505722031679672,
+          "veragrid_response_peak": 0.18519244659667233,
+          "native_final": 1.0380596380578513,
+          "veragrid_final": 1.0409860907041155
+        },
+        "poi_voltage_pu": {
+          "initial_native": 1.0067114228429461,
+          "initial_veragrid": 1.0066953809878836,
+          "initial_offset": -1.6041855062542965e-05,
+          "absolute_max_error": 0.0013880498735769908,
+          "response_rmse": 0.0008348070398071054,
+          "response_max_error": 0.0014043111869264102,
+          "native_response_peak": 0.18775239548239187,
+          "veragrid_response_peak": 0.1877408700860863,
+          "native_final": 1.0103328689713242,
+          "veragrid_final": 1.0116726327341579
+        },
+        "poi_p_pu": {
+          "initial_native": 0.8703304777541655,
+          "initial_veragrid": 0.8712454657879201,
+          "initial_offset": 0.0009149880337545602,
+          "absolute_max_error": 0.005816103021471064,
+          "response_rmse": 0.0016336785131016132,
+          "response_max_error": 0.0048934466363539375,
+          "native_response_peak": 0.21781024086188405,
+          "veragrid_response_peak": 0.22081118408728972,
+          "native_final": 0.8694846158872588,
+          "veragrid_final": 0.8688409001949507
+        },
+        "poi_q_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256664688977,
+          "initial_offset": -0.0016004410179954742,
+          "absolute_max_error": 0.10297145209229214,
+          "response_rmse": 0.06219680139013146,
+          "response_max_error": 0.10455992079996801,
+          "native_response_peak": 10.9390057578393,
+          "veragrid_response_peak": 10.937908412023335,
+          "native_final": 0.37551886020932335,
+          "veragrid_final": 0.47488195365992925
+        },
+        "q_reference_pu": {
+          "initial_native": 0.10879300766488524,
+          "initial_veragrid": 0.10719256709237518,
+          "initial_offset": -0.0016004405725100618,
+          "absolute_max_error": 0.0016004405725100618,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 0.10879300766488524,
+          "veragrid_final": 0.10719256709237518
+        },
+        "v_reference_pu": {
+          "initial_native": 1.0067118416607252,
+          "initial_veragrid": 1.006695380993389,
+          "initial_offset": -1.6460667336293255e-05,
+          "absolute_max_error": 1.6460667336293255e-05,
+          "response_rmse": 0.0,
+          "response_max_error": 0.0,
+          "native_response_peak": 0.0,
+          "veragrid_response_peak": 0.0,
+          "native_final": 1.0067118416607252,
+          "veragrid_final": 1.006695380993389
+        },
+        "plant_q_command_pu": {
+          "initial_native": 0.049355534904246774,
+          "initial_veragrid": 0.049355481817597746,
+          "initial_offset": -5.308664902808902e-08,
+          "absolute_max_error": 0.07997662846983872,
+          "response_rmse": 0.04839082480709173,
+          "response_max_error": 0.07998720910267584,
+          "native_response_peak": 0.4006382064492078,
+          "veragrid_response_peak": 0.4006445181369054,
+          "native_final": 0.24690038459423724,
+          "veragrid_final": 0.32262495800065594
+        },
+        "plant_p_command_pu": {
+          "initial_native": 0.6579846264629641,
+          "initial_veragrid": 0.6579835931560564,
+          "initial_offset": -1.0333069077050894e-06,
+          "absolute_max_error": 0.002451602761475269,
+          "response_rmse": 0.0006603089853961594,
+          "response_max_error": 0.002448944239218376,
+          "native_response_peak": 0.01311159660464023,
+          "veragrid_response_peak": 0.01374219644846797,
+          "native_final": 0.6592360783405649,
+          "veragrid_final": 0.6591341580633854
+        }
+      },
+      "baseline_drift": {
+        "powerfactory": {
+          "generator_p_mw": 4.925152875578931e-05,
+          "generator_q_mvar": 0.00013338888119163173,
+          "generator_voltage_pu": 8.823081412145939e-07,
+          "poi_voltage_pu": 2.2597576476712788e-07,
+          "poi_p_pu": 1.1170328385490258e-05,
+          "poi_q_pu": 2.5868611661122864e-05,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 1.0900566695434821e-05,
+          "plant_p_command_pu": 2.9957199738639417e-06,
+          "Common_Model__PPC_FINAL__MX_V": 4.1877645018395526e-07,
+          "Common_Model__PPC_FINAL__MX_V_FILT": 3.3960915635233846e-07,
+          "Common_Model__PPC_FINAL__E_V": 3.3960915635233846e-07,
+          "Common_Model__PPC_FINAL__E_Q": 2.0896599410069605e-05,
+          "Common_Model__PPC_FINAL__SP_VPID": 0.0,
+          "Common_Model__PPC_FINAL__SP_VPID_LIM": 0.0,
+          "Common_Model__PPC_FINAL__QTOT_INV1": 7.578177101369432e-06,
+          "Common_Model__PPC_FINAL__QTOT_INV2": 1.8506679923882552e-06,
+          "Common_Model__PPC_FINAL__QTOT_INV3": 1.1938433348589184e-05,
+          "Common_Model__PPC_FINAL__QTOT_INV4": 1.0900566695434821e-05,
+          "Common_Model__PPC_FINAL__QTOT_INV_RAW": 1.0900566695434821e-05,
+          "Common_Model__PPC_FINAL__xv": 1.4632428918803786e-06,
+          "Common_Model__PPC_FINAL__xq": 7.414852029603847e-06,
+          "idq_lim__u_meas": 8.823081578679393e-07,
+          "idq_lim__ux1": 1.2518428900154532e-06,
+          "idq_lim__id": 3.36913640419656e-06,
+          "idq_lim__iq": 1.0615283309457768e-05,
+          "idq_lim__id_ref": 3.3694161524211452e-06,
+          "idq_lim__iq_ref": 1.0611328675233511e-05,
+          "idq_lim__VRT_Flag": 0.0,
+          "idq_lim__VRT_Flag1": 0.0,
+          "idq_lim__diq_VRT": 0.0,
+          "idq_lim__LVRT_FLAG": 0.0,
+          "idq_lim__VRT_FLAG_0": 0.0,
+          "idq_lim__u_Freeze": 1.3291509628476916e-06,
+          "idq_lim__up": 1.3291509628476916e-06,
+          "idq_lim__set_fl": 0.0,
+          "idq_lim__reset_fl": 0.0,
+          "PQ_ctrl__u_meas": 8.823081578679393e-07,
+          "PQ_ctrl__id": 3.36913640419656e-06,
+          "PQ_ctrl__iq": 1.0615283309457768e-05,
+          "PQ_ctrl__P_meas": 4.018893132395895e-06,
+          "PQ_ctrl__Q_meas": 1.0884445518555275e-05,
+          "PQ_ctrl__Pref": 2.9957199738639417e-06,
+          "PQ_ctrl__Qref": 1.0900566695434821e-05
+        },
+        "veragrid": {
+          "generator_p_mw": 5.5987214864217094e-11,
+          "generator_q_mvar": 5.43564082633452e-11,
+          "generator_voltage_pu": 7.176481631177012e-12,
+          "poi_voltage_pu": 4.319655744211559e-12,
+          "poi_p_pu": 5.170752714889204e-12,
+          "poi_q_pu": 3.1423190438584214e-10,
+          "q_reference_pu": 0.0,
+          "v_reference_pu": 0.0,
+          "plant_q_command_pu": 4.549705751033528e-11,
+          "plant_p_command_pu": 4.2588155224621005e-13,
+          "000__frame AMD__Vm": 7.176481631177012e-12,
+          "000__frame AMD__Va": 5.386739665436124e-12,
+          "000__frame AMD__Pg": 5.598577157428508e-13,
+          "000__frame AMD__Qg": 5.435634581330007e-13,
+          "000__frame AMD__Pe": 4.568345701727594e-12,
+          "000__frame AMD__Qgen": 4.435438127892155e-12,
+          "000__frame AMD__Vt_r": 7.401634860570994e-12,
+          "000__frame AMD__Vt_i": 5.201852837366516e-12,
+          "000__frame AMD__It_r": 3.589351038613131e-13,
+          "000__frame AMD__It_i": 1.1961022450268644e-12,
+          "001__frame AMD__Pg": 5.598577157428508e-13,
+          "001__frame AMD__Qg": 5.435634581330007e-13,
+          "001__frame AMD__Vm": 7.176481631177012e-12,
+          "001__frame AMD__Va": 5.386739665436124e-12,
+          "001__frame AMD__VRT_Flag": 0.0,
+          "001__frame AMD__id": 4.697353617189037e-13,
+          "001__frame AMD__id_ref": 3.069766663088558e-13,
+          "001__frame AMD__iq": 1.9682866447823244e-12,
+          "001__frame AMD__iq_ref": 1.2272335925267441e-12,
+          "002__PQ_ctrl_DSL__PTOT_INV": 4.2588155224621005e-13,
+          "002__PQ_ctrl_DSL__QTOT_INV": 4.549705751033528e-11,
+          "002__PQ_ctrl_DSL__P_meas": 4.568456724030057e-12,
+          "002__PQ_ctrl_DSL__Q_meas": 4.435438127892155e-12,
+          "002__PQ_ctrl_DSL__u_meas": 7.176481631177012e-12,
+          "002__PQ_ctrl_DSL__f_meas": 1.4244161405940758e-13,
+          "002__PQ_ctrl_DSL__VRT_Flag": 0.0,
+          "002__PQ_ctrl_DSL__id": 4.697353617189037e-13,
+          "002__PQ_ctrl_DSL__iq": 1.9682866447823244e-12,
+          "002__PQ_ctrl_DSL__PQ_ctrl_DSL__Aux": 1.6663198598720896e-12,
+          "003__-1__yo": 1.9682866447823244e-12,
+          "003__-1__iq": 1.9682866447823244e-12,
+          "004__0__yo": 0.0,
+          "005__0__yo": 0.0,
+          "006__C__yo": 0.0,
+          "007__C__yo": 0.0,
+          "008__C__yo": 0.0,
+          "009__DSL_Model_Type1__yo": 4.540146036902115e-12,
+          "009__DSL_Model_Type1__Q_QU_Mode": 0.0,
+          "010__Divisor__yo": 4.540146036902115e-12,
+          "010__Divisor__yi": 1.3185161296114245e-11,
+          "011__Divisor(1)__yo": 4.540146036902115e-12,
+          "011__Divisor(1)__yi4": 2.747024829830025e-12,
+          "012__Limiter__yi6": 1.1213252548714081e-13,
+          "012__Limiter__yo": 1.1235457009206584e-13,
+          "013__Max_2__yo": 4.540146036902115e-12,
+          "014__PFP_ctrl__yo": 2.8890223546795823e-12,
+          "014__PFP_ctrl__Q_PFP_Mode": 2.5245361356951435e-12,
+          "014__PFP_ctrl__PFP_ctrl__PFP": 2.8890223546795823e-12,
+          "015__PF_ctrl__yo": 2.8890223546795823e-12,
+          "015__PF_ctrl__Q_Pf_Mode": 2.1670165661902274e-13,
+          "016__PT1__u_meas": 7.176481631177012e-12,
+          "016__PT1__yo": 4.540146036902115e-12,
+          "016__PT1__PT1__x": 4.540146036902115e-12,
+          "017__PT1__P_meas": 4.568456724030057e-12,
+          "017__PT1__yo": 2.8890223546795823e-12,
+          "017__PT1__PT1__x": 2.8890223546795823e-12,
+          "018__PT1__Q_meas": 4.435438127892155e-12,
+          "018__PT1__yo": 1.3942319521120794e-13,
+          "018__PT1__PT1__x": 1.3942319521120794e-13,
+          "019__PT1aw__yi": 1.3185161296114245e-11,
+          "019__PT1aw__VRT_Flag": 0.0,
+          "019__PT1aw__yo": 1.9682866447823244e-12,
+          "019__PT1aw__PT1aw__x": 1.968321339251844e-12,
+          "020__PT1aw__yi4": 2.747024829830025e-12,
+          "020__PT1aw__yo": 0.0,
+          "020__PT1aw__id": 4.697353617189037e-13,
+          "020__PT1aw__PT1aw__x": 4.696243394164412e-13,
+          "021__RPF__f_meas": 1.4244161405940758e-13,
+          "021__RPF__dP": 0.0,
+          "022__Ratelimiter__PTOT_INV": 4.2588155224621005e-13,
+          "022__Ratelimiter__yo": 1.1213252548714081e-13,
+          "022__Ratelimiter__Ratelimiter__x": 1.1213252548714081e-13,
+          "023__Ratelimiter__yo": 1.32635777361223e-11,
+          "023__Ratelimiter__Ratelimiter__x": 1.32635777361223e-11,
+          "024__Select_4__QTOT_INV": 4.549705751033528e-11,
+          "024__Select_4__Q_Pf_Mode": 2.1670165661902274e-13,
+          "024__Select_4__Q_PFP_Mode": 2.5245361356951435e-12,
+          "024__Select_4__Q_QU_Mode": 0.0,
+          "024__Select_4__yo": 4.549705751033528e-11,
+          "025__Summation Point(2)__yo": 1.1213252548714081e-13,
+          "025__Summation Point(2)__dP_rpf": 0.0,
+          "025__Summation Point(2)__yi6": 1.1213252548714081e-13,
+          "026__Switch for Block Diagrams__yo": 0.0,
+          "026__Switch for Block Diagrams__dP": 0.0,
+          "026__Switch for Block Diagrams__dP_rpf": 0.0,
+          "027__idq_lim_DSL_V4__id": 4.697353617189037e-13,
+          "027__idq_lim_DSL_V4__iq": 1.9682866447823244e-12,
+          "027__idq_lim_DSL_V4__u_meas": 7.176481631177012e-12,
+          "027__idq_lim_DSL_V4__id_ref": 3.069766663088558e-13,
+          "027__idq_lim_DSL_V4__iq_ref": 1.2272335925267441e-12,
+          "027__idq_lim_DSL_V4__VRT_Flag": 0.0,
+          "028__Limiter_idq__id": 4.697353617189037e-13,
+          "028__Limiter_idq__iq": 1.9682866447823244e-12,
+          "028__Limiter_idq__diq": 0.0,
+          "028__Limiter_idq__VRT_FLAG_1": 0.0,
+          "028__Limiter_idq__VRT_Flag": 0.0,
+          "028__Limiter_idq__yo": 4.540146036902115e-12,
+          "028__Limiter_idq__id_ref": 4.697353617189037e-13,
+          "028__Limiter_idq__iq_ref": 1.9683699115091713e-12,
+          "028__Limiter_idq__Limiter_idq__iqp": 6.245004513516506e-17,
+          "028__Limiter_idq__Limiter_idq__VRT_Flagp": 0.0,
+          "028__Limiter_idq__Limiter_idq__set_f": 0.0,
+          "028__Limiter_idq__Limiter_idq__reset_f": 0.0,
+          "028__Limiter_idq__Limiter_idq__iq_Freeze": 1.9682866447823244e-12,
+          "028__Limiter_idq__Limiter_idq__iq_lim_normal": 4.341860204704062e-12,
+          "028__Limiter_idq__Limiter_idq__id_lim_normal": 4.249933738265099e-12,
+          "028__Limiter_idq__Limiter_idq__iq_lim_fault": 0.0,
+          "028__Limiter_idq__Limiter_idq__id_lim_fault": 0.0,
+          "028__Limiter_idq__Limiter_idq__iqli": 4.341860204704062e-12,
+          "028__Limiter_idq__Limiter_idq__idli": 4.249933738265099e-12,
+          "029__PT1__u_meas": 7.176481631177012e-12,
+          "029__PT1__yo": 4.540146036902115e-12,
+          "029__PT1__PT1__x": 4.540146036902115e-12,
+          "030__PT1__iq_ref": 1.2272335925267441e-12,
+          "030__PT1__PT1__x": 1.2272335925267441e-12,
+          "031__PT1__id_ref": 4.697353617189037e-13,
+          "031__PT1__yo": 3.069766663088558e-13,
+          "031__PT1__PT1__x": 3.069766663088558e-13,
+          "032__Ratelimiter__yo": 3.069766663088558e-13,
+          "032__Ratelimiter__VRT_FLAG_1": 0.0,
+          "032__Ratelimiter__VRT_Flag": 0.0,
+          "032__Ratelimiter__id_ref": 3.069766663088558e-13,
+          "032__Ratelimiter__Ratelimiter__ctrl_rlmd1": 0.0,
+          "032__Ratelimiter__Ratelimiter__ctrl_rlmd": 0.0,
+          "032__Ratelimiter__Ratelimiter__up1": 0.0,
+          "032__Ratelimiter__Ratelimiter__x": 7.66053886991358e-14,
+          "033__VRT__yo": 4.540146036902115e-12,
+          "033__VRT__diq": 0.0,
+          "033__VRT__VRT_FLAG_1": 0.0,
+          "033__VRT__VRT_Flag": 0.0,
+          "033__VRT__VRT__t": 0.0,
+          "033__VRT__VRT__setLVRT": 0.0,
+          "033__VRT__VRT__resetLVRT": 0.0,
+          "033__VRT__VRT__setHVRT": 0.0,
+          "033__VRT__VRT__resetHVRT": 0.0,
+          "033__VRT__VRT__LVRT_FLAG": 0.0,
+          "033__VRT__VRT__HVRT_FLAG": 0.0,
+          "033__VRT__VRT__VRT_FLAG_0": 0.0,
+          "033__VRT__VRT__up": 0.0,
+          "033__VRT__VRT__VRT_FlagP": 0.0,
+          "033__VRT__VRT__set_fl": 0.0,
+          "033__VRT__VRT__reset_fl": 0.0,
+          "033__VRT__VRT__u_Freeze": 0.0,
+          "034__PPC__PTOT_INV": 4.2588155224621005e-13,
+          "034__PPC__QTOT_INV": 4.549705751033528e-11,
+          "035__PPC_FINAL2__MX_F": 2.8776980798284058e-12,
+          "035__PPC_FINAL2__MX_P": 5.170752714889204e-12,
+          "035__PPC_FINAL2__MX_V": 4.319655744211559e-12,
+          "035__PPC_FINAL2__MX_Q": 3.1423190438584214e-10,
+          "035__PPC_FINAL2__PTOT_INV": 4.2588155224621005e-13,
+          "035__PPC_FINAL2__QTOT_INV": 4.549705751033528e-11,
+          "036__(1+sTb)/(1+sTa)__out": 4.549705751033528e-11,
+          "036__(1+sTb)/(1+sTa)__QTOT_INV": 4.549705751033528e-11,
+          "036__(1+sTb)/(1+sTa)__(1+sTb)/(1+sTa)__dx": 3.787749070085624e-09,
+          "036__(1+sTb)/(1+sTa)__(1+sTb)/(1+sTa)__x": 7.619564701411008e-12,
+          "037__-1__yi": 1.9559909247846008e-12,
+          "037__-1__yo": 1.9559909247846008e-12,
+          "038__0__yo": 0.0,
+          "039__1__yo": 0.0,
+          "040__1/(1+sT)__MX_P": 5.170752714889204e-12,
+          "040__1/(1+sT)__yo": 1.5898060645724854e-11,
+          "040__1/(1+sT)__1/(1+sT)__x": 1.5898060645724854e-11,
+          "041__1/(1+sT)__MX_Q": 3.1423190438584214e-10,
+          "041__1/(1+sT)__yo": 1.5116320695174323e-10,
+          "041__1/(1+sT)__1/(1+sT)__x": 1.5116320695174323e-10,
+          "042__1/(1+sT)__MX_V": 4.319655744211559e-12,
+          "042__1/(1+sT)__yo": 1.9240165016753963e-12,
+          "042__1/(1+sT)__1/(1+sT)__x": 1.9240165016753963e-12,
+          "043__1/(1+sT)__PTOT_INV_RAW": 2.3452351172181807e-12,
+          "043__1/(1+sT)__PTOT_INV": 4.2588155224621005e-13,
+          "043__1/(1+sT)__1/(1+sT)__x": 4.2588155224621005e-13,
+          "044__Compensacion_de_frecuencia__MX_F": 2.8776980798284058e-12,
+          "044__Compensacion_de_frecuencia__SP_OFFSET_F": 0.0,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__acM1": 0.0,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__acM2": 0.0,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__MX_F_OLD": 4.696687483374262e-12,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__SP_OFFSET_F_OLD": 0.0,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__FlagS": 0.0,
+          "044__Compensacion_de_frecuencia__Compensacion_de_frecuencia__FlagI": 0.0,
+          "045__Droop Q(Vmed)__y0": 1.9240165016753963e-12,
+          "045__Droop Q(Vmed)__SP_QVPID": 2.580213820380095e-12,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__VTrS1": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__VTrS2": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__VTrI1": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__VTrI2": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__cM1": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__cM2": 0.0,
+          "045__Droop Q(Vmed)__Droop Q(Vmed)__SP_QVPID_RAW": 2.5801999425922872e-12,
+          "046__Limits__SP_QPID_LIM": 0.0,
+          "046__Limits__yo": 0.0,
+          "047__Limits__SP_VPID_LIM": 0.0,
+          "047__Limits__yo": 0.0,
+          "048__Limits__SP_PPID_FCOR": 0.0,
+          "048__Limits__yo": 0.0,
+          "049__Limits__SP_QFPPID": 1.9559909247846008e-12,
+          "049__Limits__yo": 1.9560048025724086e-12,
+          "050__Llave Selectora__yo": 4.549705751033528e-11,
+          "050__Llave Selectora__out": 4.549705751033528e-11,
+          "051__MultiplierP__yo": 1.5898060645724854e-11,
+          "051__MultiplierP__yi": 1.9559909247846008e-12,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__yo": 1.5898060645724854e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PTOT_INV_RAW": 2.3452351172181807e-12,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__pvs": 1.5898171668027317e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__pvi": 1.5898060645724854e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmax": 1.5898171668027317e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmin": 0.0,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__cRate": 0.0,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmin_LIM_OLD": 1.8712454657213498,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmax_LIM_OLD": 1.134781157929865e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmin_LIM": 1.0,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__oYmax_LIM": 1.5898171668027317e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__E_P": 1.58980719938787e-11,
+          "052__PI Anti-WindUp con limimitacion din\u00e1mica__PI Anti-WindUp con limimitacion din\u00e1mica__x": 9.992007221626409e-15,
+          "053__Selector__yo": 1.9240165016753963e-12,
+          "053__Selector__y0": 1.9240165016753963e-12,
+          "054__SlewRateLimiter_FP__SP_FPPID_LIM": 0.0,
+          "054__SlewRateLimiter_FP__SlewRateLimiter_FP__cDec": 0.0,
+          "054__SlewRateLimiter_FP__SlewRateLimiter_FP__cInc": 0.0,
+          "054__SlewRateLimiter_FP__SlewRateLimiter_FP__SP_FPPID_OLD": 0.0,
+          "055__SlewRateLimiter_P__SP_PPID_LIM": 0.0,
+          "055__SlewRateLimiter_P__SlewRateLimiter_P__cDec": 0.0,
+          "055__SlewRateLimiter_P__SlewRateLimiter_P__cInc": 0.0,
+          "056__SlewRateLimiter_Q__SP_QPID_LIM": 0.0,
+          "056__SlewRateLimiter_Q__SlewRateLimiter_Q__cDec": 0.0,
+          "056__SlewRateLimiter_Q__SlewRateLimiter_Q__cInc": 0.0,
+          "056__SlewRateLimiter_Q__SlewRateLimiter_Q__SP_QPID_OLD": 0.0,
+          "057__SlewRateLimiter_V__SP_VPID_LIM": 0.0,
+          "057__SlewRateLimiter_V__SlewRateLimiter_V__cDec": 0.0,
+          "057__SlewRateLimiter_V__SlewRateLimiter_V__cInc": 0.0,
+          "057__SlewRateLimiter_V__SlewRateLimiter_V__SP_VPID_OLD": 0.0,
+          "058__Summation Point__SP_PPID_LIM": 0.0,
+          "058__Summation Point__SP_OFFSET_FCOR": 0.0,
+          "058__Summation Point__SP_PPID_FCOR": 0.0,
+          "059__Summation Point(1)__yo": 1.5116320695174323e-10,
+          "059__Summation Point(1)__E_Q": 1.5116321287311472e-10,
+          "060__Summation Point(2)__yo": 1.5116320695174323e-10,
+          "060__Summation Point(2)__E_QFP": 1.5311921560799331e-10,
+          "061__Summation Point(3)__SP_QVPID": 2.580213820380095e-12,
+          "061__Summation Point(3)__yo": 1.5116320695174323e-10,
+          "061__Summation Point(3)__E_QV": 1.537434328901239e-10,
+          "062__Summation Point(5)__yo": 1.9240165016753963e-12,
+          "062__Summation Point(5)__E_V": 1.9240734841108854e-12,
+          "063__Switch for Block Diagrams__SP_OFFSET_F": 0.0,
+          "063__Switch for Block Diagrams__yo": 0.0,
+          "063__Switch for Block Diagrams__SP_OFFSET_FCOR": 0.0,
+          "064__Switch for Block Diagrams(1)__yo": 1.9559909247846008e-12,
+          "064__Switch for Block Diagrams(1)__yi": 1.9559909247846008e-12,
+          "064__Switch for Block Diagrams(1)__SP_QFPPID": 1.9559909247846008e-12,
+          "065__[Kp+Ki/s]__E_QFP": 1.5311921560799331e-10,
+          "065__[Kp+Ki/s]__yo": 3.0834119979505914e-11,
+          "065__[Kp+Ki/s]__[Kp+Ki/s]__x": 2.1027624086400465e-13,
+          "066__[Kp+Ki/s]__E_Q": 1.5116321287311472e-10,
+          "066__[Kp+Ki/s]__yo": 4.549705751033528e-11,
+          "066__[Kp+Ki/s]__[Kp+Ki/s]__x": 1.4815926263622714e-13,
+          "067__[Kp+Ki/s]__E_QV": 1.537434328901239e-10,
+          "067__[Kp+Ki/s]__yo": 1.5064338665382593e-13,
+          "067__[Kp+Ki/s]__[Kp+Ki/s]__x": 1.5067808112334546e-13,
+          "068__[Kp+Ki/s]__E_V": 1.9240734841108854e-12,
+          "068__[Kp+Ki/s]__yo": 3.870674614159242e-12,
+          "068__[Kp+Ki/s]__[Kp+Ki/s]__x": 2.2544466293794585e-14,
+          "069__acos()__SP_FPPID_LIM": 0.0,
+          "069__acos()__yo": 0.0,
+          "070__tan()__yo": 0.0,
+          "071__Power meter 369__P_meas": 4.568456724030057e-12,
+          "071__Power meter 369__Q_meas": 4.435438127892155e-12,
+          "072__Voltage meter 377__u_meas": 7.176481631177012e-12,
+          "073__Phase meter 282__Va": 5.386739665436124e-12,
+          "073__Phase meter 282__f_meas": 1.4244161405940758e-13,
+          "073__Phase meter 282__cosref": 9.992007221626409e-16,
+          "073__Phase meter 282__sinref": 2.6569024758060777e-14,
+          "073__Phase meter 282__Fmeas_Phase meter 282": 8.547829111194005e-12,
+          "073__Phase meter 282__phase_Phase meter 282": 2.65898414397725e-14,
+          "073__Phase meter 282__phase_error_integral_Phase meter 282": 2.6511445255334343e-15,
+          "074__Power meter 368__MX_P": 5.170752714889204e-12,
+          "074__Power meter 368__MX_Q": 3.1423190438584214e-10,
+          "075__Voltage meter 376__MX_V": 4.319655744211559e-12,
+          "076__Phase meter 281__Va": 1.8871189333413696e-12,
+          "076__Phase meter 281__MX_F": 2.8776980798284058e-12,
+          "076__Phase meter 281__fmeas_Phase meter 281": 4.8183679268731794e-14,
+          "076__Phase meter 281__cosphi_Phase meter 281": 1.3322676295501878e-15,
+          "076__Phase meter 281__sinphi_Phase meter 281": 1.1524288467956723e-13,
+          "076__Phase meter 281__phase_Phase meter 281": 1.1524982357347113e-13,
+          "076__Phase meter 281__phase_error_integral_Phase meter 281": 1.1458940936916081e-14
+        }
+      }
+    }
+  ]
+}

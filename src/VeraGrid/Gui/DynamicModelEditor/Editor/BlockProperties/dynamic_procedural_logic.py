@@ -27,6 +27,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.procedural_logic import (
     AnalogFlipFlopLogic,
     ConditionalDiagnosticLogic,
+    DelayedStepControlLogic,
     DelayedSwitchEventLogic,
     DelayedThresholdLatchLogic,
     FixedSampleLogic,
@@ -533,6 +534,26 @@ def get_procedural_fields(entry: ProceduralLogicBase) -> List[ProceduralFieldDra
                 "Switch position applied when the event fires.",
             ),
         )))
+    elif isinstance(entry, DelayedStepControlLogic):
+        fields.extend(list((
+            make_procedural_field(
+                "output_var_name", "Output step", runtime_tpe,
+                entry.output_var_name, "Held runtime parameter containing the connected step count.",
+            ),
+            make_procedural_field(
+                "direction_expr", "Direction", expression_tpe,
+                procedural_expression_to_text(entry.direction_expr),
+                "Signed request: above 0.5 increases and below -0.5 decreases.",
+            ),
+            make_procedural_field(
+                "step_delay", "Step delay", ProceduralFieldType.FLOAT, str(entry.step_delay),
+                "Required uninterrupted request duration in seconds.",
+            ),
+            make_procedural_field(
+                "maximum_step", "Maximum step", ProceduralFieldType.INTEGER, str(entry.maximum_step),
+                "Largest permitted integer step count.",
+            ),
+        )))
     elif isinstance(entry, FixedSampleLogic):
         fields.append(make_procedural_field("output_var_name", "Output mode", mode_tpe,
                                             entry.output_var_name, "Boolean value retained after initialization."))
@@ -752,6 +773,17 @@ def get_default_procedural_fields(logic_tpe: ProceduralLogicType) -> List[Proced
                 "Switch position applied when the event fires.",
             ),
         ))
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        fields = list((
+            make_procedural_field("output_var_name", "Output step", runtime, "",
+                                  "Held runtime parameter containing the connected step count."),
+            make_procedural_field("direction_expr", "Direction", expr, "0.0",
+                                  "Signed request: above 0.5 increases and below -0.5 decreases."),
+            make_procedural_field("step_delay", "Step delay", ProceduralFieldType.FLOAT, "1.0",
+                                  "Required uninterrupted request duration in seconds."),
+            make_procedural_field("maximum_step", "Maximum step", ProceduralFieldType.INTEGER, "1",
+                                  "Largest permitted integer step count."),
+        ))
     elif logic_tpe == ProceduralLogicType.FixedSample:
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Retained boolean output."), make_procedural_field("condition_expr", "Condition", expr, "0.0", "Condition sampled once."),))
     elif logic_tpe == ProceduralLogicType.SampledValue:
@@ -859,6 +891,13 @@ def get_procedural_code_field_pairs(
             ("target_terminal", "target_terminal_index"),
             ("initial_closed", "initial_closed"),
             ("command_closed", "command_closed"),
+        ))
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        pairs = list((
+            ("output", "output_var_name"),
+            ("direction", "direction_expr"),
+            ("delay", "step_delay"),
+            ("maximum_step", "maximum_step"),
         ))
     elif logic_tpe == ProceduralLogicType.FixedSample:
         pairs = list((("output", "output_var_name"), ("condition", "condition_expr")))
@@ -1065,6 +1104,8 @@ def get_procedural_logic_summary(logic_tpe: ProceduralLogicType) -> str:
         result: str = "Preserve a conditional source-model diagnostic."
     elif logic_tpe == ProceduralLogicType.DelayedSwitchEvent:
         result = "Schedule one delayed switch command on a guarded rising edge."
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        result = "Change an integer step after a sustained directional request."
     elif logic_tpe == ProceduralLogicType.FixedSample:
         result = "Sample a condition once during initialization and retain it."
     elif logic_tpe == ProceduralLogicType.SampledValue:
@@ -1742,6 +1783,8 @@ def get_procedural_expression_variables(entry: ProceduralLogicBase) -> List[Var]
             entry.trigger_expr,
             entry.delay_expr,
         )))
+    elif isinstance(entry, DelayedStepControlLogic):
+        expressions.append(entry.direction_expr)
     elif isinstance(entry, FixedSampleLogic):
         expressions.append(entry.condition_expr)
     elif isinstance(entry, SampledValueLogic):
@@ -1933,6 +1976,14 @@ def build_runtime_logic_entry(draft: ProceduralLogicDraft,
             target_terminal_index=get_required_integer(draft, "target_terminal_index"),
             initial_closed=get_required_boolean(draft, "initial_closed"),
             command_closed=get_required_boolean(draft, "command_closed"),
+            name=name,
+        )
+    elif tpe == ProceduralLogicType.DelayedStepControl:
+        result = DelayedStepControlLogic(
+            output_var_name=get_required_field_value(draft, "output_var_name"),
+            direction_expr=get_required_expression(draft, "direction_expr", namespace),
+            step_delay=get_required_float(draft, "step_delay"),
+            maximum_step=get_required_integer(draft, "maximum_step"),
             name=name,
         )
     elif tpe == ProceduralLogicType.FixedSample:

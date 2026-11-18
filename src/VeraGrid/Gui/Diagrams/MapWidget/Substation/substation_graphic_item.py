@@ -20,11 +20,12 @@ from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor impo
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.gui_functions import add_menu_entry, translate_context_menu_text
 from VeraGrid.Gui.messages import yes_no_question, info_msg
-from VeraGrid.Gui.general_dialogues import InputNumberDialogue, CheckListDialogue
+from VeraGrid.Gui.general_dialogues import InputNumberDialogue, CheckListDialogue, ElementsDialogue
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.voltage_level_graphic_item import VoltageLevelGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget import schematic_widget
+from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, BRANCH_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices import VoltageLevel
@@ -635,9 +636,6 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
         :param voltage_levels: List of voltage levels associated with the substation
         :param dialog_title: Title for the dialog
         """
-        from VeraGrid.Gui.general_dialogues import ElementsDialogue
-        from VeraGridEngine.Devices.Parents.editable_device import GCProp
-
         # Combine all devices
         all_devices = devices + buses + voltage_levels
 

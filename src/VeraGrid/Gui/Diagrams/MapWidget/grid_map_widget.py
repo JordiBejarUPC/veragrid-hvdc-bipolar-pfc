@@ -344,12 +344,40 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
-        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"), icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_substations_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png",
+                          function_ptr=self.show_settings)
         menu.addSeparator()
-        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
+                          function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
+                          function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
+                          function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
+                          icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+
+        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
+                          icon_path=":/Icons/icons/assign_to_profile.png",
+                          function_ptr=self.gui.consolidate_diagram_coordinates)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"),
+                          icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png",
+                          function_ptr=self.gui.color_substations_by)
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png",
+                          function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png",
+                          function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png",
+                          function_ptr=self.show_video_settings)
 
     def show_settings(self) -> None:
         """Open the settings window owned by this map editor.
@@ -1169,38 +1197,42 @@ class GridMapWidget(BaseDiagramWidget):
         """
         # first pass: create substations
         for category, points_group in diagram.data.items():
+            try:
+                category_enum: DeviceType = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.SubstationDevice.value:
+            if category_enum == DeviceType.SubstationDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_substation(api_object=location.api_object,
                                             lon=location.longitude,
                                             lat=location.latitude)
 
-            elif category == DeviceType.GeneratorDevice.value:
+            elif category_enum == DeviceType.GeneratorDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_generator(api_object=location.api_object,
                                            lon=location.longitude,
                                            lat=location.latitude)
 
-            elif category == DeviceType.BatteryDevice.value:
+            elif category_enum == DeviceType.BatteryDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_battery(api_object=location.api_object,
                                          lon=location.longitude,
                                          lat=location.latitude)
 
-            elif category == DeviceType.LoadDevice.value:
+            elif category_enum == DeviceType.LoadDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_load(api_object=location.api_object,
                                       lon=location.longitude,
                                       lat=location.latitude)
 
-            elif category == DeviceType.StaticGeneratorDevice.value:
+            elif category_enum == DeviceType.StaticGeneratorDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_static_generator(api_object=location.api_object,
                                                   lon=location.longitude,
                                                   lat=location.latitude)
 
-            elif category == DeviceType.ExternalGridDevice.value:
+            elif category_enum == DeviceType.ExternalGridDevice:
                 for idtag, location in points_group.locations.items():
                     self.add_api_external_grid(api_object=location.api_object,
                                                lon=location.longitude,
@@ -1208,8 +1240,12 @@ class GridMapWidget(BaseDiagramWidget):
 
         # second pass: create the rest of devices
         for category, points_group in diagram.data.items():
+            try:
+                category_enum = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.VoltageLevelDevice.value:
+            if category_enum == DeviceType.VoltageLevelDevice:
                 for idtag, location in points_group.locations.items():
                     if location.api_object.substation:
                         objectSubs = location.api_object.substation
@@ -1225,25 +1261,25 @@ class GridMapWidget(BaseDiagramWidget):
                             warn(f'No substation graphic found for Voltage level: '
                                  f'{location.api_object.name} :: {location.api_object.idtag}')
 
-            elif category == DeviceType.LineDevice.value:
+            elif category_enum == DeviceType.LineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: Line = location.api_object
                     self.add_api_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.DCLineDevice.value:
+            elif category_enum == DeviceType.DCLineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: DcLine = location.api_object
                     self.add_api_dc_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.HVDCLineDevice.value:
+            elif category_enum == DeviceType.HVDCLineDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: HvdcLine = location.api_object
                     self.add_api_hvdc_line(api_object=api_object)  # no need to add to the scene
 
-            elif category == DeviceType.FluidNodeDevice.value:
+            elif category_enum == DeviceType.FluidNodeDevice:
                 pass  # TODO: implementar
 
-            elif category == DeviceType.FluidPathDevice.value:
+            elif category_enum == DeviceType.FluidPathDevice:
                 for idtag, location in points_group.locations.items():
                     api_object: FluidPath = location.api_object
                     self.add_api_fluid_path(api_object=api_object)  # no need to add to the scene
@@ -1377,8 +1413,11 @@ class GridMapWidget(BaseDiagramWidget):
                 vl_templates=dlg.get_voltage_levels()
             )
 
-            # create SE graphic
-            substation_graphics = self.add_api_substation(api_object=se_object, lat=lat, lon=lon)
+            # create SE graphic at the coordinates confirmed in the dialogue (the drop point
+            # is only the dialogue's initial suggestion), so the map matches the substation data
+            substation_graphics = self.add_api_substation(api_object=se_object,
+                                                          lat=dlg.get_latitude(),
+                                                          lon=dlg.get_longitude())
 
             # add voltage level graphics
             for vl in voltage_levels:
@@ -1389,7 +1428,8 @@ class GridMapWidget(BaseDiagramWidget):
 
             # ask to create a se diagram
             ok = yes_no_question(title=self.tr("create substation diagram"),
-                                 text=self.tr("Do you want to finalize the editing of the substation in the schematic?"))
+                                 text=self.tr(
+                                     "Do you want to finalize the editing of the substation in the schematic?"))
 
             if ok:
                 self.new_substation_diagram(substation=se_object)
@@ -1924,9 +1964,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Update lengths?'),
                              text=self.tr('Do you want to update lengths of lines? \n'
-                                  'IMPORTANT: This will take into account every movement of substation and line '
-                                  'locations. If you are unsure of the effects of this updating, click no and perform '
-                                  'the individual length update in a new map or in the specific line.'))
+                                          'IMPORTANT: This will take into account every movement of substation and line '
+                                          'locations. If you are unsure of the effects of this updating, click no and perform '
+                                          'the individual length update in a new map or in the specific line.'))
         if ok:
             line_graphics_dict = self.graphics_manager.get_device_type_dict(DeviceType.LineDevice)
 
@@ -2099,9 +2139,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Transform waypoint to substation?'),
                              text=self.tr('Do you want to transform to substation the selected '
-                                  'waypoint? This operation will split the line at the '
-                                  'selected location, and will connect the new ends to '
-                                  'the new substation.'))
+                                          'waypoint? This operation will split the line at the '
+                                          'selected location, and will connect the new ends to '
+                                          'the new substation.'))
 
         if ok:
 
@@ -2438,8 +2478,8 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(
             text=self.tr('Do you want to delete the substation where the lines were connecting? This will'
-                 ' open the substation deletion menu, with the information of the items that would '
-                 'be removed.'), title=self.tr('Remove substation?'))
+                         ' open the substation deletion menu, with the information of the items that would '
+                         'be removed.'), title=self.tr('Remove substation?'))
         if ok:
             merging_substation = self.graphics_manager.query(elm=joint_bus.substation)
             merging_substation.remove_function_from_schematic_and_db()
@@ -2469,9 +2509,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         ok = yes_no_question(title=self.tr('Update lengths?'),
                              text=self.tr('Do you want to update lengths of lines? \n'
-                                  'IMPORTANT: This will take into account every movement of substation and line '
-                                  'locations. If you are unsure of the effects of this updating, click no and perform '
-                                  'the individual length update in a new map or in the specific line.'))
+                                          'IMPORTANT: This will take into account every movement of substation and line '
+                                          'locations. If you are unsure of the effects of this updating, click no and perform '
+                                          'the individual length update in a new map or in the specific line.'))
         if ok:
 
             for line_graphic in line_graphics_list:
@@ -2530,13 +2570,15 @@ class GridMapWidget(BaseDiagramWidget):
             msg = QMessageBox()
             msg.setIcon(QMessageBox.Icon.Warning)
             msg.setText(
-                self.tr("No suitable voltage level ({voltage:.2f} kV) found in substation \"{substation_name}\".").format(
+                self.tr(
+                    "No suitable voltage level ({voltage:.2f} kV) found in substation \"{substation_name}\".").format(
                     voltage=vnom,
                     substation_name=substation_api.name,
                 )
             )
             msg.setInformativeText(
-                self.tr("The line cannot be connected. Please ensure the target substation has a bus with a matching nominal voltage.")
+                self.tr(
+                    "The line cannot be connected. Please ensure the target substation has a bus with a matching nominal voltage.")
             )
             msg.setWindowTitle(self.tr("Connection Error"))
             exec_dialog_safely(dialog=msg)
@@ -2724,7 +2766,6 @@ class GridMapWidget(BaseDiagramWidget):
         self.gui.show_info_toast(
             f'{line1.name} ({line1.length:.3f}km) and {line2.name} ({line2.length:.3f}km) created. {line_api.name} removed.'
         )
-
 
     def create_t_joint_to_substation(self):
         """

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMous
 from PySide6.QtSvg import QSvgGenerator
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES, BRANCH_TYPES
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.line import Line
@@ -77,7 +78,7 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
-from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
+from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question, info_msg
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (
@@ -766,26 +767,57 @@ class SchematicWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
+        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png",
+                          function_ptr=self.show_settings)
+        menu.addSeparator()
+
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png", function_ptr=self.show_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png", function_ptr=self.expand_and_center_nodes)
-        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png", function_ptr=self.shrink_and_center_nodes)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
+                          function_ptr=self.zoom_in)
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
+                          function_ptr=self.zoom_out)
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
+                          function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png",
+                          function_ptr=self.expand_and_center_nodes)
+        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png",
+                          function_ptr=self.shrink_and_center_nodes)
+
+        menu.addSeparator()
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
+                          icon_path=":/Icons/icons/assign_to_profile.png",
+                          function_ptr=self.gui.consolidate_diagram_coordinates)
+        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"),
+                          icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
         gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"), icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
         gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"), icon_path=":/Icons/icons/move_bus.png", function_ptr=self.correct_selected_buses_location)
         gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"), icon_path=":/Icons/icons/fix.png", function_ptr=self.repair_diagram)
         gf.add_menu_entry(menu=menu, text=self.tr("Rotate"), icon_path=":/Icons/icons/undo.png", function_ptr=self.rotate_diagram)
+
         branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"), function_ptr=self.set_reticular_branch_style)
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"), function_ptr=self.set_straight_branch_style)
+
         gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"), icon_path=":/Icons/icons/uncheck_all.png", function_ptr=self.disable_all_results_tags)
         gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"), icon_path=":/Icons/icons/check_all.png", function_ptr=self.enable_all_results_tags)
-        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"), icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
+
+        menu.addSeparator()
         gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_buses_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_lines_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.select_buses_by)
         gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"), icon_path=":/Icons/icons/highlight2.png", function_ptr=self.clear_big_bus_markers)
         menu.addSeparator()
-        BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
+
+        # The canvas owns these commands, so they remain available without MainWindow actions.
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
+        menu.addSeparator()
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
+
 
     def show_settings(self) -> None:
         """Open the settings window owned by this schematic editor.
@@ -1282,8 +1314,12 @@ class SchematicWidget(BaseDiagramWidget):
 
         # add node-like elements first
         for category, points_group in category_items:
+            try:
+                category_enum: DeviceType = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.BusDevice.value:
+            if category_enum == DeviceType.BusDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1314,7 +1350,7 @@ class SchematicWidget(BaseDiagramWidget):
                         # bus_dict[idtag] = graphic_object
                         self.graphics_manager.add_device(elm=location.api_object, graphic=graphic_object)
 
-            elif category == DeviceType.FluidNodeDevice.value:
+            elif category_enum == DeviceType.FluidNodeDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1351,8 +1387,12 @@ class SchematicWidget(BaseDiagramWidget):
 
         # add 3W transformers after the node devices
         for category, points_group in category_items:
+            try:
+                category_enum = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.Transformer3WDevice.value:
+            if category_enum == DeviceType.Transformer3WDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1406,7 +1446,7 @@ class SchematicWidget(BaseDiagramWidget):
                         # graphic_object.update_conn()
                         self.graphics_manager.add_device(elm=elm, graphic=graphic_object)
 
-            elif category == DeviceType.TransformerNwDevice.value:
+            elif category_enum == DeviceType.TransformerNwDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1441,8 +1481,12 @@ class SchematicWidget(BaseDiagramWidget):
 
         # add the rest of the branches
         for category, points_group in category_items:
+            try:
+                category_enum = DeviceType(category)
+            except ValueError:
+                category_enum = DeviceType.NoDevice
 
-            if category == DeviceType.LineDevice.value:
+            if category_enum == DeviceType.LineDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1451,7 +1495,7 @@ class SchematicWidget(BaseDiagramWidget):
                                       draw_labels=location.draw_labels,
                                       logger=logger)
 
-            elif category == DeviceType.DCLineDevice.value:
+            elif category_enum == DeviceType.DCLineDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1460,7 +1504,7 @@ class SchematicWidget(BaseDiagramWidget):
                                          draw_labels=location.draw_labels,
                                          logger=logger)
 
-            elif category == DeviceType.HVDCLineDevice.value:
+            elif category_enum == DeviceType.HVDCLineDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1469,7 +1513,7 @@ class SchematicWidget(BaseDiagramWidget):
                                       draw_labels=location.draw_labels,
                                       logger=logger)
 
-            elif category == DeviceType.VscDevice.value:
+            elif category_enum == DeviceType.VscDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1481,7 +1525,7 @@ class SchematicWidget(BaseDiagramWidget):
                                      r=location.r,
                                      logger=logger)
 
-            elif category == DeviceType.UpfcDevice.value:
+            elif category_enum == DeviceType.UpfcDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1490,7 +1534,7 @@ class SchematicWidget(BaseDiagramWidget):
                                       draw_labels=location.draw_labels,
                                       logger=logger)
 
-            elif category == DeviceType.Transformer2WDevice.value:
+            elif category_enum == DeviceType.Transformer2WDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1499,7 +1543,7 @@ class SchematicWidget(BaseDiagramWidget):
                                              draw_labels=location.draw_labels,
                                              logger=logger)
 
-            elif category == DeviceType.SeriesReactanceDevice.value:
+            elif category_enum == DeviceType.SeriesReactanceDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1508,7 +1552,7 @@ class SchematicWidget(BaseDiagramWidget):
                                                   draw_labels=location.draw_labels,
                                                   logger=logger)
 
-            elif category == DeviceType.SwitchDevice.value:
+            elif category_enum == DeviceType.SwitchDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1517,7 +1561,7 @@ class SchematicWidget(BaseDiagramWidget):
                                         draw_labels=location.draw_labels,
                                         logger=logger)
 
-            elif category == DeviceType.WindingDevice.value:
+            elif category_enum == DeviceType.WindingDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -1533,7 +1577,7 @@ class SchematicWidget(BaseDiagramWidget):
                             graphic_object.redraw()
                         self.graphics_manager.add_device(elm=location.api_object, graphic=graphic_object)
 
-            elif category == DeviceType.FluidPathDevice.value:
+            elif category_enum == DeviceType.FluidPathDevice:
 
                 location_items = list(points_group.locations.items())
 
@@ -2871,7 +2915,7 @@ class SchematicWidget(BaseDiagramWidget):
                 loc.y = y_pos
                 graphic_object.set_position(x_pos, y_pos)
             else:
-                loc = loc
+                pass
 
         self.center_nodes()
 
@@ -3546,14 +3590,12 @@ class SchematicWidget(BaseDiagramWidget):
         for i, winding in enumerate(elm.windings[:trn_graphic_object.n_windings]):
             terminal_bus = winding.bus_from
             port = self.find_port(bus=terminal_bus)
-            if port is None:
-                continue
-
-            conn = WindingGraphicItem(from_port=trn_graphic_object.terminals[i],
-                                      to_port=port,
-                                      editor=self)
-            trn_graphic_object.set_connection(i=i, bus=terminal_bus, conn=conn, set_voltage=set_voltage)
-            self.update_diagram_element(device=conn._api_object, graphic_object=conn)
+            if port is not None:
+                conn = WindingGraphicItem(from_port=trn_graphic_object.terminals[i],
+                                          to_port=port,
+                                          editor=self)
+                trn_graphic_object.set_connection(i=i, bus=terminal_bus, conn=conn, set_voltage=set_voltage)
+                self.update_diagram_element(device=conn._api_object, graphic_object=conn)
 
         self.update_diagram_element(device=elm,
                                     x=elm.x,
@@ -4311,25 +4353,21 @@ class SchematicWidget(BaseDiagramWidget):
         """
         for transformer in self.circuit.transformers3w:
             graphic_object = self._query_transformer3w_graphic(transformer)
-            if graphic_object is None:
-                continue
-
-            for i, conn in enumerate(graphic_object.connection_lines):
-                if conn is None:
-                    graphic_object.set_winding_color(i, graphic_object.color)
-                else:
-                    graphic_object.set_winding_color(i, conn._route_item.pen().color())
+            if graphic_object is not None:
+                for i, conn in enumerate(graphic_object.connection_lines):
+                    if conn is None:
+                        graphic_object.set_winding_color(i, graphic_object.color)
+                    else:
+                        graphic_object.set_winding_color(i, conn._route_item.pen().color())
 
         for transformer in self.circuit.transformers_nw:
             graphic_object = self._query_transformer_nw_graphic(transformer)
-            if graphic_object is None:
-                continue
-
-            for i, conn in enumerate(graphic_object.connection_lines):
-                if conn is None:
-                    graphic_object.set_winding_color(i, graphic_object.color)
-                else:
-                    graphic_object.set_winding_color(i, conn._route_item.pen().color())
+            if graphic_object is not None:
+                for i, conn in enumerate(graphic_object.connection_lines):
+                    if conn is None:
+                        graphic_object.set_winding_color(i, graphic_object.color)
+                    else:
+                        graphic_object.set_winding_color(i, conn._route_item.pen().color())
 
     def _get_voltage_result_color(self,
                                   value: float,
@@ -4419,25 +4457,23 @@ class SchematicWidget(BaseDiagramWidget):
 
         for i, bus in enumerate(self.circuit.buses):
             graphic_object = self._query_bus_graphic(bus)
-            if graphic_object is None:
-                continue
-
-            if bus_active[i]:
-                graphic_object.set_values(i=i,
-                                          Vm=vabs[i],
-                                          Va=vang[i],
-                                          P=Sbus[i].real if Sbus is not None else None,
-                                          Q=Sbus[i].imag if Sbus is not None else None,
-                                          tpe=bus_types[int(types[i])] if types is not None else None)
-                if apply_result_coloring:
-                    graphic_object.set_tile_color(self._get_voltage_result_color(vnorm[i], cmap, voltage_cmap))
+            if graphic_object is not None:
+                if bus_active[i]:
+                    graphic_object.set_values(i=i,
+                                              Vm=vabs[i],
+                                              Va=vang[i],
+                                              P=Sbus[i].real if Sbus is not None else None,
+                                              Q=Sbus[i].imag if Sbus is not None else None,
+                                              tpe=bus_types[int(types[i])] if types is not None else None)
+                    if apply_result_coloring:
+                        graphic_object.set_tile_color(self._get_voltage_result_color(vnorm[i], cmap, voltage_cmap))
+                    else:
+                        graphic_object.update_color()
+                    if use_flow_based_width:
+                        graphic_object.change_size(w=graphic_object.w)
                 else:
-                    graphic_object.update_color()
-                if use_flow_based_width:
-                    graphic_object.change_size(w=graphic_object.w)
-            else:
-                graphic_object.set_tile_color(QColor(115, 115, 115, 255))
-                graphic_object.clear_label()
+                    graphic_object.set_tile_color(QColor(115, 115, 115, 255))
+                    graphic_object.clear_label()
 
     def _colour_branch_results(self,
                                Sf: CxVec | None,
@@ -4494,68 +4530,67 @@ class SchematicWidget(BaseDiagramWidget):
         ph = np.array([0, 1, 2])
         for i, branch in enumerate(self.circuit.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
             graphic_object = self._query_line_graphic(branch)
-            if graphic_object is None:
-                continue
+            if graphic_object is not None:
 
-            if br_active[i]:
-                if is_three_phase:
-                    k_idx = 3 * i + ph
-                    l_color_val = max(lnorm[k_idx])
-                    tooltip = str(i) + ': ' + branch.name
+                if br_active[i]:
+                    if is_three_phase:
+                        k_idx = 3 * i + ph
+                        l_color_val = max(lnorm[k_idx])
+                        tooltip = str(i) + ': ' + branch.name
 
-                    for ph_idx, pname in enumerate(['a', 'b', 'c']):
-                        k = 3 * i + ph_idx
-                        tooltip += f'\n{loading_label} {pname}: {lnorm[k] * 100:10.4f} [%]'
-                        tooltip += f'\nPf {pname}:\t{Sf[k]:10.4f} [MVA]'
+                        for ph_idx, pname in enumerate(['a', 'b', 'c']):
+                            k = 3 * i + ph_idx
+                            tooltip += f'\n{loading_label} {pname}: {lnorm[k] * 100:10.4f} [%]'
+                            tooltip += f'\nPf {pname}:\t{Sf[k]:10.4f} [MVA]'
+                            if St is not None:
+                                tooltip += f'\nPt {pname}:\t{St[k]:10.4f} [MVA]'
+                            if losses is not None:
+                                tooltip += f'\nLoss {pname}:\t{losses[k]:10.4f} [MVA]'
+                            if branch.device_type == DeviceType.Transformer2WDevice:
+                                if ma is not None:
+                                    ma_idx = _get_branch_result_index(i, ph_idx, ma, is_three_phase=True)
+                                    tooltip += f'\ntap module {pname}:\t{ma[ma_idx]:10.4f}'
+                                if tau is not None:
+                                    tau_idx = _get_branch_result_index(i, ph_idx, tau, is_three_phase=True)
+                                    tooltip += f'\ntap angle {pname}:\t{tau[tau_idx]:10.4f} [rad]'
+                            tooltip += "\n"
+                        sf_norm = max(sf_abs[k_idx]) / max(max_flow, 1e-20)
+                        arrow_sf = Sf[k_idx].sum()
+                        arrow_st = St[k_idx].sum() if St is not None else None
+                    else:
+                        l_color_val = lnorm[i]
+                        tooltip = str(i) + ': ' + branch.name
+                        tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(lnorm[i] * 100) + ' [%]'
+                        tooltip += '\nPower (from):\t' + "{:10.4f}".format(Sf[i]) + ' [MVA]'
                         if St is not None:
-                            tooltip += f'\nPt {pname}:\t{St[k]:10.4f} [MVA]'
+                            tooltip += '\nPower (to):\t' + "{:10.4f}".format(St[i]) + ' [MVA]'
                         if losses is not None:
-                            tooltip += f'\nLoss {pname}:\t{losses[k]:10.4f} [MVA]'
+                            tooltip += '\nLosses:\t\t' + "{:10.4f}".format(losses[i]) + ' [MVA]'
                         if branch.device_type == DeviceType.Transformer2WDevice:
                             if ma is not None:
-                                ma_idx = _get_branch_result_index(i, ph_idx, ma, is_three_phase=True)
-                                tooltip += f'\ntap module {pname}:\t{ma[ma_idx]:10.4f}'
+                                tooltip += '\ntap module:\t' + "{:10.4f}".format(ma[i])
                             if tau is not None:
-                                tau_idx = _get_branch_result_index(i, ph_idx, tau, is_three_phase=True)
-                                tooltip += f'\ntap angle {pname}:\t{tau[tau_idx]:10.4f} [rad]'
-                        tooltip += "\n"
-                    sf_norm = max(sf_abs[k_idx]) / max(max_flow, 1e-20)
-                    arrow_sf = Sf[k_idx].sum()
-                    arrow_st = St[k_idx].sum() if St is not None else None
-                else:
-                    l_color_val = lnorm[i]
-                    tooltip = str(i) + ': ' + branch.name
-                    tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(lnorm[i] * 100) + ' [%]'
-                    tooltip += '\nPower (from):\t' + "{:10.4f}".format(Sf[i]) + ' [MVA]'
-                    if St is not None:
-                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(St[i]) + ' [MVA]'
-                    if losses is not None:
-                        tooltip += '\nLosses:\t\t' + "{:10.4f}".format(losses[i]) + ' [MVA]'
-                    if branch.device_type == DeviceType.Transformer2WDevice:
-                        if ma is not None:
-                            tooltip += '\ntap module:\t' + "{:10.4f}".format(ma[i])
-                        if tau is not None:
-                            tooltip += '\ntap angle:\t' + "{:10.4f}".format(tau[i]) + ' rad'
-                    sf_norm = sf_abs[i] / max(max_flow, 1e-20)
-                    arrow_sf = Sf[i]
-                    arrow_st = St[i] if St is not None else None
+                                tooltip += '\ntap angle:\t' + "{:10.4f}".format(tau[i]) + ' rad'
+                        sf_norm = sf_abs[i] / max(max_flow, 1e-20)
+                        arrow_sf = Sf[i]
+                        arrow_st = St[i] if St is not None else None
 
-                width = int(np.floor(min_branch_width + sf_norm * (max_branch_width - min_branch_width))) \
-                    if use_flow_based_width else graphic_object.pen_width
-                color = self._get_branch_result_color(l_color_val,
-                                                      cmap,
-                                                      loading_cmap,
-                                                      branch.get_max_bus_nominal_voltage())
-                graphic_object.setToolTipText(tooltip)
-                graphic_object.set_colour(color, width, Qt.PenStyle.SolidLine)
-                if isinstance(graphic_object, LineGraphicTemplateItem):
-                    graphic_object.set_arrows_with_power(Sf=arrow_sf, St=arrow_st)
-            else:
-                width = graphic_object.pen_width
-                graphic_object.set_pen(QPen(QColor(115, 115, 115, 255), width, Qt.PenStyle.DashLine))
-                graphic_object.setToolTipText("")
-                if isinstance(graphic_object, LineGraphicTemplateItem):
-                    graphic_object.set_arrows_with_power(Sf=None, St=None)
+                    width = int(np.floor(min_branch_width + sf_norm * (max_branch_width - min_branch_width))) \
+                        if use_flow_based_width else graphic_object.pen_width
+                    color = self._get_branch_result_color(l_color_val,
+                                                          cmap,
+                                                          loading_cmap,
+                                                          branch.get_max_bus_nominal_voltage())
+                    graphic_object.setToolTipText(tooltip)
+                    graphic_object.set_colour(color, width, Qt.PenStyle.SolidLine)
+                    if isinstance(graphic_object, LineGraphicTemplateItem):
+                        graphic_object.set_arrows_with_power(Sf=arrow_sf, St=arrow_st)
+                else:
+                    width = graphic_object.pen_width
+                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255), width, Qt.PenStyle.DashLine))
+                    graphic_object.setToolTipText("")
+                    if isinstance(graphic_object, LineGraphicTemplateItem):
+                        graphic_object.set_arrows_with_power(Sf=None, St=None)
 
         self._sync_multiwinding_transformer_result_colours()
         return max_flow
@@ -4602,46 +4637,45 @@ class SchematicWidget(BaseDiagramWidget):
 
         for i, elm in enumerate(self.circuit.vsc_devices):
             graphic_object = self._query_vsc_graphic(elm)
-            if graphic_object is None:
-                continue
+            if graphic_object is not None:
 
-            if vsc_active[i]:
-                width = int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
-                                     (max_branch_width - min_branch_width))) \
-                    if use_flow_based_width else graphic_object.pen_width
-                style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
-                color = self._get_branch_result_color(abs(vsc_loading[i]),
-                                                      cmap,
-                                                      loading_cmap,
-                                                      elm.get_max_bus_nominal_voltage()) \
-                    if elm.active else QColor(115, 115, 115, 255)
+                if vsc_active[i]:
+                    width = int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
+                                         (max_branch_width - min_branch_width))) \
+                        if use_flow_based_width else graphic_object.pen_width
+                    style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
+                    color = self._get_branch_result_color(abs(vsc_loading[i]),
+                                                          cmap,
+                                                          loading_cmap,
+                                                          elm.get_max_bus_nominal_voltage()) \
+                        if elm.active else QColor(115, 115, 115, 255)
 
-                tooltip = str(i) + ': ' + elm.name
-                tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(vsc_loading[i]) * 100) + ' [%]'
-                tooltip += '\nPower (from):\t' + "{:10.4f}".format(vsc_Pf[i]) + ' [MW]'
+                    tooltip = str(i) + ': ' + elm.name
+                    tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(vsc_loading[i]) * 100) + ' [%]'
+                    tooltip += '\nPower (from):\t' + "{:10.4f}".format(vsc_Pf[i]) + ' [MW]'
 
-                if vsc_Qt is None:
-                    if vsc_losses is not None:
-                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
-                        tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                        graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=0.0)
+                    if vsc_Qt is None:
+                        if vsc_losses is not None:
+                            tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
+                            tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
+                            graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=0.0)
+                        else:
+                            graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=0.0)
                     else:
-                        graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=0.0)
+                        if vsc_losses is not None:
+                            tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
+                            tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Qt[i]) + ' [Mvar]'
+                            tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
+                            graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=vsc_Qt[i])
+                        else:
+                            graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=vsc_Qt[i])
+
+                    graphic_object.setToolTipText(tooltip)
+                    graphic_object.set_colour(color, width, style)
                 else:
-                    if vsc_losses is not None:
-                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
-                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Qt[i]) + ' [Mvar]'
-                        tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                        graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=vsc_Qt[i])
-                    else:
-                        graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=vsc_Qt[i])
-
-                graphic_object.setToolTipText(tooltip)
-                graphic_object.set_colour(color, width, style)
-            else:
-                graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
-                                            graphic_object.pen_width,
-                                            Qt.PenStyle.DashLine))
+                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
+                                                graphic_object.pen_width,
+                                                Qt.PenStyle.DashLine))
 
     def _colour_hvdc_results(self,
                              hvdc_Pf: Vec | None,
@@ -4683,37 +4717,36 @@ class SchematicWidget(BaseDiagramWidget):
 
         for i, elm in enumerate(self.circuit.hvdc_lines):
             graphic_object = self._query_hvdc_graphic(elm)
-            if graphic_object is None:
-                continue
+            if graphic_object is not None:
 
-            if hvdc_active[i]:
-                width = int(np.floor(min_branch_width + hvdc_sending_power_norm[i] *
-                                     (max_branch_width - min_branch_width))) \
-                    if use_flow_based_width else graphic_object.pen_width
-                style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
-                color = self._get_branch_result_color(abs(hvdc_loading[i]),
-                                                      cmap,
-                                                      loading_cmap,
-                                                      elm.get_max_bus_nominal_voltage()) \
-                    if elm.active else QColor(115, 115, 115, 255)
+                if hvdc_active[i]:
+                    width = int(np.floor(min_branch_width + hvdc_sending_power_norm[i] *
+                                         (max_branch_width - min_branch_width))) \
+                        if use_flow_based_width else graphic_object.pen_width
+                    style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
+                    color = self._get_branch_result_color(abs(hvdc_loading[i]),
+                                                          cmap,
+                                                          loading_cmap,
+                                                          elm.get_max_bus_nominal_voltage()) \
+                        if elm.active else QColor(115, 115, 115, 255)
 
-                tooltip = str(i) + ': ' + elm.name
-                tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(hvdc_loading[i]) * 100) + ' [%]'
-                tooltip += '\nPower (from):\t' + "{:10.4f}".format(hvdc_Pf[i]) + ' [MW]'
+                    tooltip = str(i) + ': ' + elm.name
+                    tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(hvdc_loading[i]) * 100) + ' [%]'
+                    tooltip += '\nPower (from):\t' + "{:10.4f}".format(hvdc_Pf[i]) + ' [MW]'
 
-                if hvdc_losses is not None:
-                    tooltip += '\nPower (to):\t' + "{:10.4f}".format(hvdc_Pt[i]) + ' [MW]'
-                    tooltip += '\nLosses: \t\t' + "{:10.4f}".format(hvdc_losses[i]) + ' [MW]'
-                    graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_Pf[i], Pt=hvdc_Pt[i])
+                    if hvdc_losses is not None:
+                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(hvdc_Pt[i]) + ' [MW]'
+                        tooltip += '\nLosses: \t\t' + "{:10.4f}".format(hvdc_losses[i]) + ' [MW]'
+                        graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_Pf[i], Pt=hvdc_Pt[i])
+                    else:
+                        graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_Pf[i], Pt=-hvdc_Pf[i])
+
+                    graphic_object.setToolTipText(tooltip)
+                    graphic_object.set_colour(color, width, style)
                 else:
-                    graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_Pf[i], Pt=-hvdc_Pf[i])
-
-                graphic_object.setToolTipText(tooltip)
-                graphic_object.set_colour(color, width, style)
-            else:
-                graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
-                                            graphic_object.pen_width,
-                                            Qt.PenStyle.DashLine))
+                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
+                                                graphic_object.pen_width,
+                                                Qt.PenStyle.DashLine))
 
     def _colour_fluid_path_results(self, fluid_path_flow: Vec | None) -> None:
         """
@@ -5827,29 +5860,27 @@ class SchematicWidget(BaseDiagramWidget):
 
         for i, bus in enumerate(self.circuit.buses):
             graphic_object = self._query_bus_graphic(bus)
-            if graphic_object is None:
-                continue
-
-            if bus_active[i]:
-                graphic_object.set_values_3ph(i=i,
-                                              VmA=VmA[i], VmB=VmB[i], VmC=VmC[i],
-                                              VaA=VaA[i], VaB=VaB[i], VaC=VaC[i],
-                                              tpe=bus_types[int(types[i])])
-                vals_nz = [v for v in [VmA[i], VmB[i], VmC[i]] if v != 0.0]
-                if vals_nz:
-                    worst_umax = max(vals_nz)
-                    worst_umin = min(vals_nz)
-                    worst_u = worst_umax if abs(worst_umax - 1.0) > abs(1.0 - worst_umin) else worst_umin
+            if graphic_object is not None:
+                if bus_active[i]:
+                    graphic_object.set_values_3ph(i=i,
+                                                  VmA=VmA[i], VmB=VmB[i], VmC=VmC[i],
+                                                  VaA=VaA[i], VaB=VaB[i], VaC=VaC[i],
+                                                  tpe=bus_types[int(types[i])])
+                    vals_nz = [v for v in [VmA[i], VmB[i], VmC[i]] if v != 0.0]
+                    if vals_nz:
+                        worst_umax = max(vals_nz)
+                        worst_umin = min(vals_nz)
+                        worst_u = worst_umax if abs(worst_umax - 1.0) > abs(1.0 - worst_umin) else worst_umin
+                    else:
+                        worst_u = 0.0
+                    graphic_object.set_tile_color(
+                        self._get_voltage_result_color((worst_u - vmin) / vrng, cmap, voltage_cmap)
+                    )
+                    if use_flow_based_width:
+                        graphic_object.change_size(w=graphic_object.w)
                 else:
-                    worst_u = 0.0
-                graphic_object.set_tile_color(
-                    self._get_voltage_result_color((worst_u - vmin) / vrng, cmap, voltage_cmap)
-                )
-                if use_flow_based_width:
-                    graphic_object.change_size(w=graphic_object.w)
-            else:
-                graphic_object.set_tile_color(QColor(115, 115, 115, 255))
-                graphic_object.clear_label()
+                    graphic_object.set_tile_color(QColor(115, 115, 115, 255))
+                    graphic_object.clear_label()
 
     def _colour_vsc_results_3ph(self,
                                 vsc_Pf: Vec | None,
@@ -5901,37 +5932,36 @@ class SchematicWidget(BaseDiagramWidget):
         vsc_sending_power_norm = np.abs(vsc_PtA + 1j * vsc_QtA) / (max_flow + 1e-20)
         for i, elm in enumerate(self.circuit.vsc_devices):
             graphic_object = self._query_vsc_graphic(elm)
-            if graphic_object is None:
-                continue
+            if graphic_object is not None:
 
-            if vsc_active[i]:
-                width = int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
-                                     (max_branch_width - min_branch_width))) \
-                    if use_flow_based_width else graphic_object.pen_width
-                style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
-                color = self._get_branch_result_color(abs(vsc_loading[i]),
-                                                      cmap,
-                                                      loading_cmap,
-                                                      elm.get_max_bus_nominal_voltage()) \
-                    if elm.active else QColor(115, 115, 115, 255)
-                tooltip = str(i) + ': ' + elm.name
-                tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(vsc_loading[i]) * 100) + ' [%]'
-                tooltip += '\nPower DC (from):\t' + "{:10.4f}".format(vsc_Pf[i]) + ' [MW]'
-                tooltip += '\nPower A (to):\t' + "{:10.4f}".format(vsc_PtA[i]) + ' [MW]'
-                tooltip += '\nPower B (to):\t' + "{:10.4f}".format(vsc_PtB[i]) + ' [MW]'
-                tooltip += '\nPower C (to):\t' + "{:10.4f}".format(vsc_PtC[i]) + ' [MW]'
-                tooltip += '\nPower A (to):\t' + "{:10.4f}".format(vsc_QtA[i]) + ' [Mvar]'
-                tooltip += '\nPower B (to):\t' + "{:10.4f}".format(vsc_QtB[i]) + ' [Mvar]'
-                tooltip += '\nPower C (to):\t' + "{:10.4f}".format(vsc_QtC[i]) + ' [Mvar]'
-                tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
-                                                     St=vsc_PtA[i] + 1j * vsc_QtA[i])
-                graphic_object.setToolTipText(tooltip)
-                graphic_object.set_colour(color, width, style)
-            else:
-                graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
-                                            graphic_object.pen_width,
-                                            Qt.PenStyle.DashLine))
+                if vsc_active[i]:
+                    width = int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
+                                         (max_branch_width - min_branch_width))) \
+                        if use_flow_based_width else graphic_object.pen_width
+                    style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
+                    color = self._get_branch_result_color(abs(vsc_loading[i]),
+                                                          cmap,
+                                                          loading_cmap,
+                                                          elm.get_max_bus_nominal_voltage()) \
+                        if elm.active else QColor(115, 115, 115, 255)
+                    tooltip = str(i) + ': ' + elm.name
+                    tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(vsc_loading[i]) * 100) + ' [%]'
+                    tooltip += '\nPower DC (from):\t' + "{:10.4f}".format(vsc_Pf[i]) + ' [MW]'
+                    tooltip += '\nPower A (to):\t' + "{:10.4f}".format(vsc_PtA[i]) + ' [MW]'
+                    tooltip += '\nPower B (to):\t' + "{:10.4f}".format(vsc_PtB[i]) + ' [MW]'
+                    tooltip += '\nPower C (to):\t' + "{:10.4f}".format(vsc_PtC[i]) + ' [MW]'
+                    tooltip += '\nPower A (to):\t' + "{:10.4f}".format(vsc_QtA[i]) + ' [Mvar]'
+                    tooltip += '\nPower B (to):\t' + "{:10.4f}".format(vsc_QtB[i]) + ' [Mvar]'
+                    tooltip += '\nPower C (to):\t' + "{:10.4f}".format(vsc_QtC[i]) + ' [Mvar]'
+                    tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
+                    graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
+                                                         St=vsc_PtA[i] + 1j * vsc_QtA[i])
+                    graphic_object.setToolTipText(tooltip)
+                    graphic_object.set_colour(color, width, style)
+                else:
+                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
+                                                graphic_object.pen_width,
+                                                Qt.PenStyle.DashLine))
 
     def _colour_hvdc_results_3ph(self,
                                  hvdc_PfA: Vec,
@@ -5973,34 +6003,33 @@ class SchematicWidget(BaseDiagramWidget):
         hvdc_sending_power_norm = np.abs(hvdc_PfA) / (max_flow + 1e-20)
         for i, elm in enumerate(self.circuit.hvdc_lines):
             graphic_object = self._query_hvdc_graphic(elm)
-            if graphic_object is None:
-                continue
+            if graphic_object is not None:
 
-            if hvdc_active[i]:
-                width = int(np.floor(min_branch_width + hvdc_sending_power_norm[i] *
-                                     (max_branch_width - min_branch_width))) \
-                    if use_flow_based_width else graphic_object.pen_width
-                style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
-                color = self._get_branch_result_color(abs(hvdc_loading[i]),
-                                                      cmap,
-                                                      loading_cmap,
-                                                      elm.get_max_bus_nominal_voltage()) \
-                    if elm.active else QColor(115, 115, 115, 255)
-                tooltip = str(i) + ': ' + elm.name
-                tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(hvdc_loading[i]) * 100) + ' [%]'
-                tooltip += '\nPower (from):\t' + "{:10.4f}".format(hvdc_PfA[i]) + ' [MW]'
-                if hvdc_losses is not None:
-                    tooltip += '\nPower (to):\t' + "{:10.4f}".format(hvdc_PtA[i]) + ' [MW]'
-                    tooltip += '\nLosses: \t\t' + "{:10.4f}".format(hvdc_losses[i]) + ' [MW]'
-                    graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_PfA[i], Pt=hvdc_PtA[i])
+                if hvdc_active[i]:
+                    width = int(np.floor(min_branch_width + hvdc_sending_power_norm[i] *
+                                         (max_branch_width - min_branch_width))) \
+                        if use_flow_based_width else graphic_object.pen_width
+                    style = Qt.PenStyle.SolidLine if elm.active else Qt.PenStyle.DashLine
+                    color = self._get_branch_result_color(abs(hvdc_loading[i]),
+                                                          cmap,
+                                                          loading_cmap,
+                                                          elm.get_max_bus_nominal_voltage()) \
+                        if elm.active else QColor(115, 115, 115, 255)
+                    tooltip = str(i) + ': ' + elm.name
+                    tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(abs(hvdc_loading[i]) * 100) + ' [%]'
+                    tooltip += '\nPower (from):\t' + "{:10.4f}".format(hvdc_PfA[i]) + ' [MW]'
+                    if hvdc_losses is not None:
+                        tooltip += '\nPower (to):\t' + "{:10.4f}".format(hvdc_PtA[i]) + ' [MW]'
+                        tooltip += '\nLosses: \t\t' + "{:10.4f}".format(hvdc_losses[i]) + ' [MW]'
+                        graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_PfA[i], Pt=hvdc_PtA[i])
+                    else:
+                        graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_PfA[i], Pt=-hvdc_PfA[i])
+                    graphic_object.setToolTipText(tooltip)
+                    graphic_object.set_colour(color, width, style)
                 else:
-                    graphic_object.set_arrows_with_hvdc_power(Pf=hvdc_PfA[i], Pt=-hvdc_PfA[i])
-                graphic_object.setToolTipText(tooltip)
-                graphic_object.set_colour(color, width, style)
-            else:
-                graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
-                                            graphic_object.pen_width,
-                                            Qt.PenStyle.DashLine))
+                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255),
+                                                graphic_object.pen_width,
+                                                Qt.PenStyle.DashLine))
 
     def colour_results_3ph(self,
                            SbusA: CxVec,
@@ -6254,18 +6283,20 @@ class SchematicWidget(BaseDiagramWidget):
         colours = {voltage: QColor(palette[min(index, 3)]) for index, voltage in enumerate(levels)}
         for item in items:
             device = item.api_object
-            if device is None or not item.isVisible():
-                continue
-            if isinstance(item, BusGraphicItem) and colour_buses:
-                voltage = visible_buses.get(device.idtag)
-                if voltage is not None:
-                    item.set_tile_color(colours[voltage])
-            elif isinstance(item, LineGraphicTemplateItem) and colour_lines:
-                endpoints = (getattr(device, "bus_from", None), getattr(device, "bus_to", None))
-                voltages = [visible_buses[bus.idtag] for bus in endpoints
-                            if bus is not None and bus.idtag in visible_buses]
-                if voltages:
-                    item.set_colour(colours[max(voltages)], w=item.width, style=item.style)
+            if device is not None and item.isVisible():
+                if isinstance(item, BusGraphicItem) and colour_buses:
+                    voltage = visible_buses.get(device.idtag)
+                    if voltage is not None:
+                        item.set_tile_color(colours[voltage])
+                elif isinstance(item, LineGraphicTemplateItem) and colour_lines:
+                    if isinstance(device, BranchParent):
+                        endpoints = (device.bus_from, device.bus_to)
+                    else:
+                        endpoints = (None, None)
+                    voltages = [visible_buses[bus.idtag] for bus in endpoints
+                                if bus is not None and bus.idtag in visible_buses]
+                    if voltages:
+                        item.set_colour(colours[max(voltages)], w=item.width, style=item.style)
         if colour_lines:
             self._sync_multiwinding_transformer_result_colours()
 
@@ -7200,27 +7231,23 @@ class SchematicWidget(BaseDiagramWidget):
                 # Skip if graphics not found
                 if new_bus_graphic is None:
                     print(f"Warning: No graphic found for bus {new_bus.name}")
-                    continue
-                if branch_graphic is None:
+                elif branch_graphic is None:
                     print(f"Warning: No graphic found for element {element.name}")
-                    continue
-
-                # At this point the API branch has been reassigned already
-                terminal = new_bus_graphic.get_terminal()
-                if terminal is not None:
-                    terminal.reassign_terminal(
-                        graphic_obj=branch_graphic,
-                        another_terminal=bus_graphics.terminal
-                    )
-                    branch_graphic.api_object.reassign_bus(old_bus=old_bus,
-                                                           new_bus=new_bus_graphic.api_object)
-                    branch_graphic.update_ports()
-                    branch_graphic.redraw()
                 else:
-                    pass
-
-                if terminal is not None:
-                    terminal.update()
+                    # At this point the API branch has been reassigned already
+                    terminal = new_bus_graphic.get_terminal()
+                    if terminal is not None:
+                        terminal.reassign_terminal(
+                            graphic_obj=branch_graphic,
+                            another_terminal=bus_graphics.terminal
+                        )
+                        branch_graphic.api_object.reassign_bus(old_bus=old_bus,
+                                                               new_bus=new_bus_graphic.api_object)
+                        branch_graphic.update_ports()
+                        branch_graphic.redraw()
+                        terminal.update()
+                    else:
+                        pass
 
             # Finally delete the old bus
             self.delete_element_utility_function(device=bus_graphics.api_object)
@@ -7239,6 +7266,31 @@ class SchematicWidget(BaseDiagramWidget):
 
         else:
             self.gui.show_warning_toast("No conversion made...")
+
+
+def _add_devices_to_schematic_diagram(diagram: SchematicDiagram,
+                                      cls: str,
+                                      dev_lst: List[ALL_DEV_TYPES],
+                                      text_func: Callable[[str], None] | None,
+                                      prog_func: Callable[[float], None] | None) -> None:
+    """
+    Append devices of one category into a schematic diagram.
+
+    :param diagram: Target schematic diagram.
+    :param cls: Device category label for progress reporting.
+    :param dev_lst: Devices to add.
+    :param text_func: Optional status text callback.
+    :param prog_func: Optional progress percentage callback.
+    :return: None.
+    """
+    if text_func is not None:
+        text_func(f'Adding {cls} devices to the diagram')
+
+    nn: int = len(dev_lst)
+    for i, elm in enumerate(dev_lst):
+        if prog_func is not None:
+            prog_func((i + 1) / nn * 100.0)
+        diagram.set_point(device=elm, location=GraphicLocation(api_object=elm))
 
 
 def generate_schematic_diagram(buses: List[Bus],
@@ -7367,39 +7419,22 @@ def add_to_schematic_diagram(diagram: SchematicDiagram,
             y = int(bus.y * explode_factor)
             diagram.set_point(device=bus, location=GraphicLocation(x=x, y=y, h=bus.h, w=bus.w, api_object=bus))
 
-    def add_devices_list(cls: str, dev_lst: List[ALL_DEV_TYPES]):
-        """
-
-        :param cls:
-        :param dev_lst:
-        """
-        if text_func is not None:
-            text_func(f'Adding {cls} devices to the diagram')
-
-        nn = len(dev_lst)
-        for i, elm in enumerate(dev_lst):
-
-            if prog_func is not None:
-                prog_func((i + 1) / nn * 100.0)
-
-            diagram.set_point(device=elm, location=GraphicLocation(api_object=elm))
-
     # --------------------------------------------------------------------------------------------------------------
 
-    add_devices_list(cls="fluid_nodes", dev_lst=fluid_nodes)
-    add_devices_list(cls="transformers3w", dev_lst=transformers3w)
-    add_devices_list(cls="transformers_nw", dev_lst=transformers_nw)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="fluid_nodes", dev_lst=fluid_nodes, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers3w", dev_lst=transformers3w, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers_nw", dev_lst=transformers_nw, text_func=text_func, prog_func=prog_func)
 
-    add_devices_list(cls="lines", dev_lst=lines)
-    add_devices_list(cls="dc_lines", dev_lst=dc_lines)
-    add_devices_list(cls="transformers2w", dev_lst=transformers2w)
-    add_devices_list(cls="series_reactances", dev_lst=series_reactances)
-    add_devices_list(cls="switches", dev_lst=switches)
-    add_devices_list(cls="windings", dev_lst=windings)
-    add_devices_list(cls="hvdc_lines", dev_lst=hvdc_lines)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="lines", dev_lst=lines, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="dc_lines", dev_lst=dc_lines, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers2w", dev_lst=transformers2w, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="series_reactances", dev_lst=series_reactances, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="switches", dev_lst=switches, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="windings", dev_lst=windings, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="hvdc_lines", dev_lst=hvdc_lines, text_func=text_func, prog_func=prog_func)
 
-    # TODO: Review this merge
-    add_devices_list(cls="vsc_devices", dev_lst=vsc_devices)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="vsc_devices", dev_lst=vsc_devices,
+                                      text_func=text_func, prog_func=prog_func)
 
     # Handle VSC devices specially to preserve their coordinates
     # if text_func is not None:
@@ -7415,10 +7450,10 @@ def add_to_schematic_diagram(diagram: SchematicDiagram,
     #     y = int(elm.y * explode_factor) if not np.isnan(elm.y) else 0
     #     diagram.set_point(device=elm, location=GraphicLocation(x=x, y=y))
 
-    # TODO: End review here
-
-    add_devices_list(cls="upfc_devices", dev_lst=upfc_devices)
-    add_devices_list(cls="fluid_paths", dev_lst=fluid_paths)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="upfc_devices", dev_lst=upfc_devices,
+                                      text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="fluid_paths", dev_lst=fluid_paths,
+                                      text_func=text_func, prog_func=prog_func)
 
     # --------------------------------------------------------------------------------------------------------------
 

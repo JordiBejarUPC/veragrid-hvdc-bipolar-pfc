@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.OPF.ac_opf_worker &mdash; VeraGrid 6.5.26 documentation</title>
+  <title>VeraGridEngine.Simulations.OPF.ac_opf_worker &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=c62e3d9e"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -70,6 +70,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -129,13 +130,13 @@
 <div class="viewcode-block" id="remap_original_bus_indices">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.OPF.html#VeraGridEngine.Simulations.OPF.ac_opf_worker.remap_original_bus_indices">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">remap_original_bus_indices</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">original_bus_idx</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Get arrays of bus mappings</span>
 <span class="sd">    :param n_bus: number of buses</span>
 <span class="sd">    :param original_bus_idx: array of bus indices in the multi-island scheme</span>
 <span class="sd">    :return: original_indices: array of bus indices in the multi-island that apply for this island,</span>
 <span class="sd">             island_indices: array of island indices that apply for this island</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">original_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
     <span class="n">mapping</span> <span class="o">=</span> <span class="p">{</span><span class="n">o</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">o</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">original_idx</span><span class="p">)}</span>
     <span class="n">island_indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
@@ -154,13 +155,13 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.OPF.html#VeraGridEngine.Simulations.OPF.ac_opf_worker.prefer_retry_result">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">prefer_retry_result</span><span class="p">(</span><span class="n">base_results</span><span class="p">:</span> <span class="n">NonlinearOPFResults</span><span class="p">,</span>
                         <span class="n">retry_results</span><span class="p">:</span> <span class="n">NonlinearOPFResults</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NonlinearOPFResults</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Choose the better ACOPF result between two candidate solves.</span>
 
 <span class="sd">    :param base_results: First candidate result.</span>
 <span class="sd">    :param retry_results: Second candidate result.</span>
 <span class="sd">    :return: Preferred result based on convergence first, then solver error.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">retry_results</span><span class="o">.</span><span class="n">converged</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">base_results</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">retry_results</span>
     <span class="k">else</span><span class="p">:</span>
@@ -188,10 +189,13 @@
                       <span class="n">nodal_capacity_sign</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
                       <span class="n">capacity_nodes_idx</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                       <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
-                      <span class="n">allow_seed_retries</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NonlinearOPFResults</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+                      <span class="n">allow_seed_retries</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+                      <span class="o">*</span><span class="p">,</span>
+                      <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NonlinearOPFResults</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Run optimal power flow for a MultiCircuit</span>
 <span class="sd">    :param grid: MultiCircuit</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">    :param opf_options: OptimalPowerFlowOptions</span>
 <span class="sd">    :param t_idx: Time index</span>
 <span class="sd">    :param plot_error: Plot the error evolution</span>
@@ -201,10 +205,10 @@
 <span class="sd">    :param logger: Logger object</span>
 <span class="sd">    :param allow_seed_retries: Allow one round of large-case seed retries</span>
 <span class="sd">    :return: NonlinearOPFResults</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="c1"># compile the system</span>
-    <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+    <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">opf_options</span><span class="o">.</span><span class="n">ips_init_with_pf</span> <span class="ow">and</span> <span class="n">opf_options</span><span class="o">.</span><span class="n">acopf_S0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">opf_options</span><span class="o">.</span><span class="n">acopf_v0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># pick the passed values</span>
@@ -215,7 +219,7 @@
         <span class="n">Sbus_pf</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">installed_power</span>
         <span class="n">voltage_pf</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">Vbus</span>
         <span class="k">if</span> <span class="n">opf_options</span><span class="o">.</span><span class="n">ips_init_with_pf</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">&quot;Initialized with PF, but no PF values were passed&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">"Initialized with PF, but no PF values were passed"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -387,6 +391,7 @@
             <span class="n">retry_results</span><span class="p">:</span> <span class="n">NonlinearOPFResults</span> <span class="o">=</span> <span class="n">run_nonlinear_opf</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
                                                                    <span class="n">opf_options</span><span class="o">=</span><span class="n">retry_options</span><span class="p">,</span>
                                                                    <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
+                                                                   <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
                                                                    <span class="n">plot_error</span><span class="o">=</span><span class="n">plot_error</span><span class="p">,</span>
                                                                    <span class="n">optimize_nodal_capacity</span><span class="o">=</span><span class="n">optimize_nodal_capacity</span><span class="p">,</span>
                                                                    <span class="n">nodal_capacity_sign</span><span class="o">=</span><span class="n">nodal_capacity_sign</span><span class="p">,</span>

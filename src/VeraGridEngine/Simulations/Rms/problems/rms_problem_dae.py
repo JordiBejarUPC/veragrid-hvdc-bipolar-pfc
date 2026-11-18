@@ -17,6 +17,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVecto
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
+    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
     RmsInitializationMethod,
 )
@@ -27,6 +28,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     ExplicitInitializationResult,
     build_explicit_external_uid_values,
     build_rms_single_equation_compiler,
+    collect_direct_algebraic_initializers,
     init_explicit_common,
 )
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
@@ -476,10 +478,12 @@ class RmsProblemDae(RmsProblemTemplate):
         "sys_vars",
         "_algebraic_vars",
         "_algebraic_eqs",
+        "_algebraic_eq_source_ids",
         "_small_signal_reference_row",
         "_small_signal_reference_column",
         "_state_vars",
         "_state_eqs",
+        "_state_eq_source_ids",
         "_diff_vars",
         "_variable_parameters",
         "_event_parameters_eqs0",
@@ -575,7 +579,9 @@ class RmsProblemDae(RmsProblemTemplate):
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
-                         logger=logger)
+                         logger=logger,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -593,11 +599,13 @@ class RmsProblemDae(RmsProblemTemplate):
         # when vectorizing this will be a list of lists
         self._algebraic_vars: List[Var] = list()
         self._algebraic_eqs: List[Expr] = list()
+        self._algebraic_eq_source_ids: List[str | None] = list()
         self._small_signal_reference_row: int | None = None
         self._small_signal_reference_column: int | None = None
         # when vectorizing this will be a list of lists
         self._state_vars: List[Var] = list()
         self._state_eqs: List[Expr] = list()
+        self._state_eq_source_ids: List[str | None] = list()
         self._diff_vars: List[Var] = list()
         # when vectorizing this will be a list of lists
         self._variable_parameters: List[Var] = list()
@@ -753,9 +761,10 @@ class RmsProblemDae(RmsProblemTemplate):
                 operating_voltage = power_flow_voltage
 
             if elm.is_dc:
-                # DC bus: use Vdc (magnitude) - angle is not applicable for DC
+                # DC pole voltages are signed relative to ground. Taking an
+                # absolute value collapses a bipolar link's DC voltage span.
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(operating_voltage)))
+                                    float(np.real(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
@@ -849,8 +858,12 @@ class RmsProblemDae(RmsProblemTemplate):
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
+                            block_string_cache=self.get_block_string_cache(),
                         )
-                        compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                        compile_single_equation = build_rms_single_equation_compiler(
+                            rms_compiler=rms_compiler_init,
+                            source_id=elm.rms_model.content_hash,
+                        )
 
                         # New init_explicit_common path
                         explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -970,10 +983,17 @@ class RmsProblemDae(RmsProblemTemplate):
                     pass
 
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Pf, Sf_vsc)
+                if elm.bus_dc_n is not None:
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Pfp_vsc,
+                                        self.power_flow_results.Pfp_vsc[i]/self.grid.Sbase)
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Pfn_vsc,
+                                        self.power_flow_results.Pfn_vsc[i]/self.grid.Sbase)
+                    self.set_init_guess(mdl,VarPowerFlowReferenceType.Vt_dc,
+                                        float(self.power_flow_results.voltage[bus_dict[elm.bus_dc_n]].real))
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Pt, pt_init)
                 self.set_init_guess(mdl, VarPowerFlowReferenceType.Qt, qt_init)
                 dc_voltage_init: float = float(
-                    np.abs(self.power_flow_results.voltage[f])
+                    self.power_flow_results.voltage[f].real
                 )
                 dc_current_init: float = float(self.power_flow_results.If_vsc[i])
                 self.set_init_guess(
@@ -1006,6 +1026,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     reactive_power_balance=Q,
                     reactive_power_balance_used=Q_used,
                     ignore_dc_from_reactive=True,
+                    bus_dc_negative_index=None if elm.bus_dc_n is None else bus_dict[elm.bus_dc_n],
                 )
                 self.sys_block.add(mdl)
 
@@ -1082,9 +1103,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
-                        rms_compiler_init)  # function to compile one equation
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )  # function to compile one equation
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1134,8 +1158,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )
                     self.init_guess, diff_init_guess_common = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -1167,6 +1195,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         uid2idx_params=self._uid2idx_params,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         alias_names_dict=self._alias_names_dict,
                         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
                         TIME_NAME=self.TIME_NAME,
@@ -1213,6 +1242,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
                 )
+                self._seed_unresolved_generator_shell_from_power_flow(elm.rms_model, Sdev)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -1301,8 +1331,12 @@ class RmsProblemDae(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=elm.rms_model.content_hash,
+                    )
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1453,9 +1487,10 @@ class RmsProblemDae(RmsProblemTemplate):
                             nodal_power_balance=Const(0.0),
                         )
                     )
+                    self._algebraic_eq_source_ids.append(None)
                     if elm.active:
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                         else:
                             pass
                     else:
@@ -1467,35 +1502,35 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    if elm.active:
+                    # An isolated bus, active (de-energized by topology) or not, retains voltage
+                    # variables that need fixed-value residuals to keep the system square.
+                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                        bus=elm,
+                        init_guess=self.init_guess,
+                    )
+                    if len(boundary_equations) > 0:
+                        self._algebraic_eqs.extend(boundary_equations)
+                        self._algebraic_eq_source_ids.extend(
+                            None for equation in boundary_equations)
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
-                        else:
-                            pass
-                    else:
-                        # Inactive buses retain voltage variables that need fixed-value residuals.
-                        boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
-                            bus=elm,
-                            init_guess=self.init_guess,
-                        )
-                        if len(boundary_equations) > 0:
-                            self._algebraic_eqs.extend(boundary_equations)
-                            if self.logger is not None:
+                            if elm.active:
+                                self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                            else:
                                 self.logger.add_info(
                                     "Inactive isolated bus fixed at its initial voltage",
                                     device=elm.name,
                                 )
-                            else:
-                                pass
                         else:
-                            if self.logger is not None:
-                                self.logger.add_error(
-                                    "Invalid RMS model for inactive isolated bus",
-                                    device=elm.name,
-                                    value=i,
-                                )
-                            else:
-                                pass
+                            pass
+                    else:
+                        if self.logger is not None:
+                            self.logger.add_error(
+                                "Invalid RMS model for isolated bus",
+                                device=elm.name,
+                                value=i,
+                            )
+                        else:
+                            pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(
@@ -1504,12 +1539,14 @@ class RmsProblemDae(RmsProblemTemplate):
                             nodal_power_balance=P[i],
                         )
                     )
+                    self._algebraic_eq_source_ids.append(None)
                 else:
                     # Every AC terminal in MultiCircuit is a physical bus. A
                     # VSC voltage-control equation does not replace the bus's
                     # reactive-power balance, so both nodal residuals remain
                     # owned by the RMS assembler.
                     self._algebraic_eqs.append(Q[i])
+                    self._algebraic_eq_source_ids.append(None)
 
                     # The active-power balance at the AC slack bus is the
                     # redundant equation associated with the global angle
@@ -1529,8 +1566,11 @@ class RmsProblemDae(RmsProblemTemplate):
                             else:
                                 pass
                     self._algebraic_eqs.append(P[i])
+                    self._algebraic_eq_source_ids.append(None)
 
         # print("created balance equations")
+
+        self._seed_ideal_connector_flows(P, Q)
 
         self._runtime_all_parameters_source.append(self._external_time_parameter)
         self._runtime_all_eqs_source.append(Const(0.0))
@@ -1626,6 +1666,116 @@ class RmsProblemDae(RmsProblemTemplate):
                 self._alias_names_dict[external_time_uid] = (
                     f"{self.VARIABLE_PARAMS_NAME}_{external_time_index}"
                 )
+
+    def _refresh_startup_direct_algebraics(self) -> None:
+        """Replay time-zero modes through DGS SVC controller algebraics."""
+        direct: Dict[Var, Expr] = dict()
+        collect_direct_algebraic_initializers(self.sys_block, direct)
+        startup_uids: Set[int] = set()
+        for device in self.grid.get_static_generators():
+            model = device.rms_model
+            if model is None:
+                continue
+            blocks = model.get_all_blocks()
+            if not any(block.name == "svc_RSVC" for block in blocks):
+                continue
+            for block in blocks:
+                startup_uids.update(var.uid for var in block.algebraic_vars)
+        if not startup_uids:
+            return
+
+        preserved_uids: Set[int] = set()
+        for block in self.sys_block.get_all_blocks():
+            preserved_uids.update(var.uid for var in block.state_vars)
+            preserved_uids.update(var.uid for var in block.init_eqs)
+            preserved_uids.update(
+                var.uid for var in block.external_mapping.values()
+                if isinstance(var, Var)
+            )
+
+        assignments: Dict[int, Tuple[Var, Expr]] = {
+            var.uid: (var, expression)
+            for var, expression in direct.items()
+            if var.uid in startup_uids and var.uid in self.uid2idx_vars
+            and var.uid not in preserved_uids
+        }
+        successors: Dict[int, List[int]] = {uid: list() for uid in assignments}
+        indegree: Dict[int, int] = {uid: 0 for uid in assignments}
+        dependencies_by_uid: Dict[int, Set[int]] = dict()
+        for target_uid, (_, expression) in assignments.items():
+            dependencies: Set[int] = {
+                var.uid for var in expression.get_vars()
+                if var.uid in assignments
+            }
+            dependencies_by_uid[target_uid] = dependencies
+            indegree[target_uid] = len(dependencies)
+            for dependency_uid in dependencies:
+                successors[dependency_uid].append(target_uid)
+
+        ready: List[int] = [uid for uid, count in indegree.items() if count == 0]
+        order: List[int] = list()
+        position = 0
+        while position < len(ready):
+            current_uid = ready[position]
+            position += 1
+            order.append(current_uid)
+            for successor_uid in successors[current_uid]:
+                indegree[successor_uid] -= 1
+                if indegree[successor_uid] == 0:
+                    ready.append(successor_uid)
+
+        values = self.get_x0()
+        updated_uids: Set[int] = set()
+        for _ in range(4):
+            previous_values = values.copy()
+            previous_parameters = self._variable_parameters_values.copy()
+            self.update_variable_params(t=0.0, x_snapshot=values, scheduled_t=0.0)
+            bindings: Dict[int, float] = {
+                uid: float(values[index]) for uid, index in self.uid2idx_vars.items()
+            }
+            bindings.update({
+                uid: float(self._variable_parameters_values[index])
+                for uid, index in self.uid2idx_event_params.items()
+            })
+            bindings.update({
+                uid: float(self._parameters_values[index].value)
+                for uid, index in self.uid2idx_params.items()
+            })
+            failed_uids: Set[int] = set()
+            for target_uid in order:
+                if dependencies_by_uid[target_uid] & failed_uids:
+                    failed_uids.add(target_uid)
+                    continue
+                _, expression = assignments[target_uid]
+                try:
+                    value = float(expression.eval_uid(bindings))
+                except (ArithmeticError, ValueError, TypeError):
+                    failed_uids.add(target_uid)
+                    continue
+                if np.isfinite(value):
+                    values[self.uid2idx_vars[target_uid]] = value
+                    bindings[target_uid] = value
+                    updated_uids.add(target_uid)
+                else:
+                    failed_uids.add(target_uid)
+            if (np.array_equal(values, previous_values)
+                    and np.array_equal(self._variable_parameters_values, previous_parameters)):
+                break
+
+        for uid in updated_uids:
+            self.init_guess[uid] = float(values[self.uid2idx_vars[uid]])
+
+    def _seed_unresolved_generator_shell_from_power_flow(self, model: Block, injection: complex) -> None:
+        """Use the solved P/Q allocation for a fixed ElmSym fallback shell."""
+        for block in model.get_all_blocks():
+            if block.name != "DGS unresolved ElmSym fixed injection RMS shell":
+                continue
+            for key, value in (
+                    (ParamPowerFlowReferenceType.generator_p_pu, injection.real),
+                    (ParamPowerFlowReferenceType.generator_q_pu, injection.imag)):
+                target = block.api_obj_mapping.get(key)
+                if target is not None and target in block.event_dict:
+                    self._static_parameters_values_mapping[target] = Const(float(value))
 
     def set_events_group(self, rms_events_group: RmsEventsGroup):
         """
@@ -1783,7 +1933,8 @@ class RmsProblemDae(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
         )
         timings["Compiler Setup"] = _toc(t0)
 
@@ -1801,56 +1952,68 @@ class RmsProblemDae(RmsProblemTemplate):
         timings["Event parameters"] = _toc(t0)
 
         t0 = _tic()
-        self._rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs, "rhs_algeb")
+        self._rhs_algeb_fn = rms_compiler.compile_rhs(
+            self._algebraic_eqs, "rhs_algeb", self._algebraic_eq_source_ids)
         timings["RHS algebraic"] = _toc(t0)
 
         if len(self._state_eqs) != 0:
             t0 = _tic()
-            self._rhs_state_fn = rms_compiler.compile_rhs(self._state_eqs, "rhs_state")
+            self._rhs_state_fn = rms_compiler.compile_rhs(
+                self._state_eqs, "rhs_state", self._state_eq_source_ids)
             timings["RHS state"] = _toc(t0)
 
             t0 = _tic()
             self._j11_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._state_vars, "j11", independent_partials=True)
+                self._state_eqs, self._state_vars, "j11", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             timings["J11 (dF/dx)"] = _toc(t0)
             self._fx_ct_fn = self._j11_fn
 
             t0 = _tic()
             self._j12_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._algebraic_vars, "j12", independent_partials=True)
+                self._state_eqs, self._algebraic_vars, "j12", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             timings["J12 (dF/dy)"] = _toc(t0)
             self._fy_ct_fn = self._j12_fn
 
             t0 = _tic()
             self._j21_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._state_vars, "j21", independent_partials=True)
+                self._algebraic_eqs, self._state_vars, "j21", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J21 (dG/dx)"] = _toc(t0)
             self._gx_ct_fn = self._j21_fn
 
             t0 = _tic()
             self._j22_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J22 (dG/dy)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
 
         else:
             t0 = _tic()
             self._j22_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True)
+                self._algebraic_eqs, self._algebraic_vars, "j22", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             timings["J22 only (no states)"] = _toc(t0)
             self._gy_ct_fn = self._j22_fn
 
         if self._diff_vars:
             t0 = _tic()
             self._j13_fn = rms_compiler.compile_sparse_jacobian(
-                self._state_eqs, self._diff_vars, "j13", independent_partials=True)
+                self._state_eqs, self._diff_vars, "j13", independent_partials=True,
+                source_ids=self._state_eq_source_ids)
             self._j23_fn = rms_compiler.compile_sparse_jacobian(
-                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True)
+                self._algebraic_eqs, self._diff_vars, "j23", independent_partials=True,
+                source_ids=self._algebraic_eq_source_ids)
             self._raw_partial_fns = (self._j11_fn, self._j12_fn, self._j13_fn,
                                      self._j21_fn, self._j22_fn, self._j23_fn)
             timings["Derivative Jacobian partials"] = _toc(t0)
         else:
             self._raw_partial_fns = None
+
+        # The problem owns cache lifetime, so one flush covers every compiler helper.
+        self.flush_block_string_cache()
 
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
@@ -1873,6 +2036,7 @@ class RmsProblemDae(RmsProblemTemplate):
 
         # Both RMS update paths must share the same isolated runtime state.
         self._block_boundary_updater = self._procedural_logic_updater
+        self._refresh_startup_direct_algebraics()
 
         if self.options.verbose > 0:
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
@@ -2821,9 +2985,101 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._state_eqs.extend(mdl.state_eqs)
         self._algebraic_eqs.extend(mdl.algebraic_eqs)
+        state_index: int
+        for state_index in range(len(mdl.state_eqs)):
+            self._state_eq_source_ids.append(f"{mdl.content_hash}:state:{state_index}")
+        algebraic_index: int
+        for algebraic_index in range(len(mdl.algebraic_eqs)):
+            self._algebraic_eq_source_ids.append(
+                f"{mdl.content_hash}:algebraic:{algebraic_index}")
 
         if self.progress_signal is not None:
             self.progress_signal.emit(20)
+
+    def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
+        """Distribute contracted power-flow injections over explicit ideal connector trees."""
+        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
+        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
+        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+
+        for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
+            if not device.active:
+                continue
+            mapping = device.rms_model.external_mapping
+            # The template publishes forest membership by typed reference; it
+            # is distinct from conduction (u), which a redundant chord keeps at 1.
+            topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
+            topology_status: float | None = None
+            if topology_parameter is not None:
+                for child in device.rms_model.get_all_blocks():
+                    for parameter, value in child.event_dict.items():
+                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
+                            topology_status = float(value.value)
+                        else:
+                            pass
+            else:
+                pass
+            if topology_status != 1.0:
+                continue
+            pf = mapping.get(VarPowerFlowReferenceType.Pf)
+            pt = mapping.get(VarPowerFlowReferenceType.Pt)
+            qf = mapping.get(VarPowerFlowReferenceType.Qf)
+            qt = mapping.get(VarPowerFlowReferenceType.Qt)
+            if pf is None or pt is None or qf is None or qt is None:
+                continue
+            from_index = bus_indices[device.bus_from.idtag]
+            to_index = bus_indices[device.bus_to.idtag]
+            edge_index = len(edges)
+            edges.append((from_index, to_index, pf, pt, qf, qt))
+            adjacency[from_index].append((to_index, edge_index))
+            adjacency[to_index].append((from_index, edge_index))
+
+        if not edges:
+            return
+
+        values: Dict[int, float] = {
+            uid: float(value)
+            for uid, value in self.init_guess.items()
+            if value is not None and not isinstance(value, complex)
+        }
+        residual_p = np.zeros(len(self.grid.buses))
+        residual_q = np.zeros(len(self.grid.buses))
+        for bus_index, neighbors in enumerate(adjacency):
+            if not neighbors:
+                continue
+            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
+                equation = balance[bus_index]
+                if isinstance(equation, (Expr, Var)):
+                    bindings = {variable.uid: values.get(variable.uid, 0.0)
+                                for variable in equation.get_vars()}
+                    residual[bus_index] = float(equation.eval_uid(bindings))
+
+        visited: Set[int] = set()
+        for root in range(len(self.grid.buses)):
+            if root in visited or not adjacency[root]:
+                continue
+            visited.add(root)
+            parent: Dict[int, Tuple[int, int]] = dict()
+            order: List[int] = [root]
+            for bus_index in order:
+                for neighbor, edge_index in adjacency[bus_index]:
+                    if neighbor in visited:
+                        continue
+                    visited.add(neighbor)
+                    parent[neighbor] = (bus_index, edge_index)
+                    order.append(neighbor)
+            for bus_index in reversed(order[1:]):
+                parent_index, edge_index = parent[bus_index]
+                from_index, _, pf, pt, qf, qt = edges[edge_index]
+                orientation = 1.0 if bus_index == from_index else -1.0
+                active_flow = orientation * residual_p[bus_index]
+                reactive_flow = orientation * residual_q[bus_index]
+                self.init_guess[pf.uid] = active_flow
+                self.init_guess[pt.uid] = -active_flow
+                self.init_guess[qf.uid] = reactive_flow
+                self.init_guess[qt.uid] = -reactive_flow
+                residual_p[parent_index] += residual_p[bus_index]
+                residual_q[parent_index] += residual_q[bus_index]
 
     def set_init_guess(self,
                        mdl: Block,

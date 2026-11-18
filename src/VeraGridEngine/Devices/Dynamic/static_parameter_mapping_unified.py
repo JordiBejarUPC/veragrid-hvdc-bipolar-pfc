@@ -53,6 +53,7 @@ from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Templates.Emt.line.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
@@ -3478,6 +3479,13 @@ def assign_transformer2w_static_api_mapping(
     )
 
     vtap_f, vtap_t = transformer.get_virtual_taps()
+    # The series impedance at the operating tap position, scaled as the power-flow compiler does
+    # (apply_tap_impedance_correction): the stored R and X are the neutral-position reference.
+    correction_real: float
+    correction_imag: float
+    correction_real, correction_imag = transformer.tap_changer.get_impedance_correction()
+    series_r: float = transformer.R * correction_real
+    series_x: float = transformer.X * correction_imag
 
     assign_common_branch_static_api_mapping(
         device=transformer,
@@ -3488,7 +3496,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.r,
-        value=transformer.R,
+        value=series_r,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3496,7 +3504,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.x,
-        value=transformer.X,
+        value=series_x,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3507,13 +3515,13 @@ def assign_transformer2w_static_api_mapping(
     )
     if needs_series_admittance:
         series_impedance_square: float = (
-            transformer.R ** 2 + transformer.X ** 2
+            series_r ** 2 + series_x ** 2
         )
         if series_impedance_square > 1.0e-24:
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.g,
-                value=transformer.R / series_impedance_square,
+                value=series_r / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,
@@ -3521,7 +3529,7 @@ def assign_transformer2w_static_api_mapping(
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.b,
-                value=-transformer.X / series_impedance_square,
+                value=-series_x / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,
@@ -3626,8 +3634,8 @@ def assign_transformer2w_static_api_mapping(
 
     total_voltage_ratio: float = nominal_voltage_ratio * tap_module_value
     total_voltage_ratio_square: float = total_voltage_ratio * total_voltage_ratio
-    transformer_r_pu: float = transformer.R
-    transformer_x_pu: float = transformer.X
+    transformer_r_pu: float = series_r
+    transformer_x_pu: float = series_x
     transformer_g_pu: float = transformer.G
     transformer_b_pu: float = transformer.B
 

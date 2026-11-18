@@ -581,7 +581,7 @@ def interprete_excel_v2(data,
                         ypos = dft['ypos'].values[i]
                         phase = dft['phase'].values[i]
 
-                        wire = dev.Wire(name=name, r_ext=gmr, r=r, x=x)
+                        wire = dev.Wire(name=name, gmr=gmr, r=r)
                         obj.add_wire_relationship(wire=wire, xpos=xpos, ypos=ypos, phase=phase)
 
                 circuit.add_overhead_line(obj)
@@ -736,11 +736,11 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
                         setattr(obj_, attr, conv(values[a]))
                 else:
                     logger.add_warning("No registered property",
-                                       device=str(obj),
+                                       device=str(obj_),
                                        value=attr)
             else:
                 logger.add_warning("No registered property",
-                                   device=str(obj),
+                                   device=str(obj_),
                                    value=attr)
 
     # time profile #################################################################################################
@@ -1047,7 +1047,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
                         ypos = dft['ypos'].values[i]
                         phase = dft['phase'].values[i]
 
-                        wire = dev.Wire(name=name, r_ext=gmr, r=r, x=x)
+                        wire = dev.Wire(name=name, gmr=gmr, r=r)
                         obj.add_wire_relationship(wire=wire, xpos=xpos, ypos=ypos, phase=phase)
 
                 circuit.add_overhead_line(obj)

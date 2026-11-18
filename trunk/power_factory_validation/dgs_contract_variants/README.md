@@ -147,3 +147,102 @@ The AVR runtime audit now includes successful algebraic projection and a finite,
 converged first step. The state-alias and summation-sign parser fixes are described
 in `review_mrosesgh_20261110.md`; residual machine equilibrium drift remains visible
 in the audit.
+
+## BESS/VSC initialization and complete toggle exports — 2026-11-10
+
+The native_vsc_measurements_pf2024 corpus retains the native PLL and P/Q meter
+instances missing from earlier exports. Native_vsc_toggle_pf2024 adds five
+complete exports, including two-level, full-bridge and current-controller-flag
+variants. Those three native-valid contracts pass VeraGrid algebraic projection
+and one 1 ms step; full-network state equilibrium remains incomplete. The
+independent-source toggle is a negative fixture: its unchanged controller also
+fails native initialization. See the corpus READMEs for scope and provenance.
+
+Use audit_converter_initialization.py to distinguish import coverage, explicit
+startup, nonfinite Jacobians, projection, state equilibrium and the first step.
+Native BESS source checks are reproducible with pf_bess_initialization_reference.py;
+native VSC startup uses pf_vsc_initialization_reference.py. The BESS source has
+reported startup inconsistencies in unbalanced mode and fails native balanced
+initialization. A successful native return code alone is not equilibrium evidence.
+
+The native_vsc_modulation_pf2024 corpus adds three modulation-menu exports.
+Rectangular two-level modulation now selects sqrt(6)/pi in startup and runtime,
+matching the native pi/4 command ratio and passing projection plus one step.
+No-modulation operation remains unsupported; its native negative case also
+automatically changes i_acdc. Source restoration and every observed field change
+are recorded. The final parser/slicing/native AVR initialization run passed
+483 tests, with 4 skipped.
+
+
+## Validation layout
+
+Regression tests live under `src/tests/FileFormats/PowerFactory` and `src/tests/RMS`.
+Validation scripts remain in this trunk directory; new native export corpora and
+numerical simulation evidence remain in `data/`. Image artifacts are not generated.
+Some checks reuse older shared DGS fixtures under `src/tests/data/grids/DGS`.
+
+The event experiment is documented in
+`data/vsc_event_validation_20261110/README.md`; numerical comparison is provided
+by `compare_vsc_event_response.py`.
+
+
+## Isolated MMC startup checkpoint
+
+The native [isolated MMC case](data/native_mmc_isolated_pf2024/README.md) retains
+both converter controllers and a known offshore load. Its startup report records
+successful algebraic projection after correcting graphical initialization
+ownership, and the remaining state-equilibrium failure. The outstanding
+static/RMS no-load-loss contract must be resolved before accepting an MMC event
+comparison. The native probe `pf_mmc_pc_reference.py` uses the existing `PC`
+account with `/engine`; it requires company-network access.
+
+
+## Actual DGS field-presence study, 12 November 2026
+
+The raw-table scan in `study_dgs_field_presence.py` covers 171 saved DGS files
+without invoking the importer or supplying its defaults. Results are in
+`data/native_field_presence_20261112.json`; examples retain file hashes and line
+numbers. Table counts below refer only to files containing actual rows for that
+class, not empty tables or absent devices.
+
+| Field | Populated class tables | Tables omitting the column |
+|---|---:|---:|
+| ElmVsc.i_ctrl | 26 | 1 |
+| ElmVsc.phisetp | 26 | 24 |
+| ElmVscmono.i_mod | 8 | 2 |
+| ElmGenstat.iDelay | 61 | 15 |
+| TypLod.lodst and the other added RMS fields | 64 | 49 |
+| TypSym.isat and the added saturation fields | 41 | 34 |
+
+For all selected fields, this corpus contained no blank, `*`, or truncated
+cells. Those representations remain defensive parser cases, not behavior
+observed in these saved native parameter exports.
+
+The controlled native option matrices show that disabling a feature does not
+remove its attributes from the chosen export definition:
+
+- All five VSC topology/controller/source variants have identical ElmVsc column
+  lists. Td/Tq/Kd/Kq remain numeric with i_ctrl=0; the two-level case still
+  exports mmcCmod=10000 and NmmcSM=200.
+- All three modulation variants retain the same columns for i_mod=0/1/2.
+- All 13 enriched Genstat option cases retain the same ElmGenstat columns;
+  Tdelay=0.02 is exported with both iDelay=0 and iDelay=1.
+- All 15 typed-load cases retain the same TypLod RMS columns, including the
+  fully static lodst=100 case. The typeless case has no TypLod object.
+
+There is a direct export-definition comparison for the same offshore project
+and study case. The earlier measurement export omits phisetp while retaining
+control modes i_acdc=0 and 3. The phase-control export adds only e:phisetp to the
+variable definitions and contains phisetp=0 for both converters. Its manifest
+explicitly records that the native network and selectors were unchanged.
+
+Therefore fields can be absent from real DGS files. The evidence points to
+selected export columns as the cause in the matched export, rather than a
+parameter automatically disappearing when its PowerFactory dialog control is
+inactive. The other cross-file omissions are observed facts; assigning each
+one a cause would require its original export settings and PowerFactory version.
+A file may omit data needed for faithful RMS reproduction without being an
+invalid DGS file. Absence alone does not establish that a model option was off.
+
+The study uses saved source exports. A fresh API experiment was unavailable
+because DESKTOP-5D08EBM.local did not resolve from this machine.

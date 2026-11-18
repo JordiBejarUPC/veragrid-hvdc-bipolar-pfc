@@ -1,0 +1,3 @@
+/home/pablo/.codex/worktrees/dgs-elmasm-parity/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py:215: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+  dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
+FIXED-SLIP RMS SAVE/REOPEN PASS 0.01 0.0

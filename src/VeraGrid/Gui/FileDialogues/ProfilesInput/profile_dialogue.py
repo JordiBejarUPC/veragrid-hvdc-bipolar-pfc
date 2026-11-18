@@ -63,7 +63,7 @@ def try_parse_dates(date_series: pd.Series, formats: Optional[List[str]] = None)
             print(f"Succeeded with format {fmt}")
             return parsed, f"Succeeded with format {fmt}", True
         except (ValueError, TypeError):
-            continue
+            pass
 
     # Try letting pandas infer if none of the formats matched
     try:

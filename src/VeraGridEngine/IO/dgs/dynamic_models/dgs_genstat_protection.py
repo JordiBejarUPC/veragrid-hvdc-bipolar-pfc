@@ -41,8 +41,9 @@ def apply_genstat_voltage_protection(block: Block,
     terminals.update(v.uid for v in block.out_vars if v.name in ('It_r', 'It_i'))
     for index, variable in enumerate(block.algebraic_vars):
         if variable.uid in terminals:
-            # Builders declare residuals as variable - RHS. Gate the injected
-            # quantity, never the residual itself (which would remove an equation).
+            # Blend the residual with variable = 0: a variable - RHS row becomes
+            # variable - (1-b)*RHS and an implicit series-reactor row imposes
+            # It = 0. The equation is replaced, never removed.
             residual = block.algebraic_eqs[index]
-            block.algebraic_eqs[index] = variable - (Const(1.) - blocked) * residual.right
+            block.algebraic_eqs[index] = (Const(1.) - blocked) * residual + blocked * variable
     return block

@@ -2680,6 +2680,20 @@ def get_gcdev_branch_groups(cgmes_model: CgmesCircuit,
 #     return cn_node_dict
 
 
+def _exponent_to_zip(exp: float) -> tuple[float, float, float]:
+    """
+    Convert a CGMES load voltage exponent to normalized (P, I, Z) weights.
+
+    :param exp: Voltage exponent clamped to [0.0, 2.0]
+    :return: Tuple of (P, I, Z) ZIP weights
+    """
+    clamped: float = max(0.0, min(2.0, exp))
+    if clamped <= 1.0:
+        return 1.0 - clamped, clamped, 0.0
+    else:
+        return 0.0, 2.0 - clamped, clamped - 1.0
+
+
 def get_gcdev_loads(cgmes_model: CgmesCircuit,
                     gcdev_model: MultiCircuit,
                     bus_dict: Dict[str, gcdev.Bus],
@@ -2730,13 +2744,6 @@ def get_gcdev_loads(cgmes_model: CgmesCircuit,
                         lr = cgmes_elm.LoadResponse
                         p_exp = lr.pVoltageExponent if lr.pVoltageExponent is not None else 0.0
                         q_exp = lr.qVoltageExponent if lr.qVoltageExponent is not None else 0.0
-
-                        def _exponent_to_zip(exp: float):
-                            exp = max(0.0, min(2.0, exp))
-                            if exp <= 1.0:
-                                return 1.0 - exp, exp, 0.0  # (P, I, Z) weights
-                            else:
-                                return 0.0, 2.0 - exp, exp - 1.0
 
                         pp, pi, pz = _exponent_to_zip(p_exp)
                         qp, qi, qz = _exponent_to_zip(q_exp)

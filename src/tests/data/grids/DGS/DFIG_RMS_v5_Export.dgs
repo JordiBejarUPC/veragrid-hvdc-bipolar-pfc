@@ -1,0 +1,1993 @@
+********************************************************************************
+*
+* DIgSILENT (R) DGS Export V1.8.4
+* Copyright 1997-2026 DIgSILENT GmbH. All rights reserved.
+*
+* DIgSILENT (C) PowerFactory V25.0.6.0
+*
+* Date:     11/12/2026 14:47
+* Project:  DFIG_RMS_v5_Export (Study Case: Study Case)
+*
+********************************************************************************
+
+
+$$General;FID(a:40);Descr(a:40);Val(a:255)
+********************************************************************************
+*  General Information
+*
+*  FID: Unique identifier for DGS file
+*  Descr: Setting
+*  Val: Value
+********************************************************************************
+  1;Version;6.0
+
+
+$$BlkDef;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);isMacro(i);level(i);sUpLimPar:SIZEROW(i);sUpLimPar:0(a);sUpLimInp:SIZEROW(i);sUpLimInp:0(a);sLowLimPar:SIZEROW(i);sLowLimPar:0(a);sLowLimInp:SIZEROW(i);sLowLimInp:0(a);sOutput:SIZEROW(i);sOutput:0(a);sInput:SIZEROW(i);sInput:0(a);sStates:SIZEROW(i);sStates:0(a);sParams:SIZEROW(i);sParams:0(a);sIntern:SIZEROW(i);sIntern:0(a);sAddEquat:SIZEROW(i);sAddEquat:0(a);sAddEquat:1(a);sAddEquat:2(a);sAddEquat:3(a);sAddEquat:4(a);sAddEquat:5(a);sAddEquat:6(a);sAddEquat:7(a);sAddEquat:8(a);sAddEquat:9(a);sAddEquat:10(a);sAddEquat:11(a);sAddEquat:12(a);sAddEquat:13(a);sAddEquat:14(a);sAddEquat:15(a);sAddEquat:16(a);sAddEquat:17(a);sAddEquat:18(a);sAddEquat:19(a);sAddInter:SIZEROW(i);sAddParam:SIZEROW(i);cOutput(a);cInput(a);cStates(a);cParams(a);cIntern(a)
+********************************************************************************
+*  DSL Model Type
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  isMacro: Model type: Macro
+*  level: Classification: DSL level:&0&0:&1&1:&2&2:&3&3:&4&4:&5&5:&6&6:&7&7
+*  sUpLimPar:SIZEROW: Number of rows for attribute 'sUpLimPar'
+*  sUpLimPar: Limiting parameters/input signals Upper limitation: Parameters
+*  sUpLimInp:SIZEROW: Number of rows for attribute 'sUpLimInp'
+*  sUpLimInp: Limiting parameters/input signals Upper limitation: Input signals
+*  sLowLimPar:SIZEROW: Number of rows for attribute 'sLowLimPar'
+*  sLowLimPar: Limiting parameters/input signals Lower limitation: Parameters
+*  sLowLimInp:SIZEROW: Number of rows for attribute 'sLowLimInp'
+*  sLowLimInp: Limiting parameters/input signals Lower limitation: Input signals
+*  sOutput:SIZEROW: Number of rows for attribute 'sOutput'
+*  sOutput: Variables: Output signals
+*  sInput:SIZEROW: Number of rows for attribute 'sInput'
+*  sInput: Variables: Input signals
+*  sStates:SIZEROW: Number of rows for attribute 'sStates'
+*  sStates: Variables: State variables
+*  sParams:SIZEROW: Number of rows for attribute 'sParams'
+*  sParams: Variables: Parameters
+*  sIntern:SIZEROW: Number of rows for attribute 'sIntern'
+*  sIntern: Variables: Internal variables
+*  sAddEquat:SIZEROW: Number of rows for attribute 'sAddEquat'
+*  sAddEquat: Additional equations
+*  sAddInter:SIZEROW: Number of rows for attribute 'sAddInter'
+*  sAddParam:SIZEROW: Number of rows for attribute 'sAddParam'
+*  cOutput: Variables: Output signals
+*  cInput: Variables: Input signals
+*  cStates: Variables: State variables
+*  cParams: Variables: Parameters
+*  cIntern: Variables: Internal variables
+********************************************************************************
+  2;C;PLL_Uq;1020;0;6;0;;0;;0;;0;;1;sinwt,coswt,fmeas,Fmeas,deta_Cita,Uq;1;alpha,beta;1;x,x1,x2;1;Kp,Ki,Freq,direction,T;1;cosphi,o1,o2,o3,o6,o8,sinphi,wt,yi,yi1;16;inc(yi1)=0;inc(x)=0;;inc(x1)=atan(beta/alpha);inc(x2)=0;inc(Fmeas)=Freq;inc(fmeas)=1;;inc(w_pu)=1;inc(wt)=x1;;inc(Uq)=0;inc(deta_Cita)=0;;inc(sinwt)=0;inc(coswt)=1;;;;;0;0;sinwt,coswt,fmeas,Fmeas,deta_Cita,Uq;alpha,beta;x,x1,x2;Kp,Ki,Freq,direction,T;cosphi,o1,o2,o3,o6,o8,sinphi,wt,yi,yi1
+  3;C;1/(1+sT);999;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;T;0;;6;! Functionality: This macro implements a first order lag block with time constant T;! Parameter T must be positive. Otherwise, a message is printed to the output window.;limfix(T)=(0,);x. = (yi-x)/T;yo = x;;;;;;;;;;;;;;;;0;0;yo;yi;x;T;
+  4;C;1/s;999;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;0;;0;;4;"! Functionality: This macro implements a continuous time integrator block. ";x. = yi;yo = x;;;;;;;;;;;;;;;;;;0;0;yo;yi;x;;
+  5;C;2PI;999;1;5;0;;0;;0;;0;;1;yo;0;;0;;0;;0;;2;! Functionality: Outputs 2*PI.;yo = twopi();;;;;;;;;;;;;;;;;;;0;0;yo;;;;
+  6;C;C;999;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  7;C;COS;999;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;4;! Functionality: Returns the cosine of the input.;! Input yi is in radians.;[yi]='rad';yo=cos(yi);;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  8;C;Kp+Ki/s;999;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;Kp,Ki;0;;17;! Functionality: This block implements a PI controller, parallel variant.;! Proportional gain: Kp;! Integral gain: Ki;! Transfer function:;!          ________;!         |        |                     ___;! yi---+->|   Kp   |------------------->|+  |;"!      |  |________|                    |   |      ";!      |   ________          _____      |   |---------> yo;"!      |  |        |        |  1  |     |   |         ";"!      +--|   Ki   |------->|  -  |---->|+  |         ";"!         |________|        |  s  |     |___|         ";"!                           |_____|                   ";"                      ";x. = Ki*yi;yo = Kp*yi+x;;;;;0;0;yo;yi;x;Kp,Ki;
+  9;C;MODULO;999;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;n;0;;2;! Functionality: Computes the remainder after numerical division of yi by n;yo=modulo(yi,n);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;n;
+  10;C;SIN;999;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;3;! Functionality: Computes the sine of the input.;[yi]='rad';yo=sin(yi);;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  11;C;ab2dq1;999;1;6;0;;0;;0;;0;;1;d,q;1;alpha,beta,sinphi,cosphi;0;;1;direction;0;;7;;!inc(z)=0;d =  (cosphi*alpha + sinphi*beta)*direction;q = (-sinphi*alpha + cosphi*beta)*direction;!d=2/3*(a*cos(wt)+b*cos(wt-2/3*pi())+c*cos(wt+2/3*pi()));!q=-2/3*(a*sin(wt)+b*sin(wt-2/3*pi())+c*sin(wt+2/3*pi()));!z=1/3*(a+b+c);;;;;;;;;;;;;;0;0;d,q;alpha,beta,sinphi,cosphi;;direction;
+  12;C;alphabeta2dqpn;1020;0;6;0;;0;;0;;0;;1;dpos,qpos,dneg,qneg;1;xr_pos,xi_pos,xr_neg,xi_neg,sinphi,cosphi,sinphi2,cosphi2;1;x7,x6,x9,x8;1;direction,T1;1;cosphi1,cosphi_neg,in,in6,in7,in8,sinphi1,sinphi_neg;20;;;;inc(x6)=dpos;inc(x7)=qpos;inc(x8)=dneg;inc(x9)=qneg;;;inc(dpos)=1;inc(qpos)=0;inc(dneg)=0;inc(qneg)=0;;inc(sinphi)=0;inc(cosphi)=0;inc(sinphi2)=0;inc(cosphi2)=0;inc(xr_neg)=0;inc(xi_neg)=0;0;0;dpos,qpos,dneg,qneg;xr_pos,xi_pos,xr_neg,xi_neg,sinphi,cosphi,sinphi2,cosphi2;x7,x6,x9,x8;direction,T1;cosphi1,cosphi_neg,in,in6,in7,in8,sinphi1,sinphi_neg
+  13;C;LPF;1000;1;6;0;;0;;0;;0;;1;out;1;in;1;x;1;T;0;;3;;x.=(in-x)/T;out=x;;;;;;;;;;;;;;;;;;0;0;out;in;x;T;
+  14;C;ab2dq0;1000;1;6;0;;0;;0;;0;;1;d,q;1;alpha,beta,sinphi, cosphi;0;;1;direction;0;;7;;!inc(z)=0;d =  (cosphi*alpha + sinphi*beta)*direction;q = (-sinphi*alpha + cosphi*beta)*direction;!d=2/3*(a*cos(wt)+b*cos(wt-2/3*pi())+c*cos(wt+2/3*pi()));!q=-2/3*(a*sin(wt)+b*sin(wt-2/3*pi())+c*sin(wt+2/3*pi()));!z=1/3*(a+b+c);;;;;;;;;;;;;;0;0;d,q;alpha,beta,sinphi, cosphi;;direction;
+  15;C;Current limiter pos;1021;0;7;1;Imax_grid_conv,Imax_grid_conv_FRT;0;;0;;0;;1;Igcd_ref_out,Igcq_ref_out;1;Igcd_pos_ref,Igcq_pos_ref,FRT;0;;1;Imax_grid_conv1;1;Igcd_ref,Igcd_ref_FRT,Igcd_ref_normal,Igcq_ref,Igcq_ref_FRT,Igcq_ref_normal,o1,o11,o12,o2,o3,o4,o5,o6,o7,o8,y_max,y_max1,y_min,y_min1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7;4;inc(Igcd_ref_out)=-0.14;inc(Igcq_ref_out)=0;inc(FRT)=0;inc(Igcq_pos_ref)=0;;;;;;;;;;;;;;;;;0;0;Igcd_ref_out,Igcq_ref_out;Igcd_pos_ref,Igcq_pos_ref,FRT;;Imax_grid_conv1;Igcd_ref,Igcd_ref_FRT,Igcd_ref_normal,Igcq_ref,Igcq_ref_FRT,Igcq_ref_normal,o1,o11,o12,o2,o3,o4,o5,o6,o7,o8,y_max,y_max1,y_min,y_min1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7
+  16;C;C;1001;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  17;C;Limit [p];1001;1;5;1;y_lim;0;;0;;0;;1;yo;1;yi;0;;0;;0;;4;! Functionality: This block implements a symmetric limit.;! Parameter y_lim must be positive. Otherwise a message is printed to the output window.;limfix(y_lim)=(0,);yo = lim_const(yi,-y_lim,y_lim);;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  18;C;"Limit [s;s]";1001;1;5;0;;1;y_max;0;;1;y_min;1;yo;1;yi;0;;0;;0;;2;! Functionality: This block implements an asymmetric limiter with signals (upper/lower);yo = lim(yi,y_min,y_max);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  19;C;Multiply (-1);1001;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  20;C;SQRT;1001;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;3;! Functionality: Computes the square root of the input.;! Note: input may not be negative. If input negative then the absolute value is taken in order to avoid error.;yo=sqrt(abs(yi));;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  21;C;x^2;1001;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Computes the square of the input.;yo=sqr(yi);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  22;C;GSC Inner-loop and Internal Voltage;1021;0;7;0;;0;;0;;0;;1;El_dg0,El_qg0,Pl0;1;Vs_dg,Vs_qg,Il_dg,Il_qg,Il_ref_ds,Il_ref_qs,delta_cita_PLL;1;x,x1,x2,x3;1;Kp_grid_side_cur_reg,Ki_grid_side_cur_reg,Xl_pu_div_wb_div_Rl_pu,Xl_pu,Rl_pu,SB,Ed_test,Eq_test,Il_ref_d_test,Il_ref_q_test;1;im,mag,o11,o12,phi,re,im3,mag1,o9,o10,phi1,re3,El_d_test,El_dg,El_ds,El_q_test,El_qg,El_qs,Il_ds,Il_qs,Ild_test,Ilq_test,Pl,Ql,delta_cita_PLL3,delta_cita_PLL4,im1,im11,im12,im2,o1,o2,o3,o4,o5,o6,o7,o8,re1,re11,re12,re2,x_dg,x_dg1,x_qg,x_qg1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8;6;inc(x)=0;inc(x1)=0;inc(x2)=0;inc(x3)=0;"inc(El_dg0)=1;";"inc(El_qg0)=0;";;;;;;;;;;;;;;;0;0;El_dg0,El_qg0,Pl0;Vs_dg,Vs_qg,Il_dg,Il_qg,Il_ref_ds,Il_ref_qs,delta_cita_PLL;x,x1,x2,x3;Kp_grid_side_cur_reg,Ki_grid_side_cur_reg,Xl_pu_div_wb_div_Rl_pu,Xl_pu,Rl_pu,SB,Ed_test,Eq_test,Il_ref_d_test,Il_ref_q_test;im,mag,o11,o12,phi,re,im3,mag1,o9,o10,phi1,re3,El_d_test,El_dg,El_ds,El_q_test,El_qg,El_qs,Il_ds,Il_qs,Ild_test,Ilq_test,Pl,Ql,delta_cita_PLL3,delta_cita_PLL4,im1,im11,im12,im2,o1,o2,o3,o4,o5,o6,o7,o8,re1,re11,re12,re2,x_dg,x_dg1,x_qg,x_qg1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8
+  23;C;0;1002;1;5;0;;0;;0;;0;;1;yo;0;;0;;0;;0;;2;! Functionality: Outputs a constant zero value.;yo = 0.0;;;;;;;;;;;;;;;;;;;0;0;yo;;;;
+  24;C;1;1002;1;5;0;;0;;0;;0;;1;yo;0;;0;;0;;0;;2;! Functionality: Outputs 1.;yo = 1.0;;;;;;;;;;;;;;;;;;;0;0;yo;;;;
+  25;C;1/(1+sT);1002;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;T;0;;6;! Functionality: This macro implements a first order lag block with time constant T;! Parameter T must be positive. Otherwise, a message is printed to the output window.;limfix(T)=(0,);x. = (yi-x)/T;yo = x;;;;;;;;;;;;;;;;0;0;yo;yi;x;T;
+  26;C;C;1002;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  27;C;C1/C2;1002;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C1,C2;0;;2;! Functionality: Outputs a constant value, defined by parameter C1 and C2, equal to C1/C2.;yo = C1/C2;;;;;;;;;;;;;;;;;;;0;0;yo;;;C1,C2;
+  28;C;Kp+Ki/s;1002;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;Kp,Ki;0;;17;! Functionality: This block implements a PI controller, parallel variant.;! Proportional gain: Kp;! Integral gain: Ki;! Transfer function:;!          ________;!         |        |                     ___;! yi---+->|   Kp   |------------------->|+  |;"!      |  |________|                    |   |      ";!      |   ________          _____      |   |---------> yo;"!      |  |        |        |  1  |     |   |         ";"!      +--|   Ki   |------->|  -  |---->|+  |         ";"!         |________|        |  s  |     |___|         ";"!                           |_____|                   ";"                      ";x. = Ki*yi;yo = Kp*yi+x;;;;;0;0;yo;yi;x;Kp,Ki;
+  29;C;MUL COMPLEX;1002;1;5;0;;0;;0;;0;;1;re,im;1;re1,im1,re2,im2;0;;0;;0;;3;! Functionality: Multiplication of two complex quantities defined by (re1,im1) and (re2,im2).;re=re1*re2-im1*im2;im=re1*im2+re2*im1;;;;;;;;;;;;;;;;;;0;0;re,im;re1,im1,re2,im2;;;
+  30;C;Multiply (-1);1002;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  31;C;Multiply K;1002;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by K.;yo = K*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  32;C;dqg-dqs_add;1002;0;7;0;;0;;0;;0;;1;x_ds,x_qs;1;x_dg,x_qg,delta_cita_PLL;0;;0;;1;im,mag,o1,o2,phi,re;0;;;;;;;;;;;;;;;;;;;;;0;0;x_ds,x_qs;x_dg,x_qg,delta_cita_PLL;;;im,mag,o1,o2,phi,re
+  33;C;TO POLAR COMPLEX;1003;1;5;0;;0;;0;;0;;1;mag,phi;1;re,im;0;;0;;0;;4;! Functionality: Compute the polar form of a complex number from rectangular form.;! Output phi is in radians.;"mag=sqrt(sqr(re)+sqr(im))  ";phi=atan2(im,re);;;;;;;;;;;;;;;;;0;0;mag,phi;re,im;;;
+  34;C;TO RECTANGULAR COMPLEX;1003;1;5;0;;0;;0;;0;;1;re,im;1;mag,phi;0;;0;;0;;3;! Functionality: Compute the rectangular form of a complex number from polar form.;re=mag*cos(phi);im=mag*sin(phi);;;;;;;;;;;;;;;;;;0;0;re,im;mag,phi;;;
+  35;C;dqg-dqs_sub;1002;0;7;0;;0;;0;;0;;1;x_ds,x_qs;1;x_dg,x_qg,delta_cita_PLL;0;;0;;1;im,mag,o1,o2,phi,re;0;;;;;;;;;;;;;;;;;;;;;0;0;x_ds,x_qs;x_dg,x_qg,delta_cita_PLL;;;im,mag,o1,o2,phi,re
+  36;C;TO POLAR COMPLEX;1004;1;5;0;;0;;0;;0;;1;mag,phi;1;re,im;0;;0;;0;;4;! Functionality: Compute the polar form of a complex number from rectangular form.;! Output phi is in radians.;"mag=sqrt(sqr(re)+sqr(im))  ";phi=atan2(im,re);;;;;;;;;;;;;;;;;0;0;mag,phi;re,im;;;
+  37;C;TO RECTANGULAR COMPLEX;1004;1;5;0;;0;;0;;0;;1;re,im;1;mag,phi;0;;0;;0;;3;! Functionality: Compute the rectangular form of a complex number from polar form.;re=mag*cos(phi);im=mag*sin(phi);;;;;;;;;;;;;;;;;;0;0;re,im;mag,phi;;;
+  38;C;lastvalue;1002;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;3;! Functionality: Outputs the value of the input at the previous simulation time step. The function includes a delay or a buffer based DSL function in the input-output path.;! Note: The lastvalue function should be provided with a corresponding initial condition on either its input or output. In the case of forward initialisation, the output should be initialised with the value of the input. In the case of backward initialisation, the input should be initialised based on the value of the output.;yo = lastvalue(yi);;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  39;C;LV Volt Regulator Secondary;1021;0;7;0;;0;;0;;0;;1;Igcq_ref,FRT;1;Vs_dg,Vs_qg;1;x;1;ULV_ref,KVpos,Xm_pu,Xs_pu,FRT_On,FRT_Off,FRT_Time;1;Vpos,im,o1,o2,o3,o4,o5,re,yi,yi1,yi2;0;;;;;;;;;;;;;;;;;;;;;0;0;Igcq_ref,FRT;Vs_dg,Vs_qg;x;ULV_ref,KVpos,Xm_pu,Xs_pu,FRT_On,FRT_Off,FRT_Time;Vpos,im,o1,o2,o3,o4,o5,re,yi,yi1,yi2
+  40;C;C;1005;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  41;C;FRT;1005;0;6;0;;0;;0;;0;;1;FRT;1;Vmv;1;x;1;FRT_On,FRT_Off,FRT_Time;0;;10;inc(FRT)=0;inc(x)=0;x.=1;;;V3=select(time()>0.5, abs(Vmv-1), 0);reset_timer=FRT-0.5;event(1, reset_timer, 'name=this value=0 variable=x');FRT=flipflop(V3>FRT_On, V3<FRT_Off .and. x>FRT_Time);;;;;;;;;;;;0;0;FRT;Vmv;x;FRT_On,FRT_Off,FRT_Time;
+  42;C;"Limit [p;p]";1005;1;5;1;y_max;0;;1;y_min;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: This block implements an asymmetric limit (upper/lower);yo = selfix(y_max<=y_min,y_max,lim_const(yi,y_min,y_max));;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  43;C;MAG COMPLEX;1005;1;5;0;;0;;0;;0;;1;mag;1;re,im;0;;0;;0;;2;! Functionality: Retrieves the magnitude of a complex quantity with real and imaginary components 're' and 'im'.;mag=sqrt(sqr(re)+sqr(im));;;;;;;;;;;;;;;;;;;0;0;mag;re,im;;;
+  44;C;Multiply 1/K;1005;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by 1/K. If K=0 then output is zero;yo = selfix(K=0,0,yi/selfix_const(K=0,1,K));;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  45;C;Multiply K;1005;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by K.;yo = K*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  46;C;Multiply K1/K2;1005;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K1,K2;0;;2;! Functionality: Multiplies the input by K1/K2.;yo = K1/K2*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K1,K2;
+  47;C;LV Volt Regulator;1021;0;7;0;;0;;0;;0;;1;Iqref,FRT;1;Vs_dg,Vs_qg;1;x;1;ULV_ref,KVpos,Xs_pu,Xm_pu,FRT_On,FRT_Off,FRT_Time;1;Vpos,im,o1,o2,o3,o4,re,yi,yi1;0;;;;;;;;;;;;;;;;;;;;;0;0;Iqref,FRT;Vs_dg,Vs_qg;x;ULV_ref,KVpos,Xs_pu,Xm_pu,FRT_On,FRT_Off,FRT_Time;Vpos,im,o1,o2,o3,o4,re,yi,yi1
+  48;C;C;1006;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  49;C;FRT;1006;0;6;0;;0;;0;;0;;1;FRT;1;Vmv;1;x;1;FRT_On,FRT_Off,FRT_Time;0;;10;inc(FRT)=0;inc(x)=0;x.=1;;;V3=select(time()>0.5, abs(Vmv-1), 0);reset_timer=FRT-0.5;event(1, reset_timer, 'name=this value=0 variable=x');FRT=flipflop(V3>FRT_On, V3<FRT_Off .and. x>FRT_Time);;;;;;;;;;;;0;0;FRT;Vmv;x;FRT_On,FRT_Off,FRT_Time;
+  50;C;MAG COMPLEX;1006;1;5;0;;0;;0;;0;;1;mag;1;re,im;0;;0;;0;;2;! Functionality: Retrieves the magnitude of a complex quantity with real and imaginary components 're' and 'im'.;mag=sqrt(sqr(re)+sqr(im));;;;;;;;;;;;;;;;;;;0;0;mag;re,im;;;
+  51;C;Multiply 1/K;1006;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by 1/K. If K=0 then output is zero;yo = selfix(K=0,0,yi/selfix_const(K=0,1,K));;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  52;C;Multiply K;1006;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by K.;yo = K*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  53;C;Multiply K1/K2;1006;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K1,K2;0;;2;! Functionality: Multiplies the input by K1/K2.;yo = K1/K2*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K1,K2;
+  54;C;P to Ird_ref;1021;0;7;0;;0;;0;;0;;1;Ird_ref;1;Vs_dg,Vs_qg;0;;1;Pele_ref,slip,Xs_pu,Xm_pu;1;im,o1,o2,o3,o4,o5,o6,re,yi;3;inc(Vs_dg)=1;inc(Vs_qg)=0;inc(o2)=1;;;;;;;;;;;;;;;;;;0;0;Ird_ref;Vs_dg,Vs_qg;;Pele_ref,slip,Xs_pu,Xm_pu;im,o1,o2,o3,o4,o5,o6,re,yi
+  55;C;1;1007;1;5;0;;0;;0;;0;;1;yo;0;;0;;0;;0;;2;! Functionality: Outputs 1.;yo = 1.0;;;;;;;;;;;;;;;;;;;0;0;yo;;;;
+  56;C;C;1007;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  57;C;MAG COMPLEX;1007;1;5;0;;0;;0;;0;;1;mag;1;re,im;0;;0;;0;;2;! Functionality: Retrieves the magnitude of a complex quantity with real and imaginary components 're' and 'im'.;mag=sqrt(sqr(re)+sqr(im));;;;;;;;;;;;;;;;;;;0;0;mag;re,im;;;
+  58;C;Multiply K1/K2;1007;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K1,K2;0;;2;! Functionality: Multiplies the input by K1/K2.;yo = K1/K2*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K1,K2;
+  59;C;RMS;1021;0;7;0;;0;;0;;0;;0;;0;;0;;0;;1;"FRT,FRT1,Igcd_pos_ref,Igcq_pos_ref,Il_dg;Il_qg,Il_ref_ds;Il_ref_qs,Ir_ref_ds;Ir_ref_qs,Ird_pos_ref,Irq_pos_ref,Is_dg;Is_qg,Pl,Pr,Vd_ref;Vq_ref,Vd_ref;Vq_ref1,Vdc,Vs_dg;Vs_qg,alpha;beta,delta_cita_PLL,sinphi;cosphi,u1r_in;u1i_in,u1r_in;u1i_in1,xr_pos;xi_pos,xr_pos;xi_pos1,xr_pos;xi_pos2";0;;;;;;;;;;;;;;;;;;;;;0;0;;;;;"FRT,FRT1,Igcd_pos_ref,Igcq_pos_ref,Il_dg;Il_qg,Il_ref_ds;Il_ref_qs,Ir_ref_ds;Ir_ref_qs,Ird_pos_ref,Irq_pos_ref,Is_dg;Is_qg,Pl,Pr,Vd_ref;Vq_ref,Vd_ref;Vq_ref1,Vdc,Vs_dg;Vs_qg,alpha;beta,delta_cita_PLL,sinphi;cosphi,u1r_in;u1i_in,u1r_in;u1i_in1,xr_pos;xi_pos,xr_pos;xi_pos1,xr_pos;xi_pos2"
+  60;C;Rotor State and Internal Voltage;1021;0;7;0;;0;;0;;0;;1;Es_dg0,Es_qg0,Ir_dg0,Ir_qg0,Pr0;1;Vs_dg,Vs_qg,Is_dg,Is_qg,Ir_ref_ds,Ir_ref_qs,delta_cita_PLL;1;x1,x2,x3,x4;1;Kp_rotor_side_cur_reg,Ki_rotor_side_cur_reg,Xm_pu,Xr_pu,wb,Rr_pu,SB,slip_def,d,q;1;im,mag,o23,o24,phi,re,im13,mag2,o19,o20,phi2,re13,im14,mag1,o21,o22,phi1,re14,Es_dg_orig,Es_ds,Es_qg_orig,Es_qs,Fr_ds,Fr_qs,Ir_dg,Ir_ds,Ir_qg,Ir_qs,Ird_test,Irq_test,Is_ds,Is_qs,Pr,Qr,Ur_ds,Ur_qs,delta_cita_PLL4,delta_cita_PLL5,delta_cita_PLL6,im1,im10,im11,im12,im2,im3,im4,im5,im6,im7,im8,im9,o1,o10,o11,o12,o13,o14,o15,o16,o17,o18,o192,o2,o202,o3,o4,o5,o6,o7,o8,o9,re1,re10,re11,re12,re2,re3,re4,re5,re6,re7,re8,re9,slip,x_dg,x_dg1,x_dg2,x_qg,x_qg1,x_qg2,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8;6;inc(x1)=0;inc(x2)=0;inc(x3)=0;inc(x4)=0;inc(Ir_dg0)=0.8;inc(Ir_qg0)=-0.35;;;;;;;;;;;;;;;0;0;Es_dg0,Es_qg0,Ir_dg0,Ir_qg0,Pr0;Vs_dg,Vs_qg,Is_dg,Is_qg,Ir_ref_ds,Ir_ref_qs,delta_cita_PLL;x1,x2,x3,x4;Kp_rotor_side_cur_reg,Ki_rotor_side_cur_reg,Xm_pu,Xr_pu,wb,Rr_pu,SB,slip_def,d,q;im,mag,o23,o24,phi,re,im13,mag2,o19,o20,phi2,re13,im14,mag1,o21,o22,phi1,re14,Es_dg_orig,Es_ds,Es_qg_orig,Es_qs,Fr_ds,Fr_qs,Ir_dg,Ir_ds,Ir_qg,Ir_qs,Ird_test,Irq_test,Is_ds,Is_qs,Pr,Qr,Ur_ds,Ur_qs,delta_cita_PLL4,delta_cita_PLL5,delta_cita_PLL6,im1,im10,im11,im12,im2,im3,im4,im5,im6,im7,im8,im9,o1,o10,o11,o12,o13,o14,o15,o16,o17,o18,o192,o2,o202,o3,o4,o5,o6,o7,o8,o9,re1,re10,re11,re12,re2,re3,re4,re5,re6,re7,re8,re9,slip,x_dg,x_dg1,x_dg2,x_qg,x_qg1,x_qg2,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8
+  61;C;0;1008;1;5;0;;0;;0;;0;;1;yo;0;;0;;0;;0;;2;! Functionality: Outputs a constant zero value.;yo = 0.0;;;;;;;;;;;;;;;;;;;0;0;yo;;;;
+  62;C;1/s;1008;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;0;;0;;4;"! Functionality: This macro implements a continuous time integrator block. ";x. = yi;yo = x;;;;;;;;;;;;;;;;;;0;0;yo;yi;x;;
+  63;C;C;1008;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  64;C;Kp+Ki/s;1008;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;Kp,Ki;0;;17;! Functionality: This block implements a PI controller, parallel variant.;! Proportional gain: Kp;! Integral gain: Ki;! Transfer function:;!          ________;!         |        |                     ___;! yi---+->|   Kp   |------------------->|+  |;"!      |  |________|                    |   |      ";!      |   ________          _____      |   |---------> yo;"!      |  |        |        |  1  |     |   |         ";"!      +--|   Ki   |------->|  -  |---->|+  |         ";"!         |________|        |  s  |     |___|         ";"!                           |_____|                   ";"                      ";x. = Ki*yi;yo = Kp*yi+x;;;;;0;0;yo;yi;x;Kp,Ki;
+  65;C;MUL COMPLEX;1008;1;5;0;;0;;0;;0;;1;re,im;1;re1,im1,re2,im2;0;;0;;0;;3;! Functionality: Multiplication of two complex quantities defined by (re1,im1) and (re2,im2).;re=re1*re2-im1*im2;im=re1*im2+re2*im1;;;;;;;;;;;;;;;;;;0;0;re,im;re1,im1,re2,im2;;;
+  66;C;Multiply (-1);1008;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  67;C;Multiply K;1008;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by K.;yo = K*yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  68;C;dqg-dqs_add;1008;0;7;0;;0;;0;;0;;1;x_ds,x_qs;1;x_dg,x_qg,delta_cita_PLL;0;;0;;1;im,mag,o1,o2,phi,re;0;;;;;;;;;;;;;;;;;;;;;0;0;x_ds,x_qs;x_dg,x_qg,delta_cita_PLL;;;im,mag,o1,o2,phi,re
+  69;C;TO POLAR COMPLEX;1009;1;5;0;;0;;0;;0;;1;mag,phi;1;re,im;0;;0;;0;;4;! Functionality: Compute the polar form of a complex number from rectangular form.;! Output phi is in radians.;"mag=sqrt(sqr(re)+sqr(im))  ";phi=atan2(im,re);;;;;;;;;;;;;;;;;0;0;mag,phi;re,im;;;
+  70;C;TO RECTANGULAR COMPLEX;1009;1;5;0;;0;;0;;0;;1;re,im;1;mag,phi;0;;0;;0;;3;! Functionality: Compute the rectangular form of a complex number from polar form.;re=mag*cos(phi);im=mag*sin(phi);;;;;;;;;;;;;;;;;;0;0;re,im;mag,phi;;;
+  71;C;dqg-dqs_sub;1008;0;7;0;;0;;0;;0;;1;x_ds,x_qs;1;x_dg,x_qg,delta_cita_PLL;0;;0;;1;im,mag,o1,o2,phi,re;0;;;;;;;;;;;;;;;;;;;;;0;0;x_ds,x_qs;x_dg,x_qg,delta_cita_PLL;;;im,mag,o1,o2,phi,re
+  72;C;TO POLAR COMPLEX;1010;1;5;0;;0;;0;;0;;1;mag,phi;1;re,im;0;;0;;0;;4;! Functionality: Compute the polar form of a complex number from rectangular form.;! Output phi is in radians.;"mag=sqrt(sqr(re)+sqr(im))  ";phi=atan2(im,re);;;;;;;;;;;;;;;;;0;0;mag,phi;re,im;;;
+  73;C;TO RECTANGULAR COMPLEX;1010;1;5;0;;0;;0;;0;;1;re,im;1;mag,phi;0;;0;;0;;3;! Functionality: Compute the rectangular form of a complex number from polar form.;re=mag*cos(phi);im=mag*sin(phi);;;;;;;;;;;;;;;;;;0;0;re,im;mag,phi;;;
+  74;C;Rotor current limiter;1021;0;7;1;Imax_rotor_conv,Ird_ramp;0;;0;;0;;1;Ird_ref_out,Irq_ref_out;1;Ird_pos_ref,Irq_pos_ref,FRT;0;;1;Imax_rotor_conv1,Op_state;1;Ird_ref,Ird_ref_FRT,Ird_ref_normal,Irq_ref,Irq_ref_FRT,Irq_ref_normal,o1,o10,o11,o12,o2,o3,o4,o5,o6,o7,o8,o9,y_max,y_max1,y_min,y_min1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8;5;inc(FRT)=0;inc(Ird_ref_out)=0.8;inc(Ird_pos_ref)=0.8;inc(Irq_ref_out)=-0.35;inc(Irq_pos_ref)=-0.35;;;;;;;;;;;;;;;;0;0;Ird_ref_out,Irq_ref_out;Ird_pos_ref,Irq_pos_ref,FRT;;Imax_rotor_conv1,Op_state;Ird_ref,Ird_ref_FRT,Ird_ref_normal,Irq_ref,Irq_ref_FRT,Irq_ref_normal,o1,o10,o11,o12,o2,o3,o4,o5,o6,o7,o8,o9,y_max,y_max1,y_min,y_min1,yi,yi1,yi2,yi3,yi4,yi5,yi6,yi7,yi8
+  75;C;C;1011;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  76;C;Limit [p];1011;1;5;1;y_lim;0;;0;;0;;1;yo;1;yi;0;;0;;0;;4;! Functionality: This block implements a symmetric limit.;! Parameter y_lim must be positive. Otherwise a message is printed to the output window.;limfix(y_lim)=(0,);yo = lim_const(yi,-y_lim,y_lim);;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  77;C;"Limit [s;s]";1011;1;5;0;;1;y_max;0;;1;y_min;1;yo;1;yi;0;;0;;0;;2;! Functionality: This block implements an asymmetric limiter with signals (upper/lower);yo = lim(yi,y_min,y_max);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  78;C;Multiply (-1);1011;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  79;C;"Rate limiter ;p}";1011;1;7;1;grd_up;0;;0;;0;;1;yo;1;yi;0;;0;;0;;4;! Functionality: This block implements a gradient limiter (upper);! Parameter grd_up will always be interpreted as a positive gradient when input is increasing.;yo = gradlim_const(yi,-999999999, abs(grd_up));;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  80;C;SQRT;1011;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;3;! Functionality: Computes the square root of the input.;! Note: input may not be negative. If input negative then the absolute value is taken in order to avoid error.;yo=sqrt(abs(yi));;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  81;C;x^2;1011;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Computes the square of the input.;yo=sqr(yi);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  82;C;Vdc Controller;1021;0;7;0;;0;;0;;0;;1;Igcd_ref;1;Vdc;1;x;1;Vdc_nom,Imax_grid_conv,Kp_dc,Ki_dc;1;o1,y_min,yi,yi1,yi2,yi3;3;inc(x)=0;inc(Vdc)=1150;inc(Igcd_ref)=0.9;;;;;;;;;;;;;;;;;;0;0;Igcd_ref;Vdc;x;Vdc_nom,Imax_grid_conv,Kp_dc,Ki_dc;o1,y_min,yi,yi1,yi2,yi3
+  83;C;C;1012;1;5;0;;0;;0;;0;;1;yo;0;;0;;1;C;0;;2;! Functionality: Outputs a constant value, defined by parameter C.;yo = C;;;;;;;;;;;;;;;;;;;0;0;yo;;;C;
+  84;C;Kp+Ki/s;1012;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;1;Kp,Ki;0;;17;! Functionality: This block implements a PI controller, parallel variant.;! Proportional gain: Kp;! Integral gain: Ki;! Transfer function:;!          ________;!         |        |                     ___;! yi---+->|   Kp   |------------------->|+  |;"!      |  |________|                    |   |      ";!      |   ________          _____      |   |---------> yo;"!      |  |        |        |  1  |     |   |         ";"!      +--|   Ki   |------->|  -  |---->|+  |         ";"!         |________|        |  s  |     |___|         ";"!                           |_____|                   ";"                      ";x. = Ki*yi;yo = Kp*yi+x;;;;;0;0;yo;yi;x;Kp,Ki;
+  85;C;"Limit [s;s]";1012;1;5;0;;1;y_max;0;;1;y_min;1;yo;1;yi;0;;0;;0;;2;! Functionality: This block implements an asymmetric limiter with signals (upper/lower);yo = lim(yi,y_min,y_max);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  86;C;Multiply (-1);1012;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  87;C;Multiply 1/K;1012;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by 1/K. If K=0 then output is zero;yo = selfix(K=0,0,yi/selfix_const(K=0,1,K));;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  88;C;Vdc_Calc;1021;0;7;0;;0;;1;Vdc_min_lim;0;;1;Vdc0;1;Pr,Pl;1;x;1;Cdc_F,Number;1;Vdc,o1,o2,o3,yi,yi1,yi2,yi3;5;inc(x)=1150;;inc(Vdc0)=1150;inc(Pr)=-2.342e7;inc(Pl)=-2.342e7;;;;;;;;;;;;;;;;0;0;Vdc0;Pr,Pl;x;Cdc_F,Number;Vdc,o1,o2,o3,yi,yi1,yi2,yi3
+  89;C;1/s;1013;1;5;0;;0;;0;;0;;1;yo;1;yi;1;x;0;;0;;4;"! Functionality: This macro implements a continuous time integrator block. ";x. = yi;yo = x;;;;;;;;;;;;;;;;;;0;0;yo;yi;x;;
+  90;C;"Limit lower [p;";1013;1;5;0;;0;;1;y_min;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: This block implements a lower limit.;yo = max(yi,y_min);;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+  91;C;Multiply 1/K;1013;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;1;K;0;;2;! Functionality: Multiplies the input by 1/K. If K=0 then output is zero;yo = selfix(K=0,0,yi/selfix_const(K=0,1,K));;;;;;;;;;;;;;;;;;;0;0;yo;yi;;K;
+  92;C;dq->ab_PLL;1021;0;6;0;;0;;0;;0;;1;ur_Out,ui_Out;1;Vd_ref,Vq_ref,sinwt,coswt;0;;0;;1;o1,o12,o13,o15,o16,o17,o18,o19,o2,o21,o3,o4,ui_RSC,ur_RSC,yi3;4;inc(ur_RSC)=1;inc(ui_RSC)=0;inc(Vd_ref)=1;inc(Vq_ref)=1;;;;;;;;;;;;;;;;;0;0;ur_Out,ui_Out;Vd_ref,Vq_ref,sinwt,coswt;;;o1,o12,o13,o15,o16,o17,o18,o19,o2,o21,o3,o4,ui_RSC,ur_RSC,yi3
+  93;C;Multiply (-1);1014;1;5;0;;0;;0;;0;;1;yo;1;yi;0;;0;;0;;2;! Functionality: Multiplies the input by -1.;yo = -yi;;;;;;;;;;;;;;;;;;;0;0;yo;yi;;;
+
+
+$$BlkDiv;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p)
+********************************************************************************
+*  Divisor
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+********************************************************************************
+  94;C;Divisor(1);2
+  95;C;Divisor;2
+  96;C;Divisor(1);54
+  97;C;Divisor;54
+  98;C;Divisor(1);60
+  99;C;Divisor(2);60
+  100;C;Divisor;60
+  101;C;Divisor;88
+
+
+$$BlkFrom;FID(a:40);OP(a:1);fold_id(p);sSig:SIZEROW(i);sSig:0(a);loc_name(a:80)
+********************************************************************************
+*  From
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  sSig:SIZEROW: Number of rows for attribute 'sSig'
+*  sSig: Signal from
+*  loc_name: Name
+********************************************************************************
+  102;C;12;1;sinphi;From(5)
+  103;C;12;1;cosphi;From(6)
+  104;C;12;1;sinphi2;From(7)
+  105;C;12;1;cosphi2;From(8)
+  106;C;15;1;Igcq_pos_ref;From(1)
+  107;C;15;1;Igcd_ref;From(10)
+  108;C;15;1;Igcq_ref;From(11)
+  109;C;15;1;Igcd_pos_ref;From(2)
+  110;C;15;1;Igcq_pos_ref;From(3)
+  111;C;15;1;FRT;From(4)
+  112;C;15;1;Igcd_ref_FRT;From(5)
+  113;C;15;1;Igcd_ref_normal;From(6)
+  114;C;15;1;Igcq_ref_FRT;From(7)
+  115;C;15;1;Igcq_ref_normal;From(8)
+  116;C;15;1;FRT;From(9)
+  117;C;15;1;Igcd_pos_ref;From
+  118;C;22;1;Il_qg;From(1)
+  119;C;22;1;El_ds;From(10)
+  120;C;22;1;El_qs;From(11)
+  121;C;22;1;El_ds;From(12)
+  122;C;22;1;El_qs;From(13)
+  123;C;22;1;Il_ds;From(18)
+  124;C;22;1;Il_qs;From(19)
+  125;C;22;1;Il_ref_ds;From(2)
+  126;C;22;1;El_ds;From(20)
+  127;C;22;1;El_qs;From(21)
+  128;C;22;1;Il_ref_qs;From(3)
+  129;C;22;1;Il_ds;From(4)
+  130;C;22;1;Il_qs;From(5)
+  131;C;22;1;Vs_dg;From(7)
+  132;C;22;1;Vs_qg;From(8)
+  133;C;22;1;Il_dg;From
+  134;C;22;1;Pl;Pl(1)
+  135;C;32;1;x_qg;From(1)
+  136;C;32;1;delta_cita_PLL;From(2)
+  137;C;32;1;x_dg;From
+  138;C;35;1;x_qg;From(1)
+  139;C;35;1;delta_cita_PLL;From(2)
+  140;C;35;1;x_dg;From
+  141;C;39;1;Vs_qg;From(1)
+  142;C;39;1;Vpos;From(2)
+  143;C;39;1;Vs_dg;From
+  144;C;47;1;Vs_qg;From(1)
+  145;C;47;1;Vpos;From(2)
+  146;C;47;1;Vs_dg;From
+  147;C;54;1;Vs_qg;From(1)
+  148;C;54;1;Vs_dg;From
+  149;C;60;1;Is_qg;From(1)
+  150;C;60;1;Ir_ds;From(12)
+  151;C;60;1;Ir_qs;From(13)
+  152;C;60;1;Fr_ds;From(14)
+  153;C;60;1;Fr_qs;From(15)
+  154;C;60;1;Ir_ds;From(16)
+  155;C;60;1;Ir_qs;From(17)
+  156;C;60;1;Ir_ds;From(18)
+  157;C;60;1;Ir_qs;From(19)
+  158;C;60;1;Ur_ds;From(20)
+  159;C;60;1;Ur_qs;From(21)
+  160;C;60;1;Es_ds;From(22)
+  161;C;60;1;Es_qs;From(24)
+  162;C;60;1;Ir_dg;From(25)
+  163;C;60;1;Ir_qg;From(26)
+  164;C;60;1;Pr;From(27)
+  165;C;60;1;slip;From(28)
+  166;C;60;1;Is_ds;From(3)
+  167;C;60;1;Ir_ref_qs;From(4)
+  168;C;60;1;Is_qs;From(5)
+  169;C;60;1;Fr_ds;From(6)
+  170;C;60;1;Fr_qs;From(7)
+  171;C;60;1;Es_ds;From(8)
+  172;C;60;1;Es_qs;From(9)
+  173;C;60;1;Is_dg;From
+  174;C;60;1;Ir_ds;From123(1)
+  175;C;60;1;Ir_qs;From123(2)
+  176;C;60;1;Fr_ds;From123(3)
+  177;C;60;1;Fr_qs;From123(4)
+  178;C;60;1;Ir_ref_ds;From123
+  179;C;68;1;x_qg;From(1)
+  180;C;68;1;delta_cita_PLL;From(2)
+  181;C;68;1;x_dg;From
+  182;C;71;1;x_qg;From(1)
+  183;C;71;1;delta_cita_PLL;From(2)
+  184;C;71;1;x_dg;From
+  185;C;74;1;Irq_pos_ref;From(1)
+  186;C;74;1;Ird_ref;From(10)
+  187;C;74;1;Irq_ref;From(11)
+  188;C;74;1;Ird_pos_ref;From(2)
+  189;C;74;1;Irq_pos_ref;From(3)
+  190;C;74;1;FRT;From(4)
+  191;C;74;1;Ird_ref_FRT;From(5)
+  192;C;74;1;Ird_ref_normal;From(6)
+  193;C;74;1;Irq_ref_FRT;From(7)
+  194;C;74;1;Irq_ref_normal;From(8)
+  195;C;74;1;FRT;From(9)
+  196;C;74;1;Ird_pos_ref;From
+  197;C;88;1;Pl;From(1)
+  198;C;88;1;Vdc;From(2)
+  199;C;88;1;Pr;From
+  200;C;92;1;sinwt;From(10)
+  201;C;92;1;Vd_ref;From(11)
+  202;C;92;1;coswt;From(12)
+  203;C;92;1;Vq_ref;From(13)
+  204;C;92;1;ur_RSC;From(31)
+  205;C;92;1;ui_RSC;From(37)
+  206;C;92;1;coswt;From(6)
+  207;C;92;1;Vd_ref;From(7)
+  208;C;92;1;sinwt;From(8)
+  209;C;92;1;Vq_ref;From(9)
+
+
+$$BlkGoto;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);sSig:SIZEROW(i)
+********************************************************************************
+*  Goto
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  sSig:SIZEROW: Number of rows for attribute 'sSig'
+********************************************************************************
+  210;C;Goto;2;0
+  211;C;Goto(4);12;0
+  212;C;Goto(5);12;0
+  213;C;Goto(6);12;0
+  214;C;Goto(7);12;0
+  215;C;Goto(1);15;0
+  216;C;Goto(2);15;0
+  217;C;Goto(3);15;0
+  218;C;Goto(4);15;0
+  219;C;Goto(5);15;0
+  220;C;Goto(6);15;0
+  221;C;Goto(7);15;0
+  222;C;Goto(8);15;0
+  223;C;Goto;15;0
+  224;C;Goto(10);22;0
+  225;C;Goto(11);22;0
+  226;C;Goto(12);22;0
+  227;C;Goto(13);22;0
+  228;C;Goto(14);22;0
+  229;C;Goto(15);22;0
+  230;C;Goto(16);22;0
+  231;C;Goto(17);22;0
+  232;C;Goto(2);22;0
+  233;C;Goto(22);22;0
+  234;C;Goto(23);22;0
+  235;C;Goto(3);22;0
+  236;C;Goto(4);22;0
+  237;C;Goto(5);22;0
+  238;C;Goto(6);22;0
+  239;C;Goto(7);22;0
+  240;C;Goto(8);22;0
+  241;C;Goto(9);22;0
+  242;C;Goto;22;0
+  243;C;Goto(1);32;0
+  244;C;Goto(2);32;0
+  245;C;Goto;32;0
+  246;C;Goto(1);35;0
+  247;C;Goto(2);35;0
+  248;C;Goto;35;0
+  249;C;Goto(1);39;0
+  250;C;Goto(2);39;0
+  251;C;Goto;39;0
+  252;C;Goto(1);47;0
+  253;C;Goto(2);47;0
+  254;C;Goto;47;0
+  255;C;Goto(1);54;0
+  256;C;Goto;54;0
+  257;C;Goto(1);60;0
+  258;C;Goto(10);60;0
+  259;C;Goto(11);60;0
+  260;C;Goto(12);60;0
+  261;C;Goto(13);60;0
+  262;C;Goto(14);60;0
+  263;C;Goto(15);60;0
+  264;C;Goto(16);60;0
+  265;C;Goto(17);60;0
+  266;C;Goto(18);60;0
+  267;C;Goto(19);60;0
+  268;C;Goto(2);60;0
+  269;C;Goto(20);60;0
+  270;C;Goto(21);60;0
+  271;C;Goto(22);60;0
+  272;C;Goto(23);60;0
+  273;C;Goto(24);60;0
+  274;C;Goto(25);60;0
+  275;C;Goto(3);60;0
+  276;C;Goto(4);60;0
+  277;C;Goto(5);60;0
+  278;C;Goto(6);60;0
+  279;C;Goto(7);60;0
+  280;C;Goto(8);60;0
+  281;C;Goto(9);60;0
+  282;C;Goto;60;0
+  283;C;Goto(1);68;0
+  284;C;Goto(2);68;0
+  285;C;Goto;68;0
+  286;C;Goto(1);71;0
+  287;C;Goto(2);71;0
+  288;C;Goto;71;0
+  289;C;Goto(1);74;0
+  290;C;Goto(2);74;0
+  291;C;Goto(3);74;0
+  292;C;Goto(4);74;0
+  293;C;Goto(5);74;0
+  294;C;Goto(6);74;0
+  295;C;Goto(7);74;0
+  296;C;Goto(8);74;0
+  297;C;Goto;74;0
+  298;C;Goto(1);88;0
+  299;C;Goto(2);88;0
+  300;C;Goto;88;0
+  301;C;Goto(1);92;0
+  302;C;Goto(12);92;0
+  303;C;Goto(13);92;0
+  304;C;Goto(2);92;0
+  305;C;Goto(3);92;0
+  306;C;Goto;92;0
+
+
+$$BlkMul;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p)
+********************************************************************************
+*  Multiplier
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+********************************************************************************
+  307;C;Multiplier(2);2
+  308;C;Multiplier;60
+  309;C;Multiplier(2);92
+  310;C;Multiplier(3);92
+  311;C;Multiplier(4);92
+  312;C;Multiplier(5);92
+
+
+$$BlkRef;FID(a:40);OP(a:1);fold_id(p);typ_id(p);sUpLimPar:SIZEROW(i);sUpLimPar:0(a);sLowLimPar:SIZEROW(i);sLowLimPar:0(a);sParams:SIZEROW(i);sParams:0(a);sStates:SIZEROW(i);sStates:0(a);sIntern:SIZEROW(i);sIntern:0(a);state:SIZEROW(i);param:SIZEROW(i);cdisName(a)
+********************************************************************************
+*  Block Reference
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  typ_id: Type in BlkDef
+*  sUpLimPar:SIZEROW: Number of rows for attribute 'sUpLimPar'
+*  sUpLimPar: Limiting Parameter: Upper Limitation
+*  sLowLimPar:SIZEROW: Number of rows for attribute 'sLowLimPar'
+*  sLowLimPar: Limiting Parameter: Lower Limitation
+*  sParams:SIZEROW: Number of rows for attribute 'sParams'
+*  sParams: Variables: Parameters
+*  sStates:SIZEROW: Number of rows for attribute 'sStates'
+*  sStates: Variables: State Variables
+*  sIntern:SIZEROW: Number of rows for attribute 'sIntern'
+*  sIntern: Variables: Internal Variables
+*  state:SIZEROW: Number of rows for attribute 'state'
+*  param:SIZEROW: Number of rows for attribute 'param'
+*  cdisName: Display name
+********************************************************************************
+  313;C;2;8;0;;0;;1;Kp,Ki;1;x;0;;0;0;Kp+Ki/s
+  314;C;2;10;0;;0;;0;;0;;0;;0;0;SIN
+  315;C;2;4;0;;0;;0;;1;x1;0;;0;0;1/s
+  316;C;2;9;0;;0;;1;6.283185307179586;0;;0;;0;0;MODULO
+  317;C;2;11;0;;0;;1;direction;0;;0;;0;0;ab2dq1
+  318;C;2;3;0;;0;;1;T;1;x2;0;;0;0;1/(1+sT)
+  319;C;2;6;0;;0;;1;Freq;0;;0;;0;0;C
+  320;C;2;7;0;;0;;0;;0;;0;;0;0;COS
+  321;C;2;5;0;;0;;0;;0;;0;;0;0;2PI
+  322;C;2;7;0;;0;;0;;0;;0;;0;0;COS
+  323;C;2;10;0;;0;;0;;0;;0;;0;0;SIN
+  324;C;12;14;0;;0;;1;direction;0;;0;;0;0;ab2dq0
+  325;C;12;13;0;;0;;1;T1;1;x7;0;;0;0;LPF
+  326;C;12;13;0;;0;;1;T1;1;x6;0;;0;0;LPF
+  327;C;12;13;0;;0;;1;T1;1;x9;0;;0;0;LPF
+  328;C;12;13;0;;0;;1;T1;1;x8;0;;0;0;LPF
+  329;C;12;14;0;;0;;1;direction;0;;0;;0;0;ab2dq0
+  330;C;15;16;0;;0;;1;Imax_grid_conv1;0;;0;;0;0;C
+  331;C;15;21;0;;0;;0;;0;;0;;0;0;x^2
+  332;C;15;21;0;;0;;0;;0;;0;;0;0;x^2
+  333;C;15;20;0;;0;;0;;0;;0;;0;0;SQRT
+  334;C;15;19;0;;0;;0;;0;;0;;0;0;-1
+  335;C;15;21;0;;0;;0;;0;;0;;0;0;x^2
+  336;C;15;21;0;;0;;0;;0;;0;;0;0;x^2
+  337;C;15;20;0;;0;;0;;0;;0;;0;0;SQRT
+  338;C;15;18;0;;0;;0;;0;;0;;0;0;Limit
+  339;C;15;19;0;;0;;0;;0;;0;;0;0;-1
+  340;C;15;18;0;;0;;0;;0;;0;;0;0;Limit
+  341;C;15;17;1;Imax_grid_conv_FRT;0;;0;;0;;0;;0;0;Limit hi/lo
+  342;C;15;16;0;;0;;1;Imax_grid_conv1;0;;0;;0;0;C
+  343;C;15;17;1;Imax_grid_conv;0;;0;;0;;0;;0;0;Limit hi/lo
+  344;C;22;28;0;;0;;1;Kp_grid_side_cur_reg,Ki_grid_side_cur_reg;1;x;0;;0;0;Kp+Ki/s
+  345;C;22;32;0;;0;;0;;0;;1;im3,mag1,o9,o10,phi1,re3;0;0;dqg-dqs_add
+  346;C;22;23;0;;0;;0;;0;;0;;0;0;0
+  347;C;22;23;0;;0;;0;;0;;0;;0;0;0
+  348;C;22;26;0;;0;;1;Ed_test;0;;0;;0;0;C
+  349;C;22;26;0;;0;;1;Eq_test;0;;0;;0;0;C
+  350;C;22;26;0;;0;;1;Il_ref_d_test;0;;0;;0;0;C
+  351;C;22;26;0;;0;;1;Il_ref_q_test;0;;0;;0;0;C
+  352;C;22;28;0;;0;;1;Kp_grid_side_cur_reg,Ki_grid_side_cur_reg;1;x1;0;;0;0;Kp+Ki/s
+  353;C;22;29;0;;0;;0;;0;;0;;0;0;MUL
+  354;C;22;30;0;;0;;0;;0;;0;;0;0;-1
+  355;C;22;25;0;;0;;1;Xl_pu_div_wb_div_Rl_pu;1;x2;0;;0;0;1/(1+sT)
+  356;C;22;31;0;;0;;1;SB;0;;0;;0;0;K
+  357;C;22;31;0;;0;;1;SB;0;;0;;0;0;K
+  358;C;22;25;0;;0;;1;Xl_pu_div_wb_div_Rl_pu;1;x3;0;;0;0;1/(1+sT)
+  359;C;22;29;0;;0;;0;;0;;0;;0;0;MUL
+  360;C;22;24;0;;0;;0;;0;;0;;0;0;1
+  361;C;22;27;0;;0;;1;Xl_pu,Rl_pu;0;;0;;0;0;C1/C2
+  362;C;22;38;0;;0;;0;;0;;0;;0;0;lastvalue
+  363;C;22;38;0;;0;;0;;0;;0;;0;0;lastvalue
+  364;C;22;35;0;;0;;0;;0;;1;im,mag,o11,o12,phi,re;0;0;dqg-dqs_sub
+  365;C;32;34;0;;0;;0;;0;;0;;0;0;TO RECTANGULAR
+  366;C;32;33;0;;0;;0;;0;;0;;0;0;TO POLAR
+  367;C;35;37;0;;0;;0;;0;;0;;0;0;TO RECTANGULAR
+  368;C;35;36;0;;0;;0;;0;;0;;0;0;TO POLAR
+  369;C;39;43;0;;0;;0;;0;;0;;0;0;MAG
+  370;C;39;45;0;;0;;1;KVpos;0;;0;;0;0;K
+  371;C;39;40;0;;0;;1;1.2;0;;0;;0;0;C
+  372;C;39;44;0;;0;;1;Xm_pu;0;;0;;0;0;1/K
+  373;C;39;41;0;;0;;1;FRT_On,FRT_Off,FRT_Time;1;x;0;;0;0;FRT
+  374;C;39;46;0;;0;;1;Xm_pu,Xs_pu;0;;0;;0;0;K1/K2
+  375;C;39;42;1;0.3;1;0;0;;0;;0;;0;0;Limit
+  376;C;39;40;0;;0;;1;ULV_ref;0;;0;;0;0;C
+  377;C;47;50;0;;0;;0;;0;;0;;0;0;MAG
+  378;C;47;52;0;;0;;1;KVpos;0;;0;;0;0;K
+  379;C;47;53;0;;0;;1;Xs_pu,Xm_pu;0;;0;;0;0;K1/K2
+  380;C;47;51;0;;0;;1;Xm_pu;0;;0;;0;0;1/K
+  381;C;47;49;0;;0;;1;FRT_On,FRT_Off,FRT_Time;1;x;0;;0;0;FRT
+  382;C;47;48;0;;0;;1;ULV_ref;0;;0;;0;0;C
+  383;C;54;57;0;;0;;0;;0;;0;;0;0;MAG
+  384;C;54;58;0;;0;;1;Xs_pu,Xm_pu;0;;0;;0;0;K1/K2
+  385;C;54;55;0;;0;;0;;0;;0;;0;0;1
+  386;C;54;56;0;;0;;1;slip;0;;0;;0;0;C
+  387;C;54;56;0;;0;;1;Pele_ref;0;;0;;0;0;C
+  388;C;60;63;0;;0;;1;Xm_pu;0;;0;;0;0;C
+  389;C;60;63;0;;0;;1;Xr_pu;0;;0;;0;0;C
+  390;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  391;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  392;C;60;63;0;;0;;1;Xr_pu;0;;0;;0;0;C
+  393;C;60;63;0;;0;;1;Xm_pu;0;;0;;0;0;C
+  394;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  395;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  396;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  397;C;60;63;0;;0;;1;Xr_pu;0;;0;;0;0;C
+  398;C;60;64;0;;0;;1;Kp_rotor_side_cur_reg,Ki_rotor_side_cur_reg;1;x1;0;;0;0;Kp+Ki/s
+  399;C;60;63;0;;0;;1;wb;0;;0;;0;0;C
+  400;C;60;68;0;;0;;0;;0;;1;im13,mag2,o19,o20,phi2,re13;0;0;dqg-dqs_add
+  401;C;60;68;0;;0;;0;;0;;1;im14,mag1,o21,o22,phi1,re14;0;0;dqg-dqs_add
+  402;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  403;C;60;67;0;;0;;1;Rr_pu;0;;0;;0;0;K
+  404;C;60;67;0;;0;;1;Rr_pu;0;;0;;0;0;K
+  405;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  406;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  407;C;60;63;0;;0;;1;wb;0;;0;;0;0;C
+  408;C;60;66;0;;0;;0;;0;;0;;0;0;-1
+  409;C;60;64;0;;0;;1;Kp_rotor_side_cur_reg,Ki_rotor_side_cur_reg;1;x2;0;;0;0;Kp+Ki/s
+  410;C;60;67;0;;0;;1;SB;0;;0;;0;0;K
+  411;C;60;67;0;;0;;1;SB;0;;0;;0;0;K
+  412;C;60;63;0;;0;;1;slip_def;0;;0;;0;0;C
+  413;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  414;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  415;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  416;C;60;63;0;;0;;1;d;0;;0;;0;0;C
+  417;C;60;63;0;;0;;1;q;0;;0;;0;0;C
+  418;C;60;62;0;;0;;0;;1;x3;0;;0;0;1/s
+  419;C;60;62;0;;0;;0;;1;x4;0;;0;0;1/s
+  420;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  421;C;60;63;0;;0;;1;wb;0;;0;;0;0;C
+  422;C;60;61;0;;0;;0;;0;;0;;0;0;0
+  423;C;60;65;0;;0;;0;;0;;0;;0;0;MUL
+  424;C;60;71;0;;0;;0;;0;;1;im,mag,o23,o24,phi,re;0;0;dqg-dqs_sub
+  425;C;68;70;0;;0;;0;;0;;0;;0;0;TO RECTANGULAR
+  426;C;68;69;0;;0;;0;;0;;0;;0;0;TO POLAR
+  427;C;71;73;0;;0;;0;;0;;0;;0;0;TO RECTANGULAR
+  428;C;71;72;0;;0;;0;;0;;0;;0;0;TO POLAR
+  429;C;74;75;0;;0;;1;Imax_rotor_conv1;0;;0;;0;0;C
+  430;C;74;81;0;;0;;0;;0;;0;;0;0;x^2
+  431;C;74;81;0;;0;;0;;0;;0;;0;0;x^2
+  432;C;74;80;0;;0;;0;;0;;0;;0;0;SQRT
+  433;C;74;78;0;;0;;0;;0;;0;;0;0;-1
+  434;C;74;79;1;Ird_ramp;0;;0;;0;;0;;0;0;Rate limit
+  435;C;74;75;0;;0;;1;Op_state;0;;0;;0;0;C
+  436;C;74;81;0;;0;;0;;0;;0;;0;0;x^2
+  437;C;74;81;0;;0;;0;;0;;0;;0;0;x^2
+  438;C;74;80;0;;0;;0;;0;;0;;0;0;SQRT
+  439;C;74;77;0;;0;;0;;0;;0;;0;0;Limit
+  440;C;74;78;0;;0;;0;;0;;0;;0;0;-1
+  441;C;74;77;0;;0;;0;;0;;0;;0;0;Limit
+  442;C;74;76;1;Imax_rotor_conv;0;;0;;0;;0;;0;0;Limit hi/lo
+  443;C;74;75;0;;0;;1;Imax_rotor_conv1;0;;0;;0;0;C
+  444;C;74;76;1;Imax_rotor_conv;0;;0;;0;;0;;0;0;Limit hi/lo
+  445;C;82;87;0;;0;;1;Vdc_nom;0;;0;;0;0;1/K
+  446;C;82;84;0;;0;;1;Kp_dc,Ki_dc;1;x;0;;0;0;Kp+Ki/s
+  447;C;82;85;0;;0;;0;;0;;0;;0;0;Limit
+  448;C;82;86;0;;0;;0;;0;;0;;0;0;-1
+  449;C;82;83;0;;0;;1;Imax_grid_conv;0;;0;;0;0;C
+  450;C;82;83;0;;0;;1;Vdc_nom;0;;0;;0;0;C
+  451;C;88;91;0;;0;;1;Number;0;;0;;0;0;1/K
+  452;C;88;89;0;;0;;0;;1;x;0;;0;0;1/s
+  453;C;88;90;0;;1;Vdc_min_lim;0;;0;;0;;0;0;Limit
+  454;C;88;91;0;;0;;1;Cdc_F;0;;0;;0;0;1/K
+  455;C;92;93;0;;0;;0;;0;;0;;0;0;-1
+
+
+$$BlkSig;FID(a:40);OP(a:1);fold_id(p);inodfrom(i);loc_name(a:80);iconfrom(i);inodto(i);iconto(i);pnodfrom(p);pnodto(p)
+********************************************************************************
+*  Signal
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  inodfrom: Connected with Output: Variable
+*  loc_name: Name
+*  iconfrom: Connected with Output: Connection Type:unknown:Input:Output:Lower Limit:Upper Limit
+*  inodto: Connected with Input: Variable
+*  iconto: Connected with Input: Connection Type:unknown:Input:Output:Lower Limit:Upper Limit
+*  pnodfrom: Connected with Output: of in Blk*
+*  pnodto: Connected with Input: of in Blk*
+********************************************************************************
+  456;C;2;2;Fmeas;0;3;2;94;2
+  457;C;2;1;Uq(1);2;0;1;317;318
+  458;C;2;1;Uq;2;5;2;317;2
+  459;C;2;0;alpha;1;0;1;2;317
+  460;C;2;1;beta;1;1;1;2;317
+  461;C;2;0;cosphi;2;3;1;320;317
+  462;C;2;0;coswt;2;1;2;322;2
+  463;C;2;0;deta_Cita(1);2;0;1;315;316
+  464;C;2;0;deta_Cita;2;4;2;315;2
+  465;C;2;2;fmeas;0;2;2;95;2
+  466;C;2;0;o1;2;0;0;317;210
+  467;C;2;2;o2(1);0;3;0;307;95
+  468;C;2;2;o2;0;0;0;307;914
+  469;C;2;2;o3(1);0;0;0;914;94
+  470;C;2;2;o3;0;0;0;914;95
+  471;C;2;0;o6;2;0;0;319;307
+  472;C;2;0;o8(1);2;3;0;321;94
+  473;C;2;0;o8;2;3;0;321;307
+  474;C;2;0;sinphi;2;2;1;323;317
+  475;C;2;0;sinwt;2;0;2;314;2
+  476;C;2;0;wt(2);2;0;1;316;320
+  477;C;2;0;wt(3);2;0;1;316;314
+  478;C;2;0;wt(4);2;0;1;316;322
+  479;C;2;0;wt;2;0;1;316;323
+  480;C;2;0;yi;2;0;1;318;313
+  481;C;2;0;yi1(1);2;3;0;313;914
+  482;C;2;0;yi1;2;0;1;313;315
+  483;C;12;5;cosphi;1;0;0;12;212
+  484;C;12;0;cosphi1;0;3;1;103;329
+  485;C;12;7;cosphi2;1;0;0;12;214
+  486;C;12;0;cosphi_neg;0;3;1;105;324
+  487;C;12;0;dneg;2;2;2;328;12
+  488;C;12;0;dpos;2;0;2;326;12
+  489;C;12;0;in;2;0;1;329;326
+  490;C;12;1;in6;2;0;1;329;325
+  491;C;12;0;in7;2;0;1;324;328
+  492;C;12;1;in8;2;0;1;324;327
+  493;C;12;0;qneg;2;3;2;327;12
+  494;C;12;0;qpos;2;1;2;325;12
+  495;C;12;4;sinphi;1;0;0;12;211
+  496;C;12;0;sinphi1;0;2;1;102;329
+  497;C;12;6;sinphi2;1;0;0;12;213
+  498;C;12;0;sinphi_neg;0;2;1;104;324
+  499;C;12;3;xi_neg;1;1;1;12;324
+  500;C;12;1;xi_pos;1;1;1;12;329
+  501;C;12;2;xr_neg;1;0;1;12;324
+  502;C;12;0;xr_pos;1;0;1;12;329
+  503;C;15;2;FRT;1;0;0;15;216
+  504;C;15;0;Igcd_pos_ref;1;0;0;15;223
+  505;C;15;3;Igcd_ref;0;0;0;943;221
+  506;C;15;0;Igcd_ref_FRT;2;0;0;340;220
+  507;C;15;0;Igcd_ref_normal(1);2;0;1;343;336
+  508;C;15;0;Igcd_ref_normal;2;0;0;343;217
+  509;C;15;0;Igcd_ref_out;0;0;2;107;15
+  510;C;15;1;Igcq_pos_ref;1;0;0;15;215
+  511;C;15;3;Igcq_ref;0;0;0;942;222
+  512;C;15;0;Igcq_ref_FRT(1);2;0;1;341;332
+  513;C;15;0;Igcq_ref_FRT;2;0;0;341;219
+  514;C;15;0;Igcq_ref_normal;2;0;0;338;218
+  515;C;15;0;Igcq_ref_out;0;1;2;108;15
+  516;C;15;0;o1;2;0;0;336;916
+  517;C;15;0;o11;0;0;0;116;942
+  518;C;15;0;o12;0;1;0;114;942
+  519;C;15;0;o2;2;1;0;335;916
+  520;C;15;0;o3;2;0;0;332;915
+  521;C;15;0;o4;2;1;0;331;915
+  522;C;15;0;o5;0;0;0;111;943
+  523;C;15;0;o6;0;1;0;112;943
+  524;C;15;0;o7;0;2;0;113;943
+  525;C;15;0;o8;0;2;0;115;942
+  526;C;15;0;y_max(1);2;0;1;337;339
+  527;C;15;0;y_max;2;0;4;337;338
+  528;C;15;0;y_max1(1);2;0;1;333;334
+  529;C;15;0;y_max1;2;0;4;333;340
+  530;C;15;0;y_min;2;0;3;339;338
+  531;C;15;0;y_min1;2;0;3;334;340
+  532;C;15;0;yi;0;0;1;117;343
+  533;C;15;0;yi1;2;0;1;330;335
+  534;C;15;2;yi2;0;0;1;916;337
+  535;C;15;0;yi3;0;0;1;106;338
+  536;C;15;0;yi4;2;0;1;342;331
+  537;C;15;2;yi5;0;0;1;915;333
+  538;C;15;0;yi6;0;0;1;110;341
+  539;C;15;0;yi7;0;0;1;109;340
+  540;C;22;0;El_d_test;2;0;0;348;228
+  541;C;22;0;El_dg;2;0;0;345;226
+  542;C;22;0;El_dg0;0;0;2;121;22
+  543;C;22;2;El_ds;0;0;0;918;224
+  544;C;22;0;El_q_test;2;0;0;349;229
+  545;C;22;1;El_qg;2;0;0;345;227
+  546;C;22;0;El_qg0;0;1;2;122;22
+  547;C;22;2;El_qs;0;0;0;919;225
+  548;C;22;2;Il_dg;1;0;0;22;242
+  549;C;22;0;Il_ds;2;0;0;364;240
+  550;C;22;3;Il_qg;1;0;0;22;236
+  551;C;22;1;Il_qs;2;0;0;364;241
+  552;C;22;4;Il_ref_ds;1;0;0;22;237
+  553;C;22;5;Il_ref_qs;1;0;0;22;238
+  554;C;22;0;Ild_test;2;0;0;350;230
+  555;C;22;0;Ilq_test;2;0;0;351;231
+  556;C;22;0;Pl;2;0;0;356;233
+  557;C;22;0;Pl0;0;2;2;134;22
+  558;C;22;0;Ql;2;0;0;357;234
+  559;C;32;2;delta_cita_PLL;1;0;0;32;244
+  560;C;32;0;im;0;1;1;135;366
+  561;C;32;0;mag;2;0;1;366;365
+  562;C;32;1;o1;2;0;0;366;921
+  563;C;32;0;o2;0;1;0;136;921
+  564;C;32;2;phi;0;1;1;921;365
+  565;C;32;0;re;0;0;1;137;366
+  566;C;32;0;x_dg;1;0;0;32;245
+  567;C;32;0;x_ds;2;0;2;365;32
+  568;C;32;1;x_qg;1;0;0;32;243
+  569;C;32;1;x_qs;2;1;2;365;32
+  570;C;35;2;delta_cita_PLL;1;0;0;35;247
+  571;C;35;0;im;0;1;1;138;368
+  572;C;35;0;mag;2;0;1;368;367
+  573;C;35;1;o1;2;0;0;368;922
+  574;C;35;0;o2;0;1;0;139;922
+  575;C;35;2;phi;0;1;1;922;367
+  576;C;35;0;re;0;0;1;140;368
+  577;C;35;0;x_dg;1;0;0;35;248
+  578;C;35;0;x_ds;2;0;2;367;35
+  579;C;35;1;x_qg;1;0;0;35;246
+  580;C;35;1;x_qs;2;1;2;367;35
+  581;C;22;0;Vs_dg;1;0;0;22;232
+  582;C;22;1;Vs_qg;1;0;0;22;235
+  583;C;22;6;delta_cita_PLL;1;0;0;22;239
+  584;C;22;0;delta_cita_PLL3;2;2;1;346;364
+  585;C;22;0;delta_cita_PLL4;2;2;1;347;345
+  586;C;22;0;im1;2;1;1;352;359
+  587;C;22;0;im11;2;3;1;354;353
+  588;C;22;0;im12;0;1;1;127;353
+  589;C;22;0;im2;2;3;1;361;359
+  590;C;22;0;o1;0;0;0;125;920
+  591;C;22;0;o2;0;1;0;129;920
+  592;C;22;0;o3;0;0;0;128;917
+  593;C;22;0;o4;0;1;0;130;917
+  594;C;22;0;o5;2;0;0;362;918
+  595;C;22;0;o6;0;1;0;131;918
+  596;C;22;0;o7;2;0;0;363;919
+  597;C;22;0;o8;0;1;0;132;919
+  598;C;22;0;re1;2;0;1;344;359
+  599;C;22;0;re11;0;2;1;123;353
+  600;C;22;0;re12;0;0;1;126;353
+  601;C;22;0;re2;2;2;1;360;359
+  602;C;22;0;x_dg;0;0;1;133;364
+  603;C;22;0;x_dg1;0;0;1;119;345
+  604;C;22;0;x_qg;0;1;1;118;364
+  605;C;22;0;x_qg1;0;1;1;120;345
+  606;C;22;2;yi;0;0;1;920;344
+  607;C;22;2;yi1;0;0;1;917;352
+  608;C;22;0;yi2;2;0;1;359;355
+  609;C;22;1;yi3;2;0;1;359;358
+  610;C;22;0;yi4;2;0;1;355;362
+  611;C;22;0;yi5;2;0;1;358;363
+  612;C;22;0;yi6;0;0;1;124;354
+  613;C;22;0;yi7;2;0;1;353;356
+  614;C;22;1;yi8;2;0;1;353;357
+  615;C;39;0;FRT;2;1;2;373;39
+  616;C;39;0;Igcq_ref;2;0;2;375;39
+  617;C;39;0;Vpos(1);2;0;1;369;373
+  618;C;39;0;Vpos;2;0;0;369;250
+  619;C;39;0;Vs_dg;1;0;0;39;251
+  620;C;39;1;Vs_qg;1;0;0;39;249
+  621;C;39;0;im;0;1;1;141;369
+  622;C;39;0;o1;2;0;0;376;924
+  623;C;39;0;o2(1);0;0;1;142;372
+  624;C;39;0;o2;0;1;0;142;924
+  625;C;39;0;o3;2;3;0;374;923
+  626;C;39;0;o4;2;1;0;372;923
+  627;C;39;0;o5;2;0;0;370;923
+  628;C;39;0;re;0;0;1;143;369
+  629;C;39;2;yi;0;0;1;924;370
+  630;C;39;0;yi1;2;0;1;371;374
+  631;C;39;2;yi2;0;0;1;923;375
+  632;C;47;0;FRT;2;1;2;381;47
+  633;C;47;2;Iqref;0;0;2;925;47
+  634;C;47;0;Vpos(1);2;0;1;377;381
+  635;C;47;0;Vpos;2;0;0;377;253
+  636;C;47;0;Vs_dg;1;0;0;47;254
+  637;C;47;1;Vs_qg;1;0;0;47;252
+  638;C;47;0;im;0;1;1;144;377
+  639;C;47;0;o1;2;0;0;382;926
+  640;C;47;0;o2(1);0;0;1;145;380
+  641;C;47;0;o2;0;1;0;145;926
+  642;C;47;0;o3;2;0;0;379;925
+  643;C;47;0;o4;2;1;0;380;925
+  644;C;47;0;re;0;0;1;146;377
+  645;C;47;2;yi;0;0;1;926;378
+  646;C;47;0;yi1;2;0;1;378;379
+  647;C;54;2;Ird_ref;0;0;2;96;54
+  648;C;54;0;Vs_dg;1;0;0;54;256
+  649;C;54;1;Vs_qg;1;0;0;54;255
+  650;C;54;0;im;0;1;1;147;383
+  651;C;54;0;o1;2;0;0;387;97
+  652;C;54;0;o2;2;3;0;383;97
+  653;C;54;0;o3;2;0;0;385;927
+  654;C;54;0;o4;2;1;0;386;927
+  655;C;54;0;o5;2;0;0;384;96
+  656;C;54;2;o6;0;3;0;927;96
+  657;C;54;0;re;0;0;1;148;383
+  658;C;54;2;yi;0;0;1;97;384
+  659;C;59;1;FRT;2;2;1;896;901
+  660;C;59;1;FRT1;2;2;1;897;900
+  661;C;59;0;Igcd_pos_ref;2;0;1;905;900
+  662;C;59;0;Igcq_pos_ref;2;1;1;897;900
+  663;C;59;0;"Il_dg;Il_qg";2;1;1;908;892
+  664;C;59;0;"Il_ref_ds;Il_ref_qs";2;2;1;900;892
+  665;C;59;0;"Ir_ref_ds;Ir_ref_qs";2;2;1;901;902
+  666;C;59;0;Ird_pos_ref;2;0;1;898;901
+  667;C;59;0;Irq_pos_ref;2;1;1;896;901
+  668;C;59;0;"Is_dg;Is_qg";2;1;1;909;902
+  669;C;59;1;Pl;2;0;1;892;904
+  670;C;59;2;Pr;2;1;1;902;904
+  671;C;59;0;"Vd_ref;Vq_ref";2;0;1;902;913
+  672;C;59;0;"Vd_ref;Vq_ref1";2;0;1;892;912
+  673;C;59;0;Vdc;2;0;1;904;905
+  674;C;59;0;"Vs_dg;Vs_qg(1)";2;0;1;911;898
+  675;C;59;0;"Vs_dg;Vs_qg(2)";2;0;1;911;896
+  676;C;59;0;"Vs_dg;Vs_qg(3)";2;0;1;911;897
+  677;C;59;0;"Vs_dg;Vs_qg(4)";2;0;1;911;892
+  678;C;59;0;"Vs_dg;Vs_qg";2;0;1;911;902
+  679;C;59;0;"alpha;beta(1)";2;0;1;907;911
+  680;C;59;0;"alpha;beta";2;0;1;907;899
+  681;C;59;1;delta_cita_PLL(1);2;3;1;899;892
+  682;C;59;1;delta_cita_PLL;2;3;1;899;902
+  683;C;59;0;"sinphi;cosphi(1)";2;1;1;899;908
+  684;C;59;0;"sinphi;cosphi(2)";2;1;1;899;909
+  685;C;59;0;"sinphi;cosphi(3)";2;1;1;899;913
+  686;C;59;0;"sinphi;cosphi(4)";2;1;1;899;912
+  687;C;59;0;"sinphi;cosphi(5)";2;1;1;899;910
+  688;C;59;0;"sinphi;cosphi";2;1;1;899;911
+  689;C;59;0;"u1r_in;u1i_in";2;0;1;913;903
+  690;C;59;0;"u1r_in;u1i_in1";2;0;1;912;893
+  691;C;59;0;"xr_pos;xi_pos";2;0;1;894;908
+  692;C;59;0;"xr_pos;xi_pos1";2;0;1;895;909
+  693;C;59;0;"xr_pos;xi_pos2";2;0;1;906;910
+  694;C;60;0;Es_dg0;0;0;2;160;60
+  695;C;60;0;Es_dg_orig;2;0;0;400;264
+  696;C;60;0;Es_ds;2;0;0;423;260
+  697;C;60;0;Es_qg0;0;1;2;161;60
+  698;C;60;1;Es_qg_orig;2;0;0;400;265
+  699;C;60;1;Es_qs;2;0;0;423;261
+  700;C;60;0;Fr_ds;2;0;0;418;258
+  701;C;60;0;Fr_qs;2;0;0;419;259
+  702;C;60;0;Ir_dg;2;0;0;401;267
+  703;C;60;0;Ir_dg0;0;2;2;162;60
+  704;C;60;2;Ir_ds;0;0;0;929;262
+  705;C;60;1;Ir_qg;2;0;0;401;266
+  706;C;60;0;Ir_qg0;0;3;2;163;60
+  707;C;60;2;Ir_qs;0;0;0;930;263
+  708;C;60;4;Ir_ref_ds;1;0;0;60;276
+  709;C;60;5;Ir_ref_qs;1;0;0;60;277
+  710;C;60;0;Ird_test;2;0;0;416;273
+  711;C;60;0;Irq_test;2;0;0;417;274
+  712;C;60;2;Is_dg;1;0;0;60;268
+  713;C;60;0;Is_ds;2;0;0;424;280
+  714;C;60;3;Is_qg;1;0;0;60;275
+  715;C;60;1;Is_qs;2;0;0;424;281
+  716;C;60;0;Pr;2;0;0;410;271
+  717;C;60;0;Pr0;0;4;2;164;60
+  718;C;60;0;Qr;2;0;0;411;272
+  719;C;60;2;Ur_ds;0;0;0;931;269
+  720;C;60;2;Ur_qs;0;0;0;932;270
+  721;C;68;2;delta_cita_PLL;1;0;0;68;284
+  722;C;68;0;im;0;1;1;179;426
+  723;C;68;0;mag;2;0;1;426;425
+  724;C;68;1;o1;2;0;0;426;934
+  725;C;68;0;o2;0;1;0;180;934
+  726;C;68;2;phi;0;1;1;934;425
+  727;C;68;0;re;0;0;1;181;426
+  728;C;68;0;x_dg;1;0;0;68;285
+  729;C;68;0;x_ds;2;0;2;425;68
+  730;C;68;1;x_qg;1;0;0;68;283
+  731;C;68;1;x_qs;2;1;2;425;68
+  732;C;71;2;delta_cita_PLL;1;0;0;71;287
+  733;C;71;0;im;0;1;1;182;428
+  734;C;71;0;mag;2;0;1;428;427
+  735;C;71;1;o1;2;0;0;428;935
+  736;C;71;0;o2;0;1;0;183;935
+  737;C;71;2;phi;0;1;1;935;427
+  738;C;71;0;re;0;0;1;184;428
+  739;C;71;0;x_dg;1;0;0;71;288
+  740;C;71;0;x_ds;2;0;2;427;71
+  741;C;71;1;x_qg;1;0;0;71;286
+  742;C;71;1;x_qs;2;1;2;427;71
+  743;C;60;0;Vs_dg;1;0;0;60;282
+  744;C;60;1;Vs_qg;1;0;0;60;257
+  745;C;60;6;delta_cita_PLL;1;0;0;60;279
+  746;C;60;0;delta_cita_PLL4;2;2;1;413;424
+  747;C;60;0;delta_cita_PLL5;2;2;1;414;400
+  748;C;60;0;delta_cita_PLL6;2;2;1;415;401
+  749;C;60;0;im1;0;1;1;177;420
+  750;C;60;2;im10;0;3;1;308;402
+  751;C;60;0;im11;2;3;1;408;405
+  752;C;60;0;im12;0;1;1;159;405
+  753;C;60;0;im2;2;3;1;421;420
+  754;C;60;1;im3;2;1;1;420;423
+  755;C;60;0;im4;2;3;1;390;423
+  756;C;60;0;im5;0;1;1;168;391
+  757;C;60;0;im6;2;3;1;394;391
+  758;C;60;0;im7;2;3;1;396;395
+  759;C;60;0;im8;0;1;1;170;395
+  760;C;60;0;im9;0;1;1;153;402
+  761;C;60;0;o1;0;0;0;178;933
+  762;C;60;0;o10;2;3;0;397;99
+  763;C;60;0;o11;2;0;0;391;929
+  764;C;60;1;o12;2;0;0;391;930
+  765;C;60;0;o13;2;1;0;395;929
+  766;C;60;1;o14;2;1;0;395;930
+  767;C;60;0;o15;2;1;0;402;931
+  768;C;60;0;o16;2;0;0;403;931
+  769;C;60;1;o17;2;1;0;402;932
+  770;C;60;0;o18;2;0;0;404;932
+  771;C;60;0;o192;2;0;0;407;308
+  772;C;60;0;o2;0;1;0;174;933
+  773;C;60;0;o202;0;3;0;165;308
+  774;C;60;0;o3;0;0;0;167;928
+  775;C;60;0;o4;2;0;0;388;100
+  776;C;60;0;o5;0;1;0;175;928
+  777;C;60;0;o6;2;3;0;389;100
+  778;C;60;0;o7;2;0;0;393;98
+  779;C;60;0;o8;2;3;0;392;98
+  780;C;60;0;o9;2;0;0;399;99
+  781;C;60;0;re1;0;0;1;176;420
+  782;C;60;0;re10;2;2;1;406;402
+  783;C;60;0;re11;0;2;1;156;405
+  784;C;60;0;re12;0;0;1;158;405
+  785;C;60;0;re2;2;2;1;422;420
+  786;C;60;0;re3;2;0;1;420;423
+  787;C;60;2;re4;0;2;1;100;423
+  788;C;60;0;re5;0;0;1;166;391
+  789;C;60;2;re6;0;2;1;98;391
+  790;C;60;2;re7;0;2;1;99;395
+  791;C;60;0;re8;0;0;1;169;395
+  792;C;60;0;re9;0;0;1;152;402
+  793;C;60;0;slip;2;0;0;412;278
+  794;C;60;0;x_dg;0;0;1;173;424
+  795;C;60;0;x_dg1;0;0;1;171;400
+  796;C;60;0;x_dg2;0;0;1;150;401
+  797;C;60;0;x_qg;0;1;1;149;424
+  798;C;60;0;x_qg1;0;1;1;172;400
+  799;C;60;0;x_qg2;0;1;1;151;401
+  800;C;60;0;yi;2;0;1;398;418
+  801;C;60;0;yi1;2;0;1;409;419
+  802;C;60;2;yi2;0;0;1;933;398
+  803;C;60;2;yi3;0;0;1;928;409
+  804;C;60;0;yi4;0;0;1;154;403
+  805;C;60;0;yi5;0;0;1;155;404
+  806;C;60;0;yi6;0;0;1;157;408
+  807;C;60;0;yi7;2;0;1;405;410
+  808;C;60;1;yi8;2;0;1;405;411
+  809;C;74;2;FRT;1;0;0;74;290
+  810;C;74;0;Ird_pos_ref;1;0;0;74;297
+  811;C;74;3;Ird_ref;0;0;0;944;295
+  812;C;74;0;Ird_ref_FRT;2;0;0;441;294
+  813;C;74;0;Ird_ref_normal(1);2;0;1;444;437
+  814;C;74;0;Ird_ref_normal;2;0;0;444;291
+  815;C;74;0;Ird_ref_out;0;0;2;186;74
+  816;C;74;1;Irq_pos_ref;1;0;0;74;289
+  817;C;74;3;Irq_ref;0;0;0;945;296
+  818;C;74;0;Irq_ref_FRT(1);2;0;1;442;431
+  819;C;74;0;Irq_ref_FRT;2;0;0;442;293
+  820;C;74;0;Irq_ref_normal;2;0;0;439;292
+  821;C;74;0;Irq_ref_out;0;1;2;187;74
+  822;C;74;0;o1;2;0;0;437;937
+  823;C;74;0;o10;0;2;0;194;945
+  824;C;74;0;o11;0;0;0;195;945
+  825;C;74;0;o12;0;1;0;193;945
+  826;C;74;0;o2;2;1;0;436;937
+  827;C;74;0;o3;2;0;0;431;936
+  828;C;74;0;o4;2;1;0;430;936
+  829;C;74;0;o5;0;0;0;190;946
+  830;C;74;0;o6;0;1;0;191;946
+  831;C;74;0;o7;0;2;0;192;946
+  832;C;74;0;o8;2;2;0;434;944
+  833;C;74;0;o9;2;0;0;435;944
+  834;C;74;0;y_max(1);2;0;1;438;440
+  835;C;74;0;y_max;2;0;4;438;439
+  836;C;74;0;y_max1(1);2;0;1;432;433
+  837;C;74;0;y_max1;2;0;4;432;441
+  838;C;74;0;y_min;2;0;3;440;439
+  839;C;74;0;y_min1;2;0;3;433;441
+  840;C;74;0;yi;0;0;1;196;444
+  841;C;74;0;yi1;2;0;1;429;436
+  842;C;74;2;yi2;0;0;1;937;438
+  843;C;74;0;yi3;0;0;1;185;439
+  844;C;74;0;yi4;2;0;1;443;430
+  845;C;74;2;yi5;0;0;1;936;432
+  846;C;74;0;yi6;0;0;1;189;442
+  847;C;74;0;yi7;0;0;1;188;441
+  848;C;74;3;yi8(1);0;1;0;946;944
+  849;C;74;3;yi8;0;0;1;946;434
+  850;C;82;0;Igcd_ref;2;0;2;447;82
+  851;C;82;0;Vdc;1;1;0;82;938
+  852;C;82;0;o1;2;0;0;450;938
+  853;C;82;0;y_min;2;0;3;448;447
+  854;C;82;2;yi;0;0;1;938;445
+  855;C;82;0;yi1;2;0;1;445;446
+  856;C;82;0;yi2;2;0;1;446;447
+  857;C;82;0;yi3(1);2;0;4;449;447
+  858;C;82;0;yi3;2;0;1;449;448
+  859;C;88;1;Pl;1;0;0;88;298
+  860;C;88;0;Pr;1;0;0;88;300
+  861;C;88;0;Vdc(1);2;3;0;453;101
+  862;C;88;0;Vdc;2;0;0;453;299
+  863;C;88;0;Vdc0;0;0;2;198;88
+  864;C;88;0;o1;0;0;0;199;939
+  865;C;88;0;o2;0;1;0;197;939
+  866;C;88;2;o3;0;0;0;939;101
+  867;C;88;2;yi;0;0;1;101;454
+  868;C;88;0;yi1;2;0;1;454;451
+  869;C;88;0;yi2;2;0;1;451;452
+  870;C;88;0;yi3;2;0;1;452;453
+  871;C;92;0;Vd_ref;1;0;0;92;301
+  872;C;92;1;Vq_ref;1;0;0;92;304
+  873;C;92;3;coswt;1;0;0;92;305
+  874;C;92;0;o1;0;0;0;206;309
+  875;C;92;0;o12;0;3;0;207;309
+  876;C;92;0;o13;2;3;0;455;310
+  877;C;92;2;o15;0;0;0;309;940
+  878;C;92;2;o16;0;1;0;310;940
+  879;C;92;2;o17;0;1;0;311;941
+  880;C;92;2;o18;0;0;0;312;941
+  881;C;92;0;o19;0;3;0;201;311
+  882;C;92;0;o2;0;0;0;208;310
+  883;C;92;0;o21;0;3;0;203;312
+  884;C;92;0;o3;0;0;0;202;312
+  885;C;92;0;o4;0;0;0;200;311
+  886;C;92;2;sinwt;1;0;0;92;306
+  887;C;92;0;ui_Out;0;1;2;205;92
+  888;C;92;2;ui_RSC;0;0;0;941;303
+  889;C;92;0;ur_Out;0;0;2;204;92
+  890;C;92;2;ur_RSC;0;0;0;940;302
+  891;C;92;0;yi3;0;0;1;209;455
+
+
+$$BlkSlot;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);sUpLimInp:SIZEROW(i);sLowLimInp:SIZEROW(i);sOutput:SIZEROW(i);sOutput:0(a);sInput:SIZEROW(i);sInput:0(a);element(p);filtmod(a:80)
+********************************************************************************
+*  Slot
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  sUpLimInp:SIZEROW: Number of rows for attribute 'sUpLimInp'
+*  sLowLimInp:SIZEROW: Number of rows for attribute 'sLowLimInp'
+*  sOutput:SIZEROW: Number of rows for attribute 'sOutput'
+*  sOutput: Variables: Output Signals
+*  sInput:SIZEROW: Number of rows for attribute 'sInput'
+*  sInput: Variables: Input Signals
+*  element: Element
+*  filtmod: Filter for: Class Name
+********************************************************************************
+  892;C;GSC Inner Loop and Internal Voltage;59;0;0;1;"El_dg0;El_qg0,Pl0";1;"Vs_dg;Vs_qg,Il_dg;Il_qg,Il_ref_ds;Il_ref_qs,delta_cita_PLL";;*
+  893;C;GSC_Statgen;59;0;0;0;;1;"u1r_in;u1i_in";;*
+  894;C;Igsc_meas;59;0;0;1;"ir;ii";0;;;*
+  895;C;Istator_meas;59;0;0;1;"ir;ii";0;;;*
+  896;C;LV Voltage regulator;59;0;0;1;Iqref,FRT;1;"Vs_dg;Vs_qg";;*
+  897;C;LV voltage regulator secondary;59;0;0;1;Igcq_ref,FRT;1;"Vs_dg;Vs_qg";;ElmLv *
+  898;C;P->Ird_ref;59;0;0;1;Ird_ref;1;"Vs_dg;Vs_qg";;*
+  899;C;PLL;59;0;0;1;"sinwt;coswt,deta_Cita";1;"alpha;beta";;ElmPll*
+  900;C;Rotor current limiter pos;59;0;0;1;"Igcd_ref_out;Igcq_ref_out";1;Igcd_pos_ref,Igcq_pos_ref,FRT;;ElmRot*
+  901;C;Rotor current limiter;59;0;0;1;"Ird_ref_out;Irq_ref_out";1;Ird_pos_ref,Irq_pos_ref,FRT;;ElmRot*
+  902;C;Rotor state and internal voltage;59;0;0;1;"Es_dg0;Es_qg0,Ir_dg0;Ir_qg0,Pr0";1;"Vs_dg;Vs_qg,Is_dg;Is_qg,Ir_ref_ds;Ir_ref_qs,delta_cita_PLL";;*
+  903;C;Stator_statgen;59;0;0;0;;1;"u1r_in;u1i_in";;*
+  904;C;Vdc Calc;59;0;0;1;Vdc0;1;Pl,Pr;;*
+  905;C;Vdc controller;59;0;0;0;;0;;;ElmVdc*
+  906;C;Vgsc_meas;59;0;0;1;"ur;ui";0;;;*
+  907;C;Vs_meas;59;0;0;1;"ur;ui";0;;;*
+  908;C;ab->dq_Igsc;59;0;0;1;"dpos;qpos";1;"xr_pos;xi_pos,sinphi;cosphi";;ElmAlp*
+  909;C;ab->dq_Istator;59;0;0;1;"dpos;qpos";1;"xr_pos;xi_pos,sinphi;cosphi";;ElmAlp*
+  910;C;ab->dq_Vgsc;59;0;0;1;"dpos;qpos";1;"xr_pos;xi_pos,sinphi;cosphi";;ElmAlp*
+  911;C;ab->dq_Vs;59;0;0;1;"dpos;qpos";1;"xr_pos;xi_pos,sinphi;cosphi";;ElmAlp*
+  912;C;dq->ab_GSC;59;0;0;1;"ur_Out;ui_Out";1;"Vd_ref;Vq_ref,sinwt;coswt";;ElmDq-*
+  913;C;dq->ab_stator;59;0;0;1;"ur_Out;ui_Out";1;"Vd_ref;Vq_ref,sinwt;coswt";;ElmDq-*
+
+
+$$BlkSum;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);iInput0(i);iInput0:act(i);iInput1(i);iInput1:act(i);iInput3(i);iInput3:act(i);iInput2(i);iInput2:act(i)
+********************************************************************************
+*  Summation Point
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  iInput0: Invert ..: Input 0
+*  iInput0:act: Invert ..: Input 0
+*  iInput1: Invert ..: Input 1
+*  iInput1:act: Invert ..: Input 1
+*  iInput3: Invert ..: Input 3
+*  iInput3:act: Invert ..: Input 3
+*  iInput2: Invert ..: Input 2
+*  iInput2:act: Invert ..: Input 2
+********************************************************************************
+  914;C;Summation Point;2;0;0;2;2;0;0;2;2
+  915;C;Summation Point(1);15;1;1;0;0;2;2;2;2
+  916;C;Summation Point;15;1;1;0;0;2;2;2;2
+  917;C;Summation Point(1);22;0;0;1;1;2;2;2;2
+  918;C;Summation Point(2);22;1;1;0;0;2;2;2;2
+  919;C;Summation Point(3);22;1;1;0;0;2;2;2;2
+  920;C;Summation Point;22;0;0;1;1;0;0;2;2
+  921;C;Summation Point;32;0;0;0;0;2;2;2;2
+  922;C;Summation Point;35;0;0;1;1;2;2;2;2
+  923;C;Summation Point(1);39;0;0;0;0;1;1;2;2
+  924;C;Summation Point;39;0;0;1;1;2;2;2;2
+  925;C;Summation Point(1);47;1;1;1;1;2;2;2;2
+  926;C;Summation Point;47;0;0;1;1;2;2;2;2
+  927;C;Summation Point;54;0;0;1;1;2;2;2;2
+  928;C;Summation Point(1);60;0;0;1;1;2;2;2;2
+  929;C;Summation Point(2);60;1;1;0;0;2;2;2;2
+  930;C;Summation Point(3);60;1;1;0;0;2;2;2;2
+  931;C;Summation Point(4);60;0;0;0;0;2;2;2;2
+  932;C;Summation Point(5);60;0;0;0;0;2;2;2;2
+  933;C;Summation Point;60;0;0;1;1;2;2;2;2
+  934;C;Summation Point;68;0;0;0;0;2;2;2;2
+  935;C;Summation Point;71;0;0;1;1;2;2;2;2
+  936;C;Summation Point(1);74;1;1;0;0;2;2;2;2
+  937;C;Summation Point;74;1;1;0;0;2;2;2;2
+  938;C;Summation Point;82;0;0;1;1;2;2;2;2
+  939;C;Summation Point;88;1;1;0;0;2;2;2;2
+  940;C;Summation Point(2);92;0;0;0;0;2;2;2;2
+  941;C;Summation Point(3);92;0;0;0;0;2;2;2;2
+
+
+$$BlkSwt;FID(a:40);OP(a:1);fold_id(p);iNeg(i);loc_name(a:80)
+********************************************************************************
+*  Switch for Block Diagrams
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  iNeg: Inverted Zero Position
+*  loc_name: Name
+********************************************************************************
+  942;C;15;0;Switch for Block Diagrams(2)
+  943;C;15;0;Switch for Block Diagrams
+  944;C;74;0;Switch for Block Diagrams(1)
+  945;C;74;0;Switch for Block Diagrams(2)
+  946;C;74;0;Switch for Block Diagrams
+
+
+$$ElmComp;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);outserv(i);typ_id(p);contents:SIZEROW(i);dat_src(a:6);pblk:SIZEROW(i);pblk:0(p);pblk:1(p);pblk:2(p);pblk:3(p);pblk:4(p);pblk:5(p);pblk:6(p);pblk:7(p);pblk:8(p);pblk:9(p);pblk:10(p);pblk:11(p);pblk:12(p);pblk:13(p);pblk:14(p);pblk:15(p);pblk:16(p);pblk:17(p);pblk:18(p);pblk:19(p);pblk:20(p);pblk:21(p);pelm:SIZEROW(i);pelm:0(p);pelm:1(p);pelm:2(p);pelm:3(p);pelm:4(p);pelm:5(p);pelm:6(p);pelm:7(p);pelm:8(p);pelm:9(p);pelm:10(p);pelm:11(p);pelm:12(p);pelm:13(p);pelm:14(p);pelm:15(p);pelm:16(p);pelm:17(p);pelm:18(p);pelm:19(p);pelm:20(p);pelm:21(p)
+********************************************************************************
+*  Composite Model
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  outserv: Out of Service
+*  typ_id: Frame in BlkDef,BlkFrame
+*  contents:SIZEROW: Number of rows for attribute 'contents'
+*  dat_src: Data source
+*  pblk:SIZEROW: Number of rows for attribute 'pblk'
+*  pblk: Slots in BlkSlot
+*  pelm:SIZEROW: Number of rows for attribute 'pelm'
+*  pelm: Net Elements in Elm*,Sta*,IntRef,IntVecobj
+********************************************************************************
+  947;C;RMS;1019;0;59;0;MAN;22;894;895;907;906;899;908;909;911;910;902;892;904;898;896;901;900;905;897;912;913;893;903;22;1161;1162;1193;1194;953;959;960;962;961;956;949;957;952;951;955;954;958;950;963;964;965;966
+
+
+$$ElmCoup;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);on_off(i);aUsage(a:4);nphase(i);nneutral(i)
+********************************************************************************
+*  Breaker/Switch
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in TypSwitch
+*  on_off: Closed
+*  aUsage: Switch Type
+*  nphase: No. of Phases:1:2:3
+*  nneutral: No. of Neutrals:0:1
+********************************************************************************
+  948;C;Breaker/Switch;1019;;1;cbk;3;0
+
+
+$$ElmDsl;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);outserv(i);params:SIZEROW(i);params:0(r);params:1(r);params:2(r);params:3(r);params:4(r);params:5(r);params:6(r);params:7(r);params:8(r);params:9(r);pelm:SIZEROW(i);pelm:0(p);pelm:1(p);signal:SIZEROW(i);signal:0(a);signal:1(a);parameterNames(a);oarrmat:SIZEROW(i);iAstabint(i);matrix:SIZEROW(i);matrix:SIZECOL(i);matrix2:SIZEROW(i);matrix2:SIZECOL(i)
+********************************************************************************
+*  DSL Model
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in BlkDef*
+*  outserv: Out of Service
+*  params:SIZEROW: Number of rows for attribute 'params'
+*  params: Parameter
+*  pelm:SIZEROW: Number of rows for attribute 'pelm'
+*  pelm: Net Element in Elm*,Sta*,IntRef
+*  signal:SIZEROW: Number of rows for attribute 'signal'
+*  signal: Signal Name
+*  parameterNames: Parameter Names
+*  oarrmat:SIZEROW: Number of rows for attribute 'oarrmat'
+*  iAstabint: A-stable integration algorithm (only for RMS Simulation)
+*  matrix:SIZEROW: Number of rows for attribute 'matrix'
+*  matrix:SIZECOL: Number of columns for attribute 'matrix'
+*  matrix2:SIZEROW: Number of rows for attribute 'matrix2'
+*  matrix2:SIZECOL: Number of columns for attribute 'matrix2'
+********************************************************************************
+  949;C;GSC inner-loop and internal voltage;947;22;0;10;1;10;0.26525823848649;0.3;0.003;166666666.666667;0.8;0.2;-0.15;0;2;;;2;;;Kp_grid_side_cur_reg,Ki_grid_side_cur_reg,Xl_pu_div_wb_div_Rl_pu,Xl_pu,Rl_pu,SB,Ed_test,Eq_test,Il_ref_d_test,Il_ref_q_test;0;0;1;0;1;0
+  950;C;LV voltage regulator secondary;947;39;0;7;1;2;2.9;3.08;0.25;0.125;1;;;;2;;;2;;;ULV_ref,KVpos,Xm_pu,Xs_pu,FRT_On,FRT_Off,FRT_Time;0;0;1;0;1;0
+  951;C;LV voltage regulator;947;47;0;7;1;2;3.08;2.9;0.25;0.125;1;;;;2;;;2;;;ULV_ref,KVpos,Xs_pu,Xm_pu,FRT_On,FRT_Off,FRT_Time;0;0;1;0;1;0
+  952;C;P->Ird_ref;947;54;0;4;0.9;-0.2;3.08;2.9;;;;;;;2;;;2;;;Pele_ref,slip,Xs_pu,Xm_pu;0;0;1;0;1;0
+  953;C;PLL_Uq;947;2;0;5;40;800;60;1;7.5e-05;;;;;;2;;;2;;;Kp,Ki,Freq,direction,T;0;0;1;0;1;0
+  954;C;Rotor current limiter pos;947;15;0;3;0.6;0.6;0.25;;;;;;;;2;;;2;;;Imax_grid_conv1,Imax_grid_conv,Imax_grid_conv_FRT;0;0;1;0;1;0
+  955;C;Rotor current limiter;947;74;0;4;1.2;0;1.2;2;;;;;;;2;;;2;;;Imax_rotor_conv1,Op_state,Imax_rotor_conv,Ird_ramp;0;0;1;0;1;0
+  956;C;Rotor state and internal voltage;947;60;0;10;0.2;0.888889;2.9;3.06;376.9911;0.016;166666666.666667;-0.2;0.2;-0.1;2;;;2;;;Kp_rotor_side_cur_reg,Ki_rotor_side_cur_reg,Xm_pu,Xr_pu,wb,Rr_pu,SB,slip_def,d,q;0;0;1;0;1;0
+  957;C;Vdc calc;947;88;0;3;0.01260239445494;100;1e-06;;;;;;;;2;;;2;;;Cdc_F,Number,Vdc_min_lim;0;0;1;0;1;0
+  958;C;Vdc controller;947;82;0;4;1150;0.6;2;100;;;;;;;2;;;2;;;Vdc_nom,Imax_grid_conv,Kp_dc,Ki_dc;0;0;1;0;1;0
+  959;C;ab->dq_Igsc;947;12;0;2;1;7.5e-05;;;;;;;;;2;;;2;;;direction,T1;0;0;1;0;1;0
+  960;C;ab->dq_Istator;947;12;0;2;1;7.5e-05;;;;;;;;;2;;;2;;;direction,T1;0;0;1;0;1;0
+  961;C;ab->dq_Vgsc;947;12;0;2;1;7.5e-05;;;;;;;;;2;;;2;;;direction,T1;0;0;1;0;1;0
+  962;C;ab->dq_Vs;947;12;0;2;1;7.5e-05;;;;;;;;;2;;;2;;;direction,T1;0;0;1;0;1;0
+  963;C;dq->ab_PLL_GSC;947;92;0;0;;;;;;;;;;;2;;;2;;;;0;0;1;0;1;0
+  964;C;dq->ab_PLL_stator;947;92;0;0;;;;;;;;;;;2;;;2;;;;0;0;1;0;1;0
+
+
+$$ElmGenstat;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);outserv(i);sgn(r);cosn(r);cCategory(a);av_mode(a);mode_inp(a:6);pgini(r);qgini(r);sgini(r);cosgini(r);pf_recap(i);phtech(i);ngnum(i);ip_ctrl(i);usetp(r);phiini(r);Kpf(r);scale0(r);ddroop(r);usp_max(r);usp_min(r);cQ_min(r);cQ_max(r);q_min(r);q_max(r);scaleQmin(r);scaleQmax(r);pQlimType(p);c_pmod(p);for_name(a:100);iSimModel(i);iDelay(i);Tdelay(r);iAstabint(i);uk(r);Pcu(r)
+********************************************************************************
+*  Static Generator
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  outserv: Out of Service
+*  sgn: Ratings: Rated apparent power in MVA
+*  cosn: Ratings: Rated power factor
+*  cCategory: Plant Category
+*  av_mode: Local controller
+*  mode_inp: Dispatch: Input mode
+*  pgini: Dispatch: Active power in MW
+*  qgini: Dispatch: Reactive power in Mvar
+*  sgini: Dispatch: Apparent power in MVA
+*  cosgini: Dispatch: Power factor
+*  pf_recap: Dispatch: Power factor:ind.:cap.
+*  phtech: Technology:3PH:3PH-E:1PH PH-E:1PH PH-N:1PH PH-PH
+*  ngnum: Number of: parallel units
+*  ip_ctrl: Reference machine
+*  usetp: Dispatch: Voltage in p.u.
+*  phiini: Dispatch: Angle in deg
+*  Kpf: Dispatch: Prim. frequency bias in MW/Hz
+*  scale0: Dispatch: Scaling factor
+*  ddroop: Voltage droop: Droop in %
+*  usp_max: Voltage Setpoint Limits: Max. Voltage Setpoint in p.u.
+*  usp_min: Voltage Setpoint Limits: Min. Voltage Setpoint in p.u.
+*  cQ_min: Reactive Power Operational Limits: Minimum in Mvar
+*  cQ_max: Reactive Power Operational Limits: Maximum in Mvar
+*  q_min: Reactive Power Operational Limits: Min. in p.u.
+*  q_max: Reactive Power Operational Limits: Max. in p.u.
+*  scaleQmin: Reactive Power Operational Limits: Scaling factor (min.) in %
+*  scaleQmax: Reactive Power Operational Limits: Scaling factor (max.) in %
+*  pQlimType: Reactive Power Operational Limits: Capability curve in IntQlim
+*  c_pmod: Model in ElmComp
+*  for_name: Foreign Key
+*  iSimModel: Model:According to connected input signals:Current source:Voltage source:Constant impedance:Constant power
+*  iDelay: Current source model: dq-reference angle delay (if dq-reference signals not connected)
+*  Tdelay: Current source model: Delay time constant in s
+*  iAstabint: A-stable integration algorithm
+*  uk: Series reactor: Short circuit impedance in %
+*  Pcu: Series reactor: Copper losses in kW
+********************************************************************************
+  965;C;GSC;1019;0;167;0.9;Other Static Generator;constq;DEF;10;0;10;1;0;0;1;0;1;0;0;1;1;1.1;0.9;-167;167;-1;1;100;100;;947;;2;0;0.01;1;0;0
+  966;C;Stator;1019;0;167;0.9;Other Static Generator;constq;DEF;20;0;20;1;0;0;1;0;1;0;0;1;1;1.1;0.9;-167;167;-1;1;100;100;;947;;2;0;0.01;0;0;0
+
+
+$$ElmLne;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);dline(r);fline(r);GPScoords:MATRIX(a);nlnum(i);inAir(i);outserv(i);c:R1(r);c:X1(r);c:B1(r);c:R0(r);c:X0(r);c:B0(r);c:G1(r);c:G0(r);i_dist(i)
+********************************************************************************
+*  Line
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in TypLne,TypTow,TypGeo,TypCabsys
+*  dline: Parameters: Length of Line in km
+*  fline: Parameters: Derating Factor
+*  GPScoords:MATRIX: Geographical Position [0]
+*  nlnum: Number of: parallel Lines
+*  inAir: Parameters: Laying:Ground:Air
+*  outserv: Out of Service
+*  c:R1: Resulting Values: Pos. Seq. Resistance, R1 in Ohm
+*  c:X1: Resulting Values: Pos. Seq. Reactance, X1 in Ohm
+*  c:B1: Susceptance B1 in uS
+*  c:R0: Resulting Values: Zero Seq. Resistance, R0 in Ohm
+*  c:X0: Resulting Values: Zero Seq. Reactance, X0 in Ohm
+*  c:B0: Susceptance B0 in uS
+*  c:G1: Conductance G1 in uS
+*  c:G0: Conductance G0 in uS
+*  i_dist: Line Model
+********************************************************************************
+  967;C;Line(6);1019;1196;1;1;;1;0;0;0.1265;0.144425;2638.938;0.1265;0.144425;2638.938;0;0;0
+  968;C;Line(1);975;1195;50;1;;1;1;0;6.35;23.97;173.94;15.625;83.105;90.83;0;0;1
+  969;C;Line(2);975;1195;75;1;;1;1;0;9.525001;35.955;260.91;23.4375;124.6575;136.245;0;0;1
+  970;C;Line(3);975;1195;50;1;;1;0;0;6.35;23.97;173.94;15.625;83.105;90.83;0;0;1
+  971;C;Line(4);975;1195;100;1;;1;0;0;12.7;47.94;347.88;31.25;166.21;181.66;0;0;1
+  972;C;Line;975;1195;50;1;;1;1;0;6.35;23.97;173.94;15.625;83.105;90.83;0;0;1
+
+
+$$ElmLod;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);mode_inp(a:6);slini(r);plini(r);qlini(r);coslini(r);pf_recap(i);scale0(r);i_scale(i);outserv(i);classif(a:40)
+********************************************************************************
+*  General Load
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in TypLod,TypLodind,TypLodwecc
+*  mode_inp: Input Mode
+*  slini: Operating Point: Apparent Power in MVA
+*  plini: Operating Point: Active Power in MW
+*  qlini: Operating Point: Reactive Power in Mvar
+*  coslini: Operating Point: Power Factor
+*  pf_recap: Operating Point: Power Factor:ind.:cap.
+*  scale0: Operating Point: Scaling Factor
+*  i_scale: Operating Point: Adjusted by Load Scaling
+*  outserv: Out of Service
+*  classif: Load Classification:Agricultural:Domestic:Commercial:Industrial
+********************************************************************************
+  973;C;General Load;975;1197;DEF;33.54102;30;15;0.894427;0;1;1;0;
+  974;C;Load1;975;1197;PQ;33.54102;30;15;0.894427;0;1;0;0;
+
+
+$$ElmNet;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);frnom(r);pDiagram(p)
+********************************************************************************
+*  Grid
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  frnom: Nominal Frequency in Hz
+*  pDiagram: Diagram in IntGrfnet
+********************************************************************************
+  975;C;Grid;;60;1103
+
+
+$$ElmShnt;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);systp(i);ctech(i);shtype(i);ushnm(r);mode_inp(a:6);qcapn(r);ncapx(i);ncapa(i);outserv(i);qrean(r);qtotn(r);tandc(r);fres(r);greaf0(r);grea(r);bcap(r);xrea(r);rrea(r);gparac(r);iswitch(i);imldc(a:2);usetp_mx(r);usetp_mn(r);qsetp_mx(r);qsetp_mn(r);iQorient(i);ilcph(i);chr_name(a:40);rpara(r);i_cont(i);iTaps(i);mTaps:SIZEROW(i);mTaps:SIZECOL(i);c1(r);c2(r);rlrea(r)
+********************************************************************************
+*  Shunt/Filter
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  systp: System Type:AC:DC:AC/BI
+*  ctech: Technology
+*  shtype: Shunt Type
+*  ushnm: Rated Voltage in kV
+*  mode_inp: Input Mode
+*  qcapn: Design Parameter (per Step): Rated Reactive Power, C in Mvar
+*  ncapx: Controller: Max. No. of Steps
+*  ncapa: Controller: Act. No. of Step
+*  outserv: Out of Service
+*  qrean: Design Parameter (per Step): Rated Reactive Power, L in Mvar
+*  qtotn: Design Parameter (per Step): Rated Reactive Power, L-C in Mvar
+*  tandc: Design Parameter (per Step): Loss Factor, tan(delta)
+*  fres: Design Parameter (per Step): Resonant Frequency in Hz
+*  greaf0: Design Parameter (per Step): Quality Factor (at fr)
+*  grea: Design Parameter (per Step): Quality Factor (at fn)
+*  bcap: Layout Parameter (per Step): Susceptance in uS
+*  xrea: Layout Parameter (per Step): Reactance in Ohm
+*  rrea: Layout Parameter (per Step): Resistance in Ohm
+*  gparac: Layout Parameter (per Step): Parallel Conductance in uS
+*  iswitch: Switchable
+*  imldc: Control Mode
+*  usetp_mx: Upper Voltage Limit in p.u.
+*  usetp_mn: Lower Voltage Limit in p.u.
+*  qsetp_mx: Upper Reactive Power Limit in Mvar
+*  qsetp_mn: Lower Reactive Power Limit in Mvar
+*  iQorient: Orientation:+Q:-Q
+*  ilcph: Phase:a:b:c:a-b:b-c:c-a:Pos.Seq.
+*  chr_name: Characteristic Name
+*  rpara: Layout Parameter (per Step): Parallel Resistance in Ohm
+*  i_cont: Tap Changer:discrete:continuous
+*  iTaps: According to Measurement Report
+*  mTaps:SIZEROW: Number of rows for attribute 'mTaps'
+*  mTaps:SIZECOL: Number of columns for attribute 'mTaps'
+*  c1: Layout Parameter (per Step): Capacitance C1 in uF
+*  c2: Layout Parameter (per Step): Capacitance C2 in uF
+*  rlrea: Layout Parameter (per Step): Inductance in mH
+********************************************************************************
+  976;C;Filter1;1019;0;1;3;0.575;LAY;3.375;1;1;0;5846.733;3.376949;0;2497.302;0;0;1.020794e+07;5.654867e-05;0;0;0;V;1.05;0.95;0;0;0;0;;2.351109;0;0;0;0;0;7560.813;0.00015
+  977;C;Filter2;1019;0;1;3;0.575;LAY;3.375;1;1;0;23702.97;3.37548;0;5028.237;0;0;1.020794e+07;1.394867e-05;0;0;0;V;1.05;0.95;0;0;0;0;;1.175555;0;0;0;0;0;7560.813;3.7e-05
+
+
+$$ElmSind;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);ucn(r);Sn(r);uk(r);Pcu(r);outserv(i)
+********************************************************************************
+*  Series Reactor
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  ucn: Ratings: Rated Voltage in kV
+*  Sn: Ratings: Rated Power in MVA
+*  uk: Impedance: Short-Circuit Voltage uk in %
+*  Pcu: Impedance: Copper Losses in kW
+*  outserv: Out of Service
+********************************************************************************
+  978;C;Series Reactor;1019;0.575;75;3.208046e-05;0.017013;0
+  979;C;choke;1019;0.575;75;13.5004;101.248;0
+  980;C;stator;1019;0.575;75;14.95906;776.2339;0
+
+
+$$ElmTerm;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);systype(i);iUsage(i);uknom(r);unknom(r);iminus(i);outserv(i);GPSlat(r);GPSlon(r);vtarget(r);cpZone(p);cpSubstat(p);ivpriority(i);dvmin(r);dvmax(r)
+********************************************************************************
+*  Terminal
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in TypBar
+*  systype: System Type:AC:DC:AC/BI
+*  iUsage: Usage:Busbar:Junction Node:Internal Node
+*  uknom: Nominal Voltage: Line-Line in kV
+*  unknom: Nominal Voltage: Line-Ground in kV
+*  iminus: Nominal Voltage: DC-Polarity:positive (+):negative (-):neutral
+*  outserv: Out of Service
+*  GPSlat: Geographical Position: Latitude / Northing in deg
+*  GPSlon: Geographical Position: Longitude / Easting in deg
+*  vtarget: Voltage Control: Target Voltage in p.u.
+*  cpZone: Zone in ElmZone
+*  cpSubstat: Substation in ElmSubstat,ElmTrfstat
+*  ivpriority: Voltage Control: Priority
+*  dvmin: Voltage Control: Delta V min in %
+*  dvmax: Voltage Control: Delta V max in %
+********************************************************************************
+  981;C;BUS1;975;;0;0;120;69.28204;0;0;0;0;1;;;-1;-5;5
+  982;C;BUS2;975;;0;0;120;69.28204;0;0;0;0;1;;;-1;-5;5
+  983;C;BUS3;975;;0;0;120;69.28204;0;0;0;0;1;;;-1;-5;5
+  984;C;BUS4;975;;0;0;120;69.28204;0;0;0;0;1;;;-1;-5;5
+  985;C;BUS5;975;;0;0;25;14.43376;0;0;0;0;1;;;-1;-5;5
+  986;C;BUS7;975;;0;0;25;14.43376;0;0;0;0;1;;;-1;-5;5
+  987;C;CollectorGrid;1019;;0;0;66;38.10512;0;0;0;0;1;;;-1;-5;5
+  988;C;DFIG_GSC_Bus;1019;;0;1;0.575;0.331976;0;0;0;0;1;;;-1;-5;5
+  989;C;DFIG_Stator__Bus;1019;;0;1;0.575;0.331976;0;0;0;0;1;;;-1;-5;5
+  990;C;LV;1019;;0;0;0.575;0.331976;0;0;0;0;1;;;-1;-5;5
+  991;C;MV;1019;;0;0;66;38.10512;0;0;0;0;1;;;-1;-5;5
+  992;C;POI;1019;;0;0;120;69.28204;0;0;0;0;1;;;-1;-5;5
+  993;C;SeriesReactor;1019;;0;0;0.575;0.331976;0;0;0;0;1;;;-1;-5;5
+
+
+$$ElmTr2;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);typ_id(p);ntnum(i);outserv(i);nntap(i);i_auto(i);ntrcn(i);usetp(r);usp_low(r);usp_up(r);t2ldc(i);c:nntap(i);p_rem(p);cpCtrlNode(p);uset_mode(i)
+********************************************************************************
+*  2-Winding Transformer
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  typ_id: Type in TypTr2
+*  ntnum: Number of: parallel Transformers
+*  outserv: Out of Service
+*  nntap: Tap Changer 1: Tap Position
+*  i_auto: Auto Transformer
+*  ntrcn: Automatic Tap Changing
+*  usetp: Voltage Setpoint in p.u.
+*  usp_low: Lower Voltage Bound in p.u.
+*  usp_up: Upper Voltage Bound in p.u.
+*  t2ldc: Controlled Node is at:HV:LV:EXT
+*  c:nntap: Tap Changer 1: Tap Position
+*  p_rem: Controlled Node in ElmTerm,StaBar
+*  cpCtrlNode: Target Node in ElmTerm
+*  uset_mode: Setpoint:local:bus target voltage
+********************************************************************************
+  994;C;2-Winding Transformer;975;1198;1;0;0;0;0;1;0.99;1.01;0;0;;983;0
+  995;C;WPTx;1019;1199;1;0;0;0;0;1;0.99;1.01;0;0;;981;0
+  996;C;WTTx;1019;1200;1;0;0;0;0;1;0.99;1.01;0;0;;991;0
+  997;C;LoadTx1;975;1198;1;0;0;0;0;1;0.99;1.01;0;0;;984;0
+
+
+$$ElmVac;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);outserv(i);usetp(r);Kpf(r);for_name(a:100);itype(i);Pload(r);Qload(r);Pgen(r);Qgen(r);Pzload(r);Qzload(r);phisetp(r);R1(r);X1(r);R0(r);X0(r);R2(r);X2(r);Unom(r);freq(r);contbar(p);iAstabint(i);c_pmod(p)
+********************************************************************************
+*  AC Voltage Source
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  outserv: Out of Service
+*  usetp: Positive Sequence: Voltage, Magnitude in p.u.
+*  Kpf: Prim. Frequency Bias in MW/Hz
+*  for_name: Foreign Key
+*  itype: Type:Voltage Source:Ideal RC-Source:Ward Equivalent:Extended Ward Equivalent
+*  Pload: Load, P,Q = const.: Active Power in MW
+*  Qload: Load, P,Q = const.: Reactive Power in Mvar
+*  Pgen: Generated Power: Active Power in MW
+*  Qgen: Generated Power: Reactive Power in Mvar
+*  Pzload: Load, Z = const.: Active Power in MW
+*  Qzload: Load, Z = const.: Reactive Power in Mvar
+*  phisetp: Positive Sequence: Voltage, Angle in deg
+*  R1: Positive Sequence: Resistance, R1 in Ohm
+*  X1: Positive Sequence: Reactance, X1 in Ohm
+*  R0: Zero Sequence: Resistance, R0 in Ohm
+*  X0: Zero Sequence: Reactance, X0 in Ohm
+*  R2: Negative Sequence: Resistance, R2 in Ohm
+*  X2: Negative Sequence: Reactance, X2 in Ohm
+*  Unom: Nominal Voltage: Line-Line in kV
+*  freq: Frequency in Hz
+*  contbar: Positive Sequence: Controlled Node in ElmTerm
+*  iAstabint: A-stable integration algorithm
+*  c_pmod: Model in ElmComp
+********************************************************************************
+  998;C;AC Voltage Source;975;0;1;0;;0;0;0;0;0;0;0;0;1;9;3;30;1;9;120;50;982;0;
+
+
+$$IntFolder;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p)
+********************************************************************************
+*  Folder
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+********************************************************************************
+  999;C;Used Macros;2
+  1000;C;Used Macros;12
+  1001;C;Used Macros;15
+  1002;C;Used Macros;22
+  1003;C;Used Macros;32
+  1004;C;Used Macros;35
+  1005;C;Used Macros;39
+  1006;C;Used Macros;47
+  1007;C;Used Macros;54
+  1008;C;Used Macros;60
+  1009;C;Used Macros;68
+  1010;C;Used Macros;71
+  1011;C;Used Macros;74
+  1012;C;Used Macros;82
+  1013;C;Used Macros;88
+  1014;C;Used Macros;92
+  1015;C;Layers;1104
+  1016;C;Settings;1104
+  1017;C;Layers;1103
+  1018;C;Settings;1103
+  1019;C;DFIG;975
+  1020;C;Models;1022
+  1021;C;RMS;1022
+  1022;C;User Defined Models;1023
+  1023;C;Library;1123
+  1024;C;Equipment Type Library;1025
+  1025;C;Library;1026
+  1026;C;FSC_CSC_RMS;1027
+  1027;C;Grid;1028
+  1028;C;Network Data;1029
+  1029;C;Network Model;1023
+
+
+$$IntGrf;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);iCol(i);iVis(i);iLevel(i);rCenterX(r);rCenterY(r);sSymNam(a:80);pDataObj(p);iRot(i);rSizeX(r);rSizeY(r);sAttr:SIZEROW(i);sAttr:0(a);iCollapsed(i)
+********************************************************************************
+*  Graphical Net Object
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  iCol: Colour
+*  iVis: Visible
+*  iLevel: Layer
+*  rCenterX: X-Position
+*  rCenterY: Y-Position
+*  sSymNam: Symbol Name
+*  pDataObj: Net Data Object
+*  iRot: Rotation
+*  rSizeX: X-Size
+*  rSizeY: Y-Size
+*  sAttr:SIZEROW: Number of rows for attribute 'sAttr'
+*  sAttr: Attributes
+*  iCollapsed: Imploded View
+********************************************************************************
+  1030;C;ColLeg(1);1103;-16777216;1;42;-157.6325;117.6827;__COLGRAF__;;0;0.6;0.6;1;MAXLINESCOLOURLEGEND,25;1
+  1031;C;ColLeg;1104;-1;1;42;0;0;__COLGRAF__;;0;0.6;0.6;1;MAXLINESCOLOURLEGEND,25;1
+  1032;C;Graphical Net Object17;1104;-16777216;1;1;91.875;56.875;d_genstat;965;0;1;1;0;;1
+  1033;C;Graphical Net Object18;1104;-16777216;1;1;118.125;52.5;d_genstat;966;0;1;1;0;;1
+  1034;C;Graphical Net Object21;1104;1;1;1;91.875;188.125;TermStrip;992;0;0.666666;1;0;;1
+  1035;C;Graphical Net Object23;1104;1;1;1;91.875;166.25;TermStrip;987;0;0.666666;1;0;;1
+  1036;C;Graphical Net Object24;1104;1;1;1;91.875;148.75;TermStrip;991;0;0.666666;1;0;;1
+  1037;C;Graphical Net Object25;1104;1;1;1;91.875;177.1875;d_tr2;995;0;1;1;0;;1
+  1038;C;Graphical Net Object26(1);1104;-16777216;1;1;118.125;65.625;PointTerm;989;0;1;1;0;;1
+  1039;C;Graphical Net Object26;1104;1;1;1;91.875;157.5;d_lin;967;0;1;1;0;;1
+  1040;C;Graphical Net Object27(1);1104;-16777216;1;1;91.875;70;PointTerm;988;0;1;1;0;;1
+  1041;C;Graphical Net Object27;1104;1;1;1;105;122.5;TermStrip;990;0;1.666667;1;0;;1
+  1042;C;Graphical Net Object28;1104;1;1;1;91.875;135.625;d_tr2;996;0;1;1;0;;1
+  1043;C;Graphical Net Object29;1104;-16777216;1;1;105;96.25;TermStrip;993;0;1.666667;1;0;;1
+  1044;C;Graphical Net Object30(2);1104;-16777216;1;1;118.125;80.9375;d_ser_rea;980;0;1;1;0;;1
+  1045;C;Graphical Net Object30(3);1104;-16777216;1;1;91.875;109.375;d_ser_rea;978;0;1;1;0;;1
+  1046;C;Graphical Net Object30;1104;-16777216;1;1;91.875;83.125;d_ser_rea;979;0;1;1;0;;1
+  1047;C;Graphical Net Object31;1104;1;1;1;109.375;105;d_shunt;976;0;1;1;0;;1
+  1048;C;Graphical Net Object32;1104;1;1;1;122.5;105;d_shunt;977;0;1;1;0;;1
+  1049;C;Graphical Net Object;1103;-16777216;1;1;131.25;65.625;GeneralCompRect;;0;1;1;0;;1
+  1050;C;Graphical Net Object10;1103;-16777216;1;1;131.25;109.375;d_lin;970;0;1;1;0;;1
+  1051;C;Graphical Net Object11;1103;-16777216;1;1;118.125;124.6875;d_lin;971;0;1;1;0;;1
+  1052;C;Graphical Net Object12;1103;-16777216;1;1;170.625;122.5;TermStrip;986;0;0.333333;1;0;;1
+  1053;C;Graphical Net Object13;1103;-16777216;1;1;170.625;133.4375;d_tr2;997;0;1;1;0;;1
+  1054;C;Graphical Net Object14;1103;-16777216;1;1;170.625;109.375;d_load;974;0;1;1;0;;1
+  1055;C;Graphical Net Object15;1103;-16777216;1;1;153.125;109.375;TermStrip;985;0;0.333333;1;0;;1
+  1056;C;Graphical Net Object16;1103;-16777216;1;1;153.125;120.3125;d_tr2;994;180;1;1;0;;1
+  1057;C;Graphical Net Object17;1103;-16777216;1;1;153.125;96.25;d_load;973;0;1;1;0;;1
+  1058;C;Graphical Net Object2;1103;-16777216;1;1;133.4375;161.875;TermStrip;982;0;1.833333;1;0;;1
+  1059;C;Graphical Net Object20;1103;-16777216;0;1;146.3364;91.67917;TBDummy;985;0;1;1;0;;1
+  1060;C;Graphical Net Object22;1103;-16777216;1;1;131.25;78.75;d_couple;948;0;1;1;0;;1
+  1061;C;Graphical Net Object3;1103;-16777216;1;1;131.25;175;d_vac;998;180;1;1;0;;1
+  1062;C;Graphical Net Object4;1103;-16777216;1;1;161.875;144.375;TermStrip;984;0;1.333333;1;0;;1
+  1063;C;Graphical Net Object5;1103;-16777216;1;1;153.125;153.125;d_lin;972;0;1;1;0;;1
+  1064;C;Graphical Net Object6;1103;-16777216;1;1;142.1875;131.25;TermStrip;983;0;1.5;1;0;;1
+  1065;C;Graphical Net Object7;1103;-16777216;1;1;153.125;137.8125;d_lin;968;0;1;1;0;;1
+  1066;C;Graphical Net Object8;1103;-16777216;1;1;131.25;146.5625;d_lin;969;0;1;1;0;;1
+  1067;C;Graphical Net Object9;1103;-16777216;1;1;124.6875;87.5;TermStrip;981;0;1.166667;1;0;;1
+
+
+$$IntGrfcon;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);rX:SIZEROW(i);rX:0(r);rX:1(r);rY:SIZEROW(i);rY:0(r);rY:1(r);iDatConNr(i)
+********************************************************************************
+*  Graphical Connection
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  rX:SIZEROW: Number of rows for attribute 'rX'
+*  rX: X
+*  rY:SIZEROW: Number of rows for attribute 'rY'
+*  rY: Y
+*  iDatConNr: Internal Connection Number
+********************************************************************************
+  1068;C;GCO_1;1032;2;91.875;91.875;2;61.25;70;0
+  1069;C;GCO_1;1033;2;118.125;118.125;2;56.875;65.625;0
+  1070;C;GCO_1;1037;2;91.875;91.875;2;181.5625;188.125;0
+  1071;C;GCO_2;1037;2;91.875;91.875;2;172.8125;166.25;1
+  1072;C;GCO_1;1039;2;91.875;91.875;2;157.5;166.25;0
+  1073;C;GCO_2;1039;2;91.875;91.875;2;157.5;148.75;1
+  1074;C;GCO_1;1042;2;91.875;91.875;2;140;148.75;0
+  1075;C;GCO_2;1042;2;91.875;91.875;2;131.25;122.5;1
+  1076;C;GCO_1;1044;2;118.125;118.125;2;85.3125;96.25;0
+  1077;C;GCO_2;1044;2;118.125;118.125;2;76.5625;65.625;1
+  1078;C;GCO_1;1045;2;91.875;91.875;2;113.75;122.5;0
+  1079;C;GCO_2;1045;2;91.875;91.875;2;105;96.25;1
+  1080;C;GCO_1;1046;2;91.875;91.875;2;87.5;96.25;0
+  1081;C;GCO_2;1046;2;91.875;91.875;2;78.75;70;1
+  1082;C;GCO_1;1047;2;109.375;109.375;2;109.375;122.5;0
+  1083;C;GCO_1;1048;2;122.5;122.5;2;109.375;122.5;0
+  1084;C;GCO_1;1050;2;131.25;131.25;2;109.375;131.25;0
+  1085;C;GCO_2;1050;2;131.25;131.25;2;109.375;87.5;1
+  1086;C;GCO_1;1051;2;118.125;118.125;2;124.6875;161.875;0
+  1087;C;GCO_2;1051;2;118.125;118.125;2;124.6875;87.5;1
+  1088;C;GCO_1;1053;2;170.625;170.625;2;137.8125;144.375;0
+  1089;C;GCO_2;1053;2;170.625;170.625;2;129.0625;122.5;1
+  1090;C;GCO_1;1054;2;170.625;170.625;2;113.75;122.5;0
+  1091;C;GCO_1;1056;2;153.125;153.125;2;115.9375;109.375;1
+  1092;C;GCO_2;1056;2;153.125;153.125;2;124.6875;131.25;0
+  1093;C;GCO_1;1057;2;153.125;153.125;2;100.625;109.375;0
+  1094;C;GCO_1;1060;2;131.25;131.25;2;80.9375;87.5;0
+  1095;C;GCO_2;1060;2;131.25;131.25;2;76.5625;70.005;1
+  1096;C;GCO_1;1061;2;131.25;131.25;2;170.625;161.875;0
+  1097;C;GCO_1;1063;2;153.125;153.125;2;153.125;161.875;0
+  1098;C;GCO_2;1063;2;153.125;153.125;2;153.125;144.375;1
+  1099;C;GCO_1;1065;2;153.125;153.125;2;137.8125;144.375;0
+  1100;C;GCO_2;1065;2;153.125;153.125;2;137.8125;131.25;1
+  1101;C;GCO_1;1066;2;131.25;131.25;2;146.5625;161.875;0
+  1102;C;GCO_2;1066;2;131.25;131.25;2;146.5625;131.25;1
+
+
+$$IntGrfnet;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);snap_on(i);ortho_on(i);pDataFolder(p)
+********************************************************************************
+*  Graphic
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  snap_on: Drawing aids: Snap elements to grid
+*  ortho_on: Drawing aids: Line routing
+*  pDataFolder: Target folder for network elements in ElmNet,BlkDef,IntFolder,ElmSubstat,ElmTrfstat,ElmSite,ElmBranch,ElmSubmodel,ElmFolder,IntTemplate
+********************************************************************************
+  1103;C;Grid;;1;1;975
+  1104;C;CompGrph;;1;1;
+
+
+$$IntRef;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);obj_id(p)
+********************************************************************************
+*  Reference
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  obj_id: Reference
+********************************************************************************
+  1105;C;Ref12;;992
+  1106;C;Ref13;;987
+  1107;C;Ref14;;991
+  1108;C;Ref15;;990
+  1109;C;Ref16;;993
+  1110;C;Ref2(1);;989
+  1111;C;Ref2;;
+  1112;C;Ref21;;995
+  1113;C;Ref22;;967
+  1114;C;Ref23;;996
+  1115;C;Ref24;;979
+  1116;C;Ref25;;976
+  1117;C;Ref26;;977
+  1118;C;Ref3;;988
+  1119;C;Ref5;;978
+  1120;C;Ref6;;965
+  1121;C;Ref7;;966
+  1122;C;Ref8;;980
+
+
+$$IntTemplate;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p)
+********************************************************************************
+*  Template Folder
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+********************************************************************************
+  1123;C;DFIG_WP;
+
+
+$$StaCubic;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);obj_bus(i);obj_id(p);it2p1(i);it2p2(i);it2p3(i)
+********************************************************************************
+*  Cubicle
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  obj_bus: Bus Index
+*  obj_id: Connected with in Elm*,RelFuse,StaSua*
+*  it2p1: Phase 1
+*  it2p2: Phase 2
+*  it2p3: Phase 3
+********************************************************************************
+  1124;C;Cub_1;981;1;970;0;1;2
+  1125;C;Cub_2;981;1;971;0;1;2
+  1126;C;Cub_3;981;0;948;0;1;2
+  1127;C;Cub_1;982;0;998;0;1;2
+  1128;C;Cub_2;982;0;972;0;1;2
+  1129;C;Cub_3;982;0;969;0;1;2
+  1130;C;Cub_4;982;0;971;0;1;2
+  1131;C;Cub_1;983;1;968;0;1;2
+  1132;C;Cub_2;983;1;969;0;1;2
+  1133;C;Cub_3;983;0;970;0;1;2
+  1134;C;Cub_4;983;0;994;0;1;2
+  1135;C;Cub_1;984;1;972;0;1;2
+  1136;C;Cub_2;984;0;968;0;1;2
+  1137;C;Cub_3;984;0;997;0;1;2
+  1138;C;Cub_1;985;1;994;0;1;2
+  1139;C;Cub_2;985;0;973;0;1;2
+  1140;C;Cub_1;986;1;997;0;1;2
+  1141;C;Cub_2;986;0;974;0;1;2
+  1142;C;Cub_1;987;1;995;0;1;2
+  1143;C;Cub_2;987;0;967;0;1;2
+  1144;C;Cub_5;988;1;979;0;1;2
+  1145;C;Cub_6;988;0;965;0;1;2
+  1146;C;Cub_3;989;1;980;0;1;2
+  1147;C;Cub_4;989;0;966;0;1;2
+  1148;C;Cub_1;990;1;996;0;1;2
+  1149;C;Cub_3;990;0;976;0;1;2
+  1150;C;Cub_4;990;0;977;0;1;2
+  1151;C;Cub_5;990;0;;0;1;2
+  1152;C;Cub_6;990;0;978;0;1;2
+  1153;C;Cub_1;991;1;967;0;1;2
+  1154;C;Cub_2;991;0;996;0;1;2
+  1155;C;Cub_1;992;1;948;0;1;2
+  1156;C;Cub_2;992;0;995;0;1;2
+  1157;C;Cub_3;993;1;;0;1;2
+  1158;C;Cub_6;993;1;978;0;1;2
+  1159;C;GSC;993;0;979;0;1;2
+  1160;C;Stator;993;0;980;0;1;2
+
+
+$$StaImea;FID(a:40);OP(a:1);fold_id(p);pcubic(p);outserv(i);i_mode(i);iOutput(i);Inom(r);nominalFreq(r);nphase(i);it2p(i);samplingFreq(r);samplesPerPeriod(i);samplesPerWindow(i);windowLength(r);rateLim(r);clockPeriod(r);loc_name(a:80)
+********************************************************************************
+*  Current Measurement
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  pcubic: Measurement point in StaCubic
+*  outserv: Out of Service
+*  i_mode: Output base
+*  iOutput: Output
+*  Inom: Current value in kA
+*  nominalFreq: Samples and frequency: Nominal frequency in Hz
+*  nphase: No. of phases:1:3
+*  it2p: Measured phase:a:b:c:n
+*  samplingFreq: Samples and frequency: Sampling frequency in Hz
+*  samplesPerPeriod: Samples and frequency: Number of samples per period
+*  samplesPerWindow: Samples and frequency: Number of samples for FFT window
+*  windowLength: Samples and frequency: FFT window length for calculation in s
+*  rateLim: FLL frequency rate limiter in Hz/s
+*  clockPeriod: Update outputs: Calculation (update) cycle of outputs in s
+*  loc_name: Name
+********************************************************************************
+  1161;C;947;1159;0;2;0;167.351251071;60;3;0;1200;20;100;0.083333;100;0.016666;I_GSC
+  1162;C;947;1160;0;2;0;167.351251071;60;3;0;1200;20;100;0.083333;100;0.016666;I_Stator
+
+
+$$StaSwitch;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);on_off(i);typ_id(p);aUsage(a)
+********************************************************************************
+*  Switch
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: in Cubicle
+*  on_off: Closed
+*  typ_id: Type in TypSwitch
+*  aUsage: Switch Type
+********************************************************************************
+  1163;C;Switch;1124;1;;cbk
+  1164;C;Switch;1125;1;;cbk
+  1165;C;Switch;1127;1;;cbk
+  1166;C;Switch;1128;1;;cbk
+  1167;C;Switch;1129;1;;cbk
+  1168;C;Switch;1130;1;;cbk
+  1169;C;Switch;1131;1;;cbk
+  1170;C;Switch;1132;1;;cbk
+  1171;C;Switch;1133;1;;cbk
+  1172;C;Switch;1134;1;;cbk
+  1173;C;Switch;1135;1;;cbk
+  1174;C;Switch;1136;1;;cbk
+  1175;C;Switch;1137;1;;cbk
+  1176;C;Switch;1138;1;;cbk
+  1177;C;Switch;1139;1;;cbk
+  1178;C;Switch;1140;1;;cbk
+  1179;C;Switch;1141;1;;cbk
+  1180;C;Switch;1142;1;;cbk
+  1181;C;Switch;1143;1;;cbk
+  1182;C;Switch;1148;1;;cbk
+  1183;C;Switch;1149;1;;cbk
+  1184;C;Switch;1150;1;;cbk
+  1185;C;Switch;1152;1;;cbk
+  1186;C;Switch;1153;1;;cbk
+  1187;C;Switch;1154;1;;cbk
+  1188;C;Switch;1156;1;;cbk
+  1189;C;Switch;1157;1;;cbk
+  1190;C;Switch;1158;1;;cbk
+  1191;C;Switch;1159;1;;cbk
+  1192;C;Switch;1160;1;;cbk
+
+
+$$StaVmea;FID(a:40);OP(a:1);fold_id(p);pbusbar(p);pbusbar2(p);outserv(i);i_mode(i);iOutput(i);iUdcOutput(i);iFreq(i);freqOutput(i);nominalFreq(r);meatech(i);nphase(i);it2p(i);it2p2(i);samplingFreq(r);samplesPerPeriod(i);samplesPerWindow(i);windowLength(r);rateLim(r);clockPeriod(r);loc_name(a:80)
+********************************************************************************
+*  Voltage Measurement
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  fold_id: In Folder
+*  pbusbar: Measurement location: Measurement point in StaBar,ElmTerm,StaCubic
+*  pbusbar2: Measurement location: Measurement point 2 in StaBar,ElmTerm,StaCubic
+*  outserv: Out of Service
+*  i_mode: Output base:Equivalent to kV value:Nominal voltage of connected terminal:User-defined voltage
+*  iOutput: Output
+*  iUdcOutput: DC-Output voltage version 13.2 compatible
+*  iFreq: Frequency calc.:Use nominal frequency:Phase angle derivative:Frequency-locked loop:Fast fourier transformation
+*  freqOutput: Frequency output:Calculate if output signal is connected:Calculate always
+*  nominalFreq: Samples and frequency: Nominal frequency in Hz
+*  meatech: Meas. technology:PH-E:PH-N:PH-PH
+*  nphase: Number of phases:1:3
+*  it2p: Measurement location: Measured phase:a:b:c:a-n:b-n:c-n:n
+*  it2p2: Measurement location: Measured phase:a:b:c:a-n:b-n:c-n:n
+*  samplingFreq: Samples and frequency: Sampling frequency in Hz
+*  samplesPerPeriod: Samples and frequency: Number of samples per period
+*  samplesPerWindow: Samples and frequency: Number of samples for FFT window
+*  windowLength: Samples and frequency: FFT window length for calculation in s
+*  rateLim: FLL frequency rate limiter in Hz/s
+*  clockPeriod: Update outputs: Calculation cycle of outputs in s
+*  loc_name: Name
+********************************************************************************
+  1193;C;947;993;;0;1;0;0;0;0;60;0;3;0;0;1200;20;100;0.083333;100;0.016666;V_Grid
+  1194;C;947;989;;0;1;0;0;0;0;60;0;3;0;0;1200;20;100;0.083333;100;0.016666;V_stator
+
+
+$$TypLne;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);uline(r);sline(r);InomAir(r);cohl_(i);rline(r);xline(r);rline0(r);xline0(r);Ithr(r);tmax(r);rtemp(r);systp(i);nlnph(i);nneutral(i);frnom(r);mlei(a:4);bline(r);bline0(r);c:rline(r);c:xline(r);c:bline(r);gline(r);gline0(r)
+********************************************************************************
+*  Line Type
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  uline: Rated Voltage in kV
+*  sline: Rated Current in kA
+*  InomAir: Rated Current (in air) in kA
+*  cohl_: Cable / OHL:Cable:Overhead Line
+*  rline: Parameters per Length 1,2-Sequence: AC-Resistance R'(20°C) in Ohm/km
+*  xline: Parameters per Length 1,2-Sequence: Reactance X' in Ohm/km
+*  rline0: Parameters per Length Zero Sequence: AC-Resistance R0' in Ohm/km
+*  xline0: Parameters per Length Zero Sequence: Reactance X0' in Ohm/km
+*  Ithr: Rated Short-Time (1s) Current (Conductor) in kA
+*  tmax: Parameters per Length 1,2-Sequence: Max. Operating Temperature in degC
+*  rtemp: Max. End Temperature in degC
+*  systp: System Type:AC:DC
+*  nlnph: Phases:1:2:3
+*  nneutral: Number of Neutrals:0:1
+*  frnom: Nominal Frequency in Hz
+*  mlei: Parameters per Length 1,2-Sequence: Conductor material
+*  bline: Parameters per Length 1,2-Sequence: Susceptance B' in uS/km
+*  bline0: Parameters per Length Zero Sequence: Susceptance B0' in uS/km
+*  c:rline: Parameters per Length 1,2-Sequence: AC-Resistance R'(20°C) in Ohm/km
+*  c:xline: Parameters per Length 1,2-Sequence: Reactance X' in Ohm/km
+*  c:bline: Parameters per Length 1,2-Sequence: Susceptance B' in uS/km
+*  gline: Parameters per Length 1,2-Sequence: Conductance G' in uS/km
+*  gline0: Parameters per Length Zero Sequence: Conductance G0' in uS/km
+********************************************************************************
+  1195;C;TransmissionLine;;120;0.360843;0.360843;0;0.127;0.4794;0.3125;1.6621;0;80;80;0;3;0;60;Cu;3.4788;1.8166;0.127;0.4794;3.4788;0;0
+  1196;C;CollectorGrid;1024;66;0.65608;0.65608;0;0.1265;0.144425;0.1265;0.144425;0;80;80;0;3;0;50;Cu;2638.938;2638.938;0.1265;0.144425;2638.938;0;0
+
+
+$$TypLod;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);systp(i);phtech(i);aP(r);bP(r);kpu0(r);kpu1(r);kpu(r);aQ(r);bQ(r);kqu0(r);kqu1(r);kqu(r)
+********************************************************************************
+*  General Load Type
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  systp: System type:AC:DC
+*  phtech: Technology
+*  aP: Voltage dependence P: Coefficient aP
+*  bP: Voltage dependence P: Coefficient bP
+*  kpu0: Voltage dependence P: Exponent e_aP
+*  kpu1: Voltage dependence P: Exponent e_bP
+*  kpu: Voltage dependence P: Exponent e_cP
+*  aQ: Voltage dependence of Q: Coefficient aQ
+*  bQ: Voltage dependence of Q: Coefficient bQ
+*  kqu0: Voltage dependence of Q: Exponent e_aQ
+*  kqu1: Voltage dependence of Q: Exponent e_bQ
+*  kqu: Voltage dependence of Q: Exponent e_cQ
+********************************************************************************
+  1197;C;Load;;0;2;0;0;0;1;2;0;0;0;1;2
+
+
+$$TypTr2;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);nt2ph(i);strn(r);frnom(r);utrn_h(r);utrn_l(r);uktr(r);pcutr(r);uk0tr(r);ur0tr(r);tr2cn_h(a:4);tr2cn_l(a:4);nt2ag(r);curmg(r);pfe(r);zx0hl_n(r);itapch(i);tap_side(i);dutap(r);phitr(r);nntap0(i);ntpmn(i);ntpmx(i);manuf(a:40);itapzdep(i);iIntPola(i);uktmn(r);uktmx(r);pcutmn(r);pcutmx(r);ukrtmn(r);ukrtmx(r);itrdl(r);itrdl_lv(r);itrdr(r);itrdr_lv(r)
+********************************************************************************
+*  2-Winding Transformer Type
+*
+*  FID: Unique identifier for DGS file
+*  OP: Operation (C=create, U=update, D=delete, M=merge, I=ignore)
+*  loc_name: Name
+*  fold_id: In Folder
+*  nt2ph: Technology
+*  strn: Rated Power in MVA
+*  frnom: Nominal Frequency in Hz
+*  utrn_h: Rated Voltage: HV-Side in kV
+*  utrn_l: Rated Voltage: LV-Side in kV
+*  uktr: Positive Sequence Impedance: Short-Circuit Voltage uk in %
+*  pcutr: Positive Sequence Impedance: Copper Losses in kW
+*  uk0tr: Zero Sequence Impedance: Short-Circuit Voltage uk0 in %
+*  ur0tr: Zero Sequence Impedance: SHC-Voltage (Re(uk0)) uk0r in %
+*  tr2cn_h: Vector Group: HV-Side:Y :YN:Z :ZN:D
+*  tr2cn_l: Vector Group: LV-Side:Y :YN:Z :ZN:D
+*  nt2ag: Vector Group: Phase Shift in *30deg
+*  curmg: Magnetising Impedance: No Load Current in %
+*  pfe: Magnetising Impedance: No Load Losses in kW
+*  zx0hl_n: Zero Sequence Magnetising Impedance: Mag. Impedance/uk0
+*  itapch: Tap Changer 1
+*  tap_side: Tap Changer 1: at Side:HV:LV
+*  dutap: Tap Changer 1: Additional voltage per tap in %
+*  phitr: Tap Changer 1: Phase of du in deg
+*  nntap0: Tap Changer 1: Neutral Position
+*  ntpmn: Tap Changer 1: Minimum Position
+*  ntpmx: Tap Changer 1: Maximum Position
+*  manuf: Manufacturer
+*  itapzdep: Tap dependent impedance for tap changer 1
+*  iIntPola: Magnetising Reactance: Interpolation:spline:piecewise linear
+*  uktmn: Tap dependent impedance for tap changer 1: uk (min. tap) in %
+*  uktmx: Tap dependent impedance for tap changer 1: uk (max. tap) in %
+*  pcutmn: Tap dependent impedance for tap changer 1: Pcu (min. tap) in kW
+*  pcutmx: Tap dependent impedance for tap changer 1: Pcu (max. tap) in kW
+*  ukrtmn: Tap dependent impedance for tap changer 1: Re(uk) (min. tap) in %
+*  ukrtmx: Tap dependent impedance for tap changer 1: Re(uk) (max. tap) in %
+*  itrdl: Distribution of Leakage Reactances (p.u.): x,Pos.Seq. HV-Side
+*  itrdl_lv: Distribution of Leakage Reactances (p.u.): x,Pos.Seq. LV-Side
+*  itrdr: Distribution of Leakage Resistances (p.u.): r,Pos.Seq. HV-Side
+*  itrdr_lv: Distribution of Leakage Resistances (p.u.): r,Pos.Seq. LV-Side
+********************************************************************************
+  1198;C;LoadTx;;3;50;60;120;25;15.78446;187.5;15.78446;0.375;D;YN;1;0;0;100;0;0;0;0;0;0;0;;0;0;0;0;0;0;0;0;0.9;0.1;0.9;0.1
+  1199;C;WPTx;1024;3;75;50;120;66;12.00375;225;12.00375;0.3;YN;D;1;0;0;100;1;0;0;0;0;0;0;;0;0;0;0;0;0;0;0;0.5;0.5;0.5;0.5
+  1200;C;WTTx;1024;3;75;50;66;0.575;5.003998;150;5.003998;0.2;D;YN;11;0;0;100;1;0;0;0;0;0;0;;0;0;0;0;0;0;0;0;0.5;0.5;0.5;0.5

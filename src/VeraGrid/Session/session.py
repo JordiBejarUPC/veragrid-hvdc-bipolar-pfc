@@ -11,6 +11,8 @@ from typing import Dict, Union, List, Tuple, Any, Generator
 from collections.abc import Callable
 from warnings import warn
 
+from VeraGridEngine.Simulations.driver_template import DriverTemplate
+
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_driver import (AvailableTransferCapacityDriver,
                                                                                AvailableTransferCapacityResults)
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_ts_driver import (
@@ -30,6 +32,8 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis_ts_driver import (
 from VeraGridEngine.Simulations.OPF.opf_driver import OptimalPowerFlowDriver, OptimalPowerFlowResults
 from VeraGridEngine.Simulations.OPF.opf_ts_driver import (OptimalPowerFlowTimeSeriesDriver,
                                                           OptimalPowerFlowTimeSeriesResults)
+from VeraGridEngine.Simulations.Sddp.sddp_driver import SddpDriver
+from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph, PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_driver_3ph import (
@@ -348,7 +352,7 @@ class SimulationSession:
         :return: driver, result (both can be None)
         """
         for driver_type, drv in self.drivers.items():
-            if hasattr(drv, 'results'):
+            if isinstance(drv, DriverTemplate):
                 yield drv, drv.results
             else:
                 yield drv, None
@@ -374,7 +378,7 @@ class SimulationSession:
         drv: DRIVER_OBJECTS = self.drivers.get(driver_type, None)
 
         if drv is not None:
-            if hasattr(drv, 'results'):
+            if isinstance(drv, DriverTemplate):
                 return drv, drv.results
             else:
                 return drv, None
@@ -389,7 +393,7 @@ class SimulationSession:
         """
         if driver_type in self.drivers.keys():
             drv = self.drivers[driver_type]
-            if hasattr(drv, 'results'):
+            if isinstance(drv, DriverTemplate):
                 return drv.results
             else:
                 return None
@@ -742,6 +746,16 @@ class SimulationSession:
         :return:
         """
         drv, results = self.get_driver_results(SimulationTypes.OPFTimeSeries_run)
+        return drv, results
+
+    @property
+    def sddp(self) -> Tuple[SddpDriver, SddpResults]:
+        """
+        Get SDDP driver and results pair.
+
+        :return: Tuple of (SddpDriver, SddpResults)
+        """
+        drv, results = self.get_driver_results(SimulationTypes.SDDP_run)
         return drv, results
 
     @property
