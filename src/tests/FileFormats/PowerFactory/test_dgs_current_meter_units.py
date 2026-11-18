@@ -13,7 +13,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_current_ali
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-DATA = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_measurements_pf2024'
+DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_vsc_measurements_pf2024'
 
 
 def test_native_current_output_bases_match_connected_rating_and_user_current():

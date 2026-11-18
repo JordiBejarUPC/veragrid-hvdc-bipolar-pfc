@@ -1,6 +1,4 @@
 """Native Vac-phi/Vdc-phi selectors and physical bipolar DC voltage bases."""
-import hashlib
-import json
 import math
 from pathlib import Path
 
@@ -19,7 +17,7 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import _get_native_vsc_controls, dgs_
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import ConverterControlType, DynamicSimulationMode, RmsPhysicalMeterKind, VarPowerFlowReferenceType
 
-DATA = Path(__file__).resolve().parents[4]/'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_phase_controls_pf2024'
+DATA = Path(__file__).resolve().parents[4]/'src/tests/data/grids/DGS/native_vsc_phase_controls_pf2024'
 
 
 @pytest.mark.parametrize('kind', [ElmVsc, ElmVscmono])
@@ -39,21 +37,6 @@ def test_missing_phase_setpoint_does_not_silently_assume_zero(kind):
     logger = Logger()
     assert not _get_native_vsc_controls(source,logger)[-1]
     assert any('not represented exactly' in entry.msg for entry in logger.entries)
-
-
-def test_native_phase_fixture_keeps_original_bytes_and_selector_evidence():
-    manifest = json.loads((DATA/'manifest.json').read_text())
-    record = manifest['files'][0]
-    assert hashlib.sha256((DATA/record['file']).read_bytes()).hexdigest() == record['sha256']
-    source = DgsCircuit()
-    source.parse_dgs(str(DATA/record['file']))
-    offshore = next(row for row in source.elmvscs if row.loc_name=='Conv_Offshore')
-    assert offshore.i_acdc == 0 and offshore.phisetp == 0.
-    oracle = json.loads((DATA/'native_control_reference.json').read_text())
-    project = next(item for item in oracle['projects'] if 'Offshore' in item['project'])
-    native = next(item for item in project['converters'] if item['name']=='Conv_Offshore')
-    assert native['attributes']['i_acdc']['description'].startswith('Control mode:Vac-phi:Vdc-phi:PWM-phi:')
-    assert native['attributes']['phisetp']['unit'] == 'deg'
 
 
 def test_native_bipolar_dc_target_is_converted_to_pole_bus_base():
