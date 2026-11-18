@@ -10,7 +10,10 @@ import pytest
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmComp
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmsvs_devices
 
 
@@ -34,7 +37,7 @@ def _import_voltage_controlled_svs(control_node: str | None) ->tuple[dev.Control
     grid.add_bus(local)
     logger: Logger = Logger()
     _add_elmsvs_devices(dgs_grid=source, grid=grid, stacubic_dict=dict({'svc_1': list((0,))}),
-                        use_vsc_for_injections=False, use_dynamic_information=False, logger=logger,
+                        use_vsc_for_injections=False, logger=logger,
                         cubics_by_objid=dict(), bus_by_term_id=dict({'local_term': local}))
     shunt: dev.ControllableShunt = grid.controllable_shunts[0]
     return shunt, local, logger
@@ -66,3 +69,63 @@ def test_local_or_resolved_svs_control_node_is_not_warned(control_node: str | No
     logger: Logger
     logger = _import_voltage_controlled_svs(control_node)[2]
     assert not any(entry.device_class == 'ElmSvs' for entry in logger.entries)
+
+
+@pytest.mark.parametrize('controlled', (False, True))
+@pytest.mark.parametrize('use_parser', (False, True))
+def test_svs_dynamics_belong_to_rms_preparation(controlled: bool, use_parser: bool) -> None:
+    """Build standalone SVC dynamics after static conversion and preserve composites.
+
+    :param controlled: Whether an active composite owns the physical SVC.
+    :param use_parser: Exercise the parser or the standalone preparation entry point.
+    :return: None.
+    """
+    source: DgsCircuit = DgsCircuit()
+    svs: ElmSvs = ElmSvs()
+    svs.ID = 'svc_phase'
+    svs.loc_name = 'SVC phase boundary'
+    svs.i_ctrl = 1
+    svs.qmin = -50.0
+    svs.qmax = 50.0
+    source.elmsvss.append(svs)
+    if controlled:
+        composite: ElmComp = ElmComp()
+        composite.ID = 'controller'
+        composite.outserv = 0
+        composite.pelm = list((svs.ID,))
+        source.elmcomps.append(composite)
+    else:
+        pass
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = dev.Bus(name='SVC bus', Vnom=110.0)
+    grid.add_bus(bus)
+    logger: Logger = Logger()
+    _add_elmsvs_devices(dgs_grid=source, grid=grid,
+                       stacubic_dict=dict(((svs.ID, list((0,))),)),
+                       use_vsc_for_injections=False, logger=logger,
+                       cubics_by_objid=dict(), bus_by_term_id=dict())
+    shunt: dev.ControllableShunt = grid.controllable_shunts[0]
+    assert shunt.rms_model.empty()
+    assert shunt.rms_template is None
+    parser: DynDgsParser = DynDgsParser(source, grid, DynamicSimulationMode.RMS, logger)
+    if use_parser:
+        parser.prepare_dgs_circuit_for_rms()
+    else:
+        prepare_dgs_circuit_for_rms(grid, set(), logger, dgs_circuit=source)
+    if controlled:
+        # A failed or pending controller must not silently become a held SVC.
+        assert shunt.rms_model.empty()
+    else:
+        assert not shunt.rms_model.empty()
+        assert shunt.rms_template.name == 'DGS native SVC held susceptance'
+        template: object = shunt.rms_template
+        model: object = shunt.rms_model
+        # An active composite discovered later cannot replace an installed model.
+        composite = ElmComp()
+        composite.ID = 'later_controller'
+        composite.outserv = 0
+        composite.pelm = list((svs.ID,))
+        source.elmcomps.append(composite)
+        parser.prepare_dgs_circuit_for_rms()
+        assert shunt.rms_template is template
+        assert shunt.rms_model is model

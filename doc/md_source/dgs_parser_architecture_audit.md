@@ -2,13 +2,19 @@
 
 ## Alcance y conclusión
 
-Esta auditoría describe la implementación local de `src/VeraGridEngine/IO/dgs`, incluidos sus submódulos `dynamic_models`, y las fronteras con `FileOpen`, `Block`, `VarFactory`, las plantillas y los dispositivos. Se revisaron los 36 archivos Python presentes durante el análisis, unas 54.000 líneas. La referencia de Git al preparar el documento era `26bb7a9490`; las cifras y responsabilidades corresponden a esta revisión, no a un contrato permanente del módulo.
+Actualización: **18 de noviembre de 2026**, sobre el código local de la revisión Git `8af4fcf58b`.
+
+El [mapa exhaustivo de ejecución](dgs_parser_execution_flow.md) complementa esta auditoría con diagramas por fase, pasos enlazados a sus funciones y líneas, ampliación de llamadas e inventario de definiciones. Esta auditoría explica el reparto de responsabilidades y las fronteras; el mapa permite seguir el recorrido concreto.
+
+Esta auditoría describe la implementación de `src/VeraGridEngine/IO/dgs`, incluidos sus submódulos `dynamic_models`, y las fronteras con `FileOpen`, `Block`, `VarFactory`, las plantillas y los dispositivos. El inventario actual contiene **37 archivos Python y 53.346 líneas**, contando inicializadores y esquemas de registros. Las cifras y responsabilidades corresponden a esta revisión, no a un contrato permanente del módulo.
 
 El conjunto implementa bastante más que un parser: lee tablas, interpreta un lenguaje de ecuaciones, reconstruye conexiones, convierte equipos eléctricos, construye modelos dinámicos, instala plantillas y enlaza eventos. Evaluar su estructura exige distinguir esas responsabilidades.
 
 **Existe una arquitectura por capas reconocible, pero sus fronteras se cumplen de forma desigual.** La representación de registros, la inspección de conexiones y la construcción de ecuaciones físicas tienen separaciones útiles. Los problemas principales aparecen en la coordinación de fases, la existencia de implementaciones paralelas y la propiedad de las variables durante la construcción, conexión e instanciación de modelos.
 
-No se ha modificado código para esta auditoría. Las recomendaciones se presentan como propuestas. No se han ejecutado simulaciones ni una batería de tests para elaborar este documento; las conclusiones sobre estructura proceden de inspección de código, referencias y dependencias.
+**La construcción duplicada de mediciones ya no es uno de los problemas actuales.** Los medidores nativos RMS se construyen durante el ensamblaje de las plantillas con un materializador común para raíces de un equipo y raíces particionadas. Las fases posteriores completan conexiones entre variables existentes. La antigua función `bind_dgs_rms_measurements()` y sus auxiliares exclusivos se han eliminado.
+
+Esta actualización modifica únicamente el documento. Las conclusiones proceden de inspección del código, del orden de llamadas, de las referencias y de los tests existentes. No se ha ejecutado una nueva batería de simulaciones para actualizar la auditoría. Los resultados de pruebas de cambios anteriores no se presentan como una validación nueva de esta revisión.
 
 ## 1. Vocabulario y representaciones
 
@@ -23,6 +29,9 @@ No se ha modificado código para esta auditoría. Las recomendaciones se present
 | Plantilla RMS o EMT | Declaración reutilizable de un modelo. No debe confundirse con cada instancia del modelo de un dispositivo. | Fuera de DGS: `Devices/Dynamic` |
 | `MultiCircuit` | Circuito de destino: equipos, buses, plantillas, instancias y eventos de VeraGrid. | Fuera de DGS: `Devices/multi_circuit.py` |
 | `DgsDynamicTemplateConversionResult` | Índices transitorios que relacionan raíces y slots DGS con plantillas, bloques, instancias y particiones. | `dynamic_models/dynamic_model_import.py` |
+| `_DgsRmsMeasurementSpec` | Especificación transitoria de un medidor nativo: FID, tipo, fuente, consumidores exactos, referencias locales y rutas de instancia. No es el bloque ejecutable. | `dynamic_models/dynamic_model_import.py` |
+| `_DgsMeasurementSource` | Equipo físico, magnitud y variable intermedia que permiten construir una medición antes de instalar el modelo RMS de su fuente. | `dynamic_models/dynamic_model_import.py` |
+| `DgsSharedInstance` | Clasificación de una instancia DSL citada por varias raíces: propietario, lectores y posibles conflictos de cableado. | `dgs_shared_instance_binding.py` |
 
 Hay cuatro identidades que no deben intercambiarse:
 
@@ -48,11 +57,12 @@ flowchart TD
     G -->|No| R[Devolver circuito]
     G -->|Sí| H[DynDgsParser y DynamicModelImport]
     H --> I[Definiciones DSL y mapa de conexiones]
-    I --> J[Bloques de control y equipos nativos]
-    J --> K[Registro y asignación de plantillas]
+    I --> J[Bloques de control]
+    J --> P[Medidores RMS si procede y ensamblaje físico]
+    P --> K[Registro y asignación de plantillas]
     K --> L[Preparación RMS y finalización de particiones]
-    L --> M[Enlaces finales de mediciones y actuadores]
-    M --> N[Eventos y diagnósticos finales]
+    L --> M[Conexión de fuentes existentes e instancias compartidas]
+    M --> N[Referencias de frecuencia, actuadores, eventos y diagnósticos]
     N --> R
 ```
 
@@ -63,17 +73,17 @@ El orden concreto de la ruta dinámica es importante:
 3. Se crea `DynDgsParser`, que conserva ese mismo origen y circuito de destino y crea un `DynamicModelImport`.
 4. `classify_static_dev_and_build_missing_models` clasifica FID por familias. Su nombre promete más de lo que hace su cuerpo actual: principalmente prepara conjuntos de identificación.
 5. `prepare_dgs_logical_actuator_topology` resuelve topología de actuadores antes de construir sus modelos definitivos.
-6. `DynamicModelImport.convert_and_add_templates` construye y registra modelos por raíz DGS; contempla raíces con un equipo y raíces repartidas entre varios equipos.
-7. `apply_templates_to_devices` instala las plantillas en sus hosts físicos exactos.
+6. `DynamicModelImport.convert_and_add_templates` construye y registra modelos por raíz DGS; contempla raíces con un equipo y raíces repartidas entre varios equipos. En RMS identifica y materializa los medidores nativos dentro de esta construcción, antes de instalar las plantillas. El ensamblaje de los equipos nativos incorpora esos controles y medidores.
+7. `apply_templates_to_devices` instala las plantillas en sus hosts físicos exactos, construye las máquinas nativas sin controlador cuando corresponde y llama a `connect_measurement_sources()` para conectar los extremos físicos ya disponibles.
 8. `DynDgsParser.prepare_dgs_circuit_for_rms` completa los modelos RMS que faltan y prepara buses y capacitancias. Esta llamada aparece en la ruta dinámica; la construcción nativa y la instalación de eventos sí contienen decisiones explícitas de dominio RMS/EMT.
-9. `finalize_partitioned_roots` conecta las particiones ya instanciadas. Si no se consigue completar una raíz particionada, la entrada principal vuelve a ejecutar la preparación RMS para cubrir los modelos que hayan quedado vacíos.
+9. `finalize_partitioned_roots` conecta las particiones ya instanciadas y las fuentes de sus mediciones, reconstruye diccionarios afectados por propagación de UID y actualiza diagramas y plantillas. No vuelve a identificar ni a construir los medidores. Si no se consigue completar una raíz particionada, la entrada principal vuelve a ejecutar la preparación RMS para cubrir los modelos que hayan quedado vacíos.
 10. Se instalan los controladores integrados de shunts cuando el destino es RMS. Si se solicitaron modelos completos de inyección, se envuelven las plantillas correspondientes y se actualizan los índices de conversión.
-11. `complete_model_references` completa mediciones y referencias de frecuencia sobre las instancias definitivas.
+11. `complete_model_references` llama, en este orden, a `connect_measurement_sources()`, `bind_dgs_shared_instances()` y `_bind_dgs_elmsym_reference_frequencies()`. Conecta variables ya existentes sobre las instancias definitivas; no construye otra capa de mediciones.
 12. Se enlazan los actuadores lógicos y los eventos de interruptores; los eventos RMS se construyen después sobre las variables finales.
 13. `report_inputs_without_source` emite los diagnósticos finales de entradas sin fuente y entradas de interfaz también producidas dentro del modelo.
 14. Hay una comprobación final específica de asignación de máquinas asíncronas soportadas antes de devolver el circuito.
 
-La existencia de este orden no significa que cada responsabilidad se ejecute una sola vez: hay mediciones tempranas y tardías, conexiones antes y después de duplicar, y una segunda preparación RMS condicionada a la finalización de particiones.
+La construcción de medidores nativos y la conexión de sus fuentes son operaciones distintas. La primera ocurre durante la construcción de las plantillas; la segunda puede repetirse cuando aparecen o cambian instancias físicas. También siguen existiendo conexiones antes y después de duplicar y una segunda preparación RMS condicionada al resultado de la finalización de particiones.
 
 ## 3. Mapa completo de archivos y responsabilidades
 
@@ -105,7 +115,7 @@ Todas las rutas de esta tabla son relativas a `src/VeraGridEngine/IO/dgs`.
 
 | Archivo | Responsabilidad actual | Observación |
 |---|---|---|
-| `dgs_to_veragrid.py` | Convierte la red estática, equipos y catálogos y coordina toda la importación dinámica. | Combina traducción eléctrica por familias y coordinación global; ronda las 9.400 líneas. |
+| `dgs_to_veragrid.py` | Convierte la red estática, equipos y catálogos y coordina toda la importación dinámica. | Combina traducción eléctrica por familias y coordinación global; ronda las 9.700 líneas. |
 | `dyn_dgs_parser.py` | Mantiene el contexto de importación dinámica y ejecuta preparación RMS, topología, enlaces de actuadores, interruptores, mediciones y eventos. | Además contiene una segunda implementación de `DgsCircuit` y funciones de lectura/escritura que no deberían pertenecer al coordinador dinámico. |
 | `dynamic_models/dynamic_model_import.py` | Construye raíces, selecciona hosts, crea y registra plantillas, las instala, administra particiones y mediciones y expone operaciones de catálogo y selección. | Es otro coordinador amplio, de unas 5.100 líneas, que comparte responsabilidades con `DynDgsParser`. |
 | `dynamic_models/__init__.py` | Inicializador del subpaquete. | Sin responsabilidad operativa relevante en su cuerpo actual. |
@@ -132,7 +142,8 @@ Todas las rutas de esta tabla son relativas a `src/VeraGridEngine/IO/dgs`.
 | Archivo | Responsabilidad actual | Observación |
 |---|---|---|
 | `dgs_rms_preparation.py` | Selecciona modelos RMS por defecto, prepara buses y energía DC, referencias de frecuencia y conducción de interruptores. | Hay funciones de preparación y enlace con implementaciones paralelas en `DynDgsParser`. |
-| `dgs_rms_measurement_binding.py` | Resuelve terminales y cubículos, genera expresiones de tensión/corriente/potencia/PLL y conecta sus salidas con consumidores. | También elimina almacenamiento provisional, modifica inicialización y traduce bloques canónicos a instancias. |
+| `dgs_rms_measurement_binding.py` | Proporciona resolución de buses, cubículos y terminales; expresiones y bases de tensión/corriente/potencia; alias nativos; retirada de propiedad provisional y traducción de bloques canónicos a instancias. | Es un módulo de helpers compartidos, de unas 1.500 líneas. Ya no coordina una fase tardía ni construye PLL. El materializador de `DynamicModelImport` construye los bloques y utiliza el constructor genérico de PLL. |
+| `dgs_shared_instance_binding.py` | Identifica el propietario de una instancia DSL compartida y enlaza los consumidores de otras raíces con sus salidas finales. | Evita crear una copia ejecutable por cada raíz lectora. La resolución utiliza FID y propiedad por `fold_id`; el enlace final necesita las instancias instaladas. |
 | `dgs_logical_actuator_binding.py` | Infiere topología de actuadores lógicos y prepara planes físicos de ramas y semillas. | El enlace final lo ejecuta el método de `DynDgsParser`, que importa helpers privados de este módulo. |
 | `dynamic_models/dgs_model_partition.py` | Reparte slots entre hosts físicos, relaciona variables de plantillas e instancias y crea interconexiones y diagramas entre particiones. | Mezcla análisis de propiedad, conexión simbólica y presentación del diagrama. |
 | `dgs_events.py` | Define declaraciones de eventos, categorías, adaptadores, campos y normalización de su configuración. | Es la representación de origen compartida; no ejecuta el solver RMS. |
@@ -187,6 +198,90 @@ Por tanto, **la arquitectura actual permite y utiliza conexiones después de con
 
 La condición necesaria es otra: cada fase debe conservar la identidad y propiedad de las señales y actualizar todas las expresiones y diccionarios afectados antes de publicar el modelo como terminado.
 
+### 5.4 Construcción única de los medidores nativos RMS
+
+La identificación y la materialización están en `DynamicModelImport`, con helpers de fuente y expresiones en `dgs_rms_measurement_binding.py`:
+
+```text
+Raíz con un equipo
+    _convert_single_direct_root
+        -> _collect_native_dgs_rms_measurement_specs
+        -> _build_dgs_direct_runtime_template
+            -> _add_required_dgs_rms_measurements
+                -> _materialize_native_dgs_rms_measurements
+            -> ensamblar el equipo nativo
+
+Raíz con varios equipos
+    _convert_partitioned_root
+        -> asignar los slots a sus propietarios físicos
+        -> _collect_native_dgs_rms_measurement_specs
+        -> _materialize_native_dgs_rms_measurements
+        -> colocar cada medidor en su partición propietaria
+        -> ensamblar los equipos nativos
+```
+
+`_collect_native_dgs_rms_measurement_specs` recorre los slots y sus conexiones, identifica `StaVmea`, `StaImea`, `StaPqmea`, `ElmPhi` y slots de PLL, resuelve consumidores concretos y produce `_DgsRmsMeasurementSpec`. Agrupa las ocurrencias compatibles del mismo medidor y conserva las rutas donde deben registrarse sus salidas. Todavía no construye el bloque de medida.
+
+`_materialize_native_dgs_rms_measurements` construye los bloques ejecutables. Para tensión, corriente y potencia declara salidas, ecuaciones algebraicas, `init_eqs` y `post_init_seed_eqs`. Para un `ElmPhi` dinámico utiliza `build_rms_phase_locked_loop_block`, situado fuera del módulo DGS en las plantillas RMS de medidores. Retira la propiedad provisional de los consumidores sustituidos y registra las salidas reales en `DgsVariableBindings`.
+
+Las dos rutas comparten el materializador nativo; no son idénticas en todo su recorrido. La raíz de un equipo pasa por `_add_required_dgs_rms_measurements`, que además puede construir mediciones terminales para entradas físicas tipadas que no haya cubierto un medidor nativo. La ruta particionada distribuye los medidores nativos directamente entre sus controles. Esta diferencia debe conservarse visible al seguir unificando código.
+
+Los bloques son definitivos en cuanto a sus ecuaciones, aunque algunas variables que leen aún necesiten conectarse a la instancia física final. Una variable de conexión pendiente no equivale a un medidor provisional con una ecuación ficticia.
+
+Esta unificación se refiere a los medidores nativos de los `ElmComp`. Los controles integrados de shunt siguen incorporando su entrada de tensión controlada y su conexión local o remota dentro de su propia instalación; no materializan de nuevo uno de esos medidores nativos.
+
+### 5.5 Fuentes remotas y conexión automática al bus local
+
+La selección de una fuente nativa utiliza los FID del bus o del cubículo, su equipo y el ordinal de terminal; no se deduce únicamente del nombre `Vm` o `Va`. `_resolve_cubicle_source` rechaza ordinales incompatibles con el tipo de equipo antes de construir expresiones.
+
+Hay dos tratamientos diferentes:
+
+| Señal | Representación actual | Quién la conecta |
+|---|---|---|
+| Terminal local probado del equipo, por ejemplo `Vmt`/`Vat` de un VSC. | Entrada física con `VarPowerFlowReferenceType` y referencia local explícita en la especificación. | La asignación de plantilla y las utilidades comunes de conexión a red. |
+| Señal de otro bus o equipo. | Alias sin `VarPowerFlowReferenceType`, con conexión explícita de red registrada en `VarFactory`. | La conexión con su fuente exacta y la propagación de UID. |
+
+`_bind_native_meter_network_expression` crea esos alias remotos y registra sus enlaces con las variables de origen. `_apply_composite_child_interface_if_missing` excluye las entradas marcadas `network_conn` al sintetizar la interfaz pública de la raíz. Pueden seguir siendo entradas del medidor hijo, sin convertirse en terminales locales del equipo propietario.
+
+**Excluir una entrada solo de `external_mapping` no basta como regla general.** Las utilidades comunes de conexión también recorren `in_vars` y sus referencias físicas. El tratamiento actual combina la ausencia de referencia local en el alias remoto, su conexión explícita y la exclusión de la interfaz sintetizada.
+
+Al duplicar una plantilla entre fábricas, `_assign_dgs_direct_template` reproduce las conexiones de red de las entradas copiadas. Así la instancia conserva la fuente remota elegida durante la construcción, en lugar de volver a decidir qué bus debe medir.
+
+### 5.6 Extremos físicos pendientes y vida de `_DgsMeasurementSource`
+
+Una medición de corriente o potencia puede necesitar P/Q de un equipo cuyo modelo RMS aún no esté instalado. `_measurement_source_model(device)` expone una interfaz temporal con variables estables para esas magnitudes:
+
+- Para VSC: `Pt` y `Qt`.
+- Para otras ramas: `Pf`, `Qf`, `Pt` y `Qt`.
+- Para inyecciones: `P` y `Q`.
+
+Por cada pareja `(idtag del equipo, referencia física)` conserva un `_DgsMeasurementSource` en `DynamicModelImport._measurement_sources`. El registro contiene el equipo, la referencia y una variable intermedia de la fábrica del circuito. Las peticiones posteriores reutilizan ese extremo. El `Block` que devuelve el helper sirve como interfaz para construir expresiones; no se añade como otro equipo o medidor al árbol ejecutable.
+
+```text
+variable física definitiva del equipo fuente
+    -> variable intermedia de _DgsMeasurementSource
+    -> alias de entrada del medidor
+    -> ecuaciones del medidor y consumidores
+```
+
+Las flechas indican propagación de identidad desde la fuente hacia los consumidores. No representan cuatro incógnitas numéricas independientes.
+
+`connect_measurement_sources()` recorre los registros, busca cada referencia en `source.device.rms_model.external_mapping` y llama a `VarFactory.add_connection` con las dos variables existentes. **No crea variables, medidores o ecuaciones, ni vuelve a resolver la topología.** Cuando la referencia física aún no existe, no registra ese enlace en esa llamada. Tampoco emite por sí mismo un diagnóstico ni elimina el registro pendiente.
+
+El diccionario no se vacía al terminar una conexión. Vive mientras viva el importador, que pertenece al parser dinámico. En la apertura normal el resultado devuelto es `MultiCircuit`, no el parser: los registros quedan liberables al desaparecer ese contexto. Si un llamador conserva el parser, conserva también esos registros. No forman parte del circuito o de las plantillas y no se serializan; las variables y sus identidades conectadas sí pertenecen al modelo y a la fábrica.
+
+### 5.7 Conexiones finales e instancias DSL compartidas
+
+`connect_measurement_sources()` tiene tres puntos de llamada en el recorrido actual:
+
+1. Al terminar la asignación de plantillas y las máquinas nativas sin controlador.
+2. Dentro de la finalización de cada raíz particionada, antes de copiar el modelo terminado hacia su plantilla.
+3. En `complete_model_references`, después de preparar los modelos RMS restantes y de las envolturas opcionales de inyección completa.
+
+Esto repite recorridos por todos los extremos registrados, incluso los ya conectados. `VarFactory.add_connection` evita añadir de nuevo el mismo registro de conexión, pero reproduce la identidad efectiva de la fuente. No debe confundirse esa repetición con una segunda construcción de medidores. Tampoco se pueden retirar todas las llamadas como si fueran equivalentes: entre ellas aparecen modelos físicos o cambian las instancias, y las particiones guardan una copia de su grafo.
+
+`bind_dgs_shared_instances` resuelve otra responsabilidad. Una instancia `ElmDsl` puede aparecer en slots de varios `ElmComp`: su propietario construye el bloque y las otras raíces leen sus salidas. El módulo `dgs_shared_instance_binding.py` clasifica la propiedad con `fold_id` y el cableado de entrada; después traduce los bloques a sus instancias definitivas y conecta a los lectores. Es un enlace entre instancias compartidas, no una reconstrucción de mediciones.
+
 ## 6. Ciclo de vida de inicialización y parámetros retenidos
 
 [`DgsGraphicalInitialization`](../../src/VeraGridEngine/IO/dgs/dgs_to_blocks.py) conserva condiciones pendientes como secuencias de pares, en lugar de introducirlas todas inmediatamente en diccionarios con claves `Var` cuyo UID todavía puede cambiar.
@@ -203,7 +298,7 @@ Construir símbolos y bloques de cada ocurrencia
     -> validar bindings y retirar declaraciones estructurales innecesarias
 ```
 
-Esto ya expresa una intención correcta: materializar la inicialización después de aplicar las conexiones conocidas. Sin embargo, los equipos y mediciones nativos pueden incorporarse más tarde y añadir nuevas sustituciones; no es una congelación definitiva de toda la importación.
+Esto materializa la inicialización después de aplicar las conexiones conocidas de la expansión DSL. El ensamblaje nativo de la plantilla todavía puede añadir equipos, medidores y sustituciones; posteriormente la instanciación y los enlaces físicos pueden propagar otros UID. No es una congelación definitiva de toda la importación.
 
 La decisión de almacenamiento se reparte actualmente entre varios sitios:
 
@@ -212,15 +307,18 @@ La decisión de almacenamiento se reparte actualmente entre varios sitios:
 | Determinar si una entrada tiene una fuente conectada. | `DgsVariableBindings.connected_input_names`. |
 | Convertir una entrada inicializada sin fuente pública en valor retenido. | `_internalize_initialized_dgs_slot_inputs`, en `dgs_to_blocks.py`. |
 | Elegir objetos canónicos para claves y operandos. | `DgsGraphicalInitialization.materialize`. |
-| Sustituir valores provisionales por mediciones reales. | `dgs_rms_measurement_binding.py` y métodos de medición de `DynamicModelImport`. |
+| Sustituir valores provisionales por mediciones reales. | `_materialize_native_dgs_rms_measurements`, usando `_remove_meter_target_fallback_ownership`. Ocurre durante la construcción de la plantilla. |
 | Decidir comandos retenidos de equipos sin ciertos controladores. | `assemble_native_dgs_model`. |
 | Eliminar conflictos entre parámetros retenidos y variables producidas. | `_reconcile_native_signal_storage`. |
 | Relacionar identidades entre plantillas e instancias. | Duplicadores simbólicos y `dgs_model_partition.py`. |
+| Conectar los extremos físicos de medidores ya construidos. | `connect_measurement_sources` y `VarFactory`, sin reclasificar parámetros ni añadir ecuaciones. |
 | Evaluar numéricamente las condiciones iniciales. | Fuera de DGS: `Utils/Symbolic/explicit_initialization_symbolic.py` y preparación RMS. |
 
 El fallo investigado de `voel` y `vuel` ilustra esta frontera. Los slots OEL/UEL existían en el esquema, pero no tenían equipo instanciado. Las señales debían conservar sus valores declarados. Además, las referencias dentro de `init_eqs` debían apuntar a las mismas identidades retenidas que `event_dict`.
 
 Una coincidencia de UID efectivo durante el ensamblaje no bastaba si quedaban objetos con identidades estables diferentes que después se duplicaban por separado. La corrección de canonicalización evita esa separación, pero el caso demuestra por qué la coherencia de identidad debe ser un contrato de fase y no una suposición implícita.
+
+La antigua promoción tardía `_promote_meter_dependent_startup_inputs` ya no existe. Las entradas retenidas se clasifican mediante el mapa, `_internalize_initialized_dgs_slot_inputs` y la reconciliación del ensamblaje nativo. Los tests de GenStat ejercitan ese recorrido y distinguen una referencia retenida derivada de una medición de los comandos que siguen teniendo productor y deben permanecer activos.
 
 ## 7. Plantillas, instancias y propiedad de los modelos
 
@@ -236,7 +334,7 @@ La asignación directa de una plantilla no se limita a guardar un puntero. `_ass
 
 Estas operaciones son necesarias en la implementación actual, pero revelan una frontera de instanciación poco explícita: parte del protocolo vive en el importador, otra en setters de dispositivos y otra en las utilidades de duplicación y conexión.
 
-En las raíces particionadas hay un paso adicional. `_finalize_partitioned_root` conecta las instancias, completa sus medidas, reconstruye diccionarios y diagramas y finalmente vuelve a copiar el modelo terminado hacia `part.template.block`.
+En las raíces particionadas hay un paso adicional. `_finalize_partitioned_root` copia los diagramas existentes, conecta las instancias mediante `connect_dgs_partitions`, conecta las fuentes físicas ya disponibles, reconstruye diccionarios afectados por UID y conexiones del diagrama y finalmente copia el modelo terminado hacia `part.template.block`. Conserva los bloques de medición instalados; no vuelve a recolectar especificaciones ni sustituye sus ecuaciones.
 
 **Consecuencia:** la plantilla no es siempre una entrada inmutable de la que solo salen instancias. En esta ruta también recibe información del modelo instalado. Esto debe documentarse y probarse porque afecta a reutilización, persistencia y futuras reinstanciaciones.
 
@@ -296,13 +394,17 @@ El mapa de conexiones, los bindings, la materialización, el ensamblador nativo 
 
 Una responsabilidad centralizada no significa que un único archivo deba conocer todos los equipos. Significa que las reglas generales —productor único, valor retenido, alias y variable no resuelta— tengan un contrato común que los constructores de equipos alimenten con evidencia explícita.
 
-### 9.5 Mediciones tempranas y tardías con cambios estructurales
+### 9.5 Construcción de medidores unificada; coordinación de enlaces todavía distribuida
 
-`DynamicModelImport` construye mediciones durante la creación de plantillas. `dgs_rms_measurement_binding.py` vuelve a resolver y conectar mediciones sobre los modelos instalados. La finalización de particiones también tiene su propio recorrido de mediciones.
+El problema descrito en la versión anterior de esta auditoría está resuelto para la ruta de medidores nativos RMS: no hay un segundo constructor tardío ni medidores provisionales que la finalización de particiones sustituya por otros. Las dos clases de raíz utilizan `_materialize_native_dgs_rms_measurements`.
 
-Hay motivos válidos para esos momentos diferentes: no todas las fuentes físicas existen a la vez. Lo que aumenta el acoplamiento es que las etapas no solo completan referencias pendientes; también sustituyen bloques, modifican almacenamiento provisional y corrigen inicialización.
+Quedan tres aspectos de estructura que sí son actuales:
 
-La separación deseable es entre resolver la fuente de una medida, construir sus ecuaciones e instalar sus conexiones. Debe poder reconocerse qué parte ya está completa y qué parte sigue pendiente.
+1. La raíz de un equipo combina materialización nativa y cobertura de entradas terminales en `_add_required_dgs_rms_measurements`; la particionada llama directamente al materializador nativo. Comparten las ecuaciones de medidores nativos, no toda la coordinación.
+2. `connect_measurement_sources` se llama desde tres puntos y recorre en cada ocasión todo el registro. Se puede estudiar la reducción de trabajo repetido, respetando la disponibilidad de fuentes y las copias que guardan las particiones.
+3. El registro de fuentes pendientes no distingue mediante un estado explícito las ya conectadas de las todavía ausentes. Su ausencia se tolera en esa función; los diagnósticos finales tienen otro alcance y no constituyen una comprobación específica de todos esos extremos.
+
+La siguiente simplificación debería trabajar sobre el orden y la propiedad de los enlaces existentes, conservando la construcción única. No requiere reinstaurar un constructor tardío ni añadir una fase general de validación en cada importación.
 
 ### 9.6 Construcción del lenguaje y transformación del modelo mezcladas
 
@@ -336,6 +438,19 @@ El diagrama necesita conocer el resultado de la partición, pero no debería ser
 
 Esto dificulta distinguir una capacidad activa de una implementación histórica o preparada para otra ruta. La ausencia de referencias dentro del repositorio no demuestra que una API pública carezca de usuarios externos; sí exige aclarar qué está soportado.
 
+La limpieza de mediciones sí está completada. Ya no se definen ni se utilizan en los archivos Python de `src` y `trunk` los siguientes elementos:
+
+- `bind_dgs_rms_measurements` y `DgsRmsMeasurementBindingReport`.
+- `_build_pll_alias_expressions`, `_connect_meter_aliases` y `_get_veragrid_meter_output_names`.
+- `_resolve_logical_actuator_current_source` y `_resolve_virtual_pll_voltage_source`.
+- `_refer_vsc_pq_controls_through_measured_transformer`.
+- `_retain_disabled_meter_targets` y `_promote_meter_dependent_startup_inputs`.
+- `_get_physical_meter_terminal_side`; la comprobación de ordinales está en el resolvedor común de cubículos.
+
+No deben incluirse otra vez como servicios activos ni como candidatos pendientes de eliminación. En cambio, `_translate_slot_blocks_to_runtime`, `_find_block_child_path` y `_resolve_block_child_path` siguen siendo necesarios para eventos o instancias compartidas, aunque ya no los utilice la antigua fase de mediciones.
+
+Las herramientas de `trunk/power_factory_validation/dgs_contract_variants` también reflejan el cambio: la auditoría de propiedad inspecciona el modelo importado por producción y ya no ofrece el promotor histórico. La comparación de trayectorias importa por `dgs_to_circuit` y no intercepta una función de mediciones. Para un fallo incorporado desde el inicio requiere un shunt definido en el origen; el modo de intervención posterior se mantiene como diagnóstico histórico explícito, no como reproducción de la topología original.
+
 ## 10. Qué partes están bien separadas
 
 La auditoría no justifica reescribir todo el importador. Hay decisiones que conviene conservar:
@@ -348,10 +463,11 @@ La auditoría no justifica reescribir todo el importador. Hay decisiones que con
 - Las declaraciones de eventos se separan de la instalación de eventos sobre instancias definitivas.
 - Los metadatos temporales tienen un propietario de importación y no se introducen indiscriminadamente como variables o parámetros numéricos del modelo.
 - Los errores de una raíz pueden diagnosticarse sin impedir necesariamente importar otras raíces independientes.
+- La materialización común de medidores nativos evita mantener ecuaciones diferentes para raíces de uno y varios equipos.
+- Los alias remotos sin referencia local y las conexiones de fábrica separan el equipo que posee un medidor del equipo o bus que proporciona su señal.
+- El propietario de una instancia DSL compartida la construye una vez; los lectores se conectan a sus salidas finales.
 
-El análisis de imports directos de nivel superior entre módulos DGS no encontró ciclos de ejecución. Las referencias inversas desde routing, interfaces y conexiones a `DgsCircuit` están protegidas con `TYPE_CHECKING` y no deben contarse como ciclos de runtime.
-
-Esto no demuestra ausencia de cualquier ciclo indirecto fuera del paquete. Tampoco elimina el acoplamiento por mutación compartida: se puede tener un grafo de imports acíclico y un orden de ejecución difícil de mantener.
+Las referencias de tipado protegidas con `TYPE_CHECKING` no deben confundirse con dependencias ejecutadas al importar. Esta actualización no presenta una comprobación exhaustiva de ciclos indirectos de imports fuera del paquete. En cualquier caso, la ausencia de ciclos no eliminaría el acoplamiento por mutación compartida: el orden de ejecución sigue siendo parte importante del contrato.
 
 ## 11. Reparto de responsabilidades propuesto
 
@@ -366,7 +482,8 @@ La propuesta es reducir propietarios y rutas duplicadas antes de crear más abst
 | Construir física por familia. | Constructores de equipos y adaptadores de parámetros. | Parámetros físicos validados; bloques e interfaces declaradas. |
 | Canonicalizar y validar propiedad. | Un protocolo común de ensamblaje. | Bloques e interfaces; identidades coherentes, productor o retención explícitos. |
 | Crear una instancia de plantilla. | Servicio de instanciación compartido con dispositivos. | Plantilla y fábrica destino; modelo, correspondencia de variables y bloques. |
-| Conectar referencias físicas finales. | Enlazador de instancias. | Instancias y referencias pendientes; conexiones con red, particiones y mediciones. |
+| Construir medidores nativos. | Materializador común actual. | Especificaciones de origen y consumidores exactos; bloques definitivos y extremos físicos pendientes. Mantener la construcción única ya implementada. |
+| Conectar referencias físicas finales. | Coordinación de enlaces de instancias sobre `VarFactory`. | Instancias y extremos existentes; conexiones con red, particiones y mediciones, sin reconstruir sus ecuaciones. |
 | Registrar eventos. | Importador de eventos actual. | Declaraciones normalizadas y correspondencia final; eventos del circuito. |
 | Coordinar apertura completa. | Un coordinador de importación de circuito. | Opciones y origen; circuito y resultado de fases. |
 | Coordinar catálogo/selección. | Servicio de catálogo que use los mismos constructores. | Candidatos y selección; plantillas registradas y reporte. |
@@ -374,7 +491,9 @@ La propuesta es reducir propietarios y rutas duplicadas antes de crear más abst
 
 No se propone otro sistema de identidades ni una segunda representación ejecutable paralela a `Block`. Deben utilizarse las identidades y fábricas existentes con contratos más explícitos.
 
-## 12. Contratos que faltan entre fases
+## 12. Contratos entre fases: garantías actuales y aspectos pendientes
+
+Los siguientes puntos describen las condiciones que deben preservar los constructores, duplicadores y enlaces. Algunos ya tienen mecanismos concretos, como las rutas de instancia, el materializador común de medidores o la reproducción de conexiones remotas. La lista no significa que todos falten ni propone añadir una nueva fase de validación general al importador. Su cumplimiento se comprueba mediante el diseño de esas operaciones y pruebas de los recorridos afectados.
 
 ### Al terminar la lectura
 
@@ -395,6 +514,7 @@ No se propone otro sistema de identidades ni una segunda representación ejecuta
 - Una señal no tiene dos propietarios de almacenamiento incompatibles.
 - Las referencias en ecuaciones, inicialización y parámetros usan la identidad canónica correspondiente.
 - Las claves de diccionarios siguen siendo válidas después de cualquier propagación de UID.
+- Cada medidor nativo construido tiene un propietario de bloque y salidas canónicas; una fuente física pendiente se representa con variables conectables, no con otro medidor de reemplazo.
 
 ### Al terminar la instanciación
 
@@ -402,6 +522,7 @@ No se propone otro sistema de identidades ni una segunda representación ejecuta
 - Se preservan las conexiones internas y se identifican las referencias externas que todavía deben enlazarse.
 - Los índices de slots, eventos y metadatos apuntan al árbol correcto: plantilla o instancia, según su contrato.
 - No se reutiliza una correspondencia obtenida por orden del árbol si el árbol ya ha cambiado sin actualizarla.
+- Las entradas de mediciones remotas conservan sus enlaces explícitos y no adquieren una referencia que las vincule al bus local del propietario.
 
 ### Antes de publicar el circuito dinámico como listo
 
@@ -420,7 +541,7 @@ Estos contratos permiten conexiones tardías legítimas. Lo que impiden es modif
 | Alta | Establecer un contrato de canonicalización y propiedad por señal. | Caso de parámetros retenidos y referencias de inicialización con identidades separadas; varias fases corrigen almacenamiento. | Importación, duplicación, inicialización y perturbación con las mismas identidades registradas. |
 | Alta | Hacer explícita la correspondencia plantilla-instancia. | Traducciones de árboles y reproducción de conexiones distribuidas entre importador, duplicadores y particiones. | Modelos repetidos, macros anidadas, varias instancias y señales compartidas entre equipos. |
 | Media | Reducir los coordinadores a orden de fases y manejo de resultados. | Lógica física y de mediciones dentro de ambos coordinadores dinámicos y la entrada general. | Mismo resultado de importación sin repetir fases ni introducir modelos por defecto adicionales. |
-| Media | Separar resolución de medidas, construcción e instalación. | Recorridos temprano, tardío y particionado con modificaciones estructurales. | PLL, medidas remotas, transformadores de medida y consumidores múltiples. |
+| Media | Simplificar la coordinación de enlaces físicos conservando la materialización única de medidores. | Tres puntos de llamada recorren las fuentes registradas; las raíces de uno y varios equipos comparten materializador, pero no toda su coordinación. | Ambos órdenes de asignación, persistencia, fuentes remotas y conservación de los mismos bloques de medición. |
 | Media | Separar comprobación de declaraciones de comprobación de ecuaciones e inicialización. | El informe final trata colecciones declaradas como fuentes disponibles. | Detectar una variable declarada sin fuente y una referencia inicial con UID ajeno. |
 | Media | Aislar interpretación DSL, materialización y políticas de inicialización dentro del código actual. | Varios motivos de cambio en `dgs_to_blocks.py`. | Macros, parámetros por nombre, tablas, inicialización circular y bloques procedurales. |
 | Baja | Retirar o identificar claramente representaciones y rutas antiguas. | Dos `DgsCircuit`, parser antiguo y esquema no integrado. | Buscar consumidores externos y comprobar los caminos públicos soportados antes de retirar APIs. |
@@ -428,7 +549,7 @@ Estos contratos permiten conexiones tardías legítimas. Lo que impiden es modif
 
 No conviene empezar trasladando archivos de carpeta sin cambiar quién ejecuta cada responsabilidad. Eso alteraría nombres y rutas manteniendo los mismos problemas de coordinación.
 
-## 14. Qué pruebas deben acompañar una reorganización
+## 14. Pruebas existentes y alcance de su evidencia
 
 Los siguientes recorridos existentes son relevantes para validar el comportamiento, no solo la estructura del código:
 
@@ -438,6 +559,8 @@ Los siguientes recorridos existentes son relevantes para validar el comportamien
 - `test_dgs_dynamic_connections.py`: mapa de identidades y relaciones del origen.
 - `test_dgs_nested_graphical_blocks.py`: ocurrencias de macros y coherencia de variables dentro de jerarquías.
 - `test_dgs_model_partition.py`: propiedad y conexión entre equipos de una raíz compartida.
+- `test_dgs_shared_instance_binding.py`: propiedad única de instancias DSL compartidas, lectores entre equipos y persistencia.
+- `test_dgs_native_workflow.py`: apertura por `FileOpen` y simulación RMS de los recorridos nativos V1/V2.
 - `test_dgs_import_metadata.py` y `test_dgs_inputs_without_source.py`: coordinación real y evidencia de importación.
 - Tests de eventos DGS y del contrato de parser dinámico: destino de los eventos, modelos y ramas activadas.
 - Tests por familia física: parámetros y ecuaciones de máquinas, cargas, convertidores y shunts.
@@ -446,9 +569,33 @@ Los tests que invocan funciones libres de preparación no sustituyen una prueba 
 
 También conviene comprobar persistencia y reapertura: una importación que funciona solo mientras conserva índices temporales o una fábrica de origen no demuestra que el modelo final sea autosuficiente.
 
+La retirada de la fase antigua de mediciones se refleja en pruebas que utilizan la ruta actual:
+
+| Prueba | Recorrido y garantía que comprueba |
+|---|---|
+| `test_imported_pll_preserves_output_ownership_after_copy_and_roundtrip` | Importa la PLL V2, copia y serializa su modelo y comprueba estados, consumidores y propiedad única de sus salidas. |
+| `test_import_reports_current_meter_with_invalid_terminal` | Varía los ordinales de cubículos de convertidores y ramas y recorre las fases del parser; comprueba el diagnóstico y la ausencia de un medidor conectado al terminal incorrecto. |
+| `test_import_rejects_duplicate_dynamic_root` | Comprueba el rechazo real de FID duplicados por el parser, no el informe de un enlazador retirado. |
+| `test_import_reports_dynamic_root_without_physical_host` | Comprueba que no se activan plantillas sin equipo físico y que hay diagnósticos. |
+| `test_import_keeps_meter_derived_setpoint_held_and_connected_commands_live` | Importa las variantes GenStat y distingue la referencia retenida `PFref` de los comandos producidos `PTOT_INV`/`QTOT_INV`. |
+| `test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs` | Comprueba consignas configuradas con y sin importación dinámica; construir las mediciones no recalcula esas consignas. |
+| `test_partition_measurements_keep_identity_and_remote_bus_after_assignment` | Asigna las particiones en ambos órdenes y comprueba que sobreviven los mismos bloques y salidas y que la medición remota conserva el bus fuente. |
+
+Las primeras cuatro y la prueba de consignas viven en `test_dgs_dynamic_parser_contract.py`; la de GenStat está en `test_dgs_additional_runtime.py` y la de particiones en `test_dgs_model_partition.py`, dentro de `src/tests/FileFormats/PowerFactory`.
+
+**Límite del ejemplo DFIG:** las pruebas de partición completan una copia temporal del export con `uk=10 %` y `Pcu=0` para los reactores de sus fuentes. Verifican conexiones, identidad e inicialización estructural; no certifican una trayectoria transitoria del DFIG original ni su importación completa cuando faltan parámetros nativos. La disponibilidad de datos físicos y la arquitectura de conexiones son cuestiones distintas.
+
+Para esta actualización se revisaron las referencias a esas pruebas y las implementaciones que ejercitan; no se han vuelto a ejecutar. El siguiente comando es una referencia de ejecución para cambios de código posteriores, no un resultado nuevo de esta auditoría:
+
+```bash
+.myvenv/bin/python -m pytest src/tests/FileFormats/PowerFactory src/tests/RMS/test_dgs_v2_runtime.py src/tests/RMS/test_dgs_native_workflow.py -q --tb=short
+```
+
 ## 15. Límites de las conclusiones
 
 La presencia de dos implementaciones y de varias fases que modifican identidades es verificable en el código. Su coste exacto en errores o rendimiento requiere pruebas adicionales; no se atribuyen aquí fallos numéricos nuevos sin reproducirlos.
+
+La eliminación de la fase tardía y la materialización común son hechos del código actual, no propuestas pendientes. La repetición de conexiones y los extremos no disponibles tampoco demuestran por sí solos una regresión: `connect_measurement_sources` no intenta evaluar las ecuaciones ni certificar la inicialización numérica.
 
 No se afirma que toda conexión tardía sea un error, que todos los fallbacks sean incorrectos ni que un archivo grande de esquemas de datos deba dividirse solo por longitud. Las observaciones se apoyan en responsabilidades mezcladas, duplicación de comportamiento y contratos de fase insuficientemente explícitos.
 

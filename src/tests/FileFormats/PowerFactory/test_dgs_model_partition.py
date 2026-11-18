@@ -22,6 +22,7 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSlot, BlkSig, ElmComp, ElmDsl, ElmGenstat
@@ -361,6 +362,58 @@ def test_dfig_import_activates_both_devices_and_preserves_measurement_locations(
     assert np.all(np.isfinite(problem.get_j22(initial, np.zeros(problem.get_diff_var_number()), 1.0).data))
     # The supplied reactor values make this a structural import fixture;
     # they are not a validated transient operating point for the DFIG.
+
+
+@pytest.mark.parametrize("reverse_hosts", (False, True))
+def test_partition_measurements_keep_identity_and_remote_bus_after_assignment(
+        tmp_path: Path, reverse_hosts: bool) -> None:
+    """Finalize physical connections without recreating the imported meters.
+
+    :param tmp_path: Directory for the fixture with explicit reactor parameters.
+    :param reverse_hosts: Whether to install the equipment in reversed order.
+    :return: None.
+    """
+    path: Path = _dfig_export_variant(tmp_path / "remote_measurements.dgs", ("10", "0"))
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    parser: DynDgsParser = DynDgsParser(source, grid, DynamicSimulationMode.RMS, Logger())
+    parser.classify_static_dev_and_build_missing_models()
+    parser.prepare_dgs_logical_actuator_topology()
+    result: DgsDynamicTemplateConversionResult = parser.dynamic_model_import.convert_and_add_templates()
+    parts: list[DgsModelPartition] = next(iter(result.partitions_by_root_dgs_id.values()))
+    if reverse_hosts:
+        parts.reverse()
+    else:
+        pass
+    parser.dynamic_model_import.apply_templates_to_devices()
+
+    # All native measurements already have their real equations at assignment.
+    # Keep the actual objects so replacement during finalization is observable.
+    meters: list[Block] = list(block for part in parts for block in part.device.rms_model.get_all_blocks()
+                              if block.name.startswith(("Voltage meter", "Current meter", "Power meter", "Phase meter")))
+    assert len(meters) > 0
+    identities: list[tuple[int, tuple[int, ...]]] = list(
+        (meter.uid, tuple(variable.non_mutable_uid for variable in meter.out_vars)) for meter in meters)
+    parser.prepare_dgs_circuit_for_rms()
+    assert parser.dynamic_model_import.finalize_partitioned_roots()
+    parser.complete_model_references()
+    part: DgsModelPartition
+    meter: Block
+    identity: tuple[int, tuple[int, ...]]
+    for meter, identity in zip(meters, identities):
+        assert any(block is meter for part in parts for block in part.device.rms_model.get_all_blocks())
+        assert (meter.uid, tuple(variable.non_mutable_uid for variable in meter.out_vars)) == identity
+
+    # The remote measurement must read SeriesReactor's bus, even when another
+    # host is installed first. Its aliases cannot advertise a local bus ref.
+    remote: Block = next(meter for meter in meters if "1193" in meter.name)
+    assert all(variable.ref is None for variable in remote.in_vars)
+    measured_bus: Bus = next(bus for bus in grid.buses if bus.idtag == "993")
+    bus_uids: set[int] = set(variable.uid for variable in measured_bus.rms_model.get_all_vars())
+    read_uids: set[int] = set(variable.uid for equation in remote.algebraic_eqs
+                              for variable in equation.get_vars())
+    assert len(bus_uids & read_uids) > 0
 
 
 def test_native_voltage_source_obeys_voltage_commands_and_power_base() -> None:

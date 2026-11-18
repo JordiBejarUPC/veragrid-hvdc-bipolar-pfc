@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Set
+from typing import Dict, List, Set, Tuple, Sequence
 
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
+from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_objects import DGSElement, ElmAsm, ElmGenstat, ElmSvs, TypAsmo
+from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
@@ -821,6 +823,28 @@ def _find_registered_thevenin_template(
     return None
 
 
+def build_dgs_rms_equipment_sources(
+        source: DgsCircuit,
+) -> Tuple[Dict[str, DGSElement], Set[str]]:
+    """Index independent-equipment data once for one RMS preparation pass.
+
+    :param source: Parsed DGS records shared with the static conversion.
+    :return: Equipment/type lookup and FIDs referenced by active composites.
+    """
+    # Physical rows stay in the source graph until RMS preparation needs them.
+    elements: Dict[str, DGSElement] = dict()
+    element: DGSElement
+    collection: Sequence[DGSElement]
+    for collection in (source.elmasms, source.typasmos, source.elmsvss):
+        for element in collection:
+            elements[str(element.ID).strip().lstrip('#')] = element
+    controlled_ids: Set[str] = set(
+        str(reference).strip().lstrip('#')
+        for root in source.elmcomps if root.outserv == 0
+        for reference in root.pelm if reference is not None)
+    return elements, controlled_ids
+
+
 def _build_dgs_default_rms_template(
         circuit: MultiCircuit,
         device: DynamicDevice,
@@ -829,6 +853,9 @@ def _build_dgs_default_rms_template(
         elmsym_source_ids: Set[str],
         typeless_elmlod_source_ids: Set[str],
         ideal_ac_connector_constraint_ids: Set[str],
+        source_elements: Dict[str, DGSElement] | None = None,
+        controlled_source_ids: Set[str] | None = None,
+        logger: Logger | None = None,
 ) -> RmsModelTemplate | None:
     """
     Build the standard RMS shell appropriate for one imported physical device.
@@ -846,9 +873,79 @@ def _build_dgs_default_rms_template(
         DGS type reference is empty.
     :param ideal_ac_connector_constraint_ids: Ideal links selected for the
         acyclic voltage-constraint basis.
+    :param source_elements: Native independent-equipment and type lookup.
+    :param controlled_source_ids: FIDs reserved for active composite assembly.
+    :param logger: Diagnostic sink for unsupported independent machine data.
     :return: Standard RMS template, or ``None`` for an unsupported class.
     """
     template: RmsModelTemplate | None
+
+    # Resolve the exact FID first; expanded parallel machines retain the same
+    # source row and type, but receive independently owned runtime variables.
+    native_source: DGSElement | None = None
+    if source_elements is not None:
+        native_source = source_elements.get(str(device.idtag), None)
+        if native_source is None:
+            source_id: str | None = _get_source_dgs_id_from_runtime_idtag(device.idtag)
+            if source_id is not None:
+                native_source = source_elements.get(source_id, None)
+            else:
+                pass
+        else:
+            pass
+    else:
+        pass
+    if isinstance(native_source, ElmAsm) and isinstance(device, Generator):
+        # Do not disguise a failed active composite as an independent machine.
+        if (not device.active or native_source.outserv != 0
+                or native_source.idfig not in (0, 2)
+                or (controlled_source_ids is not None and str(native_source.ID).strip().lstrip('#') in controlled_source_ids)):
+            return None
+        else:
+            machine_type: DGSElement | None = None
+            if source_elements is not None:
+                machine_type = source_elements.get(str(native_source.typ_id).strip().lstrip('#'), None)
+            else:
+                pass
+            if not isinstance(machine_type, TypAsmo):
+                device.active = False
+                if logger is not None:
+                    logger.add_warning(msg='Native ElmAsm RMS requires an exported TypAsmo',
+                                       device=device.name, device_class='ElmAsm', value=native_source.ID)
+                else:
+                    pass
+                return None
+            else:
+                pass
+            try:
+                return build_dgs_asm_template(
+                    factory=circuit.var_factory, source=native_source,
+                    machine_type=machine_type, system_mva=circuit.Sbase,
+                    terminal_kv=device.bus.Vnom)
+            except (ValueError, NotImplementedError) as error:
+                # Keep the imported physical device, but do not simulate an
+                # active machine whose required native equations were rejected.
+                device.active = False
+                if logger is not None:
+                    logger.add_warning(msg='Standalone native ElmAsm RMS model unsupported: ' + str(error),
+                                       device=device.name, device_class='ElmAsm', value=str(error))
+                else:
+                    pass
+                return None
+    elif isinstance(native_source, ElmSvs) and isinstance(device, (Shunt, ControllableShunt)):
+        if controlled_source_ids is not None and str(native_source.ID).strip().lstrip('#') in controlled_source_ids:
+            return None
+        else:
+            # Preserve the previous SVC law and its load-flow initialized P/Q/V;
+            # an ordinary shunt template would overwrite it with API B instead.
+            template = get_voltage_dependent_power_rms_template(
+                vfactory=circuit.var_factory,
+                voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                name="DGS native SVC held susceptance")
+            template.tpe = device.device_type
+            return template
+    else:
+        pass
 
     # Branch shells reproduce the static network equations around the solved
     # operating point. DC lines retain their current state, while AC passive
@@ -1296,6 +1393,8 @@ def _prepare_dgs_rms_device(
         logger: Logger,
         report: DgsRmsPreparationReport,
         import_metadata: DgsImportMetadata | None = None,
+        source_elements: Dict[str, DGSElement] | None = None,
+        controlled_source_ids: Set[str] | None = None,
 ) -> None:
     """
     Preserve or prepare the RMS model of one DGS physical device.
@@ -1309,6 +1408,8 @@ def _prepare_dgs_rms_device(
     :param ideal_ac_connector_constraint_ids: Ideal links selected for the
         acyclic voltage-constraint basis.
     :param logger: Diagnostic sink for partial failures.
+    :param source_elements: Optional independent-equipment source lookup.
+    :param controlled_source_ids: Equipment reserved for active composites.
     :param report: Mutable preparation report.
     :return: None.
     """
@@ -1321,6 +1422,9 @@ def _prepare_dgs_rms_device(
             elmsym_source_ids=elmsym_source_ids,
             typeless_elmlod_source_ids=typeless_elmlod_source_ids,
             ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+            source_elements=source_elements,
+            controlled_source_ids=controlled_source_ids,
+            logger=logger,
         )
         if template is None:
             report.record_unsupported_device()
@@ -1420,6 +1524,7 @@ def prepare_dgs_circuit_for_rms(
         elmsym_reference_source_ids: Set[str] | None = None,
         typeless_elmlod_source_ids: Set[str] | None = None,
         import_metadata: DgsImportMetadata | None = None,
+        dgs_circuit: DgsCircuit | None = None,
 ) -> DgsRmsPreparationReport:
     """
     Complete missing standard RMS shells after one massive DGS import.
@@ -1437,9 +1542,17 @@ def prepare_dgs_circuit_for_rms(
         FIDs defining the frequency frame of each connected AC area.
     :param typeless_elmlod_source_ids: Optional exact FIDs exported from
         ``ElmLod`` without a ``TypLod`` reference.
+    :param dgs_circuit: Optional source records for independent native equipment.
     :param import_metadata: Shared metadata registry for an owned DGS import.
     :return: Structured preparation report.
     """
+    # Resolve source identity once, before selecting missing equipment models.
+    source_elements: Dict[str, DGSElement] = dict()
+    controlled_source_ids: Set[str] = set()
+    if dgs_circuit is not None:
+        source_elements, controlled_source_ids = build_dgs_rms_equipment_sources(dgs_circuit)
+    else:
+        pass
     report: DgsRmsPreparationReport = DgsRmsPreparationReport()
     effective_elmgenstat_source_ids: Set[str]
     if elmgenstat_source_ids is None:
@@ -1569,6 +1682,8 @@ def prepare_dgs_circuit_for_rms(
             logger=logger,
             report=report,
             import_metadata=import_metadata,
+            source_elements=source_elements,
+            controlled_source_ids=controlled_source_ids,
         )
 
     for device in circuit.get_vsc():
@@ -1583,6 +1698,8 @@ def prepare_dgs_circuit_for_rms(
             logger=logger,
             report=report,
             import_metadata=import_metadata,
+            source_elements=source_elements,
+            controlled_source_ids=controlled_source_ids,
         )
 
     for device in injection_devices:
@@ -1597,6 +1714,8 @@ def prepare_dgs_circuit_for_rms(
             logger=logger,
             report=report,
             import_metadata=import_metadata,
+            source_elements=source_elements,
+            controlled_source_ids=controlled_source_ids,
         )
 
     # PowerFactory evaluates every synchronous-machine angle in its connected
