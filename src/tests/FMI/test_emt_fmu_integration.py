@@ -521,10 +521,12 @@ def test_emt_driver_preserves_partial_event_group_results(solver_tpe: EmtSolverT
     assert results.well_initialized.tolist() == list((True, True, False))
     assert results.values.shape[0] == results.diff_values.shape[0] == 7
     np.testing.assert_allclose(np.asarray(results.time_array, dtype=np.int64) * 1e-9, np.arange(7) * 5e-6, rtol=0, atol=1e-12)
-    assert np.all(np.isfinite(results.values[:3, :, 0]))
-    assert np.all(np.isfinite(results.diff_values[:3, :, 0]))
-    assert np.all(np.isnan(results.values[3:, :, 0]))
-    assert np.all(np.isnan(results.diff_values[3:, :, 0]))
+    # The event at 1.5e-5 governs from t_e+: the sample at t_e (index 3) is the
+    # pre-event left limit, and the failing value acts in the step (1.5e-5, 2e-5].
+    assert np.all(np.isfinite(results.values[:4, :, 0]))
+    assert np.all(np.isfinite(results.diff_values[:4, :, 0]))
+    assert np.all(np.isnan(results.values[4:, :, 0]))
+    assert np.all(np.isnan(results.diff_values[4:, :, 0]))
     assert np.all(np.isfinite(results.values[:, :, 1]))
     assert np.all(np.isfinite(results.diff_values[:, :, 1]))
     assert driver.problem is not None
@@ -538,7 +540,7 @@ def test_emt_driver_preserves_partial_event_group_results(solver_tpe: EmtSolverT
     assert probe_var is not None
     probe_index: int = driver.problem.uid2idx_vars[probe_var.uid]
     assert results.variables[probe_index].uid == probe_var.uid
-    np.testing.assert_allclose(results.values[:3, probe_index, 0], 1.0, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(results.values[:4, probe_index, 0], 1.0, rtol=0, atol=1e-12)
     np.testing.assert_allclose(results.values[:, probe_index, 1], 1.0, rtol=0, atol=1e-12)
 
 
