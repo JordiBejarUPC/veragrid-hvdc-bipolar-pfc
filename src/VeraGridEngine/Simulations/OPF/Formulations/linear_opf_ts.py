@@ -9,8 +9,10 @@ This file implements a DC-OPF for time series
 That means that solves the OPF problem for a complete time series at once
 """
 from __future__ import annotations
+import copy
 import os
 import numpy as np
+import pulp
 from typing import Dict, List, Union, Tuple, Callable, TYPE_CHECKING
 from scipy.sparse import csc_matrix
 
@@ -20,6 +22,7 @@ from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Aggregation.inter_aggregation_info import InterAggregationInfo
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.update_data import update_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -36,6 +39,7 @@ from VeraGridEngine.DataStructures.fluid_pump_data import FluidPumpData
 from VeraGridEngine.DataStructures.fluid_p2x_data import FluidP2XData
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, DateVec, Mat
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, LpVar, LpModel, lpDot, join, get_model_instance
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel, get_model_constraint_items
 from VeraGridEngine.enumerations import (HvdcControlType, ZonalGrouping, MIPSolvers, TapPhaseControl,
                                          ConverterControlType, MIPFramework, OpfDispatchMode, BatteryDispatchMode)
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingency,
@@ -395,6 +399,8 @@ class BranchVars:
         'flows',
         'z_flows',
         'losses',
+        'loss_flow_lower',
+        'loss_flow_upper',
         'flow_slacks_pos',
         'flow_slacks_neg',
         'tap_angles',
@@ -415,6 +421,8 @@ class BranchVars:
         self.flows = np.zeros((nt, n_elm), dtype=object)
         self.z_flows = np.zeros((nt, n_elm), dtype=object)  # absolute used with add_losses_approximation
         self.losses = np.zeros((nt, n_elm), dtype=object)  # absolute used with add_losses_approximation
+        self.loss_flow_lower = np.zeros((nt, n_elm), dtype=float)
+        self.loss_flow_upper = np.zeros((nt, n_elm), dtype=float)
         self.flow_slacks_pos = np.zeros((nt, n_elm), dtype=object)
         self.flow_slacks_neg = np.zeros((nt, n_elm), dtype=object)
         self.tap_angles = np.zeros((nt, n_elm), dtype=object)
@@ -457,6 +465,7 @@ class BranchVars:
 
         # format the arrays appropriately
         data.flows = data.flows.astype(float, copy=False)
+        data.losses = data.losses.astype(float, copy=False)
         data.flow_slacks_pos = data.flow_slacks_pos.astype(float, copy=False)
         data.flow_slacks_neg = data.flow_slacks_neg.astype(float, copy=False)
         data.overload_cost = data.overload_cost.astype(float, copy=False)
@@ -859,7 +868,8 @@ class OpfVars:
                    gen_emissions_rates_matrix: csc_matrix,
                    gen_fuel_rates_matrix: csc_matrix,
                    gen_tech_shares_matrix: csc_matrix,
-                   batt_tech_shares_matrix: csc_matrix) -> "OpfVars":
+                   batt_tech_shares_matrix: csc_matrix,
+                   fluid_volume_scale_m3: float = 1.0) -> "OpfVars":
         """
         Return an instance of this class where the arrays content are not LP vars but their value
         :return: OpfVars instance
@@ -889,6 +899,10 @@ class OpfVars:
         data.hvdc_vars = self.hvdc_vars.get_values(Sbase, model)
         data.vsc_vars = self.vsc_vars.get_values(Sbase, model)
         data.fluid_node_vars = self.fluid_node_vars.get_values(model)
+        # The formulation may keep reservoir state in hm3 for numerical conditioning.
+        # Public OPF/SDDP results remain physical m3 and currency/m3 at this boundary.
+        data.fluid_node_vars.current_level *= fluid_volume_scale_m3
+        data.fluid_node_vars.fluid_value /= fluid_volume_scale_m3
         data.fluid_path_vars = self.fluid_path_vars.get_values(model)
         data.fluid_inject_vars = self.fluid_inject_vars.get_values(model)
         data.sys_vars = self.sys_vars.compute(gen_emissions_rates_matrix=gen_emissions_rates_matrix,
@@ -2447,11 +2461,6 @@ def add_linear_branches_formulation(t: int,
 
         if branch_data_t.active[m]:
 
-            # declare the flow LPVar
-            branch_vars.flows[t, m] = prob.add_var(lb=-inf,
-                                                   ub=inf,
-                                                   name=join("flow_", [t, m], "_"))
-
             if branch_data_t.dc[m]:
 
                 # DC Branch
@@ -2500,10 +2509,31 @@ def add_linear_branches_formulation(t: int,
             bus_vars.Pbalance[t, fr] += - branch_vars.flows[t, m]
             bus_vars.Pbalance[t, to] += branch_vars.flows[t, m]
 
-            if add_losses_approximation:
+            if add_losses_approximation and branch_data_t.R[m] != 0.0 and branch_data_t.rates[m] > 0.0:
+                # Bound the flow from the voltage/angle and tap limits already in the model.
+                lower: float
+                upper: float
+                if branch_data_t.dc[m]:
+                    lower = bus_data_t.Vmin[fr] - bus_data_t.Vmax[to]
+                    upper = bus_data_t.Vmax[fr] - bus_data_t.Vmin[to]
+                else:
+                    lower = bus_data_t.angle_min[fr] - bus_data_t.angle_max[to]
+                    upper = bus_data_t.angle_max[fr] - bus_data_t.angle_min[to]
+                    if (ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pf.idx() or
+                            ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pt.idx()):
+                        lower -= ctrl_branch_data_t.tap_angle_max[m]
+                        upper -= ctrl_branch_data_t.tap_angle_min[m]
+                    else:
+                        lower -= ctrl_branch_data_t.tap_angle[m]
+                        upper -= ctrl_branch_data_t.tap_angle[m]
+
+                flow_lower: float = min(bk * lower, bk * upper)
+                flow_upper: float = max(bk * lower, bk * upper)
+                branch_vars.loss_flow_lower[t, m] = flow_lower
+                branch_vars.loss_flow_upper[t, m] = flow_upper
                 # declare the abs flow LPVar
                 branch_vars.z_flows[t, m] = prob.add_var(lb=0,
-                                                         ub=inf,
+                                                         ub=max(abs(flow_lower), abs(flow_upper)),
                                                          name=join("z_flow_", [t, m], "_"))
 
                 # zij ≥ Fij
@@ -2514,13 +2544,16 @@ def add_linear_branches_formulation(t: int,
                 prob.add_cst(cst=-branch_vars.flows[t, m] <= branch_vars.z_flows[t, m],
                              name=join("z_flow_l_lim_", [t, m]))
 
-                # add to the objective (αij =rij * ∣Fij0∣/V2)
-                # insetad of the rates, the literature suggests an absolute initial value of the flow
-                V = bus_data_t.Vnom[branch_data_t.F[m]]
-                if V > 0.0:
-                    factor = branch_data_t.R[m] * branch_data_t.rates[m] / (V ** 2)
+                # A known flow direction needs no integer decision.
+                if flow_lower >= 0.0:
+                    prob.add_cst(cst=branch_vars.z_flows[t, m] == branch_vars.flows[t, m])
+                elif flow_upper <= 0.0:
+                    prob.add_cst(cst=branch_vars.z_flows[t, m] == -branch_vars.flows[t, m])
                 else:
-                    factor = branch_data_t.R[m]
+                    pass
+
+                # Resistance and flow are per unit; convert the reference rating to per unit too.
+                factor: float = abs(branch_data_t.R[m]) * branch_data_t.rates[m] / Sbase
 
                 # store the values for later retrieval
                 branch_vars.losses[t, m] = branch_vars.z_flows[t, m] * factor
@@ -2532,6 +2565,8 @@ def add_linear_branches_formulation(t: int,
                 l_inj = 0.5 * branch_vars.losses[t, m]
                 bus_vars.Pbalance[t, fr] += - l_inj
                 bus_vars.Pbalance[t, to] += - l_inj
+            else:
+                pass
 
             # add the flow constraint if monitored
             if branch_data_t.monitor_loading[m]:
@@ -2947,7 +2982,8 @@ def add_hydro_formulation(t: Union[int, None],
                           prob: LpModel,
                           logger: Logger,
                           path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
-                          delayed_path_flows_0: Union[Mat, None] = None):
+                          delayed_path_flows_0: Union[Mat, None] = None,
+                          fluid_volume_scale_m3: float = 1.0):
     """
     Formulate the branches
     :param t: local time index
@@ -2969,9 +3005,12 @@ def add_hydro_formulation(t: Union[int, None],
     :param logger: log of the LP
     :param path_delay_steps: Optional per-FluidPath integer transport delay in time steps.
     :param delayed_path_flows_0: Optional matrix of shape ``(max_delay, n_fluid_path)`` with in-transit flows from prior stage.
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation storage unit.
     :return objective function
     """
 
+    # All device data remains physical m3 or m3/s. Only the compiled state variable
+    # is scaled, so every reservoir uses the same well-conditioned formulation unit.
     f_obj = 0.0
 
     for m in range(node_data.nelm):
@@ -2984,8 +3023,8 @@ def add_hydro_formulation(t: Union[int, None],
 
         min_abs_level = node_data.max_level[m] * node_data.min_soc[m]
 
-        node_vars.current_level[t, m] = prob.add_var(lb=min_abs_level,
-                                                     ub=node_data.max_level[m] * node_data.max_soc[m],
+        node_vars.current_level[t, m] = prob.add_var(lb=min_abs_level / fluid_volume_scale_m3,
+                                                     ub=node_data.max_level[m] * node_data.max_soc[m] / fluid_volume_scale_m3,
                                                      name=join("level_", [t, m], "_"))
 
         if min_abs_level < node_data.min_level[m]:
@@ -3121,12 +3160,12 @@ def add_hydro_formulation(t: Union[int, None],
 
                 # Initialize level at fluid_level_0
                 node_vars.water_balance[t, m] = prob.add_cst(cst=(node_vars.current_level[t, m] ==
-                                                                   remaining_factor * fluid_level_0[m]
-                                                                   + dt * node_data.inflow[m]
-                                                                   + dt * node_vars.flow_in[t, m]
-                                                                   + dt * node_vars.p2x_flow[t, m]
-                                                                   - dt * node_vars.spillage[t, m]
-                                                                   - dt * node_vars.flow_out[t, m]),
+                                                                   remaining_factor * fluid_level_0[m] / fluid_volume_scale_m3
+                                                                   + dt * node_data.inflow[m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.flow_in[t, m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.p2x_flow[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.spillage[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.flow_out[t, m] / fluid_volume_scale_m3),
                                                               name=join("nodal_balance_", [t, m], "_"))
             else:
                 # Update the level according to the in and out flows as time passes
@@ -3135,11 +3174,11 @@ def add_hydro_formulation(t: Union[int, None],
 
                 node_vars.water_balance[t, m] = prob.add_cst(cst=(node_vars.current_level[t, m] ==
                                                                    remaining_factor * node_vars.current_level[t - 1, m]
-                                                                   + dt * node_data.inflow[m]
-                                                                   + dt * node_vars.flow_in[t, m]
-                                                                   + dt * node_vars.p2x_flow[t, m]
-                                                                   - dt * node_vars.spillage[t, m]
-                                                                   - dt * node_vars.flow_out[t, m]),
+                                                                   + dt * node_data.inflow[m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.flow_in[t, m] / fluid_volume_scale_m3
+                                                                   + dt * node_vars.p2x_flow[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.spillage[t, m] / fluid_volume_scale_m3
+                                                                   - dt * node_vars.flow_out[t, m] / fluid_volume_scale_m3),
                                                               name=join("nodal_balance_", [t, m], "_"))
     return f_obj
 
@@ -3152,6 +3191,7 @@ def add_sddp_fcf_cuts_formulation(
     prob: LpModel,
     fcf_cuts: List[SddpCut],
     discount_factor: float,
+    fluid_volume_scale_m3: float = 1.0,
 ) -> LpExp | float:
     """
     Add the SDDP Future Cost Function (FCF) variable ``theta`` and supporting Benders cut
@@ -3164,6 +3204,7 @@ def add_sddp_fcf_cuts_formulation(
     :param prob: LP/MIP optimization model.
     :param fcf_cuts: List of Benders cuts constraining the terminal state of this stage.
     :param discount_factor: Per-stage discount factor applied to the future cost variable.
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation fluid-state unit.
     :return: Discounted future cost expression added to the stage LP objective.
     """
     if len(fcf_cuts) == 0 or nt <= 0:
@@ -3179,7 +3220,7 @@ def add_sddp_fcf_cuts_formulation(
         for cut_idx, cut in enumerate(fcf_cuts):
             cut_rhs: LpExp | float = cut.lp_intercept
 
-            if nb > 0 and cut.lp_pi_battery_pu.size == nb:
+            if 0 < nb == cut.lp_pi_battery_pu.size:
                 k: int
                 for k in range(nb):
                     slope_batt: float = float(cut.lp_pi_battery_pu[k])
@@ -3190,10 +3231,12 @@ def add_sddp_fcf_cuts_formulation(
             else:
                 pass
 
-            if n_fluid_node > 0 and cut.lp_pi_fluid.size == n_fluid_node:
+            if 0 < n_fluid_node == cut.lp_pi_fluid.size:
                 m: int
                 for m in range(n_fluid_node):
-                    slope_fluid: float = float(cut.lp_pi_fluid[m])
+                    # Cuts remain stored in physical currency/m3 while the LP state
+                    # may be hm3; the coefficient change preserves the same plane.
+                    slope_fluid: float = float(cut.lp_pi_fluid[m]) * fluid_volume_scale_m3
                     if slope_fluid != 0.0 and not isinstance(mip_vars.fluid_node_vars.current_level[t_last, m], (int, float)):
                         cut_rhs += slope_fluid * mip_vars.fluid_node_vars.current_level[t_last, m]
                     else:
@@ -3207,6 +3250,114 @@ def add_sddp_fcf_cuts_formulation(
             )
 
         return float(discount_factor) * theta_var
+
+
+def recover_fixed_direction_prices(model: PulpLpModel,
+                                   symbolic: OpfVars,
+                                   values: OpfVars,
+                                   exact_direction: np.ndarray,
+                                   logger: Logger) -> bool:
+    """Calculate marginal values with integer decisions and loss directions fixed.
+
+    :param model: Solved mixed-integer model.
+    :param symbolic: Symbolic OPF variables and constraints.
+    :param values: Solved OPF values to update with conditional marginal values.
+    :param exact_direction: Branches whose direction already has an integer variable.
+    :param logger: Simulation logger.
+    :return: Whether the fixed-direction LP was solved successfully.
+    """
+    # Work on an independent model so the returned dispatch and original model remain intact.
+    pricing_model: PulpLpModel = PulpLpModel(solver_type=model.solver_type)
+    if isinstance(model.model.constraints, dict):
+        pricing_model.model = copy.deepcopy(model.model)
+    else:
+        pricing_model.model = model.model.deepcopy()
+    # Map each original decision to the corresponding variable in the independent model.
+    original_variables: Dict[str, pulp.LpVariable] = dict()
+    pricing_variables: Dict[str, pulp.LpVariable] = dict()
+    variable: pulp.LpVariable
+    for variable in model.model.variables():
+        original_variables[variable.name] = variable
+    for variable in pricing_model.model.variables():
+        pricing_variables[variable.name] = variable
+
+    # Retain the integer decisions from the dispatch while making the pricing problem continuous.
+    name: str
+    for name, variable in pricing_variables.items():
+        if variable.cat == pulp.LpInteger:
+            value: Union[float, None] = original_variables[name].value()
+            if value is None:
+                logger.add_warning("Cannot calculate marginal values: integer solution is unavailable")
+                return False
+            else:
+                variable.lowBound = round(value)
+                variable.upBound = round(value)
+                variable.cat = pulp.LpContinuous
+        else:
+            pass
+
+    # Fix the remaining absolute-flow directions to the solved operating point as well.
+    t: int
+    m: int
+    for t in range(symbolic.nt):
+        for m in range(symbolic.nbr):
+            lower: float = symbolic.branch_vars.loss_flow_lower[t, m]
+            upper: float = symbolic.branch_vars.loss_flow_upper[t, m]
+            if lower < 0.0 < upper and not exact_direction[t, m]:
+                flow: pulp.LpAffineExpression = symbolic.branch_vars.flows[t, m]
+                z_flow: pulp.LpVariable = symbolic.branch_vars.z_flows[t, m]
+                # Rebuild the expression with the copy's variables, keeping the original model untouched.
+                flow_copy: pulp.LpAffineExpression = pulp.lpSum(list()) + flow.constant
+                flow_variable: pulp.LpVariable
+                coefficient: float
+                for flow_variable, coefficient in flow.items():
+                    flow_copy += coefficient * pricing_variables[flow_variable.name]
+                sign: float = 1.0 if values.branch_vars.flows[t, m] >= 0.0 else -1.0
+                pricing_model.add_cst(pricing_variables[z_flow.name] == sign * flow_copy)
+            else:
+                pass
+
+    # Only a solved LP has valid row duals for the chosen operating point.
+    if pricing_model.solve() != pricing_model.OPTIMAL:
+        logger.add_warning("Cannot calculate marginal values: fixed-direction LP did not solve")
+        return False
+    else:
+        constraints: Dict[str, pulp.LpConstraint] = dict(get_model_constraint_items(pricing_model.model))
+        missing_duals: bool = False
+        constraint: pulp.LpConstraint
+        for constraint in constraints.values():
+            if constraint.pi is None:
+                missing_duals = True
+            else:
+                pass
+        if missing_duals:
+            logger.add_warning("Cannot calculate marginal values: the solver did not return row duals")
+            return False
+        else:
+            pass
+        # Copy solver duals to the corresponding public bus and storage results.
+        k: int
+        row: object
+        for t in range(symbolic.nt):
+            for k in range(symbolic.nbus):
+                row = symbolic.bus_vars.kirchhoff[t, k]
+                if isinstance(row, pulp.LpConstraint):
+                    values.bus_vars.shadow_prices[t, k] = pricing_model.get_dual_value(constraints[row.name])
+                else:
+                    pass
+            for k in range(symbolic.nb):
+                row = symbolic.batt_vars.energy_balance[t, k]
+                if isinstance(row, pulp.LpConstraint):
+                    values.batt_vars.energy_value[t, k] = -pricing_model.get_dual_value(constraints[row.name])
+                else:
+                    pass
+            for k in range(symbolic.n_fluid_node):
+                row = symbolic.fluid_node_vars.water_balance[t, k]
+                if isinstance(row, pulp.LpConstraint):
+                    values.fluid_node_vars.fluid_value[t, k] = -pricing_model.get_dual_value(constraints[row.name])
+                else:
+                    pass
+        return True
 
 
 def run_linear_opf_ts(grid: MultiCircuit,
@@ -3227,6 +3378,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       fluid_level_0: Union[Vec, None] = None,
                       fcf_cuts: Union[List[SddpCut], None] = None,
                       discount_factor: float = 1.0,
+                      fluid_volume_scale_m3: float = 1.0,
                       path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
                       delayed_path_flows_0: Union[Mat, None] = None,
                       nodal_capacity_sign: float = 1.0,
@@ -3240,11 +3392,13 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       robust: bool = False,
                       mip_framework: MIPFramework = MIPFramework.PuLP,
                       *,
-                      scn_idx: int) -> Tuple[OpfVars, LpModel]:
+                      scn_idx: int,
+                      use_numerical_circuit_update: bool = True) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
+    :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -3260,6 +3414,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     :param inter_aggregation_info: Inter rea (or country, etc) information
     :param energy_0: Vector of initial energy for batteries (size: Number of batteries)
     :param fluid_level_0: initial fluid level of the nodes
+    :param fluid_volume_scale_m3: Physical m3 represented by one formulation fluid-state unit.
     :param nodal_capacity_sign: if > 0 the generation is maximized, if < 0 the load is maximized
     :param capacity_nodes_idx: Array of bus indices to optimize their nodal capacity for
     :param use_glsk_as_cost: If true the generators use the GLSK as dispatch values
@@ -3342,6 +3497,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     # objective function
     f_obj: Union[LpExp, float] = 0.0
 
+    nc: NumericalCircuit | None = None
     for local_t_idx, global_t_idx in enumerate(time_indices):  # use time_indices = [None] to simulate the snapshot
 
         # time indices:
@@ -3350,18 +3506,20 @@ def run_linear_opf_ts(grid: MultiCircuit,
         # local_t_idx would go from 0..100
         # global_t_idx would go from 100..200
 
-        # compile the circuit at the master time index ------------------------------------------------------------
-        # note: There are very little chances of simplifying this step and experience shows
-        #       it is not worth the effort, so compile every time step
-        nc: NumericalCircuit = compile_numerical_circuit_at(
-            circuit=grid,
-            t_idx=global_t_idx,  # yes, this is not a bug
-            scn_idx=scn_idx,
-            bus_dict=bus_dict,
-            areas_dict=areas_dict,
-            fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
-            logger=logger
-        )
+        # Reduction changes connectivity in place, so a reduced circuit cannot be reused.
+        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None:
+            nc = compile_numerical_circuit_at(
+                circuit=grid,
+                t_idx=global_t_idx,
+                scn_idx=scn_idx,
+                bus_dict=bus_dict,
+                areas_dict=areas_dict,
+                fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
+                logger=logger
+            )
+        else:
+            update_numerical_circuit_at(nc=nc, circuit=grid, t_idx=global_t_idx,
+                                        scn_idx=scn_idx, logger=logger)
 
         indices = nc.get_simulation_indices()
         area_generator_indices = (
@@ -3783,7 +3941,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                prob=lp_model,
                                                logger=logger,
                                                path_delay_steps=path_delay_steps,
-                                               delayed_path_flows_0=delayed_path_flows_0)
+                                               delayed_path_flows_0=delayed_path_flows_0,
+                                               fluid_volume_scale_m3=fluid_volume_scale_m3)
 
         elif zonal_grouping == ZonalGrouping.All:
             # this is the copper plate approach
@@ -3818,12 +3977,13 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                prob=lp_model,
                                                logger=logger,
                                                path_delay_steps=path_delay_steps,
-                                               delayed_path_flows_0=delayed_path_flows_0)
+                                               delayed_path_flows_0=delayed_path_flows_0,
+                                               fluid_volume_scale_m3=fluid_volume_scale_m3)
             else:
                 pass
 
         # production equals demand -------------------------------------------------------------------------------------
-        # NOTE: The production == demand, happens with the kirchoff equation for the grid and with the
+        # NOTE: The production == demand, happens with the Kirchhoff equation for the grid and with the
         # copper plate balance for the copper plate scenario
 
         if progress_func is not None:
@@ -3839,6 +3999,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
             prob=lp_model,
             fcf_cuts=fcf_cuts,
             discount_factor=discount_factor,
+            fluid_volume_scale_m3=fluid_volume_scale_m3,
         )
     else:
         pass
@@ -3856,6 +4017,44 @@ def run_linear_opf_ts(grid: MultiCircuit,
     status = lp_model.solve(robust=robust,
                             show_logs=verbose > 0,
                             progress_text=progress_text)
+    exact_direction: np.ndarray = np.zeros(mip_vars.branch_vars.flows.shape, dtype=bool)
+    if add_losses_approximation:
+        # A tight continuous solution is already globally optimal; add discrete directions only where needed.
+        t: int
+        m: int
+        lower: float
+        upper: float
+        z_value: float
+        flow_value: float
+        direction: LpVar
+        while status == lp_model.OPTIMAL:
+            added_directions: int = 0
+            for t in range(nt):
+                for m in range(nbr):
+                    lower = mip_vars.branch_vars.loss_flow_lower[t, m]
+                    upper = mip_vars.branch_vars.loss_flow_upper[t, m]
+                    if lower < 0.0 < upper and not exact_direction[t, m]:
+                        z_value = lp_model.get_value(mip_vars.branch_vars.z_flows[t, m])
+                        flow_value = lp_model.get_value(mip_vars.branch_vars.flows[t, m])
+                        if z_value > abs(flow_value) + 1e-7 * max(1.0, abs(flow_value)):
+                            direction = lp_model.add_bin(name=join("flow_direction_", [t, m], "_"))
+                            lp_model.add_cst(cst=mip_vars.branch_vars.z_flows[t, m]
+                                             <= mip_vars.branch_vars.flows[t, m] - 2.0 * lower * (1 - direction))
+                            lp_model.add_cst(cst=mip_vars.branch_vars.z_flows[t, m]
+                                             <= -mip_vars.branch_vars.flows[t, m] + 2.0 * upper * direction)
+                            exact_direction[t, m] = True
+                            added_directions += 1
+                        else:
+                            pass
+                    else:
+                        pass
+            if added_directions == 0:
+                break
+            else:
+                logger.add_info("Enforcing exact loss directions", value=added_directions)
+                status = lp_model.solve(robust=robust, show_logs=verbose > 0, progress_text=progress_text)
+    else:
+        pass
     # Preserve the solver's diagnostics even if export or extraction fails.
     logger += lp_model.logger
 
@@ -3882,7 +4081,40 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                  gen_emissions_rates_matrix=gen_emissions_rates_matrix,
                                  gen_fuel_rates_matrix=gen_fuel_rates_matrix,
                                  gen_tech_shares_matrix=gen_tech_shares_matrix,
-                                 batt_tech_shares_matrix=batt_tech_shares_matrix)
+                                 batt_tech_shares_matrix=batt_tech_shares_matrix,
+                                 fluid_volume_scale_m3=fluid_volume_scale_m3)
+    if lp_model.is_mip():
+        # Integer optimizers do not provide row duals; recover them from a fixed-direction LP.
+        vars_v.bus_vars.shadow_prices[:] = 0.0
+        vars_v.batt_vars.energy_value[:] = 0.0
+        vars_v.fluid_node_vars.fluid_value[:] = 0.0
+        if isinstance(lp_model, PulpLpModel) and status == lp_model.OPTIMAL:
+            try:
+                if recover_fixed_direction_prices(model=lp_model, symbolic=mip_vars, values=vars_v,
+                                                  exact_direction=exact_direction, logger=logger):
+                    logger.add_warning("Marginal values are conditional on fixed integer decisions and flow directions")
+                else:
+                    pass
+            except Exception as error:
+                vars_v.bus_vars.shadow_prices[:] = 0.0
+                vars_v.batt_vars.energy_value[:] = 0.0
+                vars_v.fluid_node_vars.fluid_value[:] = 0.0
+                logger.add_warning("Cannot calculate fixed-direction marginal values", value=str(error))
+        else:
+            logger.add_warning("Marginal values unavailable: the solver did not provide mixed-integer duals")
+    else:
+        pass
+
+    # Keep missing numerical marginal values consistent with the solver interface's zero fallback.
+    vars_v.bus_vars.shadow_prices[np.isnan(vars_v.bus_vars.shadow_prices)] = 0.0
+    vars_v.batt_vars.energy_value[np.isnan(vars_v.batt_vars.energy_value)] = 0.0
+    vars_v.fluid_node_vars.fluid_value[np.isnan(vars_v.fluid_node_vars.fluid_value)] = 0.0
+
+    # Keep symbolic handles with the PuLP wrapper for persistent native solver sessions.
+    if isinstance(lp_model, PulpLpModel):
+        lp_model.symbolic_vars = mip_vars
+    else:
+        pass
 
     # lp_model.save_model('nodal_opf.lp')
     return vars_v, lp_model

@@ -6,7 +6,8 @@
 import os
 from VeraGridEngine.api import *
 from VeraGridEngine.Devices.Profiles.scenario import StochasticScenario
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import build_area_spinning_reserve_requirement_matrix
+from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import OpfVars, build_area_spinning_reserve_requirement_matrix, run_linear_opf_ts
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel
 
 
 VALENTINA_GEN_COSTS = {
@@ -685,6 +686,7 @@ def test_opf_generation_shedding():
     expected_shedding = gen1.P_prof.toarray() - load1.P_prof.toarray()
 
     assert np.allclose(driver.results.generator_shedding[:, 0], expected_shedding)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 0], load1.P_prof.toarray())
 
     # COPPER PLATE MODE
     opf_options = OptimalPowerFlowOptions(verbose=0,
@@ -864,6 +866,84 @@ def test_opf_load_shedding():
     # since we do not store the battery shedding, we check that the battery is exactly what we need
     assert np.allclose(driver.results.load_shedding[:, 0], expected_shedding)
     assert np.allclose(driver.results.load_power[:, 0], expected_load)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1], expected_load)
+
+    # Greedy dispatch must expose the same served-load convention to the plot.
+    gen1.Pmax_prof = np.full(10, 10.0)
+    gen1.P_prof = np.full(10, 10.0)
+    gen1.enabled_dispatch_prof = np.full(10, True)
+    greedy_options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(solver=SolverType.GREEDY_DISPATCH_OPF)
+    greedy_driver: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid, scn_idx=0, options=greedy_options)
+    greedy_driver.run()
+    assert np.allclose(greedy_driver.results.load_shedding[:, 0], expected_shedding)
+    assert np.allclose(greedy_driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1], expected_load)
+
+
+def test_opf_negative_resistance_losses() -> None:
+    """Check that negative branch resistance cannot create power.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    grid.create_profiles(steps=2, step_length=1, step_unit="h")
+    bus1: Bus = grid.add_bus(Bus(name="source", Vnom=10, is_slack=True))
+    bus2: Bus = grid.add_bus(Bus(name="load", Vnom=10))
+    grid.add_line(obj=Line(bus_from=bus1, bus_to=bus2, r=-0.01, x=0.1, rate=100))
+    grid.add_generator(bus=bus1, api_obj=Generator(name="gen", enabled_dispatch=True, Cost=-15, Pmax=100))
+    load: Load = grid.add_load(bus=bus2, api_obj=Load(name="load", Cost=10000))
+    load.P_prof = np.array([10.0, 12.0])
+    options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(add_losses_approximation=True)
+    driver: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(grid=grid, scn_idx=0, options=options)
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.all(driver.results.losses > 0.0)
+    assert np.allclose(driver.results.generator_power.sum(axis=1),
+                       driver.results.load_power.sum(axis=1) + np.asarray(driver.results.losses, dtype=float).sum(axis=1))
+    assert np.allclose(driver.results.losses.astype(float),
+                       0.01 * np.abs((driver.results.Sf - driver.results.St) / 2.0))
+    assert np.allclose(driver.results.Sf + driver.results.St, driver.results.losses.astype(float))
+    assert np.all(driver.results.generator_power < 13.0)
+    assert driver.results.mdl(ResultTypes.OpfBalancePlot).data.shape == (2, 2)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 0] -
+                       driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1],
+                       driver.results.losses.sum(axis=1))
+    assert np.all(np.isfinite(driver.results.bus_shadow_prices))
+    assert np.all(np.abs(driver.results.bus_shadow_prices) > 0.0)
+    assert "conditional on fixed integer decisions" in str(driver.logger)
+
+    # A small demand increase checks the reported marginal value independently.
+    initial: OpfVars
+    initial_model: PulpLpModel
+    initial, initial_model = run_linear_opf_ts(grid=grid, time_indices=np.array([0]), scn_idx=0,
+                                              add_losses_approximation=True)
+    load.P_prof = np.array([10.001, 12.0])
+    increased: OpfVars
+    increased_model: PulpLpModel
+    increased, increased_model = run_linear_opf_ts(grid=grid, time_indices=np.array([0]), scn_idx=0,
+                                                  add_losses_approximation=True)
+    assert initial.acceptable_solution and increased.acceptable_solution
+    marginal_cost: float = grid.Sbase * (increased_model.fobj_value() - initial_model.fobj_value()) / 0.001
+    assert np.isclose(initial.bus_vars.shadow_prices[0, 1], marginal_cost, rtol=1e-4)
+
+
+def test_unit_commitment_returns_conditional_shadow_price() -> None:
+    """Recover solver shadow prices even when unit commitment uses integer variables.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    grid.create_profiles(steps=1, step_length=1, step_unit="h")
+    bus: Bus = grid.add_bus(Bus(name="bus", Vnom=10, is_slack=True))
+    grid.add_generator(bus=bus, api_obj=Generator(name="gen", enabled_dispatch=True, Cost=15, Pmax=100))
+    load: Load = grid.add_load(bus=bus, api_obj=Load(name="load", Cost=10000))
+    load.P_prof = np.array([10.0])
+    options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(dispatch_mode=OpfDispatchMode.UnitCommitment)
+    driver: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(grid=grid, scn_idx=0, options=options)
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.isclose(driver.results.bus_shadow_prices[0, 0], 15.0)
+    assert "conditional on fixed integer decisions" in str(driver.logger)
 
 
 def test_opf_load_shedding_because_of_line():

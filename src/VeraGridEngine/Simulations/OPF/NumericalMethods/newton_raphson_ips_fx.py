@@ -403,23 +403,87 @@ class IpsIterationHistory:
     step_norm: Vec
 
 
-@dataclass(slots=True)
 class IpsSolution:
     """
-    Represents the returning value of the interior point solution
+    Fixed-size numerical result of one interior-point solve.
     """
-    x: Vec
-    error: float
-    gamma: float
-    lam: Vec
-    dlam: Vec
-    mu: Vec
-    z: Vec
-    residuals: Vec
-    converged: bool
-    iterations: int
-    error_evolution: Vec
-    history: IpsIterationHistory | None = None
+
+    __slots__ = (
+        "x", "error", "gamma", "lam", "dlam", "mu", "z", "residuals",
+        "converged", "iterations", "error_evolution", "history",
+    )
+
+    def __init__(self,
+                 n_x: int,
+                 n_eq: int,
+                 n_ineq: int,
+                 n_residuals: int,
+                 max_iter: int) -> None:
+        """
+        Allocate the complete numerical result storage before solving.
+
+        :param n_x: Number of primal variables.
+        :param n_eq: Number of equality constraints.
+        :param n_ineq: Number of inequality constraints.
+        :param n_residuals: Number of reported residuals.
+        :param max_iter: Maximum solver iterations.
+        :return: None.
+        """
+        self.x: Vec = np.zeros(n_x)
+        self.error: float = np.inf
+        self.gamma: float = 0.0
+        self.lam: Vec = np.zeros(n_eq)
+        self.dlam: Vec = np.zeros(n_eq)
+        self.mu: Vec = np.zeros(n_ineq)
+        self.z: Vec = np.zeros(n_ineq)
+        self.residuals: Vec = np.zeros(n_residuals)
+        self.converged: bool = False
+        self.iterations: int = 0
+        self.error_evolution: Vec = np.zeros(max_iter + 1)
+        self.history: IpsIterationHistory | None = None
+
+    def set_solution(self,
+                     x: Vec,
+                     error: float,
+                     gamma: float,
+                     lam: Vec,
+                     dlam: Vec,
+                     mu: Vec,
+                     z: Vec,
+                     residuals: Vec,
+                     converged: bool,
+                     iterations: int,
+                     error_evolution: Vec,
+                     history: IpsIterationHistory) -> None:
+        """
+        Copy one solve state into the storage allocated by the constructor.
+
+        :param x: Primal variables.
+        :param error: Final solver error.
+        :param gamma: Final barrier parameter.
+        :param lam: Equality multipliers.
+        :param dlam: Equality-multiplier increment.
+        :param mu: Inequality multipliers.
+        :param z: Inequality slack variables.
+        :param residuals: KKT residual vector.
+        :param converged: Convergence flag.
+        :param iterations: Performed iterations.
+        :param error_evolution: Error history.
+        :param history: Detailed iteration history.
+        :return: None.
+        """
+        self.x[:] = x
+        self.error = error
+        self.gamma = gamma
+        self.lam[:] = lam
+        self.dlam[:] = dlam
+        self.mu[:] = mu
+        self.z[:] = z
+        self.residuals[:] = residuals
+        self.converged = converged
+        self.iterations = iterations
+        self.error_evolution[:] = error_evolution
+        self.history = history
 
 
 
@@ -577,7 +641,7 @@ def interior_point_solver(problem,
     alphad_history[0] = 0.0
     step_norm_history[0] = 0.0
     n = np.zeros(problem.NV + problem.neq)
-    dlam = None
+    dlam: Vec = np.zeros(problem.neq)
 
     while not converged and iter_counter < max_iter:
         # Evaluate the functions, gradients and hessians at the current iteration.
@@ -769,6 +833,21 @@ def interior_point_solver(problem,
         step_norm=step_norm_history[:iter_counter + 1],
     )
 
-    return IpsSolution(x=x, error=error, gamma=gamma, lam=lam, dlam=dlam, mu=mu, z=z, residuals=n,
-                       converged=converged, iterations=iter_counter, error_evolution=error_evolution,
-                       history=history)
+    solution: IpsSolution = IpsSolution(n_x=problem.NV,
+                                        n_eq=problem.neq,
+                                        n_ineq=problem.nineq,
+                                        n_residuals=len(n),
+                                        max_iter=max_iter)
+    solution.set_solution(x=x,
+                          error=error,
+                          gamma=gamma,
+                          lam=lam,
+                          dlam=dlam,
+                          mu=mu,
+                          z=z,
+                          residuals=n,
+                          converged=converged,
+                          iterations=iter_counter,
+                          error_evolution=error_evolution,
+                          history=history)
+    return solution

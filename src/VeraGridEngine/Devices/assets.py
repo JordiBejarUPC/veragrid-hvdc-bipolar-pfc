@@ -681,6 +681,55 @@ class Assets:
             for elm in elements:
                 yield elm
 
+    def check_idtag_integrity(self) -> Logger:
+        """Repair invalid and repeated asset IDs and report each change.
+
+        Existing nonempty IDs are accepted, including IDs that are not UUIDs.
+        The first occurrence of an ID keeps it; subsequent occurrences receive a new ID.
+
+        :return: Warnings for repaired IDs and errors for repeated object instances.
+        """
+        logger: Logger = Logger()
+        reserved: Set[str] = set()
+        seen: Set[str] = set()
+        seen_objects: Set[int] = set()
+
+        # Reserve all existing IDs so generated IDs cannot replace a later asset's ID.
+        for elm in self.items():
+            if elm.idtag.strip():
+                reserved.add(elm.idtag)
+            else:
+                pass
+
+        for elm in self.items():
+            old_idtag: str = elm.idtag
+            object_id: int = id(elm)
+            if object_id in seen_objects:
+                logger.add_error(msg="Asset object appears more than once",
+                                 device=elm.name,
+                                 device_class=elm.device_type.value,
+                                 device_property="idtag",
+                                 value=old_idtag)
+            else:
+                seen_objects.add(object_id)
+                invalid: bool = not old_idtag.strip()
+                if invalid or old_idtag in seen:
+                    elm.new_idtag()
+                    while elm.idtag in reserved:
+                        elm.new_idtag()
+                    reserved.add(elm.idtag)
+                    logger.add_warning(msg="Invalid idtag replaced" if invalid else "Repeated idtag replaced",
+                                       device=elm.name,
+                                       device_class=elm.device_type.value,
+                                       device_property="idtag",
+                                       value=old_idtag,
+                                       expected_value=elm.idtag)
+                else:
+                    pass
+                seen.add(elm.idtag)
+
+        return logger
+
     # ------------------------------------------------------------------------------------------------------------------
     # Time profile
     # ------------------------------------------------------------------------------------------------------------------

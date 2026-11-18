@@ -657,6 +657,7 @@ def sddp(
     grid: MultiCircuit,
     options: Union[SddpOptions, None] = None,
     time_indices: Union[IntVec, None] = None,
+    clustering_results: Union[ClusteringResults, None] = None,
 ) -> SddpResults:
     """
     Run Stochastic Dual Dynamic Programming (SDDP) to compute future water values,
@@ -665,6 +666,7 @@ def sddp(
     :param grid: MultiCircuit instance with time series and optional stochastic scenarios.
     :param options: SddpOptions configuration (optional).
     :param time_indices: Optional subset of time indices to simulate.
+    :param clustering_results: Optional clustering results.
     :return: SddpResults instance.
     """
     opts: SddpOptions
@@ -677,6 +679,7 @@ def sddp(
         grid=grid,
         options=opts,
         time_indices=time_indices,
+        clustering_results=clustering_results,
     )
     drv.run()
     return drv.results

@@ -15,7 +15,8 @@ from warnings import warn
 from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData, QIODevice, QByteArray,
                             QDataStream, QModelIndex, QTimer, QCoreApplication)
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
-                           QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent, QMouseEvent,
+                           QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent,
+                           QMouseEvent,
                            QContextMenuEvent)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu)
 from PySide6.QtSvg import QSvgGenerator
@@ -767,21 +768,29 @@ class SchematicWidget(BaseDiagramWidget):
         :return: None.
         """
         # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
-        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"), icon_path=":/Icons/icons/edit.png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"),
+                          icon_path=":/Icons/icons/edit.png",
                           function_ptr=self.show_settings)
         menu.addSeparator()
 
-        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"), icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
+                          icon_path=":/Icons/icons/schematic.png",
+                          function_ptr=self.new_schematic_from_selection)
 
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"),
+                          icon_path=":/Icons/icons/zoom_in.png",
                           function_ptr=self.zoom_in)
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"),
+                          icon_path=":/Icons/icons/zoom_out.png",
                           function_ptr=self.zoom_out)
-        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Center view"),
+                          icon_path=":/Icons/icons/resize.png",
                           function_ptr=self.center_view)
-        gf.add_menu_entry(menu=menu, text=self.tr("Expand"), icon_path=":/Icons/icons/plus (gray).png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Expand"),
+                          icon_path=":/Icons/icons/plus (gray).png",
                           function_ptr=self.expand_and_center_nodes)
-        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"), icon_path=":/Icons/icons/minus (gray).png",
+        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"),
+                          icon_path=":/Icons/icons/minus (gray).png",
                           function_ptr=self.shrink_and_center_nodes)
 
         menu.addSeparator()
@@ -790,34 +799,62 @@ class SchematicWidget(BaseDiagramWidget):
                           icon_path=":/Icons/icons/assign_to_profile.png",
                           function_ptr=self.gui.consolidate_diagram_coordinates)
         gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"),
-                          icon_path=":/Icons/icons/map.png", function_ptr=self.set_xy_from_lat_lon)
-        gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"), icon_path=":/Icons/icons/automatic_layout.png", function_ptr=self.run_automatic_layout)
-        gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"), icon_path=":/Icons/icons/move_bus.png", function_ptr=self.correct_selected_buses_location)
-        gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"), icon_path=":/Icons/icons/fix.png", function_ptr=self.repair_diagram)
-        gf.add_menu_entry(menu=menu, text=self.tr("Rotate"), icon_path=":/Icons/icons/undo.png", function_ptr=self.rotate_diagram)
+                          icon_path=":/Icons/icons/map.png",
+                          function_ptr=self.set_xy_from_lat_lon)
+        gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"),
+                          icon_path=":/Icons/icons/automatic_layout.png",
+                          function_ptr=self.run_automatic_layout)
+        gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"),
+                          icon_path=":/Icons/icons/move_bus.png",
+                          function_ptr=self.correct_selected_buses_location)
+        gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"),
+                          icon_path=":/Icons/icons/fix.png",
+                          function_ptr=self.repair_diagram)
+        gf.add_menu_entry(menu=menu, text=self.tr("Rotate"),
+                          icon_path=":/Icons/icons/undo.png",
+                          function_ptr=self.rotate_diagram)
 
         branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
-        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"), function_ptr=self.set_reticular_branch_style)
-        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"), function_ptr=self.set_straight_branch_style)
+        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"),
+                          function_ptr=self.set_reticular_branch_style)
+        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"),
+                          function_ptr=self.set_straight_branch_style)
 
-        gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"), icon_path=":/Icons/icons/uncheck_all.png", function_ptr=self.disable_all_results_tags)
-        gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"), icon_path=":/Icons/icons/check_all.png", function_ptr=self.enable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"),
+                          icon_path=":/Icons/icons/uncheck_all.png",
+                          function_ptr=self.disable_all_results_tags)
+        gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"),
+                          icon_path=":/Icons/icons/check_all.png",
+                          function_ptr=self.enable_all_results_tags)
 
         menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_buses_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.color_lines_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."), icon_path=":/Icons/icons/grid_icon.png", function_ptr=self.gui.select_buses_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"), icon_path=":/Icons/icons/highlight2.png", function_ptr=self.clear_big_bus_markers)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."),
+                          icon_path=":/Icons/icons/grid_icon.png",
+                          function_ptr=self.gui.color_buses_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."),
+                          icon_path=":/Icons/icons/grid_icon.png",
+                          function_ptr=self.gui.color_lines_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."),
+                          icon_path=":/Icons/icons/grid_icon.png",
+                          function_ptr=self.gui.select_buses_by)
+        gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"),
+                          icon_path=":/Icons/icons/highlight2.png",
+                          function_ptr=self.clear_big_bus_markers)
         menu.addSeparator()
         # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
 
         # The canvas owns these commands, so they remain available without MainWindow actions.
 
-        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
+        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"),
+                          icon_path=":/Icons/icons/delete_schematic.png",
+                          function_ptr=self.delete_selected_from_context)
         menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
-
+        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"),
+                          icon_path=":/Icons/icons/picture.png",
+                          function_ptr=self.show_picture_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Record video"),
+                          icon_path=":/Icons/icons/record.png",
+                          function_ptr=self.show_video_settings)
 
     def show_settings(self) -> None:
         """Open the settings window owned by this schematic editor.
@@ -2034,11 +2071,11 @@ class SchematicWidget(BaseDiagramWidget):
                         dock=dock
                     )
                     raw_distance_to_expected: float = float(np.hypot(float(raw_candidate_local.x()
-                                                                            - expected_local.x()),
+                                                                           - expected_local.x()),
                                                                      float(raw_candidate_local.y()
                                                                            - expected_local.y())))
                     scene_distance_to_expected: float = float(np.hypot(float(scene_candidate_local.x()
-                                                                              - expected_local.x()),
+                                                                             - expected_local.x()),
                                                                        float(scene_candidate_local.y()
                                                                              - expected_local.y())))
                     repair_distance_margin: float = max(20.0, float(owner_graphic.w) * 0.1)
@@ -2764,7 +2801,8 @@ class SchematicWidget(BaseDiagramWidget):
         # Fit the view
         self.editor_graphics_view.fitInView(boundaries, Qt.AspectRatioMode.KeepAspectRatio)
 
-    def center_nodes(self, margin_factor: float = 0.1, elements: Union[None, List[Union[Bus, FluidNode]]] = None) -> None:
+    def center_nodes(self, margin_factor: float = 0.1,
+                     elements: Union[None, List[Union[Bus, FluidNode]]] = None) -> None:
         """
         Center the view in the nodes.
 
@@ -4452,7 +4490,7 @@ class SchematicWidget(BaseDiagramWidget):
         nbus = self.circuit.get_bus_number()
         if nbus != len(vnorm):
             error_msg(self.tr("Bus results length differs from the number of Bus results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         for i, bus in enumerate(self.circuit.buses):
@@ -4524,7 +4562,7 @@ class SchematicWidget(BaseDiagramWidget):
         nbr = self.circuit.get_branch_number(add_vsc=False, add_hvdc=False, add_switch=True)
         if not ((nbr == len(Sf) and not is_three_phase) or (is_three_phase and 3 * nbr == len(Sf))):
             error_msg(self.tr("Branch results length differs from the number of branch results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return None
 
         ph = np.array([0, 1, 2])
@@ -4632,7 +4670,7 @@ class SchematicWidget(BaseDiagramWidget):
         vsc_sending_power_norm = np.abs(vsc_Pt if vsc_Qt is None else vsc_Pt + 1j * vsc_Qt) / (max_flow + 1e-20)
         if self.circuit.get_vsc_number() != len(vsc_Pf):
             error_msg(self.tr("VSC results length differs from the number of VSC results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         for i, elm in enumerate(self.circuit.vsc_devices):
@@ -4712,7 +4750,7 @@ class SchematicWidget(BaseDiagramWidget):
         hvdc_sending_power_norm = np.abs(hvdc_Pf) / (max_flow + 1e-20)
         if self.circuit.get_hvdc_number() != len(hvdc_Pf):
             error_msg(self.tr("HVDC results length differs from the number of HVDC results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         for i, elm in enumerate(self.circuit.hvdc_lines):
@@ -4852,7 +4890,8 @@ class SchematicWidget(BaseDiagramWidget):
                     Q=bus_q,
                     tpe=bus_tpe,
                     fluid_node_p2x_flow=fluid_node_p2x_flow[i] if fluid_node_p2x_flow is not None else None,
-                    fluid_node_current_level=fluid_node_current_level[i] if fluid_node_current_level is not None else None,
+                    fluid_node_current_level=fluid_node_current_level[
+                        i] if fluid_node_current_level is not None else None,
                     fluid_node_spillage=fluid_node_spillage[i] if fluid_node_spillage is not None else None,
                     fluid_node_flow_in=fluid_node_flow_in[i] if fluid_node_flow_in is not None else None,
                     fluid_node_flow_out=fluid_node_flow_out[i] if fluid_node_flow_out is not None else None,
@@ -4867,14 +4906,14 @@ class SchematicWidget(BaseDiagramWidget):
         device_type: DeviceType
 
         for device_type in (
-            DeviceType.GeneratorDevice,
-            DeviceType.BatteryDevice,
-            DeviceType.StaticGeneratorDevice,
-            DeviceType.ShuntDevice,
-            DeviceType.ControllableShuntDevice,
-            DeviceType.LoadDevice,
-            DeviceType.ExternalGridDevice,
-            DeviceType.CurrentInjectionDevice,
+                DeviceType.GeneratorDevice,
+                DeviceType.BatteryDevice,
+                DeviceType.StaticGeneratorDevice,
+                DeviceType.ShuntDevice,
+                DeviceType.ControllableShuntDevice,
+                DeviceType.LoadDevice,
+                DeviceType.ExternalGridDevice,
+                DeviceType.CurrentInjectionDevice,
         ):
             for graphic_object in self._get_device_type_graphics(device_type, InjectionTemplateGraphicItem):
                 graphic_object.clear_result_visuals()
@@ -4943,10 +4982,10 @@ class SchematicWidget(BaseDiagramWidget):
                 q_value: float | None = _get_optional_result_value(values=gen_q, index=result_index)
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=generator.name,
-                                                          tooltip_title="Generator results",
-                                                          p_value=p_value,
-                                                          q_value=q_value)
+                                                     device_name=generator.name,
+                                                     tooltip_title="Generator results",
+                                                     p_value=p_value,
+                                                     q_value=q_value)
 
     def _colour_battery_results(self,
                                 battery_p: Vec | None,
@@ -4979,10 +5018,10 @@ class SchematicWidget(BaseDiagramWidget):
                 q_value: float | None = _get_optional_result_value(values=battery_q, index=result_index)
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=battery.name,
-                                                          tooltip_title="Battery results",
-                                                          p_value=p_value,
-                                                          q_value=q_value)
+                                                     device_name=battery.name,
+                                                     tooltip_title="Battery results",
+                                                     p_value=p_value,
+                                                     q_value=q_value)
 
     def _colour_shunt_like_results(self,
                                    shunt_q: Vec | None,
@@ -5017,10 +5056,10 @@ class SchematicWidget(BaseDiagramWidget):
                     tooltip_title = "Shunt results"
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=shunt_like_device.name,
-                                                          tooltip_title=tooltip_title,
-                                                          p_value=None,
-                                                          q_value=q_value)
+                                                     device_name=shunt_like_device.name,
+                                                     tooltip_title=tooltip_title,
+                                                     p_value=None,
+                                                     q_value=q_value)
 
     def _colour_static_generator_results(self, t_idx: int | None) -> None:
         """
@@ -5042,10 +5081,10 @@ class SchematicWidget(BaseDiagramWidget):
                 q_value: float = float(static_generator.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=static_generator.name,
-                                                          tooltip_title="Static generator setpoint",
-                                                          p_value=_hide_zero_result_value(p_value),
-                                                          q_value=_hide_zero_result_value(q_value))
+                                                     device_name=static_generator.name,
+                                                     tooltip_title="Static generator setpoint",
+                                                     p_value=_hide_zero_result_value(p_value),
+                                                     q_value=_hide_zero_result_value(q_value))
 
     def _colour_load_results(self, t_idx: int | None) -> None:
         """
@@ -5074,10 +5113,10 @@ class SchematicWidget(BaseDiagramWidget):
                     pass
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=load_device.name,
-                                                          tooltip_title="Load equivalent injection",
-                                                          p_value=_hide_zero_result_value(p_value),
-                                                          q_value=_hide_zero_result_value(q_value))
+                                                     device_name=load_device.name,
+                                                     tooltip_title="Load equivalent injection",
+                                                     p_value=_hide_zero_result_value(p_value),
+                                                     q_value=_hide_zero_result_value(q_value))
 
     def _colour_external_grid_results(self, t_idx: int | None) -> None:
         """
@@ -5099,10 +5138,10 @@ class SchematicWidget(BaseDiagramWidget):
                 q_value: float = -float(external_grid.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=external_grid.name,
-                                                          tooltip_title="External grid equivalent injection",
-                                                          p_value=_hide_zero_result_value(p_value),
-                                                          q_value=_hide_zero_result_value(q_value))
+                                                     device_name=external_grid.name,
+                                                     tooltip_title="External grid equivalent injection",
+                                                     p_value=_hide_zero_result_value(p_value),
+                                                     q_value=_hide_zero_result_value(q_value))
 
     def _colour_current_injection_results(self, t_idx: int | None) -> None:
         """
@@ -5124,10 +5163,10 @@ class SchematicWidget(BaseDiagramWidget):
                 q_value: float = -float(current_injection.get_Ii_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
 
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                          device_name=current_injection.name,
-                                                          tooltip_title="Current injection equivalent power",
-                                                          p_value=_hide_zero_result_value(p_value),
-                                                          q_value=_hide_zero_result_value(q_value))
+                                                     device_name=current_injection.name,
+                                                     tooltip_title="Current injection equivalent power",
+                                                     p_value=_hide_zero_result_value(p_value),
+                                                     q_value=_hide_zero_result_value(q_value))
 
     def _apply_three_phase_injection_result(self,
                                             graphic_object: InjectionTemplateGraphicItem,
@@ -5851,7 +5890,7 @@ class SchematicWidget(BaseDiagramWidget):
         nbus = self.circuit.get_bus_number()
         if nbus != len(VmA):
             error_msg(self.tr("Bus results length differs from the number of Bus results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         vmin = 0.0
@@ -5926,7 +5965,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         if self.circuit.get_vsc_number() != len(vsc_Pf):
             error_msg(self.tr("VSC results length differs from the number of VSC results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         vsc_sending_power_norm = np.abs(vsc_PtA + 1j * vsc_QtA) / (max_flow + 1e-20)
@@ -5997,7 +6036,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         if self.circuit.get_hvdc_number() != len(hvdc_PfA):
             error_msg(self.tr("HVDC results length differs from the number of HVDC results. \n"
-                      "Did you change the number of devices? If so, re-run the simulation."))
+                              "Did you change the number of devices? If so, re-run the simulation."))
             return
 
         hvdc_sending_power_norm = np.abs(hvdc_PfA) / (max_flow + 1e-20)
@@ -6650,7 +6689,7 @@ class SchematicWidget(BaseDiagramWidget):
                                   is_int=False,
                                   title=self.tr("Split line"),
                                   text=self.tr("Enter the distance from the beginning of the \n"
-                                       "line as a percentage of the total length"),
+                                               "line as a percentage of the total length"),
                                   suffix=self.tr(' %'),
                                   decimals=2,
                                   default_value=50.0)
@@ -6674,7 +6713,7 @@ class SchematicWidget(BaseDiagramWidget):
                                   is_int=False,
                                   title=title,
                                   text=self.tr("Enter the distance from the beginning of the \n"
-                                       "line as a percentage of the total length"),
+                                               "line as a percentage of the total length"),
                                   suffix=self.tr(' %'),
                                   decimals=2,
                                   default_value=50.0)
@@ -7421,17 +7460,27 @@ def add_to_schematic_diagram(diagram: SchematicDiagram,
 
     # --------------------------------------------------------------------------------------------------------------
 
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="fluid_nodes", dev_lst=fluid_nodes, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers3w", dev_lst=transformers3w, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers_nw", dev_lst=transformers_nw, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="fluid_nodes", dev_lst=fluid_nodes, text_func=text_func,
+                                      prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers3w", dev_lst=transformers3w,
+                                      text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers_nw", dev_lst=transformers_nw,
+                                      text_func=text_func, prog_func=prog_func)
 
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="lines", dev_lst=lines, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="dc_lines", dev_lst=dc_lines, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers2w", dev_lst=transformers2w, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="series_reactances", dev_lst=series_reactances, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="switches", dev_lst=switches, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="windings", dev_lst=windings, text_func=text_func, prog_func=prog_func)
-    _add_devices_to_schematic_diagram(diagram=diagram, cls="hvdc_lines", dev_lst=hvdc_lines, text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="lines", dev_lst=lines, text_func=text_func,
+                                      prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="dc_lines", dev_lst=dc_lines, text_func=text_func,
+                                      prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="transformers2w", dev_lst=transformers2w,
+                                      text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="series_reactances", dev_lst=series_reactances,
+                                      text_func=text_func, prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="switches", dev_lst=switches, text_func=text_func,
+                                      prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="windings", dev_lst=windings, text_func=text_func,
+                                      prog_func=prog_func)
+    _add_devices_to_schematic_diagram(diagram=diagram, cls="hvdc_lines", dev_lst=hvdc_lines, text_func=text_func,
+                                      prog_func=prog_func)
 
     _add_devices_to_schematic_diagram(diagram=diagram, cls="vsc_devices", dev_lst=vsc_devices,
                                       text_func=text_func, prog_func=prog_func)

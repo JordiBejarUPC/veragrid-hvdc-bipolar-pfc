@@ -949,10 +949,9 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                 title=str(result_type.value))
 
         elif result_type == ResultTypes.OpfBalancePlot:
-            # the generation already accounts for the shedding
+            # Dispatch and served load already include their respective curtailments.
             generation = self.generator_power.sum(axis=1) + self.battery_power.sum(axis=1)
-            load = self.load_power.sum(axis=1) - self.load_shedding.sum(axis=1)
-
+            load = self.load_power.sum(axis=1)
 
             return ResultsTable(data=np.c_[generation, load],
                                 index=pd.to_datetime(self.time_array),

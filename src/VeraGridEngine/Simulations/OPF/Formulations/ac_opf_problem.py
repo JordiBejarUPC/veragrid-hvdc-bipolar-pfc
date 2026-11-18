@@ -2342,7 +2342,7 @@ class NonLinearOptimalPfProblem:
         else:
             pass
 
-        if not ips_results.converged or ips_results.converged:
+        if ips_results.dlam is not None:
 
             for i in range(self.nbus):
                 if abs(ips_results.dlam[i]) >= 1e-3:

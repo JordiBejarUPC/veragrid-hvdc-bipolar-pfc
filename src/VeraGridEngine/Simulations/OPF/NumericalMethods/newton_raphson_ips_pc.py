@@ -250,7 +250,7 @@ def interior_point_solver_pc_core(problem,
     alphad_history[0] = 0.0
     step_norm_history[0] = 0.0
     residuals = np.zeros(problem.NV + problem.neq)
-    dlam = None
+    dlam: Vec = np.zeros(problem.neq)
 
     while not converged and iter_counter < max_iter:
         z_inv = diags(1.0 / z)
@@ -455,15 +455,21 @@ def interior_point_solver_pc_core(problem,
         alpha_d=alphad_history[:iter_counter + 1],
         step_norm=step_norm_history[:iter_counter + 1],
     )
-    return IpsSolution(x=x,
-                       error=error,
-                       gamma=gamma,
-                       lam=lam,
-                       dlam=dlam,
-                       mu=mu,
-                       z=z,
-                       residuals=residuals,
-                       converged=converged,
-                       iterations=iter_counter,
-                       error_evolution=error_evolution,
-                       history=history)
+    solution: IpsSolution = IpsSolution(n_x=problem.NV,
+                                        n_eq=problem.neq,
+                                        n_ineq=problem.nineq,
+                                        n_residuals=len(residuals),
+                                        max_iter=max_iter)
+    solution.set_solution(x=x,
+                          error=error,
+                          gamma=gamma,
+                          lam=lam,
+                          dlam=dlam,
+                          mu=mu,
+                          z=z,
+                          residuals=residuals,
+                          converged=converged,
+                          iterations=iter_counter,
+                          error_evolution=error_evolution,
+                          history=history)
+    return solution
