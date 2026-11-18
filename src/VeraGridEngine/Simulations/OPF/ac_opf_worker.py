@@ -10,6 +10,7 @@ from VeraGridEngine import ShuntControlMode
 from VeraGridEngine.Utils.NumericalMethods.ips import interior_point_solver
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf_nc
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
@@ -78,7 +79,8 @@ def run_nonlinear_opf(grid: MultiCircuit,
                       logger: Logger = Logger(),
                       allow_seed_retries: bool = True,
                       *,
-                      scn_idx: int) -> NonlinearOPFResults:
+                      scn_idx: int,
+                      numerical_circuit: NumericalCircuit | None = None) -> NonlinearOPFResults:
     """
     Run optimal power flow for a MultiCircuit
     :param grid: MultiCircuit
@@ -91,11 +93,15 @@ def run_nonlinear_opf(grid: MultiCircuit,
     :param capacity_nodes_idx:
     :param logger: Logger object
     :param allow_seed_retries: Allow one round of large-case seed retries
+    :param numerical_circuit: Optional circuit compiled for this time and scenario; topology reduction may modify it.
     :return: NonlinearOPFResults
     """
 
-    # compile the system
-    nc = compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=t_idx, logger=logger)
+    # Reuse a caller-provided circuit, or compile for standalone OPF calls.
+    if numerical_circuit is None:
+        nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=t_idx, logger=logger)
+    else:
+        nc = numerical_circuit
 
     if opf_options.ips_init_with_pf and opf_options.acopf_S0 is not None and opf_options.acopf_v0 is not None:
         # pick the passed values

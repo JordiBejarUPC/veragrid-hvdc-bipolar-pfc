@@ -22,6 +22,7 @@ from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Aggregation.inter_aggregation_info import InterAggregationInfo
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.update_data import update_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -3391,11 +3392,13 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       robust: bool = False,
                       mip_framework: MIPFramework = MIPFramework.PuLP,
                       *,
-                      scn_idx: int) -> Tuple[OpfVars, LpModel]:
+                      scn_idx: int,
+                      use_numerical_circuit_update: bool = True) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
+    :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -3494,6 +3497,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     # objective function
     f_obj: Union[LpExp, float] = 0.0
 
+    nc: NumericalCircuit | None = None
     for local_t_idx, global_t_idx in enumerate(time_indices):  # use time_indices = [None] to simulate the snapshot
 
         # time indices:
@@ -3502,18 +3506,20 @@ def run_linear_opf_ts(grid: MultiCircuit,
         # local_t_idx would go from 0..100
         # global_t_idx would go from 100..200
 
-        # compile the circuit at the master time index ------------------------------------------------------------
-        # note: There are very little chances of simplifying this step and experience shows
-        #       it is not worth the effort, so compile every time step
-        nc: NumericalCircuit = compile_numerical_circuit_at(
-            circuit=grid,
-            t_idx=global_t_idx,  # yes, this is not a bug
-            scn_idx=scn_idx,
-            bus_dict=bus_dict,
-            areas_dict=areas_dict,
-            fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
-            logger=logger
-        )
+        # Reduction changes connectivity in place, so a reduced circuit cannot be reused.
+        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None:
+            nc = compile_numerical_circuit_at(
+                circuit=grid,
+                t_idx=global_t_idx,
+                scn_idx=scn_idx,
+                bus_dict=bus_dict,
+                areas_dict=areas_dict,
+                fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
+                logger=logger
+            )
+        else:
+            update_numerical_circuit_at(nc=nc, circuit=grid, t_idx=global_t_idx,
+                                        scn_idx=scn_idx, logger=logger)
 
         indices = nc.get_simulation_indices()
         area_generator_indices = (

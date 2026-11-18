@@ -412,8 +412,10 @@ def get_at(snapshot_val: GCPROP_TYPES | float | int,
             else:
                 if t < 0 or t >= profile_size:
                     return snapshot_val
+                elif scn_idx == 0 and profile.n_cols == 1:
+                    return profile[t]
                 else:
-                    return profile[t, scn_idx]
+                    return profile.at(time_index=t, scn_idx=scn_idx)
 
 
 

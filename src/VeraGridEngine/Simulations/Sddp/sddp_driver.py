@@ -1449,6 +1449,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
         initial_values, pulp_model = run_linear_opf_ts(
             grid=self.grid,
             scn_idx=scn_idx,
+            use_numerical_circuit_update=self.options.opf_options.use_numerical_circuit_update,
             time_indices=stage_time_indices,
             dispatch_mode=self.options.dispatch_mode,
             solver_type=self.options.mip_solver,

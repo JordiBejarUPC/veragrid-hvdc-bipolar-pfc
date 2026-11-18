@@ -28,6 +28,7 @@ from VeraGridEngine.Devices.Profiles.sparse_array_int import SparseArrayInt
 from VeraGridEngine.enumerations import ConverterControlType, DeviceType, TapPhaseControl, TimeFrame
 from VeraGridEngine.IO.veragrid.pack_unpack import get_profile_from_dict, profile_todict
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Devices.Parents.editable_device import get_at
 
 
 class DummyDevice:
@@ -47,6 +48,27 @@ class DummyDevice:
         """
         self.idtag: str = idtag
         self.name: str = name
+
+
+def test_get_at_preserves_snapshot_and_scenario_behavior() -> None:
+    """The single-column profile fast path retains fallback and bounds behavior.
+
+    :return: None.
+    """
+    profile: ProfileFloat = ProfileFloat(default_value=3.0)
+    assert get_at(snapshot_val=7.0, profile=profile, t=0, scn_idx=0) == 7.0
+    profile.create_sparse(size=3, default_value=3.0)
+    profile.set_at(time_index=1, scn_idx=0, value=5.0)
+    assert get_at(snapshot_val=7.0, profile=profile, t=None, scn_idx=0) == 7.0
+    assert get_at(snapshot_val=7.0, profile=profile, t=0, scn_idx=0) == 3.0
+    assert get_at(snapshot_val=7.0, profile=profile, t=1, scn_idx=0) == 5.0
+    assert get_at(snapshot_val=7.0, profile=profile, t=3, scn_idx=0) == 7.0
+    with pytest.raises(IndexError):
+        get_at(snapshot_val=7.0, profile=profile, t=0, scn_idx=1)
+    profile.set_n_cols(n_cols=2)
+    profile.set_at(time_index=1, scn_idx=1, value=9.0)
+    assert get_at(snapshot_val=7.0, profile=profile, t=1, scn_idx=0) == 5.0
+    assert get_at(snapshot_val=7.0, profile=profile, t=1, scn_idx=1) == 9.0
 
 
 def test_sparse_array_float_dense_roundtrip() -> None:
