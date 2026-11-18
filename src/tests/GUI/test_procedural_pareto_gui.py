@@ -178,7 +178,7 @@ def open_dialog_and_generate(gui: VeraGridMainGUI, app: QtWidgets.QApplication) 
     return dialog
 
 
-def procedural_diagrams(gui: VeraGridMainGUI) -> List[SchematicWidget]:
+def procedural_diagrams(gui: VeraGridMainGUI) -> List[SchematicWidget | GridMapWidget]:
     """
     :param gui: main GUI
     :return: the schematic widgets created by the Pareto method

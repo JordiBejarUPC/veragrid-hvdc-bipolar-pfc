@@ -163,8 +163,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.results.generator_shutting_down = opf_vars.gen_vars.shutting_down
         self.results.generator_invested = opf_vars.gen_vars.invested
 
-        self.results.Sf = opf_vars.branch_vars.flows
-        self.results.St = -opf_vars.branch_vars.flows
+        self.results.Sf = opf_vars.branch_vars.flows + 0.5 * opf_vars.branch_vars.losses
+        self.results.St = -opf_vars.branch_vars.flows + 0.5 * opf_vars.branch_vars.losses
         self.results.overloads = opf_vars.branch_vars.flow_slacks_pos - opf_vars.branch_vars.flow_slacks_neg
         self.results.overloads_cost = opf_vars.branch_vars.overload_cost
         self.results.losses = opf_vars.branch_vars.losses
@@ -262,8 +262,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.results.generator_shutting_down[result_indices, :] = opf_vars.gen_vars.shutting_down
         self.results.generator_invested[result_indices, :] = opf_vars.gen_vars.invested
 
-        self.results.Sf[result_indices, :] = opf_vars.branch_vars.flows
-        self.results.St[result_indices, :] = -opf_vars.branch_vars.flows
+        self.results.Sf[result_indices, :] = opf_vars.branch_vars.flows + 0.5 * opf_vars.branch_vars.losses
+        self.results.St[result_indices, :] = -opf_vars.branch_vars.flows + 0.5 * opf_vars.branch_vars.losses
         self.results.overloads[result_indices, :] = (opf_vars.branch_vars.flow_slacks_pos
                                                      - opf_vars.branch_vars.flow_slacks_neg)
         self.results.overloads_cost[result_indices, :] = opf_vars.branch_vars.overload_cost

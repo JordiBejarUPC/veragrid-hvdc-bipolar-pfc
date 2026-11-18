@@ -460,6 +460,27 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
     assert isinstance(drv, gce.SddpDriver)
 
 
+def test_sddp_disables_discrete_options() -> None:
+    """Disable discrete formulations before solving SDDP stages.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=2)
+    for mode in (gce.OpfDispatchMode.UnitCommitment, gce.OpfDispatchMode.GenerationExpansionPlanning):
+        opf_options: gce.OptimalPowerFlowOptions = gce.OptimalPowerFlowOptions(
+            add_losses_approximation=True, consider_time_up_down=True, dispatch_mode=mode)
+        options: gce.SddpOptions = gce.SddpOptions(
+            dispatch_mode=mode, opf_options=opf_options, max_iterations=1, n_forward_samples=1)
+        driver: gce.SddpDriver = gce.SddpDriver(grid=grid, options=options)
+        assert options.dispatch_mode == gce.OpfDispatchMode.Normal
+        assert options.opf_options.dispatch_mode == gce.OpfDispatchMode.Normal
+        assert not options.opf_options.add_losses_approximation
+        assert not options.opf_options.consider_time_up_down
+        assert "disabled" in str(driver.logger)
+        driver.run()
+        assert np.all(driver.results.converged)
+
+
 def test_sddp_clustering_results_reach_driver_and_results() -> None:
     """Run SDDP on clustered indices and preserve the clustering metadata.
 
@@ -490,6 +511,21 @@ def test_sddp_clustering_results_reach_driver_and_results() -> None:
     assert isinstance(factory_driver, gce.SddpDriver)
     assert factory_driver.clustering_results is clusters
     assert np.array_equal(factory_driver.time_indices, clusters.time_indices)
+
+
+def test_sddp_stops_on_device_defined_integer_controls() -> None:
+    """Do not produce SDDP cuts from an integer stage caused by an HVDC device.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=2)
+    grid.add_hvdc(gce.HvdcLine(bus_from=grid.buses[0], bus_to=grid.buses[1],
+                               control_mode=gce.HvdcControlType.type_0_free, rate=50.0, angle_droop=1.0))
+    driver: gce.SddpDriver = gce.SddpDriver(
+        grid=grid, options=gce.SddpOptions(max_iterations=1, n_forward_samples=1))
+    driver.run()
+    assert not np.any(driver.results.converged)
+    assert "device settings introduced integer variables" in str(driver.logger)
 
 
 def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:

@@ -29,7 +29,7 @@ from VeraGridEngine.Simulations.Sddp.sddp_options import SddpOptions
 from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel
 from VeraGridEngine.basic_structures import IntVec, Vec, Mat, get_time_groups
-from VeraGridEngine.enumerations import EngineType, MIPFramework, MIPSolvers, SimulationTypes, TimeGrouping
+from VeraGridEngine.enumerations import EngineType, MIPFramework, MIPSolvers, OpfDispatchMode, SimulationTypes, TimeGrouping
 
 
 def build_stage_slices(
@@ -581,6 +581,25 @@ class SddpDriver(TimeSeriesDriverTemplate):
             pass
         else:
             raise ValueError("SDDP requires the PuLP/HiGHS solver configuration.")
+        losses_disabled: bool = options.opf_options.add_losses_approximation
+        if losses_disabled:
+            options.opf_options.add_losses_approximation = False
+        else:
+            pass
+        discrete_dispatch: bool = (options.dispatch_mode == OpfDispatchMode.UnitCommitment or
+                                   options.dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning or
+                                   options.opf_options.dispatch_mode == OpfDispatchMode.UnitCommitment or
+                                   options.opf_options.dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning)
+        if discrete_dispatch:
+            options.dispatch_mode = OpfDispatchMode.Normal
+            options.opf_options.dispatch_mode = OpfDispatchMode.Normal
+        else:
+            pass
+        up_down_disabled: bool = options.opf_options.consider_time_up_down
+        if up_down_disabled:
+            options.opf_options.consider_time_up_down = False
+        else:
+            pass
         TimeSeriesDriverTemplate.__init__(
             self,
             grid=grid,
@@ -646,6 +665,18 @@ class SddpDriver(TimeSeriesDriverTemplate):
             value="PuLP/HiGHS",
             comment="Persistent native HiGHS stage models are required.",
         )
+        if losses_disabled:
+            self.logger.add_warning("Loss approximation disabled for SDDP: stage problems must remain continuous")
+        else:
+            pass
+        if discrete_dispatch:
+            self.logger.add_warning("Unit commitment or expansion planning disabled for SDDP; using normal dispatch")
+        else:
+            pass
+        if up_down_disabled:
+            self.logger.add_warning("Minimum up/down times disabled for SDDP: stage problems must remain continuous")
+        else:
+            pass
         self._cached_stages: Dict[Tuple[Tuple[int, ...], int], CachedHighsStage] = dict()
         self._fluid_volume_scale_m3: float = fluid_volume_scale_m3
 
@@ -975,6 +1006,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
                             fluid_level_0=curr_v,
                             fcf_cuts=active_forward_cuts,
                         )
+                        if not f_vars.acceptable_solution:
+                            self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
+                            self.toc()
+                            return None
+                        else:
+                            pass
 
                         # Stage immediate operating LP cost = total LP objective minus future cost variable
                         stage_immediate_lp_cost: float = (
@@ -1034,6 +1071,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                 fluid_level_0=trial_v,
                                 fcf_cuts=active_back_cuts,
                             )
+                            if not b_vars.acceptable_solution:
+                                self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
+                                self.toc()
+                                return None
+                            else:
+                                pass
                             scn_objectives[omega] = b_vars.fobj_value
 
                             if n_batt > 0:
@@ -1143,6 +1186,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                 fluid_level_0=term_trial_v,
                                 fcf_cuts=self.results.stage_cuts[0],
                             )
+                            if not c_vars.acceptable_solution:
+                                self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
+                                self.toc()
+                                return None
+                            else:
+                                pass
                             s0_objs[w_c] = c_vars.fobj_value
                             if n_batt > 0:
                                 s0_pi_b[w_c, :] = -c_vars.batt_vars.energy_value[0, :]
@@ -1221,6 +1270,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         fluid_level_0=fluid_0_init,
                         fcf_cuts=s0_cuts,
                     )
+                    if not s0_vars.acceptable_solution:
+                        self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
+                        self.toc()
+                        return None
+                    else:
+                        pass
                     stage0_costs[omega_0] = s0_vars.fobj_value
 
                 s0_weights: Vec = compute_cvar_weights(
@@ -1337,7 +1392,9 @@ class SddpDriver(TimeSeriesDriverTemplate):
                     fcf_cuts=eval_cuts,
                 )
                 if not eval_vars.acceptable_solution:
-                    all_acceptable = False
+                    self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
+                    self.toc()
+                    return None
                 else:
                     pass
 
@@ -1418,6 +1475,11 @@ class SddpDriver(TimeSeriesDriverTemplate):
             robust=self.options.opf_options.robust,
             mip_framework=self.options.mip_framework,
         )
+        if pulp_model.model.isMIP():
+            self.logger.add_warning("SDDP stopped: device settings introduced integer variables into a stage")
+            initial_values.acceptable_solution = False
+        else:
+            pass
         session: CachedHighsStage = CachedHighsStage(
             grid=self.grid,
             stage_time_indices=stage_time_indices,
