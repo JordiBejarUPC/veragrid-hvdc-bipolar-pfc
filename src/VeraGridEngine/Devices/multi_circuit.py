@@ -2893,6 +2893,14 @@ class MultiCircuit(Assets):
                                                      device_property=prop.name,
                                                      value=v2,
                                                      expected_value=v1)
+                            elif (not isinstance(prop.tpe, SubObjectType)
+                                  and isinstance(v1, EditableDevice) and isinstance(v2, EditableDevice)):
+                                if v1.idtag != v2.idtag:
+                                    logger.add_error(msg="Different snapshot values",
+                                                     device_class=template_elm.device_type.value,
+                                                     device_property=prop.name,
+                                                     value=v2,
+                                                     expected_value=v1)
                             else:
                                 if v1 != v2:
                                     logger.add_error(msg="Different snapshot values",
@@ -2922,7 +2930,10 @@ class MultiCircuit(Assets):
                                             v1 = p1[t_idx, scn_idx]
                                             v2 = p2[t_idx, scn_idx]
 
-                                            if v1 != v2:
+                                            if (isinstance(v1, EditableDevice) and isinstance(v2, EditableDevice)
+                                                    and v1.idtag == v2.idtag):
+                                                pass
+                                            elif v1 != v2:
                                                 logger.add_error(msg="Different time series values",
                                                                  device_class=template_elm.device_type.value,
                                                                  device_property=prop.name,

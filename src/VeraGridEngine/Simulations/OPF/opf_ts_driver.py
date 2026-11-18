@@ -13,6 +13,9 @@ from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
 from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import run_linear_opf_ts, SystemVars
 from VeraGridEngine.Simulations.OPF.simple_dispatch_ts import run_greedy_dispatch_ts
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.update_data import update_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.driver_template import TimeSeriesDriverTemplate
@@ -116,6 +119,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         opf_vars, model = run_linear_opf_ts(
             grid=self.grid,
             scn_idx=self.scn_idx,
+            use_numerical_circuit_update=self.options.use_numerical_circuit_update,
             time_indices=self.time_indices,
             dispatch_mode=self.options.dispatch_mode,
             solver_type=self.options.mip_solver,
@@ -217,6 +221,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         opf_vars, model = run_linear_opf_ts(
             grid=self.grid,
             scn_idx=self.scn_idx,
+            use_numerical_circuit_update=self.options.use_numerical_circuit_update,
             time_indices=time_indices,
             dispatch_mode=self.options.dispatch_mode,
             solver_type=self.options.mip_solver,
@@ -412,11 +417,20 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         :return: ``None``.
         """
         self.report_progress(0.0)
+        nc: NumericalCircuit | None = None
         for it, t in enumerate(self.time_indices):
 
             # report progress
             self.report_text('Nonlinear OPF at ' + str(self.grid.time_profile[t]) + '...')
             self.report_progress2(it, len(self.time_indices))
+
+            # Recompile after topology reduction, which changes the circuit in place.
+            if not self.options.use_numerical_circuit_update or nc is None or nc.topology_performed:
+                nc = compile_numerical_circuit_at(circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                                  logger=self.logger)
+            else:
+                update_numerical_circuit_at(nc=nc, circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                            logger=self.logger)
 
             # run opf
             res = run_nonlinear_opf(
@@ -424,6 +438,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 opf_options=self.options,
                 t_idx=t,
                 scn_idx=self.scn_idx,
+                numerical_circuit=nc,
                 # for the first power flow, use the given strategy
                 # for the successive ones, use the previous solution
                 # Sbus_pf0=self.results.Sbus[it - 1, :] if it > 0 else None,
@@ -483,11 +498,20 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         :param result_indices: Result rows where each solved time index must be stored.
         :return: ``None``.
         """
+        nc: NumericalCircuit | None = None
         for it, t in enumerate(time_indices):
             result_idx: int = int(result_indices[it])
 
             # report progress
             self.report_text('Nonlinear OPF at ' + str(self.grid.time_profile[t]) + '...')
+
+            # Recompile after topology reduction, which changes the circuit in place.
+            if not self.options.use_numerical_circuit_update or nc is None or nc.topology_performed:
+                nc = compile_numerical_circuit_at(circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                                  logger=self.logger)
+            else:
+                update_numerical_circuit_at(nc=nc, circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                            logger=self.logger)
 
             # run opf
             res = run_nonlinear_opf(
@@ -495,6 +519,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 opf_options=self.options,
                 t_idx=t,
                 scn_idx=self.scn_idx,
+                numerical_circuit=nc,
                 # for the first power flow, use the given strategy
                 # for the successive ones, use the previous solution
                 # Sbus_pf0=self.results.Sbus[it - 1, :] if it > 0 else None,

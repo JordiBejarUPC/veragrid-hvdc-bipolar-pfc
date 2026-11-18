@@ -205,6 +205,7 @@ class NodalCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         opf_vars, model = run_linear_opf_ts(grid=self.grid,
                                             scn_idx=self.scn_idx,
+                                            use_numerical_circuit_update=self.opf_options.use_numerical_circuit_update,
                                             time_indices=self.time_indices,
                                             dispatch_mode=OpfDispatchMode.NodalCapacity,
                                             solver_type=self.opf_options.mip_solver,
@@ -247,6 +248,7 @@ class NodalCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         """
         opf_vars, model = run_linear_opf_ts(grid=self.grid,
                                             scn_idx=self.scn_idx,
+                                            use_numerical_circuit_update=self.opf_options.use_numerical_circuit_update,
                                             time_indices=time_indices,
                                             dispatch_mode=OpfDispatchMode.NodalCapacity,
                                             solver_type=self.opf_options.mip_solver,

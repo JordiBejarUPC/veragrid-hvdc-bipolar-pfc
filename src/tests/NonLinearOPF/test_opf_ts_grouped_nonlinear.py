@@ -109,7 +109,8 @@ def fake_run_nonlinear_opf(grid: vg.MultiCircuit,
                            opf_options: vg.OptimalPowerFlowOptions,
                            t_idx: int,
                            scn_idx: int,
-                           logger: vg.Logger) -> FakeNonlinearOpfResult:
+                           logger: vg.Logger,
+                           numerical_circuit: vg.NumericalCircuit | None = None) -> FakeNonlinearOpfResult:
     """
     Return a fake result whose values identify the absolute solved time index.
 
@@ -118,6 +119,7 @@ def fake_run_nonlinear_opf(grid: vg.MultiCircuit,
     :param t_idx: Absolute time index requested by the driver.
     :param scn_idx: Scenario column requested by the driver.
     :param logger: Logger.
+    :param numerical_circuit: Compiled circuit supplied by the time-series driver.
     :return: Fake nonlinear result.
     """
     return FakeNonlinearOpfResult(value=float(t_idx + 1))
@@ -127,7 +129,8 @@ def fake_run_nonlinear_opf_with_middle_failure(grid: vg.MultiCircuit,
                                                opf_options: vg.OptimalPowerFlowOptions,
                                                t_idx: int,
                                                scn_idx: int,
-                                               logger: vg.Logger) -> FakeNonlinearOpfResult:
+                                               logger: vg.Logger,
+                                               numerical_circuit: vg.NumericalCircuit | None = None) -> FakeNonlinearOpfResult:
     """
     Return one failed middle time step while preserving results for every step.
 
@@ -136,6 +139,7 @@ def fake_run_nonlinear_opf_with_middle_failure(grid: vg.MultiCircuit,
     :param t_idx: Absolute time index requested by the driver.
     :param scn_idx: Scenario column requested by the driver.
     :param logger: Logger.
+    :param numerical_circuit: Compiled circuit supplied by the time-series driver.
     :return: Fake nonlinear result.
     """
     return FakeNonlinearOpfResult(value=float(t_idx + 1), converged=t_idx != 1)
