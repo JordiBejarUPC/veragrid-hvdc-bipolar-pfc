@@ -322,7 +322,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.results.battery_energy[self.time_indices, :] = battery_energy
 
         self.results.load_shedding[self.time_indices, :] = load_shedding
-        self.results.load_power[self.time_indices, :] = load_profile
+        self.results.load_power[self.time_indices, :] = load_profile - load_shedding
 
         self.results.converged[self.time_indices] = True
 
@@ -377,7 +377,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.results.battery_energy[result_indices, :] = battery_energy
 
         self.results.load_shedding[result_indices, :] = load_shedding
-        self.results.load_power[result_indices, :] = load_profile
+        self.results.load_power[result_indices, :] = load_profile - load_shedding
 
         self.results.converged[result_indices] = True
 

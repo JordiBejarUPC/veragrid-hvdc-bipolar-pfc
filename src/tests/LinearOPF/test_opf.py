@@ -686,6 +686,7 @@ def test_opf_generation_shedding():
     expected_shedding = gen1.P_prof.toarray() - load1.P_prof.toarray()
 
     assert np.allclose(driver.results.generator_shedding[:, 0], expected_shedding)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 0], load1.P_prof.toarray())
 
     # COPPER PLATE MODE
     opf_options = OptimalPowerFlowOptions(verbose=0,
@@ -865,6 +866,18 @@ def test_opf_load_shedding():
     # since we do not store the battery shedding, we check that the battery is exactly what we need
     assert np.allclose(driver.results.load_shedding[:, 0], expected_shedding)
     assert np.allclose(driver.results.load_power[:, 0], expected_load)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1], expected_load)
+
+    # Greedy dispatch must expose the same served-load convention to the plot.
+    gen1.Pmax_prof = np.full(10, 10.0)
+    gen1.P_prof = np.full(10, 10.0)
+    gen1.enabled_dispatch_prof = np.full(10, True)
+    greedy_options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(solver=SolverType.GREEDY_DISPATCH_OPF)
+    greedy_driver: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid, scn_idx=0, options=greedy_options)
+    greedy_driver.run()
+    assert np.allclose(greedy_driver.results.load_shedding[:, 0], expected_shedding)
+    assert np.allclose(greedy_driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1], expected_load)
 
 
 def test_opf_negative_resistance_losses() -> None:
@@ -891,6 +904,10 @@ def test_opf_negative_resistance_losses() -> None:
                        0.01 * np.abs((driver.results.Sf - driver.results.St) / 2.0))
     assert np.allclose(driver.results.Sf + driver.results.St, driver.results.losses.astype(float))
     assert np.all(driver.results.generator_power < 13.0)
+    assert driver.results.mdl(ResultTypes.OpfBalancePlot).data.shape == (2, 2)
+    assert np.allclose(driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 0] -
+                       driver.results.mdl(ResultTypes.OpfBalancePlot).data[:, 1],
+                       driver.results.losses.sum(axis=1))
     assert np.all(np.isfinite(driver.results.bus_shadow_prices))
     assert np.all(np.abs(driver.results.bus_shadow_prices) > 0.0)
     assert "conditional on fixed integer decisions" in str(driver.logger)
